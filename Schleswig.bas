@@ -121,7 +121,7 @@ DIM c43key$, c43s, c43ok, c43done, c43f&, c43m&, c43pr0, c43exp   ' Fas 43 (7d-M
 DIM c44j, c44s, c44bad, c44ok, c44seed&, c44losWall   ' Fas 44 (0.2.0 W1 wall-clip investigation) vars
 DIM c45i, c45s, c45ok, c45done, c45probe, c45t&, c45tx, c45ty, c45maps$(5), c45expA!, c45dir$   ' Fas 45 (0.2.0-b 7f start-angle rule) vars
 DIM c46s, c46ok, c46pe0, c46seen, c46losA, c46losB   ' Fas 46 (0.2.0-c 8a LOS start-cell) vars
-DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind   ' Fas 47 (0.2.0-c 8b fire discipline) vars
+DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind, c47amber   ' Fas 47 (0.2.0-c 8b fire discipline; 0.2.0-c.2: c47amber = no-amber-box probe) vars
 DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
 DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
 DIM c50s, c50ok, c50key$   ' Fas 50 (0.2.0-c 8e shift+weapon switch) vars
@@ -255,7 +255,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "7bcb087"
+Const strBuild$ = "5425102"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -2031,13 +2031,16 @@ Do
                         spSpd! = etProjSpd!(enType(i)): spOwner = 1
                         spDmg = etProjDmg(enType(i)): spType = PR_BALL
                         spSrcType = enType(i): spTX = 0: spTY = 0: spLandT = 0
-                        spZ = enZ(i) + 0.5: spDZ = 0   ' 6F FIX B: plant från egen höjd
-                        ' 0.2.0-c JOB 2c: kulan spawnar vid MYNNINGEN — ~0.35 cell framför
-                        ' fiendens centrum i skjutriktningen (samma plana z), så den
-                        ' börjar FRAMFÖR spriten ( närmare djup = ritas efter den).
-                        ' Om offset-cellen är solid klämps offseten tillbaka mot
-                        ' centrum — spawn sker ALDRIG inuti geometri.
-                        spX = enX(i) + spDX * 0.35: spY = enY(i) + spDY * 0.35
+                        ' 0.2.0-c.2: vapen-/brösthöjd — |prZ-0.5|<0.5 är träffbandet, så
+                        ' platt flykt på z=0.65 träffar fortfarande (0.15 < 0.5); väggar
+                        ' (z<1) stoppar fortfarande kulan
+                        spZ = enZ(i) + 0.65: spDZ = 0
+                        ' 0.2.0-c JOB 2c + 0.2.0-c.2: kulan spawnar vid MYNNINGEN — 0.5 cell
+                        ' framför fiendens centrum i skjutriktningen, så den börjar
+                        ' FRAMFÖR spriten (närmare djup = ritas efter den). Om offset-
+                        ' cellen är solid klämps offseten tillbaka (0.5 -> 0.15 -> 0) —
+                        ' spawn sker ALDRIG inuti geometri.
+                        spX = enX(i) + spDX * 0.5: spY = enY(i) + spDY * 0.5
                         If Solid%(Int(spX), Int(spY)) Then
                             spX = enX(i) + spDX * 0.15: spY = enY(i) + spDY * 0.15
                             If Solid%(Int(spX), Int(spY)) Then spX = enX(i): spY = enY(i)
@@ -2837,18 +2840,36 @@ Do
                             Next eex
                         End If
                     End If
-                    ' 0.2.0-c: windup-markör — lysande ruta ovanför huvudet medan
-                    ' kulskytten (U/O/K) laddar (~0.5 s före skottet)
+                    ' 0.2.0-c.2: windup = VAPENLIFT på sprite-kroppen. Den amber ruta ovanför
+                    ' huvudet är borttagen (lästes som ett projektil). enBuf& har bara 2
+                    ' gång-frames (ingen aim-frame), så målas en pipa som reser sig från
+                    ' handzonen (62% höjd) till sikteshöjd (34%) under windup-ens 0.5 s
+                    ' (bottom-up) — spriten är alltid en billboard mot spelaren, så den
+                    ' läser som "han siktar". SND_CLICK ligger kvar i slutet av windup.
                     If enWindOn(i) Then
-                        wdx0 = (drx0 + drx1) \ 2 - 3: wdx1 = (drx0 + drx1) \ 2 + 3
-                        wdy0 = dry0 - 9: wdy1 = dry0 - 4
-                        If wdy0 < 0 Then wdy0 = 0
-                        If wdy1 < wdy0 Then wdy1 = wdy0
-                        If wdx0 < 0 Then wdx0 = 0
-                        If wdx1 > RW - 1 Then wdx1 = RW - 1
-                        For wdx = wdx0 To wdx1
-                            If drd! < sprDist(wdx) Then Line (wdx, wdy0)-(wdx, wdy1), _RGB32(255, 220, 80)
-                        Next wdx
+                        wprog! = (Timer - (enWindT!(i) - 0.5)) / 0.5
+                        If wprog! < 0 Then wprog! = 0
+                        If wprog! > 1 Then wprog! = 1
+                        wHandY = Int(ESH * 0.62): wAimY = Int(ESH * 0.34)
+                        wTopY = wHandY - Int((wHandY - wAimY) * wprog!)
+                        EnemyEyeRect ESW \ 2 + 8, wTopY, ESW \ 2 + 9, wHandY, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
+                        If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
+                            If eScrX0 < 0 Then eScrX0 = 0
+                            If eScrX1 > RW - 1 Then eScrX1 = RW - 1
+                            If eScrY0 < 0 Then eScrY0 = 0
+                            If eScrY1 > RH - 1 Then eScrY1 = RH - 1
+                            For wdx = eScrX0 To eScrX1
+                                If drd! < sprDist(wdx) Then Line (wdx, eScrY0)-(wdx, eScrY1), _RGB32(70, 60, 50)
+                            Next wdx
+                        End If
+                        ' selftest 47-probe: INGEN amber ruta ovanför huvudet under windup
+                        If selftest And testPhase = 47 And i = 0 Then
+                            For wdy = dry0 - 12 To dry0 - 1
+                                For wdx = drx0 To drx1
+                                    If wdy >= 0 And wdx >= 0 And wdx < RW And Point(wdx, wdy) = _RGB32(255, 220, 80) Then c47amber = 1
+                                Next wdx
+                            Next wdy
+                        End If
                     End If
                 End If
             Case 5   ' projectile ball: cheap 1px dark rim + body (+ white-hot core for enemy balls, 6F FIX C)
@@ -12859,7 +12880,7 @@ SelftestDrive:
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 projEnemySpawned = 0
                 state$ = "playing"
-                c47tDet! = -1: c47first! = -1: c47wind = 0: c47ok = 0
+                c47tDet! = -1: c47first! = -1: c47wind = 0: c47amber = 0: c47ok = 0
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
@@ -12875,8 +12896,10 @@ SelftestDrive:
                     End
                 End If
                 If c47first! > -0.5 Or Timer - testT0 > 5 Then
-                    If c47tDet! > -0.5 And c47first! > -0.5 And c47first! - c47tDet! >= 1.4 And c47first! - c47tDet! <= 3 And c47wind = 1 Then
-                        stMsg$ = "PASS 8b-fire-discipline (detect -> enFireT+1.0 s arm -> 0.5 s windup (flag seen): first ball at +" + LTrim$(Str$(Int((c47first! - c47tDet!) * 100) / 100)) + " s, no shot within 1.0 s of detection)"
+                    ' 0.2.0-c.2: the cue is the WEAPON-LIFT overlay state (enWindOn), NOT an amber box
+                    ' above the head — c47amber must stay 0 across the whole windup
+                    If c47tDet! > -0.5 And c47first! > -0.5 And c47first! - c47tDet! >= 1.4 And c47first! - c47tDet! <= 3 And c47wind = 1 And c47amber = 0 Then
+                        stMsg$ = "PASS 8b-fire-discipline (detect -> enFireT+1.0 s arm -> 0.5 s weapon-lift windup (enWindOn seen, NO amber box above head): first ball at +" + LTrim$(Str$(Int((c47first! - c47tDet!) * 100) / 100)) + " s, no shot within 1.0 s of detection)"
                         Gosub STLog
                         testPhase = 48: testT0 = Timer: testFlag = 0
                     Else
@@ -13189,7 +13212,9 @@ SelftestDrive:
                         If prActive(c51pi) And prOwner(c51pi) = 1 Then
                             c51off! = (prX(c51pi) - enX(0)) * Cos(c51aim!) + (prY(c51pi) - enY(0)) * Sin(c51aim!)
                             c51open = OpenCell%(Int(prX(c51pi)), Int(prY(c51pi)))
-                            If c51off! > 0.2 And c51off! < 3.5 And c51open = 1 Then c51ok = c51ok + 1
+                            ' 0.2.0-c.2: muzzle offset >= 0.5 toward the player, spawn cell open,
+                            ' spawn z = weapon/chest height 0.65 (inside the |prZ-0.5|<0.5 hit band)
+                            If c51off! > 0.45 And c51off! < 3.5 And c51open = 1 And Abs(prZ(c51pi) - 0.65) < 0.02 Then c51ok = c51ok + 1
                             c51n = c51n + 1
                         End If
                     Next c51pi
@@ -13197,7 +13222,7 @@ SelftestDrive:
                 End If
                 If c51n >= 3 Or Timer - testT0 > 6 Then
                     If c51ok >= 3 And c51n >= 3 Then
-                        stMsg$ = "PASS 8f-muzzle (" + Str$(c51n) + " enemy balls: every spawn has positive muzzle offset toward the player and an OPEN spawn cell — the ball leaves the gun, not the stomach)"
+                        stMsg$ = "PASS 8f-muzzle (" + Str$(c51n) + " enemy balls: every spawn >= 0.5 cell muzzle offset toward the player, OPEN spawn cell, z=0.65 gun height — the ball leaves the gun, not the stomach)"
                         Gosub STLog
                         testPhase = 52: testT0 = Timer: testFlag = 0
                     Else

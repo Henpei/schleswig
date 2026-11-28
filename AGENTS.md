@@ -837,3 +837,18 @@ JOB 6 (blunderbuss random scatter): the wpPellets>1 branch (blunderbuss only)
 NOTE: the replay suites share /tmp/schleswig_replay.scr + .log — run them
 STRICTLY SEQUENTIALLY, never in parallel (parallel runs clobber the shared
 script/log and fail on timing artifacts, not on game bugs).
+
+## SCHLESWIG 0.2.0-c.2 — windup = weapon lift, ball from the gun (feel-test follow-up 2)
+- Amber box above the head RETIRED (André read it as a projectile). enBuf& has
+  only 2 walk frames — NO aim-ansatz frame exists — so ALL ball-shooter types
+  (U/O/K) get the painted weapon-raise overlay: a barrel line rising from the
+  hand zone (62% of ESH) to aim height (34%) over the 0.5 s windup, bottom-up,
+  mapped buffer->screen via EnemyEyeRect and z-clipped per column. SND_CLICK
+  stays at the end of the windup.
+- Ball origin = the gun: spawn z enZ+0.5 -> enZ+0.65 (weapon/chest height;
+  hit band |prZ-0.5|<0.5 still connects since |0.65-0.5|=0.15<0.5; walls at
+  z<1 still stop it), forward muzzle offset 0.35 -> 0.5 cells (guard chain
+  0.5 -> 0.15 -> 0, never inside geometry).
+- Selftest 47 (8b) re-probed: cue = enWindOn overlay state + c47amber pixel
+  probe (NO amber above the head). Selftest 51 (8f) re-probed: offset >= 0.5
+  toward player, open spawn cell, z=0.65. Suite 198 PASS / 0 FAIL.
