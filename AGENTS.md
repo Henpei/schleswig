@@ -816,3 +816,24 @@ JOB 5 (Shift+weapon switch): InKey$ reports Shift+1 as "!" etc., which never
 New sound ids: SND_DODGE = 11, SND_CLICK = 12 (SND_COUNT = 12; fas11 loops
   1..SND_COUNT so they are covered automatically).
 Selftest chain: ... 44 -> 45 -> 46 -> 47 -> 48 -> 49 -> 50 -> fas12.
+
+## SCHLESWIG 0.2.0-c addendum (jobs 2c + 6, on top of 7bcb087)
+JOB 2c (muzzle-consistent enemy shots): enemy balls now spawn at the MUZZLE —
+  0.35 cells from the shooter center along the final (spread) shot direction,
+  same flat z — so the first frame is IN FRONT of the sprite (nearer depth =
+  drawn after it) instead of above the head/overlapping the stomach. Guard:
+  if the offset cell is solid, the offset clamps back (0.35 -> 0.15 -> 0) —
+  a ball NEVER spawns inside geometry. Selftest 51 (8f-muzzle): 3 real enemy
+  balls, each with positive offset toward the player and an OPEN spawn cell.
+JOB 6 (blunderbuss random scatter): the wpPellets>1 branch (blunderbuss only)
+  now draws per-pellet RANDOM angle pang = angle + (Rnd-0.5)*2*wpSpread! plus
+  ±10% per-pellet speed jitter — a scattered disc, not a rigid starburst.
+  Register UNCHANGED (6 pellets / dmg 2 / spread 0.18 — the L8506 lock phase
+  passes untouched); MG distance-spread path untouched; player balls still
+  have no lifetime counter (die on collision only). Selftest 52 (8g): seeded
+  Rnd — all pellets within ±0.18 of aim, speed jitter within ±10%, two seeds
+  give different angle sets, close-range shot damages, wall shot dies on
+  geometry. Chain: 50 -> 51 -> 52 -> fas12. Suite 198 PASS / 0 FAIL.
+NOTE: the replay suites share /tmp/schleswig_replay.scr + .log — run them
+STRICTLY SEQUENTIALLY, never in parallel (parallel runs clobber the shared
+script/log and fail on timing artifacts, not on game bugs).

@@ -125,6 +125,8 @@ DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind   ' Fas 47 (0.2.0-c 8b fir
 DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
 DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
 DIM c50s, c50ok, c50key$   ' Fas 50 (0.2.0-c 8e shift+weapon switch) vars
+DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.0-c 8f muzzle spawn offset) vars
+DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same   ' Fas 52 (0.2.0-c 8g blunderbuss scatter) vars
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -253,7 +255,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "ea57751"
+Const strBuild$ = "7bcb087"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -2025,11 +2027,21 @@ Do
                         ' långa skott hotar men går att läsa/undvika
                         spr! = (AiRnd# - 0.5) * (0.08 + edist * 0.02)
                         ca = Cos(spr!): sa = Sin(spr!)
-                        spX = enX(i): spY = enY(i): spZ = enZ(i) + 0.5: spDZ = 0   ' 6F FIX B: fienden skjuter plant från sin egen höjd
                         spDX = (adx * ca - ady * sa) / ad: spDY = (adx * sa + ady * ca) / ad
                         spSpd! = etProjSpd!(enType(i)): spOwner = 1
                         spDmg = etProjDmg(enType(i)): spType = PR_BALL
                         spSrcType = enType(i): spTX = 0: spTY = 0: spLandT = 0
+                        spZ = enZ(i) + 0.5: spDZ = 0   ' 6F FIX B: plant från egen höjd
+                        ' 0.2.0-c JOB 2c: kulan spawnar vid MYNNINGEN — ~0.35 cell framför
+                        ' fiendens centrum i skjutriktningen (samma plana z), så den
+                        ' börjar FRAMFÖR spriten ( närmare djup = ritas efter den).
+                        ' Om offset-cellen är solid klämps offseten tillbaka mot
+                        ' centrum — spawn sker ALDRIG inuti geometri.
+                        spX = enX(i) + spDX * 0.35: spY = enY(i) + spDY * 0.35
+                        If Solid%(Int(spX), Int(spY)) Then
+                            spX = enX(i) + spDX * 0.15: spY = enY(i) + spDY * 0.15
+                            If Solid%(Int(spX), Int(spY)) Then spX = enX(i): spY = enY(i)
+                        End If
                         Gosub SpawnProjectile
                         PlaySoundVol SND_SHOT, 0.5
                         enWindOn(i) = 0
@@ -2150,13 +2162,22 @@ Do
                     apC! = Cos(aimPitch!): apS! = Sin(aimPitch!)   ' 6F FIX B: full 3D-riktning (yaw+pitch) från kamerans framåt-vektor
                     For pel = 1 To wpPellets(wpn)
                         If wpPellets(wpn) > 1 Then
-                            pang = angle + (pel - (wpPellets(wpn) + 1) / 2) * wsp2!
+                            ' 0.2.0-c JOB 6: slumpad scatter i konen — varje pelle får en
+                            ' RANDOM vinkel inom ±wsp2! (var: deterministisk jämn solfjäder,
+                            ' samma "stjärnburst" varje skott)
+                            pang = angle + (Rnd - 0.5) * 2 * wsp2!
                         Else
                             pang = angle
                         End If
                         spX = px: spY = py: spZ = 0.5
                         spDX = Cos(pang) * apC!: spDY = Sin(pang) * apC!: spDZ = apS!
-                        spSpd! = wpBallSpd!(wpn): spOwner = 0: spDmg = wpDmg(wpn): spType = PR_BALL
+                        ' 0.2.0-c JOB 6: ±10% hastighetsjitter per pelle (scatter-vapen)
+                        If wpPellets(wpn) > 1 Then
+                            spSpd! = wpBallSpd!(wpn) * (1 + (Rnd - 0.5) * 0.2)
+                        Else
+                            spSpd! = wpBallSpd!(wpn)
+                        End If
+                        spOwner = 0: spDmg = wpDmg(wpn): spType = PR_BALL
                         spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
                         Gosub SpawnProjectile
                     Next pel
@@ -13121,7 +13142,7 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 50 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> fas12 (final win -> SELFTEST OK)
                     Else
                         stMsg$ = "FAIL 8e-shift-switch ok=" + Str$(c50ok) + "/6 wpCur=" + Str$(wpCur)
                         Gosub STLog
@@ -13133,6 +13154,204 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 10 Then
                     stMsg$ = "FAIL 8e-timeout s=" + Str$(c50s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 51  ' 0.2.0-c 8f-muzzle: enemy balls spawn at the MUZZLE — positive offset from the
+                 ' shooter center along the aim (toward the player), spawn cell always OPEN
+                 ' (wall-hug guard clamps the offset back, never inside geometry)
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 5.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' edist 3, LOS clear (row 12)
+                enHP(0) = etHP(ET_MUSKETEER): enDmg(0) = etDmg(ET_MUSKETEER): enSpd(0) = 0
+                enState(0) = 1: enSeen(0) = 1: enFireT(0) = Timer - 1: enWindOn(0) = 0: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enX(1) = 14.5: enY(1) = 14.5: enActive(1) = 1: enType(1) = ET_FOOT
+                enHP(1) = etHP(ET_FOOT): enDmg(1) = etDmg(ET_FOOT): enSpd(1) = 0
+                enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                projEnemySpawned = 0: c51pe0 = 0
+                state$ = "playing"
+                c51s = 0: c51ok = 0: c51n = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If projEnemySpawned > c51pe0 Then
+                    ' inspect every active enemy ball this frame (spawn + <=1 frame of flight)
+                    c51aim! = _ATan2(py - enY(0), px - enX(0))
+                    For c51pi = 0 To PR_MAX
+                        If prActive(c51pi) And prOwner(c51pi) = 1 Then
+                            c51off! = (prX(c51pi) - enX(0)) * Cos(c51aim!) + (prY(c51pi) - enY(0)) * Sin(c51aim!)
+                            c51open = OpenCell%(Int(prX(c51pi)), Int(prY(c51pi)))
+                            If c51off! > 0.2 And c51off! < 3.5 And c51open = 1 Then c51ok = c51ok + 1
+                            c51n = c51n + 1
+                        End If
+                    Next c51pi
+                    c51pe0 = projEnemySpawned
+                End If
+                If c51n >= 3 Or Timer - testT0 > 6 Then
+                    If c51ok >= 3 And c51n >= 3 Then
+                        stMsg$ = "PASS 8f-muzzle (" + Str$(c51n) + " enemy balls: every spawn has positive muzzle offset toward the player and an OPEN spawn cell — the ball leaves the gun, not the stomach)"
+                        Gosub STLog
+                        testPhase = 52: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 8f-muzzle ok=" + Str$(c51ok) + " n=" + Str$(c51n)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+            End If
+        Case 52  ' 0.2.0-c 8g-blunder-scatter: per-pellet RANDOM angle within ±wpSpread of aim +
+                 ' ±10% speed jitter (was: deterministic even fan). Seeded Rnd; two seeds must
+                 ' give different angle sets; close-range damage and wall death unaffected
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT   ' dummy keeps the win trigger off
+                enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0
+                lastShotTime = -99
+                projSpawned = 0: c52pe0 = 0
+                state$ = "playing"
+                c52ok = 0: c52s = 0: c52n = 0
+                If wpPellets(WP_BLUNDER) = 6 And wpDmg(WP_BLUNDER) = 2 And Abs(wpSpread!(WP_BLUNDER) - 0.18) < 0.001 Then c52ok = c52ok + 1   ' register unchanged
+                c52base! = wpBallSpd!(WP_BLUNDER)
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c52s = 0 Then
+                    Randomize 1234
+                    fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                    c52s = 1: testT0 = Timer
+                ElseIf c52s = 1 Then
+                    If Timer - testT0 > 0.1 Then
+                        c52n = 0
+                        For c52pi = 0 To PR_MAX
+                            If prActive(c52pi) And prOwner(c52pi) = 0 Then
+                                c52ang!(c52n) = _ATan2(prDY(c52pi), prDX(c52pi))
+                                c52spd!(c52n) = prSpd!(c52pi)
+                                c52n = c52n + 1
+                            End If
+                        Next c52pi
+                        If c52n = 6 Then
+                            c52diff = 1
+                            c52mn! = c52spd!(0): c52mx! = c52spd!(0)
+                            For c52pi = 0 To 5
+                                If Abs(c52ang!(c52pi)) > 0.19 Then c52diff = 0
+                                If c52spd!(c52pi) < c52mn! Then c52mn! = c52spd!(c52pi)
+                                If c52spd!(c52pi) > c52mx! Then c52mx! = c52spd!(c52pi)
+                            Next c52pi
+                            If c52diff = 1 Then c52ok = c52ok + 1   ' all 6 pellets inside the cone ±0.18
+                            If c52mx! - c52mn! > 0 And c52mx! <= c52base! * 1.1 + 0.001 And c52mn! >= c52base! * 0.9 - 0.001 Then c52ok = c52ok + 1   ' ±10% speed jitter present
+                        End If
+                        For c39j = 0 To PR_MAX
+                            If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
+                        Next c39j
+                        c52s = 2: testT0 = Timer
+                    End If
+                ElseIf c52s = 2 Then
+                    If Timer - testT0 > 0.3 Then
+                        Randomize 5678
+                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        c52s = 3: testT0 = Timer
+                    End If
+                ElseIf c52s = 3 Then
+                    If Timer - testT0 > 0.1 Then
+                        c52n = 0: c52diff = 0
+                        For c52pi = 0 To PR_MAX
+                            If prActive(c52pi) And prOwner(c52pi) = 0 Then
+                                If c52n < 12 Then
+                                    c52ang!(c52n + 6) = _ATan2(prDY(c52pi), prDX(c52pi))
+                                    If Abs(c52ang!(c52n + 6)) > 0.19 Then c52diff = 1
+                                End If
+                                c52n = c52n + 1
+                            End If
+                        Next c52pi
+                        ' second seed: all in cone + at least one pellet angle differs from shot 1
+                        c52same = 1
+                        For c52pi = 0 To 5
+                            If Abs(c52ang!(c52pi + 6) - c52ang!(c52pi)) > 0.01 Then c52same = 0
+                        Next c52pi
+                        If c52n = 6 And c52diff = 0 Then c52ok = c52ok + 1
+                        If c52same = 0 Then c52ok = c52ok + 1   ' two seeds -> different scatter (randomness proven)
+                        For c39j = 0 To PR_MAX
+                            If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
+                        Next c39j
+                        ' close-range damage: FOOT 1 cell ahead (aim east, angle 0)
+                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = etHP(ET_FOOT): enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        c52hp0 = enHP(0)
+                        Randomize 999
+                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        c52s = 4: testT0 = Timer
+                    End If
+                ElseIf c52s = 4 Then
+                    If Timer - testT0 > 0.6 Then
+                        If enHP(0) < c52hp0 Then c52ok = c52ok + 1   ' close-range pellets damage
+                        ' wall clamp: aim south into wall (7,13), fire — balls die on geometry, no crash
+                        For c39j = 0 To PR_MAX
+                            If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
+                        Next c39j
+                        angle = _Pi / 2: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        Randomize 777
+                        fireBtn = 1
+                        c52s = 5: testT0 = Timer
+                    End If
+                ElseIf c52s = 5 Then
+                    If Timer - testT0 > 0.6 Then
+                        c52n = 0
+                        For c52pi = 0 To PR_MAX
+                            If prActive(c52pi) And prOwner(c52pi) = 0 Then c52n = c52n + 1
+                        Next c52pi
+                        If c52n = 0 Then c52ok = c52ok + 1   ' wall shot: all pellets died on the wall, no crash, no leftover balls
+                        If c52ok = 7 Then
+                            stMsg$ = "PASS 8g-blunder-scatter (register 6 pellets/dmg2/0.18 intact; seeded Rnd: all pellets within ±0.18 of aim, ±10% speed jitter, two seeds -> different angle sets; close-range shot damages; wall shot dies on geometry)"
+                            Gosub STLog
+                            gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                            mapFile$ = selftestMap$
+                            Gosub LoadMapAuto
+                            Gosub ApplyMapSpawns
+                            Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                            injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                            For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                            enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                            enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                            For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                            For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                            wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                            bfsForX = -1: bfsForY = -1
+                            winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                            runT0 = Timer - 3
+                            mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                            state$ = "playing"
+                            testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 52 -> fas12 (final win -> SELFTEST OK)
+                        Else
+                            stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/7 n=" + Str$(c52n)
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    End If
+                End If
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8g-timeout s=" + Str$(c52s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
