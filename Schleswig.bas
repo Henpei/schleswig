@@ -80,6 +80,7 @@ Const gunShakeAmp = 3        ' screen shake amplitude (px)
 Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of center
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
+DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
 DIM gunSway, gunTX, gunTY, movedCells   ' Fas 4C working vars (selftest reads gunSway/gunX)
 DIM gunBW, gunBH, gunBuf&(WP_COUNT), gunBaseX, gunRendered   ' 6A: EN sprite-buffer PER VAPEN + rest pos + selftest counter
 DIM inj16r, gr16a, gr16b, gunX0, minGunX, mf16n, ej16, c16done   ' Fas 4C selftest working vars
@@ -119,6 +120,11 @@ DIM c42s, c42ok, c42done, c42w&, c42u&, c42v&, c42vN, c42vPrev, c42step   ' Fas 
 DIM c43key$, c43s, c43ok, c43done, c43f&, c43m&, c43pr0, c43exp   ' Fas 43 (7d-M-toggle state machine) vars
 DIM c44j, c44s, c44bad, c44ok, c44seed&, c44losWall   ' Fas 44 (0.2.0 W1 wall-clip investigation) vars
 DIM c45i, c45s, c45ok, c45done, c45probe, c45t&, c45tx, c45ty, c45maps$(5), c45expA!, c45dir$   ' Fas 45 (0.2.0-b 7f start-angle rule) vars
+DIM c46s, c46ok, c46pe0, c46seen, c46losA, c46losB   ' Fas 46 (0.2.0-c 8a LOS start-cell) vars
+DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind   ' Fas 47 (0.2.0-c 8b fire discipline) vars
+DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
+DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
+DIM c50s, c50ok, c50key$   ' Fas 50 (0.2.0-c 8e shift+weapon switch) vars
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -247,7 +253,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "8927a9d"
+Const strBuild$ = "ea57751"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -431,6 +437,7 @@ stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0   ' 6E F
 DIM SHARED sndLastId, sndLastF0!
 DIM enType(10), enZigX(10), enZigY(10), enZigT(10), enZigS(10)   ' per-enemy type + zigzag target cell / re-roll timer / side sign
 DIM enFireT(10)                                                   ' Fas 4B: next allowed fire time per enemy (ranged types)
+DIM enWindOn(10), enWindT!(10)                                    ' 0.2.0-c: ball-shooter windup (~0.5 s visible cue before the shot)
 DIM waveNo, killsTotal                                  ' spawn-wave counter / total kills (captain gate)
 DIM SHARED dodgeSeed&                                   ' dedicated seedable LCG for dodge rolls (read inside Function DodgeRnd#)
 DIM SHARED aiSeed&                                      ' Fas 4B: dedicated seedable LCG for enemy AI spread (Function AiRnd#)
@@ -482,7 +489,9 @@ Const SND_STEP = 7            ' fotsteg spelare
 Const SND_ESTEP = 8           ' fotsteg fiende (volym efter avstånd)
 Const SND_BOOM = 9            ' Fas 4B: mortar-landning (långt brus)
 Const SND_ALERT_G = 10        ' 6E FIX H: generals egna upptäcktsljud — ännu lägre (general-bas, 155->232 Hz)
-Const SND_COUNT = 10
+Const SND_DODGE = 11          ' 0.2.0-c: spelar-dodge — brus-whoosh (sidstepp)
+Const SND_CLICK = 12          ' 0.2.0-c: fiende-vindup trigger-click (kort fyrkantsblip)
+Const SND_COUNT = 12
 ' OBS: DIM SHARED är NÖDVÄNDIGT här — variabler som bara används inuti SUBs
 ' (InitSounds/GenSample#/PlaySoundVol) blir annars sub-lokala i QB64-PE och
 ' sndPipe& läser alltid 0 där -> alla ljud tysta no-op (ljud-debug 2026-11-23).
@@ -603,6 +612,7 @@ shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
 lockEngaged = 0: lockEngages = 0: lockDestroys = 0   ' låset engageras vid FÖRSTA fade-slutet (StartRun-vägen), INTE vid init
 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: anglePrev = 0: gunSway = 0: gunRendered = 0   ' Fas 4C viewmodel init
+plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
 vCurX = RW \ 2: vCurY = RH \ 2   ' PARKED: mouse experiment aa26eee (obrukbar)
 If _FileExists(".schleswig_scores.txt") Then
     f = FreeFile
@@ -767,6 +777,9 @@ Do
     If selftest And testPhase = 26 And c26key$ <> "" Then k$ = c26key$
     ' 0.2.0-a fas43: one-shot M-key injection for the full-map toggle (cleared on use)
     If selftest And testPhase = 43 And c43key$ <> "" Then k$ = c43key$: c43key$ = ""
+    ' 0.2.0-c fas49/50: one-shot key injections (SPACE dodge / shifted digits) — same top-of-loop rule
+    If selftest And testPhase = 49 And c49key$ <> "" Then k$ = c49key$: c49key$ = ""
+    If selftest And testPhase = 50 And c50key$ <> "" Then k$ = c50key$: c50key$ = ""
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -1081,6 +1094,7 @@ Do
             hpMsg$ = "": hpMsgTime = 0
             lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
             mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
+            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
             pendingStart = 0
             fading = 0: deathTime = 0
             hover = 0: prevHover = 0
@@ -1500,8 +1514,16 @@ Do
         qtdOn = 0
         If Timer - qtdT0 < qtdDur! Then qtdOn = 1
         ' siffertangent 1-5: byt till ägt vapen (oägt = NOP)
-        If k$ >= "1" And k$ <= "5" Then
-            wk = Val(k$) - 1
+        ' 0.2.0-c: matcha BÅDE vanliga och Shift-modifierade siffror — InKey$ ger
+        ' "!" för Shift+1, som aldrig matchade "1".."5" (vapenbyte dog under sprint)
+        dkey$ = k$
+        If dkey$ = "!" Then dkey$ = "1"
+        If dkey$ = "@" Then dkey$ = "2"
+        If dkey$ = "#" Then dkey$ = "3"
+        If dkey$ = "$" Then dkey$ = "4"
+        If dkey$ = "%" Then dkey$ = "5"
+        If dkey$ >= "1" And dkey$ <= "5" Then
+            wk = Val(dkey$) - 1
             If wpOwned(wk) And wk <> wpCur Then
                 wpRlT!(wpCur) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
                 wpCur = wk: wpSwitchT! = wpSwitchDur!
@@ -1522,6 +1544,19 @@ Do
                 PlaySoundVol SND_HIT, 0.4
             End If
         End If
+        ' 0.2.0-c: SPACE = dodge-sidstepp — riktning = nuvarande strafe-tangent
+        ' (A vänster / D höger), annars ett kort backsteg. i-frames 0.25 s,
+        ' cooldown 1.8 s, kant-utlöst (ej håll). FOV-kick via shakeT + whoosh.
+        dodgeKey = KeyDown2%(32) Or (selftest And k$ = " ") Or (replayMode And k$ = " ")
+        If dodgeKey And Not plDodgeKeyPrev And Timer >= plDodgeCD! Then
+            plDodgeT0! = Timer: plDodgeCD! = Timer + 1.8
+            If mvL Then plDodgeDX! = dirY: plDodgeDY! = -dirX
+            If mvR Then plDodgeDX! = -dirY: plDodgeDY! = dirX
+            If Not mvL And Not mvR Then plDodgeDX! = -dirX: plDodgeDY! = -dirY   ' kort backsteg
+            shakeT = 4
+            PlaySound SND_DODGE
+        End If
+        plDodgeKeyPrev = dodgeKey
         ' 6H: R = manuell reload (KeyDown2% — versal+gemen; i replay/selftest även k$-tap).
         ' Startar wpRlT om magasinet inte är fullt och poolen har ammo. Auto-reload kvar.
         If KeyDown2%(Asc("R")) Or (replayMode And (k$ = "r" Or k$ = "R")) Or (selftest And (k$ = "r" Or k$ = "R")) Then
@@ -1572,6 +1607,18 @@ Do
         If OpenCell%(Int(nx + Sgn(nx - px) * 0.2), Int(py)) Then px = nx
         If OpenCell%(Int(px), Int(ny + Sgn(ny - py) * 0.2)) Then py = ny   ' 5E FIX: was swapped (checked (y,x) — invisible phantom walls on vertical moves)
     End If
+    ' 0.2.0-c: dodge-burst — 3x hastighet i 0.25 s åt sidled/bakåt, SAMMA
+    ' vägg-kontroller som vanlig gång (samma OpenCell%-klämpar, så dodgen kan
+    ' aldrig klippa in i en vägg — selftest 49 provar Solid% varje frame)
+    If plDodgeT0! > -90 And Timer - plDodgeT0! < 0.25 Then
+        nx = px + plDodgeDX! * moveStep * speed * spdMul * 3
+        ny = py + plDodgeDY! * moveStep * speed * spdMul * 3
+        If OpenCell%(Int(nx + Sgn(nx - px) * 0.2), Int(py)) Then px = nx
+        If OpenCell%(Int(px), Int(ny + Sgn(ny - py) * 0.2)) Then py = ny
+    End If
+    ' 0.2.0-c: i-frames — under dodgens 0.25 s är spelaren osårbar (kula/mörser/närstrid)
+    plIF = 0
+    If plDodgeT0! > -90 And Timer - plDodgeT0! < 0.25 Then plIF = 1
 
     ' Fas 4B: player velocity (cells/s) — used by the general's mortar lead
     pvx = (px - ox) / dt: pvy = (py - oy) / dt
@@ -1781,6 +1828,10 @@ Do
                         If enType(i) = ET_GENERAL Then PlaySound SND_ALERT_G Else PlaySound SND_ALERT   ' 6E FIX H: general-bas
                         enAlertT(i) = Timer
                     End If
+                    ' 0.2.0-c fire discipline: arm the fire timer on the PATROLL->JAKT
+                    ' transition (was enFireT=0 at spawn -> could fire the SAME frame as
+                    ' detection). The alert warns, the timer disarms (~1 s).
+                    If enState(i) = 0 Then enFireT(i) = Timer + 1
                     enState(i) = 1     ' fri sikt + inom 6 celler -> JAKT
                 End If
             End If
@@ -1962,18 +2013,28 @@ Do
             ' lobs a MORTAR at the player's PREDICTED position (pos + vel * flygtid).
             If etShoot(enType(i)) > 0 And enSeen(i) And enState(i) >= 1 And Timer >= enFireT(i) Then
                 If etShoot(enType(i)) = 1 And edist >= etMinR!(enType(i)) And edist <= etRange!(enType(i)) Then   ' 6F FIX D: per-typ räckvidd
-                    adx = px - enX(i): ady = py - enY(i)
-                    ad = Sqr(adx * adx + ady * ady): If ad < 0.01 Then adx = 1: ady = 0: ad = 1
-                    spr! = (AiRnd# - 0.5) * 0.12   ' small seeded spread
-                    ca = Cos(spr!): sa = Sin(spr!)
-                    spX = enX(i): spY = enY(i): spZ = enZ(i) + 0.5: spDZ = 0   ' 6F FIX B: fienden skjuter plant från sin egen höjd
-                    spDX = (adx * ca - ady * sa) / ad: spDY = (adx * sa + ady * ca) / ad
-                    spSpd! = etProjSpd!(enType(i)): spOwner = 1
-                    spDmg = etProjDmg(enType(i)): spType = PR_BALL
-                    spSrcType = enType(i): spTX = 0: spTY = 0: spLandT = 0
-                    Gosub SpawnProjectile
-                    PlaySoundVol SND_SHOT, 0.5
-                    enFireT(i) = Timer + etFireT!(enType(i))
+                    ' 0.2.0-c: synlig windup ~0.5 s före kulan (U/O/K) — målar-markör över
+                    ' huvudet + trigger-click; G's mörser behåller sin egen telegraf.
+                    If enWindOn(i) = 0 Then
+                        enWindOn(i) = 1: enWindT!(i) = Timer + 0.5
+                        PlaySoundVol SND_CLICK, 0.6   ' trigger-click
+                    ElseIf Timer >= enWindT!(i) Then
+                        adx = px - enX(i): ady = py - enY(i)
+                        ad = Sqr(adx * adx + ady * ady): If ad < 0.01 Then adx = 1: ady = 0: ad = 1
+                        ' 0.2.0-c: spridning växer med avståndet (som spelarens MG) —
+                        ' långa skott hotar men går att läsa/undvika
+                        spr! = (AiRnd# - 0.5) * (0.08 + edist * 0.02)
+                        ca = Cos(spr!): sa = Sin(spr!)
+                        spX = enX(i): spY = enY(i): spZ = enZ(i) + 0.5: spDZ = 0   ' 6F FIX B: fienden skjuter plant från sin egen höjd
+                        spDX = (adx * ca - ady * sa) / ad: spDY = (adx * sa + ady * ca) / ad
+                        spSpd! = etProjSpd!(enType(i)): spOwner = 1
+                        spDmg = etProjDmg(enType(i)): spType = PR_BALL
+                        spSrcType = enType(i): spTX = 0: spTY = 0: spLandT = 0
+                        Gosub SpawnProjectile
+                        PlaySoundVol SND_SHOT, 0.5
+                        enWindOn(i) = 0
+                        enFireT(i) = Timer + etFireT!(enType(i))
+                    End If
                 ElseIf etShoot(enType(i)) = 2 And edist <= etRange!(enType(i)) Then   ' 6F FIX D: per-typ räckvidd
                     ft! = etMortarT!(enType(i))
                     mtx = Int(px + pvx * ft!): mty = Int(py + pvy * ft!)
@@ -1989,7 +2050,11 @@ Do
                     Gosub SpawnProjectile
                     PlaySoundVol SND_SHOT, 0.4
                     enFireT(i) = Timer + etFireT!(enType(i))
+                Else
+                    enWindOn(i) = 0   ' 0.2.0-c: utanför räckvidden -> avbryt windup
                 End If
+            Else
+                If etShoot(enType(i)) = 1 Then enWindOn(i) = 0   ' 0.2.0-c: fire-gate stängd -> avbryt windup
             End If
             ' Fas 4: fotsteg fiende — var 0.5 cell rörelse, volym dämpad med avstånd
             enStepAcc(i) = enStepAcc(i) + Sqr((enX(i) - oex) ^ 2 + (enY(i) - oey) ^ 2)
@@ -2001,7 +2066,8 @@ Do
                 PlaySoundVol SND_ESTEP, evol!
             End If
             ' närstridsskada (oförändrad mekanik från Fas 3): dist<0.8, cooldown 0.7 s
-            If edist < 0.8 And Timer - enLastHit(i) >= 0.7 Then
+            ' 0.2.0-c: i-frames — dodge gör spelaren osårbar även mot närstrid
+            If edist < 0.8 And plIF = 0 And Timer - enLastHit(i) >= 0.7 Then
                 enLastHit(i) = Timer
                 hp = hp - enDmg(i)
                 dmgTaken = dmgTaken + enDmg(i)   ' highscore: närstridsskada
@@ -2750,6 +2816,19 @@ Do
                             Next eex
                         End If
                     End If
+                    ' 0.2.0-c: windup-markör — lysande ruta ovanför huvudet medan
+                    ' kulskytten (U/O/K) laddar (~0.5 s före skottet)
+                    If enWindOn(i) Then
+                        wdx0 = (drx0 + drx1) \ 2 - 3: wdx1 = (drx0 + drx1) \ 2 + 3
+                        wdy0 = dry0 - 9: wdy1 = dry0 - 4
+                        If wdy0 < 0 Then wdy0 = 0
+                        If wdy1 < wdy0 Then wdy1 = wdy0
+                        If wdx0 < 0 Then wdx0 = 0
+                        If wdx1 > RW - 1 Then wdx1 = RW - 1
+                        For wdx = wdx0 To wdx1
+                            If drd! < sprDist(wdx) Then Line (wdx, wdy0)-(wdx, wdy1), _RGB32(255, 220, 80)
+                        Next wdx
+                    End If
                 End If
             Case 5   ' projectile ball: cheap 1px dark rim + body (+ white-hot core for enemy balls, 6F FIX C)
                 If drx1 >= drx0 And dry1 > dry0 Then
@@ -3380,16 +3459,19 @@ LOOP
 ' scale, etMinWave spawn gating wave (general additionally: wave Mod 5 = 0).
 InitEnemyTypes:
     etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0.3: etDodgeMelee!(ET_FOOT) = 0.1: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(170, 35, 35):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
-    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(200, 30, 80):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, rackvidd 2-8)
+    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(200, 30, 80):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
     etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(150, 90, 40):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
-    etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, rackvidd 2.5-7)
+    etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
     etName$(ET_GENERAL) = "GENERAL":    etHP(ET_GENERAL) = 25: etDmg(ET_GENERAL) = 10: etSpd!(ET_GENERAL) = 0.2:  etZigAmp(ET_GENERAL) = 0: etDodge!(ET_GENERAL) = 0: etDodgeMelee!(ET_GENERAL) = 0:    etShoot(ET_GENERAL) = 2: etHold!(ET_GENERAL) = 0:   etCol&(ET_GENERAL) = _RGB32(30, 90, 40):   etSpr(ET_GENERAL) = 0: etScale!(ET_GENERAL) = 1.4: etMinWave(ET_GENERAL) = ET_BOSS_STEP: etFireT!(ET_GENERAL) = 2: etProjSpd!(ET_GENERAL) = 0:   etProjDmg(ET_GENERAL) = 0: etMortarT!(ET_GENERAL) = 1.8: etSplashR!(ET_GENERAL) = 1.5: etSplashDmg(ET_GENERAL) = 25   ' 6F FIX D: G mörser-kadens 3->2 s (mest aggressiv)
     ' 6F FIX D: räckvidd per fiendetyp — kula: etMinR!..etRange!, mörser: <= etRange!
+    ' 0.2.0-c: räckvidden HÖJD så kulskyttar når riktiga avstånd (detektionen är
+    ' fortfarande 6 celler, men när fienden väl är JAKT kan spelaren inte backa
+    ' bortom räckvidden för att bli oskjutbar)
     etMinR!(ET_FOOT) = 0:      etRange!(ET_FOOT) = 0      ' FOOT = ren melee-laddning (svagast, skjuter aldrig)
-    etMinR!(ET_OFFICER) = 2:   etRange!(ET_OFFICER) = 8
-    etMinR!(ET_MUSKETEER) = 3: etRange!(ET_MUSKETEER) = 5.5 ' stannar och skjuter (etHold 4)
-    etMinR!(ET_CAPTAIN) = 2.5: etRange!(ET_CAPTAIN) = 7
-    etMinR!(ET_GENERAL) = 0:   etRange!(ET_GENERAL) = 12
+    etMinR!(ET_OFFICER) = 2:   etRange!(ET_OFFICER) = 10    ' 0.2.0-c: 8 -> 10
+    etMinR!(ET_MUSKETEER) = 3: etRange!(ET_MUSKETEER) = 9   ' 0.2.0-c: 5.5 -> 9 (stannar och skjuter, etHold 4)
+    etMinR!(ET_CAPTAIN) = 2.5: etRange!(ET_CAPTAIN) = 11     ' 0.2.0-c: 7 -> 11
+    etMinR!(ET_GENERAL) = 0:   etRange!(ET_GENERAL) = 12    ' mörser oförändrad
     ' 6E FIX B: kroppsaspekt per typ (bredd/höjd i sprite-render): alla 0.667 (=0.6/0.9 som före), G 0.8 (bred general)
     For i = 0 To ET_COUNT - 1: etAspect!(i) = 0.667: Next i
     etAspect!(ET_GENERAL) = 0.8
@@ -3683,6 +3765,7 @@ SpawnEnemies:
         enType(i) = ET_FOOT
         enZigX(i) = 0: enZigY(i) = 0: enZigT(i) = 0: enZigS(i) = 1
         enFireT(i) = 0      ' Fas 4B: ranged fire timer
+        enWindOn(i) = 0: enWindT!(i) = 0   ' 0.2.0-c: windup state reset
         enAnimF(i) = 0: enAnimT!(i) = -99: enLastAX(i) = 0: enLastAY(i) = 0   ' 6E FIX A: gång-animationsframe
         enZ(i) = 0       ' 6F FIX B: fiende på golvet
     Next i
@@ -3742,6 +3825,7 @@ SpawnEnemies:
         enZigX(sl) = Int(enX(sl)): enZigY(sl) = Int(enY(sl)): enZigT(sl) = 0
         enZigS(sl) = 1: If Rnd < 0.5 Then enZigS(sl) = -1
         enFireT(sl) = 0
+        enWindOn(sl) = 0: enWindT!(sl) = 0   ' 0.2.0-c: windup state reset per spawn
     Next sl
     Return
 
@@ -3900,6 +3984,9 @@ InitSounds:
     sndWave(SND_STEP) = 1: sndF0!(SND_STEP) = 0: sndF1!(SND_STEP) = 0: sndDur!(SND_STEP) = 0.045: sndVol!(SND_STEP) = 0.1
     sndWave(SND_ESTEP) = 1: sndF0!(SND_ESTEP) = 0: sndF1!(SND_ESTEP) = 0: sndDur!(SND_ESTEP) = 0.05: sndVol!(SND_ESTEP) = 0.12
     sndWave(SND_BOOM) = 1: sndF0!(SND_BOOM) = 0: sndF1!(SND_BOOM) = 0: sndDur!(SND_BOOM) = 0.4: sndVol!(SND_BOOM) = 0.5
+    ' 0.2.0-c: dodge-whoosh (brus med fallande env) + windup trigger-click (880->520 Hz fyrkant)
+    sndWave(SND_DODGE) = 1: sndF0!(SND_DODGE) = 0: sndF1!(SND_DODGE) = 0: sndDur!(SND_DODGE) = 0.18: sndVol!(SND_DODGE) = 0.3
+    sndWave(SND_CLICK) = 2: sndF0!(SND_CLICK) = 880: sndF1!(SND_CLICK) = 520: sndDur!(SND_CLICK) = 0.05: sndVol!(SND_CLICK) = 0.2
     stepAcc = 0
     For i = 0 To 10: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
     Return
@@ -4106,6 +4193,7 @@ StartRun:
     hpMsg$ = "": hpMsgTime = 0
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
     deathTime = 0: hover = 0: prevHover = 0: winPending = 0: runTimeFrozen = -1   ' VIDARE: reset tid 0 (ej fryst)
     runT0 = Timer: shotsFired = 0: dmgTaken = 0
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer: lvlT0 = Timer: lvlTime(lvlIdx) = 0   ' 5C: per-level-segment score snapshot
@@ -4639,6 +4727,7 @@ LoadLevel:
     hpMsg$ = "": hpMsgTime = 0
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
     winPending = 0: runTimeFrozen = -1: deathTime = 0
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
@@ -4866,6 +4955,9 @@ LOSCheck:
     If ldist < 0.01 Then Return
     lrx = ldx / ldist: lry = ldy / ldist
     lmx = Int(fx): lmy = Int(fy)
+    ' 0.2.0-c W1 closure: test the START cell too — an in-wall unit can never get
+    ' losOK (0.2.0-a measured the blind spot: LOSCheck only tested cells stepped into)
+    If Solid%(lmx, lmy) Then losOK = 0: Return
     If lrx = 0 Then lddx = 1E+30 Else lddx = Abs(1 / lrx)
     If lry = 0 Then lddy = 1E+30 Else lddy = Abs(1 / lry)
     If lrx < 0 Then lstepX = -1: lsdx = (fx - lmx) * lddx Else lstepX = 1: lsdx = (lmx + 1 - fx) * lddx
@@ -4986,7 +5078,10 @@ EnemyTakeHit:
         ' the same 0.5 s per-enemy cooldown as the PATROLL->JAKT transition
         ' (general plays SND_ALERT_G). EnemyTakeHit is the ONE damage funnel —
         ' projectile hits, axe melee hits and mortar splash all land here.
-        If enState(hitE) = 0 Then enState(hitE) = 1
+        If enState(hitE) = 0 Then
+            enState(hitE) = 1
+            enFireT(hitE) = Timer + 1   ' 0.2.0-c: aggro-on-hit arms the fire timer too (~1 s)
+        End If
         enLx(hitE) = px: enLy(hitE) = py: enLastSeen(hitE) = Timer
         If Timer - enAlertT(hitE) >= 0.5 Then
             If enType(hitE) = ET_GENERAL Then PlaySound SND_ALERT_G Else PlaySound SND_ALERT
@@ -5103,8 +5198,8 @@ UpdateProjectiles:
                             End If
                         Next j
                     Else
-                        ' enemy ball vs player
-                        If Sqr((px - prX(pi)) ^ 2 + (py - prY(pi)) ^ 2) < 0.35 And Abs(prZ(pi) - 0.5) < 0.5 Then   ' 6F FIX B: träff även i höjdled
+                        ' enemy ball vs player — 0.2.0-c: i-frames (plIF) låter kulan passera utan skada
+                        If plIF = 0 And Sqr((px - prX(pi)) ^ 2 + (py - prY(pi)) ^ 2) < 0.35 And Abs(prZ(pi) - 0.5) < 0.5 Then   ' 6F FIX B: träff även i höjdled
                             hp = hp - prDmg(pi)
                             If hp < 0 Then hp = 0
                             dmgTaken = dmgTaken + prDmg(pi)   ' highscore: projektil-skada
@@ -5142,7 +5237,7 @@ MortarLand:
     splX = cx: splY = cy: splT0 = Timer   ' 6A: splash-ring fx vid nedslag (render)
     PlaySound SND_BOOM
     pd = Sqr((px - cx) ^ 2 + (py - cy) ^ 2)
-    If pd <= sR! Then
+    If pd <= sR! And plIF = 0 Then   ' 0.2.0-c: i-frames gäller även mot mörser-splash
         fd! = 1: If pd > 0.5 Then fd! = 1 - (pd - 0.5) / (sR! - 0.5)
         If fd! < 0 Then fd! = 0
         dmg = Int(sDmg * fd!)
@@ -12533,14 +12628,12 @@ SelftestDrive:
             End If
             If testFlag = 6 Then
                 qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                ' report item (a): LOS from INSIDE a wall cell — LOSCheck never tests the START cell,
-                ' only cells stepped into. (12,2) has a wall neighbor -> 0; (3,2) has an OPEN
-                ' neighbor (2,2) -> 1: an in-wall enemy WOULD get losOK and pass the fire gate,
-                ' but its ball dies on the first in-wall substep, and no displacement path reaches it.
+                ' report item (a) — UPDATED 0.2.0-c: LOSCheck now tests the START cell too
+                ' (W1 closure), so an in-wall start can never get losOK. Both probes must be 0 now.
                 fx = 12.5: fy = 2.5: tx = 11.5: ty = 2.5: Gosub LOSCheck
                 c44losWall = losOK
                 fx = 3.5: fy = 2.5: tx = 2.5: ty = 2.5: Gosub LOSCheck
-                stMsg$ = "W1-note losFromInsideWall: (12,2)->(11,2)=" + Str$(c44losWall) + " wall-neighbor; (3,2)->(2,2)=" + Str$(losOK) + " open-neighbor (LOSCheck skips the start cell -> in-wall enemy gets LOS; its ball dies on the first in-wall substep; W1 invariant: no path reaches inside geometry)"
+                stMsg$ = "W1-note losFromInsideWall CLOSED 0.2.0-c: (12,2)->(11,2)=" + Str$(c44losWall) + ", (3,2)->(2,2)=" + Str$(losOK) + " (both in-wall starts now losOK=0 — LOSCheck tests the start cell; W1 invariant from 0.2.0-a stands: no displacement path reaches inside geometry)"
                 Gosub STLog
                 If c44bad = 0 And c44ok = 5 Then
                     stMsg$ = "PASS 7e-w1-wallclip (enemy adjacent to wall (7,13), dodge forced toward the wall with seeded DodgeRnd#: 3 glides + 2 QTD teleports, Solid%(Int(enX),Int(enY))=0 every frame, all 5 dodges executed)"
@@ -12662,10 +12755,384 @@ SelftestDrive:
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 45 -> fas12 (final win -> SELFTEST OK)
+                    testPhase = 46: testT0 = Timer: testFlag = 0   ' chain: 45 -> 46 -> ... -> 50 -> fas12 (final win -> SELFTEST OK)
                 End If
                 If Timer - testT0 > 30 Then
                     stMsg$ = "FAIL 7f-timeout s=" + Str$(c45s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 46  ' 0.2.0-c 8a-los-startcell: LOSCheck tests the START cell — an in-wall enemy gets
+                 ' enSeen=0 and NEVER fires; open->open LOS and the normal fire path still work
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 12.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' (12,2) is a WALL cell
+                enHP(0) = etHP(ET_MUSKETEER): enDmg(0) = etDmg(ET_MUSKETEER): enSpd(0) = 0
+                enState(0) = 1: enSeen(0) = 1: enFireT(0) = Timer - 1: enWindOn(0) = 0: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enX(1) = 14.5: enY(1) = 14.5: enActive(1) = 1: enType(1) = ET_FOOT   ' dummy keeps the win trigger off
+                enHP(1) = etHP(ET_FOOT): enDmg(1) = etDmg(ET_FOOT): enSpd(1) = 0
+                enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                projEnemySpawned = 0: c46pe0 = 0
+                state$ = "playing"
+                c46s = 0: c46ok = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And Timer - testT0 >= 1.5 Then
+                fx = 12.5: fy = 2.5: tx = 11.5: ty = 2.5: Gosub LOSCheck: c46losA = losOK   ' in-wall start
+                fx = 2.5: fy = 12.5: tx = 13.5: ty = 12.5: Gosub LOSCheck: c46losB = losOK   ' open row 12
+                If c46losA = 0 And c46losB = 1 Then c46ok = c46ok + 1
+                c46seen = enSeen(0)
+                If c46seen = 0 Then c46ok = c46ok + 1   ' pass 1 recomputed enSeen via the hardened LOSCheck
+                If projEnemySpawned = c46pe0 Then c46ok = c46ok + 1   ' in-wall JAKT shooter: 0 balls in 1.5 s
+                If c46ok = 3 Then
+                    stMsg$ = "PASS 8a-los-startcell (start-cell test: in-wall (12,2) start losOK=0, open row-12 losOK=1; in-wall JAKT musketeer enSeen=0, 0 enemy balls in 1.5 s)"
+                    Gosub STLog
+                    enX(0) = 10.5: enY(0) = 12.5: enState(0) = 1: enFireT(0) = Timer - 1: enWindOn(0) = 0   ' positive control: open cell, edist 3
+                    c46pe0 = projEnemySpawned
+                    testFlag = 2: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 8a-los-startcell ok=" + Str$(c46ok) + "/3 losA=" + Str$(c46losA) + " losB=" + Str$(c46losB) + " enSeen=" + Str$(c46seen) + " proj+=" + Str$(projEnemySpawned - c46pe0)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 Then
+                If projEnemySpawned > c46pe0 Then
+                    stMsg$ = "PASS 8a-los-startcell-control (same musketeer on an OPEN cell, edist 3: fired after windup, proj+=" + Str$(projEnemySpawned - c46pe0) + " — normal LOS + fire path unaffected)"
+                    Gosub STLog
+                    testPhase = 47: testT0 = Timer: testFlag = 0
+                ElseIf Timer - testT0 > 3 Then
+                    stMsg$ = "FAIL 8a-control-timeout proj+=" + Str$(projEnemySpawned - c46pe0)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 47  ' 0.2.0-c 8b-fire-discipline: PATROLL->JAKT arms enFireT +1.0 s (no shot the same
+                 ' frame as detection) + 0.5 s ball windup — first ball lands >= ~1.5 s after detect
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' edist 3 < 6 -> self-detects
+                enHP(0) = etHP(ET_MUSKETEER): enDmg(0) = etDmg(ET_MUSKETEER): enSpd(0) = 0
+                enState(0) = 0: enFireT(0) = 0: enWindOn(0) = 0: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enLx(0) = enX(0): enLy(0) = enY(0)
+                enX(1) = 14.5: enY(1) = 14.5: enActive(1) = 1: enType(1) = ET_FOOT
+                enHP(1) = etHP(ET_FOOT): enDmg(1) = etDmg(ET_FOOT): enSpd(1) = 0
+                enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                projEnemySpawned = 0
+                state$ = "playing"
+                c47tDet! = -1: c47first! = -1: c47wind = 0: c47ok = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enState(0) = 1 And c47tDet! < -0.5 Then c47tDet! = Timer
+                If enWindOn(0) = 1 Then c47wind = 1
+                If projEnemySpawned > 0 And c47first! < -0.5 Then c47first! = Timer
+                If c47first! > -0.5 And c47tDet! > -0.5 And c47first! - c47tDet! < 1 Then
+                    stMsg$ = "FAIL 8b-early-shot: ball " + Str$(c47first! - c47tDet!) + " s after detection (< 1.0 s)"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+                If c47first! > -0.5 Or Timer - testT0 > 5 Then
+                    If c47tDet! > -0.5 And c47first! > -0.5 And c47first! - c47tDet! >= 1.4 And c47first! - c47tDet! <= 3 And c47wind = 1 Then
+                        stMsg$ = "PASS 8b-fire-discipline (detect -> enFireT+1.0 s arm -> 0.5 s windup (flag seen): first ball at +" + LTrim$(Str$(Int((c47first! - c47tDet!) * 100) / 100)) + " s, no shot within 1.0 s of detection)"
+                        Gosub STLog
+                        testPhase = 48: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 8b-fire-discipline det=" + Str$(c47tDet!) + " first=" + Str$(c47first!) + " wind=" + Str$(c47wind)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+            End If
+        Case 48  ' 0.2.0-c 8c-range-spread: raised range bands (O 2-10, U 3-9, K 2.5-11, G 0-12) +
+                 ' enemy ball spread grows with distance (same AiRnd seed -> far shot deviates more)
+            If testFlag = 0 Then
+                Gosub InitEnemyTypes
+                c48ok = 0
+                If etMinR!(ET_OFFICER) = 2 And etRange!(ET_OFFICER) = 10 And etMinR!(ET_MUSKETEER) = 3 And etRange!(ET_MUSKETEER) = 9 And etMinR!(ET_CAPTAIN) = 2.5 And etRange!(ET_CAPTAIN) = 11 And etMinR!(ET_GENERAL) = 0 And etRange!(ET_GENERAL) = 12 Then c48ok = c48ok + 1
+                c48seed& = 424242: aiSeed& = c48seed&: c48r! = AiRnd#
+                If Abs(c48r! - 0.5) < 0.2 Then c48seed& = 424243: aiSeed& = c48seed&: c48r! = AiRnd#
+                If Abs(c48r! - 0.5) > 0.2 Then c48ok = c48ok + 1   ' deterministic nonzero spread seed
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 5.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' near: edist 3
+                enHP(0) = etHP(ET_MUSKETEER): enDmg(0) = etDmg(ET_MUSKETEER): enSpd(0) = 0
+                enState(0) = 1: enFireT(0) = Timer - 1: enWindOn(0) = 0: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enX(1) = 14.5: enY(1) = 14.5: enActive(1) = 1: enType(1) = ET_FOOT
+                enHP(1) = etHP(ET_FOOT): enDmg(1) = etDmg(ET_FOOT): enSpd(1) = 0
+                enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                projEnemySpawned = 0: c48pe0 = 0
+                state$ = "playing"
+                c48s = 0: c48devN! = 0: c48devF! = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c48s = 0 Then
+                    aiSeed& = c48seed&
+                    enFireT(0) = Timer - 1: enWindOn(0) = 0
+                    c48s = 1: testT0 = Timer
+                ElseIf c48s = 1 Then
+                    If projEnemySpawned > c48pe0 Then
+                        For c48pi = 0 To PR_MAX
+                            If prActive(c48pi) And prOwner(c48pi) = 1 Then
+                                c48ang! = _ATan2(prDY(c48pi), prDX(c48pi))
+                                c48aim! = _ATan2(py - enY(0), px - enX(0))
+                                c48devN! = Abs(c48ang! - c48aim!)
+                                If c48devN! > 3.14159265 Then c48devN! = 6.2831853 - c48devN!
+                            End If
+                        Next c48pi
+                        For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j   ' clear the near ball
+                        c48pe0 = projEnemySpawned: enFireT(0) = Timer + 99: enWindOn(0) = 0
+                        enX(0) = 11.5: enY(0) = 12.5   ' far: edist 9, still within U 3..9
+                        c48s = 2: testT0 = Timer
+                    ElseIf Timer - testT0 > 3 Then
+                        stMsg$ = "FAIL 8c-near-no-ball"
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf c48s = 2 Then
+                    If Timer - testT0 > 0.3 Then
+                        aiSeed& = c48seed&   ' SAME seed -> same AiRnd draw, only the distance scale differs
+                        enFireT(0) = Timer - 1: enWindOn(0) = 0
+                        c48s = 3: testT0 = Timer
+                    End If
+                ElseIf c48s = 3 Then
+                    If projEnemySpawned > c48pe0 Then
+                        For c48pi = 0 To PR_MAX
+                            If prActive(c48pi) And prOwner(c48pi) = 1 Then
+                                c48ang! = _ATan2(prDY(c48pi), prDX(c48pi))
+                                c48aim! = _ATan2(py - enY(0), px - enX(0))
+                                c48devF! = Abs(c48ang! - c48aim!)
+                                If c48devF! > 3.14159265 Then c48devF! = 6.2831853 - c48devF!
+                            End If
+                        Next c48pi
+                        If c48devF! > c48devN! Then c48ok = c48ok + 1   ' spread grows with distance
+                        c48pe0 = projEnemySpawned: enFireT(0) = Timer + 99: enWindOn(0) = 0
+                        For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                        enX(0) = 13.5: enY(0) = 12.5   ' edist 11 > U range 9 -> must NOT fire
+                        c48s = 4: testT0 = Timer
+                    ElseIf Timer - testT0 > 3 Then
+                        stMsg$ = "FAIL 8c-far-no-ball"
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf c48s = 4 Then
+                    If Timer - testT0 > 1.2 Then   ' past the windup window: still no ball beyond range
+                        If projEnemySpawned = c48pe0 Then c48ok = c48ok + 1
+                        If c48ok = 4 Then
+                            stMsg$ = "PASS 8c-range-spread (bands O 2-10 / U 3-9 / K 2.5-11 / G 0-12; same AiRnd seed: dev near " + LTrim$(Str$(Int(c48devN! * 1000) / 1000)) + " rad < far " + LTrim$(Str$(Int(c48devF! * 1000) / 1000)) + " rad (edist 3 vs 9); edist 11 > range -> 0 balls in 1.2 s)"
+                            Gosub STLog
+                            testPhase = 49: testT0 = Timer: testFlag = 0
+                        Else
+                            stMsg$ = "FAIL 8c-range-spread ok=" + Str$(c48ok) + "/4 devN=" + Str$(c48devN!) + " devF=" + Str$(c48devF!) + " proj+=" + Str$(projEnemySpawned - c48pe0)
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    End If
+                End If
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8c-timeout s=" + Str$(c48s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 49  ' 0.2.0-c 8d-player-dodge: SPACE sidestep (strafe dir A/D, else backstep), i-frames
+                 ' 0.25 s through an enemy ball, cooldown 1.8 s blocks spam, Solid% probe per frame
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                injMvL = 0
+                state$ = "playing"
+                c49s = 0: c49ok = 0: c49bad = 0: c49key$ = "": c49hp0 = hp: c49dmg0 = dmgTaken
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c49s = 0 Then
+                    injMvL = 1: c49key$ = " ": c49px0 = px: c49py0 = py: c49t0! = Timer   ' SPACE dodge, A held -> left
+                    c49s = 1: testT0 = Timer
+                ElseIf c49s = 1 Then
+                    If plDodgeT0! > -90 And Timer - plDodgeT0! < 0.25 Then
+                        If Solid%(Int(px), Int(py)) Then c49bad = c49bad + 1   ' no clip during the dodge
+                    End If
+                    If Timer - c49t0! > 0.4 Then
+                        If plDodgeT0! > -90 Then c49ok = c49ok + 1   ' dodge fired
+                        If plDodgeCD! - plDodgeT0! > 1.7 And plDodgeCD! - plDodgeT0! < 1.9 Then c49ok = c49ok + 1   ' cooldown 1.8 s armed
+                        If py < c49py0 - 0.05 Then c49ok = c49ok + 1   ' sidestepped (A held, angle 0 -> left = -Y)
+                        injMvL = 0: c49t0! = plDodgeT0!: c49key$ = " ": c49s = 2: testT0 = Timer   ' spam attempt inside cooldown
+                    End If
+                ElseIf c49s = 2 Then
+                    If Timer - testT0 > 0.3 Then
+                        If plDodgeT0! = c49t0! Then c49ok = c49ok + 1   ' cooldown blocked the re-trigger
+                        ' i-frames: arm dodge i-frames, spawn an enemy ball ON the player next frame
+                        plDodgeT0! = Timer: plDodgeCD! = Timer + 99
+                        c49s = 3: testT0 = Timer
+                    End If
+                ElseIf c49s = 3 Then
+                    If Timer - testT0 > 0.06 Then
+                        spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1   ' slow ball: hit-check geometry reliable at any fps (no tunneling past the 0.35 radius)
+                        spOwner = 1: spDmg = 10: spType = PR_BALL: spSrcType = ET_FOOT: spTX = 0: spTY = 0: spLandT = 0
+                        Gosub SpawnProjectile
+                        c49s = 4: testT0 = Timer
+                    End If
+                ElseIf c49s = 4 Then
+                    If Timer - testT0 > 0.15 Then   ' ball sat in hit range (dist ~0.15 < 0.35) inside the i-frame window
+                        For c39j = 0 To PR_MAX
+                            If prActive(c39j) And prOwner(c39j) = 1 Then prActive(c39j) = 0
+                        Next c39j
+                        If hp = c49hp0 And dmgTaken = c49dmg0 Then c49ok = c49ok + 1   ' i-frames: ball in range, no damage
+                        ' control: i-frames off, same ball -> damage lands
+                        plDodgeT0! = -99
+                        c49s = 5: testT0 = Timer
+                    End If
+                ElseIf c49s = 5 Then
+                    If Timer - testT0 > 0.06 Then
+                        spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1   ' slow ball: hit-check geometry reliable at any fps (no tunneling past the 0.35 radius)
+                        spOwner = 1: spDmg = 10: spType = PR_BALL: spSrcType = ET_FOOT: spTX = 0: spTY = 0: spLandT = 0
+                        Gosub SpawnProjectile
+                        c49s = 6: testT0 = Timer
+                    End If
+                ElseIf c49s = 6 Then
+                    If Timer - testT0 > 0.4 Then
+                        If hp < c49hp0 Then c49ok = c49ok + 1   ' control: without i-frames the ball damages
+                        If c49ok = 6 And c49bad = 0 Then
+                            stMsg$ = "PASS 8d-player-dodge (SPACE sidestep fired, moved, cooldown 1.8 s blocked spam; i-frames 0.25 s: ball through player = no damage, control ball = damage; Solid%=0 every dodge frame)"
+                            Gosub STLog
+                            testPhase = 50: testT0 = Timer: testFlag = 0
+                        Else
+                            stMsg$ = "FAIL 8d-player-dodge ok=" + Str$(c49ok) + "/6 bad=" + Str$(c49bad) + " hp=" + Str$(Int(hp))
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    End If
+                End If
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8d-timeout s=" + Str$(c49s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 50  ' 0.2.0-c 8e-shift-switch: Shift+number arrives as "!" "@" "#" "$" "%" via InKey$ —
+                 ' the weapon switch must match the shifted variants (plain digits unchanged)
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_BLUNDER) = 1: wpOwned(WP_MG) = 1: wpCur = WP_MUSKET
+                state$ = "playing"
+                c50s = 0: c50ok = 0: c50key$ = ""
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c50s = 0 Then
+                    c50key$ = "!": c50s = 1: testT0 = Timer    ' Shift+1 -> AXE
+                ElseIf c50s = 1 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_AXE Then c50ok = c50ok + 1
+                    c50key$ = "@": c50s = 2: testT0 = Timer    ' Shift+2 -> MUSKET
+                ElseIf c50s = 2 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    c50key$ = "#": c50s = 3: testT0 = Timer    ' Shift+3 -> BLUNDERBUSS
+                ElseIf c50s = 3 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_BLUNDER Then c50ok = c50ok + 1
+                    c50key$ = "$": c50s = 4: testT0 = Timer    ' Shift+4 -> MACHINE MUSKET
+                ElseIf c50s = 4 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MG Then c50ok = c50ok + 1
+                    c50key$ = "%": c50s = 5: testT0 = Timer    ' Shift+5 -> cannon NOT owned = NOP
+                ElseIf c50s = 5 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MG Then c50ok = c50ok + 1   ' unowned target stays
+                    c50key$ = "2": c50s = 6: testT0 = Timer    ' plain digit still works
+                ElseIf c50s = 6 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    If c50ok = 6 Then
+                        stMsg$ = "PASS 8e-shift-switch (! @ # $ switch owned weapons, % on unowned = NOP, plain 2 works — Shift+number no longer dead)"
+                        Gosub STLog
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                        For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 50 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 8e-shift-switch ok=" + Str$(c50ok) + "/6 wpCur=" + Str$(wpCur)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 8e-timeout s=" + Str$(c50s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog

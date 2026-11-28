@@ -774,3 +774,45 @@ JOB 3 (start angle faces UP — RULE, not constant): new shared init
 JOB 4 (dodge doc): README "What's inside" gained one factual line: enemies
   dodge incoming shots. The QTD easter egg stays undocumented as working
   (known-broken, still queued for 0.2.0).
+
+## SCHLESWIG 0.2.0-c — COMBAT (fire discipline, readable fights, player dodge)
+JOB 1 (W1 closure): LOSCheck now tests the START cell too — an in-wall unit
+  can never get losOK (0.2.0-a measured the blind spot in selftest 44's log
+  note; the note text is updated). Selftest 46 (8a): in-wall JAKT musketeer
+  enSeen=0 + 0 balls in 1.5 s; open->open LOS unaffected + positive-control
+  fire. W1 is CLOSED: no fix required beyond this hardening; phase 44 remains
+  the permanent regression guard (dodge displacement paths proven clamped).
+JOB 2 (fire discipline):
+  (a) enFireT = Timer + 1.0 s is armed at the PATROLL->JAKT transition (pass 1)
+      AND at aggro-on-hit (EnemyTakeHit, only on the 0->1 transition) — no shot
+      the same frame as detection. The detect alert sound stays as-is.
+  (b) Ball shooters U/O/K get a visible windup ~0.5 s before EACH ball:
+      enWindOn/enWindT! state, a bright marker above the sprite head in render,
+      and a trigger-click (new SND_CLICK). G's mortar keeps its own telegraph.
+      Windup cancels when the fire gate closes or the shooter leaves its band.
+  Selftest 47 (8b): first ball lands >= 1.4 s after detection (1.0 arm +
+  0.5 windup), windup flag observed, no shot within 1.0 s.
+JOB 3 (ranges + spread): etMinR/etRange raised — O 2-10 (was 2-8), U 3-9
+  (was 3-5.5), K 2.5-11 (was 2.5-7), G mortar 0-12 unchanged. Detection is
+  still 6 cells, but once JAKT the player cannot back off past etRange.
+  Enemy ball spread now scales with distance: spr! = (AiRnd#-0.5)*(0.08 +
+  edist*0.02) — same pattern as the player MG. Selftest 48 (8c): register
+  values, same-seed dev near(3) < far(9), edist 11 > range -> no ball.
+JOB 4 (PLAYER DODGE, design locked 2026-11-27): SPACE = sidestep burst.
+  Direction = current strafe key (A left / D right), else a short backstep.
+  0.25 s burst at 3x speed with the SAME OpenCell% wall clamps as walking
+  (no clip; selftest 49 probes Solid% every dodge frame). i-frames 0.25 s
+  (plIF gates enemy balls, melee AND mortar splash). Cooldown 1.8 s
+  (plDodgeCD!, edge-triggered via plDodgeKeyPrev). FOV kick = shakeT + new
+  SND_DODGE whoosh. Reset in StartRun/LoadLevel/dead-R. Selftest 49 (8d):
+  dodge fired+moved, cooldown blocked spam, i-frame ball in range = no
+  damage, control ball without i-frames = damage (slow ball spSpd=1 so the
+  0.35 hit radius is reliable at any fps — a fast ball tunnels past it).
+  README Controls line next to the enemy-dodge line.
+JOB 5 (Shift+weapon switch): InKey$ reports Shift+1 as "!" etc., which never
+  matched the "1".."5" digit test. The switch now maps ! @ # $ % -> 1..5
+  (dkey$), plain digits unchanged. Selftest 50 (8e): "!" "@" "#" "$" switch
+  owned weapons, "%" on unowned = NOP, plain "2" still works.
+New sound ids: SND_DODGE = 11, SND_CLICK = 12 (SND_COUNT = 12; fas11 loops
+  1..SND_COUNT so they are covered automatically).
+Selftest chain: ... 44 -> 45 -> 46 -> 47 -> 48 -> 49 -> 50 -> fas12.

@@ -34,6 +34,9 @@ repository root as `schleswig`; run it from there (`./schleswig`) so the
   (undetected enemies never shoot), and aggro-on-hit — hit a patroller
   from behind and it will hunt you
 - Enemies dodge incoming shots (a sidestep away from your ball)
+- You can dodge too: SPACE sidesteps (direction = A/D strafe key, else a short
+  backstep) with ~0.25 s of i-frames — a timed dip through an incoming ball —
+  and a 1.8 s cooldown
 - Unified depth-sorted renderer (walls, sprites, projectiles, pickups)
 - Procedural enemy sprites and procedural sound (no binary assets, no audio files)
 - 164-assertion self-test suite, all green at release (commit fade532)
