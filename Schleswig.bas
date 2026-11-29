@@ -261,7 +261,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "dfca096"
+Const strBuild$ = "33ca4d0"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -9708,10 +9708,10 @@ SelftestDrive:
                         If _FileExists("schleswig/README.md") Then c23f$ = "schleswig/README.md"
                     End If
                     If Not _FileExists(c23f$) Then
-                        If _FileExists("docs/README.md") Then c23f$ = "docs/README.md"
+                        If _FileExists("docs/BUILD-AND-RUN.md") Then c23f$ = "docs/BUILD-AND-RUN.md"
                     End If
                     If Not _FileExists(c23f$) Then
-                        If _FileExists("schleswig/docs/README.md") Then c23f$ = "schleswig/docs/README.md"
+                        If _FileExists("schleswig/docs/BUILD-AND-RUN.md") Then c23f$ = "schleswig/docs/BUILD-AND-RUN.md"
                     End If   ' 6G doc-konsolidering: doksen ligger i docs/
                     If _FileExists(c23f$) Then
                         c23h& = FreeFile
@@ -13491,7 +13491,7 @@ SelftestDrive:
                         ' close-range damage: FOOT 1 cell ahead (aim east, angle 0); HP 100 so the
                         ' dummy SURVIVES the hit — otherwise the win trigger fires and ends the
                         ' round before the wall-shot check (race exposed by the extra spDZ Rnd draws)
-                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0
+                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_GENERAL: enHP(0) = 100: enSpd(0) = 0   ' GENERAL: etDodge=0 — the point-blank target can never dodge the pellets (FOOT's 0.3 dodge flaked this check)
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c52hp0 = enHP(0)
                         Randomize 999

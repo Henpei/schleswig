@@ -3,7 +3,7 @@
 ammo A far (4,14), player S=(4,4) facing south (0.2.0-b start-facing rule,
 S row < 32), one far enemy F=(4,28) (sealed off by distance). Runs the normal binary in
 replay mode and saves the periodic screenshot /tmp/schleswig_replay.bmp to
-the path given as argv[2] (e.g. docs/pickup-dumps/6k_bug.bmp / 6k_fix.bmp).
+the path given as argv[2] (e.g. docs/dumps/6k_bug.bmp / 6k_fix.bmp).
 
 Usage: python3 tools/pickup_zorder_replay.py ./schleswig out.bmp
 """

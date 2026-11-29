@@ -4,7 +4,11 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.2.0 combat & clarity passes (weapon switch layout fix, sustained-fire evidence, scatter) — next: 0.2.0-d AI package.
+Working on: 0.2.0 repo hygiene pass (docs layout: BACKSTORY.md, BUILD-AND-RUN.md, evidence dumps) — next: 0.2.0-d AI package.
+
+## EVIDENCE DUMPS
+Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
+Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
 Easter egg: type QTD while playing — KNOWN-BROKEN per captain's feel-test
 2026-11-27, queued for 0.2.0 (see "QTD easter egg" below + 0.2.0 backlog).
 
