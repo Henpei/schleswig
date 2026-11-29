@@ -130,8 +130,8 @@ at a wall does not stop at it, he goes THROUGH it. (The first documented
 symptom in this project's history was a soldier who dodged into a wall.
 He had eaten bear. QTD is the far end of that same curve.) It is
 triggered by typing Q-T-D (a move to the F7 key is queued for 0.2.0-d),
-and it is never documented in the README, the release notes, or anywhere
-public.
+and it is never documented in the README, the release notes, or any
+player-facing material.
 
 ## Campaign ladder (design view — act structure LOCKED)
 

@@ -4,7 +4,7 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.2.0 repo hygiene pass (docs layout: BACKSTORY.md, BUILD-AND-RUN.md, evidence dumps) — next: 0.2.0-d AI package.
+Working on: 0.2.0 brief archive (orders → docs/) — next: 0.2.0-d AI package.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
