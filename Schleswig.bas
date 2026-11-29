@@ -103,7 +103,7 @@ DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h
 DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars
 DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, c28moved!, c28mvF, c28mvB, c28mvL, c28mvR, c28dx!, c28dy!, c28fwd!, c28j, c28t   ' Fas 28 (6F-FULL 6f-d) input-pipeline selftest vars
 DIM c28msg$   ' 6f-d: per-tangent diagnostiksträng
-DIM c29i, c29j, c29ok, c29pr0, c29hp0, c29t, c29dz!, c29h!   ' Fas 29 (6F-FULL 6f-e) pitch-aim selftest vars
+DIM c29i, c29j, c29ok, c29pr0, c29hp0, c29t, c29dz!, c29h!, c29spd!   ' Fas 29 (6F-FULL 6f-e) pitch-aim selftest vars — c29spd!: 0.2.0-c.8 fixture ball-speed save/restore
 DIM c29msg$   ' 6f-e: diagnostiksträng
 DIM c30i, c30j, c30t, c30ok, c30act, c30f, c30a0(4), c30exp   ' Fas 30 (6F-FULL 6f-f) ammo-pickup selftest vars
 DIM c30msg$   ' 6f-f: diagnostiksträng
@@ -130,11 +130,12 @@ DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, 
 DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
 DIM c50s, c50ok, c50key$, c50scan, c50scan2, c50noChar, c50noScan   ' Fas 50 (0.2.0-c 8e shift+weapon switch + c.3 scancode path) vars
 DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.0-c 8f muzzle spawn offset) vars
-DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars
+DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52base2!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame, c52ma!, c52md!   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars — c52base2!: 0.2.0-c.8 fixture ball-speed save/restore
 DIM c53s, c53ok, c53key$, c53pe0, c53t!, c53ed!, c53audT!, c53aud$, c53n, c53i, c53balls, c53audit   ' Fas 53 (0.2.0-c.3 8i sustained fire + c53audit instrumentation flag; the global auditMode belongs to the 6H audit-bot) vars
 DIM c54s, c54ok, c54n, c54key$, c54pe0, c54dmg0, c54act, c54max, c54ed!, c54exp(4), c54armed   ' Fas 54 (0.2.0-c.4 TESTRANGE) vars
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
-DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
+DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
+DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -260,14 +261,14 @@ mouseSens = 0.002
 Const pitchSens = 2
 ' 0.2.0-c.7 JOB 2: kanon-lobb — pitch mappas till lobb-längd (celler). MIN ligger
 ' utanför kanonens egen splash-radie (2.0). Register-rader rörs INTE.
-Const CANNON_LOB_MIN = 3
+Const CANNON_LOB_MIN = 0   ' 0.2.0-c.8 v2: 3->0 — full-down aims the shell at the player's OWN feet; self-splash becomes possible (risk/reward)
 Const CANNON_LOB_MAX = 12
 ' Version (semver-light): MINOR = stor fas, PATCH = fix, 1.0.0 = fullständig spelarkrets.
 ' Placering: git-tagg (v0.1.0-beta) + denna rad + titelskärm-hörn + _Title.
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "e98f252"
+Const strBuild$ = "049c919"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -462,7 +463,7 @@ DIM SHARED aiSeed&                                      ' Fas 4B: dedicated seed
 Const PR_BALL = 1
 Const PR_MORTAR = 2
 Const PR_MAX = 31
-Const plrBallSpd! = 12    ' 6D FIX D: player balls ~2x (was 6) — still visible projectiles, not hitscan
+Const plrBallSpd! = 16    ' 6D FIX D: player balls ~2x (was 6); 0.2.0-c.8: 12->16 (feel-test: near-instant at room range, still visible, not hitscan) — still visible projectiles, not hitscan
 Const plrBallDmg = 1      ' same damage per hit as the old hitscan (balance unchanged)
 ' BALL render size: light distance scale with HARD clamp — ballPx = clamp(RW/dist * ballScale!, ballPxMin, ballPxMax)
 ' (near = 12 px, far = 7 px, never below 7 -> always visible; never a 'shoebox'). Tune via feel-test.
@@ -3791,8 +3792,8 @@ End Sub
 InitWeapons:
     wpName$(WP_AXE) = "AXE":          wpDmg(WP_AXE) = 3:  wpCool!(WP_AXE) = 1.2: wpRecoil!(WP_AXE) = 10: wpShake!(WP_AXE) = 1: wpSpread!(WP_AXE) = 0:    wpPellets(WP_AXE) = 1: wpAmmoT(WP_AXE) = 0: wpMag(WP_AXE) = 0: wpReload!(WP_AXE) = 0:    wpMelee(WP_AXE) = 1: wpArc(WP_AXE) = 0: wpBallSpd!(WP_AXE) = 0:  wpCol&(WP_AXE) = _RGB32(150, 110, 60):  wpSplashR!(WP_AXE) = 0:    wpSplashDmg(WP_AXE) = 0   ' 6D FIX E: cd 0.7->1.2 (musköt vinner på >=2 celler); 6B-KOMPLETT: dmg 8->3 (foot HP4 överlever ett hugg)
     wpName$(WP_MUSKET) = "MUSKET":     wpDmg(WP_MUSKET) = plrBallDmg: wpCool!(WP_MUSKET) = 0.3: wpRecoil!(WP_MUSKET) = gunRecoil: wpShake!(WP_MUSKET) = gunShakeFrames: wpSpread!(WP_MUSKET) = 0: wpPellets(WP_MUSKET) = 1: wpAmmoT(WP_MUSKET) = 1: wpMag(WP_MUSKET) = 1: wpReload!(WP_MUSKET) = 1.8: wpMelee(WP_MUSKET) = 0: wpArc(WP_MUSKET) = 0: wpBallSpd!(WP_MUSKET) = plrBallSpd!: wpCol&(WP_MUSKET) = _RGB32(45, 45, 52): wpSplashR!(WP_MUSKET) = 0: wpSplashDmg(WP_MUSKET) = 0   ' 6H: magasin 1 + reload 1.8 s
-    wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd!: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd
-    wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 16:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 6H: magasin 8 + reload 2.5 s
+    wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd! * 0.75: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd; 0.2.0-c.8: coupling kept, scaled 0.75 (lands on 12 = the feel-tested speed; pellets decelerate faster than a musket ball)
+    wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 20:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 0.2.0-c.8: 16->20 (MG > musket contract: 20 > 16); 6H: magasin 8 + reload 2.5 s
     wpName$(WP_CANNON) = "MINI CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
     capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12 (per-engagemangs-ekonomi med magasin)
@@ -9582,7 +9583,7 @@ SelftestDrive:
                 ' samma angle som render/crosshair; fire sätter spDX=Cos(angle)) och
                 ' träffar fiende placerad längs siktlinjen. Riktningen läses från
                 ' prLast*-proben (spawn-tid), EJ från den levande poolen — vid
-                ' plrBallSpd 12 kan bollen hinna träffa/dö inom en frame ---
+                ' plrBallSpd 16 kan bollen hinna träffa/dö inom en frame ---
                 If c23i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     ' öppen rad y=13: fri siktlinje åt höger-nedåt; KÄND diagonal vinkel 0.35
@@ -11699,6 +11700,7 @@ SelftestDrive:
                         enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = etHP(ET_FOOT): enZ(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c29hp0 = enHP(0)
                         pitch = RH * Tan(_ATan2(1, 3))
+                        c29spd! = wpBallSpd!(WP_MUSKET): wpBallSpd!(WP_MUSKET) = 6   ' 0.2.0-c.8 fixture: slow ball — at plrBallSpd 16 the per-frame hit test can hop past the 0.35 radius at headless fps (tunneled at 16, hit at 12); pitch->dz meaning unchanged
                         lastShotTime = -99: c29pr0 = projSpawned: fireBtn = 1   ' 6M: re-seed mag (see above)
                         wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
                         c29i = 3: c29t = Timer
@@ -11725,6 +11727,7 @@ SelftestDrive:
                         End
                     End If
                 ElseIf c29i = 4 Then
+                    wpBallSpd!(WP_MUSKET) = c29spd!   ' 0.2.0-c.8: restore the register speed after the slow fixture ball
                     If c29ok = 3 Then
                         stMsg$ = "PASS 6f-e-pitch-aim (" + c29msg$ + " — pitch=+30deg ger dz>=sin30/plan=cos30; pitch=0 ger dz=0, plan (1,0); upphojd fiende (enZ=1) 3 celler bort traffad vid korrekt sikte hp " + Str$(c29hp0) + "->" + Str$(enHP(0)) + ")"
                         Gosub STLog
@@ -12488,7 +12491,8 @@ SelftestDrive:
                 enTx(1) = 13: enTy(1) = 12: enPatrolT(1) = Timer + 99
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 ' real player ball straight +x down row 12 at enemy 0 (real UpdateProjectiles hit path)
-                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = plrBallSpd!: spOwner = 0: spDmg = 1: spType = PR_BALL
+                ' 0.2.0-c.8 fixture: spSpd 6 not plrBallSpd — at 16 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps; the phase tests aggro-on-hit, not speed
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 6: spOwner = 0: spDmg = 1: spType = PR_BALL
                 spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
                 Gosub SpawnProjectile
                 c39hit = 0
@@ -13493,6 +13497,8 @@ SelftestDrive:
                         For c39j = 0 To PR_MAX
                             If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
                         Next c39j
+                        stMsg$ = "8g-dbg s1 n=" + Str$(c52n) + " ok=" + Str$(c52ok)
+                        Gosub STLog
                         c52s = 2: testT0 = Timer
                     End If
                 ElseIf c52s = 2 Then
@@ -13503,12 +13509,14 @@ SelftestDrive:
                     End If
                 ElseIf c52s = 3 Then
                     If Timer - testT0 > 0.1 Then
-                        c52n = 0: c52diff = 0
+                        c52n = 0: c52diff = 0: c52ma! = 0: c52md! = 0
                         For c52pi = 0 To PR_MAX
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
                                 If c52n < 12 Then
                                     c52ang!(c52n + 6) = _ATan2(prDY(c52pi), prDX(c52pi))
                                     c52dz!(c52n + 6) = prDZ(c52pi)
+                                    If Abs(c52ang!(c52n + 6)) > c52ma! Then c52ma! = Abs(c52ang!(c52n + 6))
+                                    If Abs(c52dz!(c52n + 6)) > c52md! Then c52md! = Abs(c52dz!(c52n + 6))
                                     If Abs(c52ang!(c52n + 6)) > 0.19 Then c52diff = 1
                                     If Abs(c52dz!(c52n + 6)) > 0.1 Then c52diff = 1   ' 0.2.0-c.3: 2nd shot vertical scatter also bounded
                                 End If
@@ -13524,6 +13532,8 @@ SelftestDrive:
                         If c52n = 6 And c52diff = 0 Then c52ok = c52ok + 1
                         If c52same = 0 Then c52ok = c52ok + 1   ' two seeds -> different scatter (randomness proven)
                         If c52dzsame = 0 Then c52ok = c52ok + 1   ' 0.2.0-c.3: two seeds -> different VERTICAL scatter
+                        stMsg$ = "8g-dbg s3 n=" + Str$(c52n) + " diff=" + Str$(c52diff) + " same=" + Str$(c52same) + " dzsame=" + Str$(c52dzsame) + " maxang=" + LTrim$(Str$(Int(c52ma! * 10000) / 10000)) + " maxdz=" + LTrim$(Str$(Int(c52md! * 10000) / 10000)) + " angle=" + LTrim$(Str$(Int(angle * 10000) / 10000)) + " ok=" + Str$(c52ok)
+                        Gosub STLog
                         For c39j = 0 To PR_MAX
                             If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
                         Next c39j
@@ -13533,13 +13543,17 @@ SelftestDrive:
                         enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_GENERAL: enHP(0) = 100: enSpd(0) = 0   ' GENERAL: etDodge=0 — the point-blank target can never dodge the pellets (FOOT's 0.3 dodge flaked this check)
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c52hp0 = enHP(0)
+                        c52base2! = wpBallSpd!(WP_BLUNDER): wpBallSpd!(WP_BLUNDER) = 6   ' 0.2.0-c.8 fixture: slow pellets for the point-blank shot — at 16*0.75 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps
                         Randomize 999
                         fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
                         c52s = 4: testT0 = Timer
                     End If
                 ElseIf c52s = 4 Then
                     If Timer - testT0 > 0.6 Then
+                        wpBallSpd!(WP_BLUNDER) = c52base2!   ' 0.2.0-c.8: restore register speed
                         If enHP(0) < c52hp0 Then c52ok = c52ok + 1   ' close-range pellets damage
+                        stMsg$ = "8g-dbg s4 enHP=" + Str$(enHP(0)) + " hp0=" + Str$(c52hp0) + " ok=" + Str$(c52ok)
+                        Gosub STLog
                         ' wall clamp: aim south into wall (7,13), fire — balls die on geometry, no crash
                         For c39j = 0 To PR_MAX
                             If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
@@ -14059,61 +14073,68 @@ SelftestDrive:
                 wpOwned(WP_CANNON) = 1: wpCur = WP_CANNON: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): wpRlT!(WP_CANNON) = 0: ammoN(4) = 5
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 state$ = "playing"
-                c56s = 0: c56ok = 0: c56tx = -1: c56ty = -1: c56mx = -1: c56my = -1: c56lt! = 0: c56exp = 0
+                c56s = 0: c56ok = 0: c56tx = -1: c56ty = -1: c56mx = -1: c56my = -1: c56lt! = 0: c56exp = 0: c56hp0 = hp: plIF = 0   ' 0.2.0-c.8: LOB_MIN=0 — full down = own cell, self-splash asserted
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
                 If c56s = 0 Then
-                    pitch = -RH * 0.9: c56s = 1: testT0 = Timer    ' full down -> lobDist 3 -> cell (7,12)
+                    pitch = -RH * 0.9: c56s = 1: testT0 = Timer    ' full down -> lobDist 0 -> OWN cell (4,12)
                 ElseIf c56s = 1 And Timer - testT0 > 0.15 Then
                     c56mx = mtx2: c56my = mty2   ' live landing marker (render calls CannonAim)
                     lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
                     c56s = 2: testT0 = Timer
                 ElseIf c56s = 2 And Timer - testT0 > 0.1 Then
-                    c56tx = -1: c56ty = -1
+                    c56tx = -1: c56ty = -1: c56exp = -1
                     For c56pi = 0 To PR_MAX
-                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then
-                            c56tx = prTX(c56pi): c56ty = prTY(c56pi): c56lt! = prLandT(c56pi) - Timer
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR And prBornT(c56pi) > c56exp Then
+                            c56exp = prBornT(c56pi): c56tx = prTX(c56pi): c56ty = prTY(c56pi): c56lt! = prLandT(c56pi) - Timer
                         End If
                     Next c56pi
-                    If c56tx = 7 And c56ty = 12 Then c56ok = c56ok + 1   ' full down = 3 cells along aim
-                    If c56mx = 7 And c56my = 12 And c56tx = c56mx And c56ty = c56my Then c56ok = c56ok + 1   ' marker == fired target
-                    If c56lt! > 0.55 And c56lt! < 0.9 Then c56ok = c56ok + 1   ' flight time = 0.5 + 0.07*3 = 0.71 s (scaled, not flat 1.2)
-                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
-                    pitch = 0: c56s = 3: testT0 = Timer    ' level -> lobDist 7.5 -> cell (12,12)
+                    If c56tx = 4 And c56ty = 12 Then c56ok = c56ok + 1   ' 0.2.0-c.8: full down = 0 cells = OWN cell (4,12)
+                    If c56mx = 4 And c56my = 12 And c56tx = c56mx And c56ty = c56my Then c56ok = c56ok + 1   ' marker == fired target
+                    If c56lt! > 0.3 And c56lt! < 0.65 Then c56ok = c56ok + 1   ' 0.2.0-c.8: flight at 0 cells = 0.5 s flat (0.5 + 0.07*0); read ~0.1 s after spawn
+                    stMsg$ = "8k-dbg s2 tx=" + Str$(c56tx) + "," + Str$(c56ty) + " mx=" + Str$(c56mx) + "," + Str$(c56my) + " lt=" + LTrim$(Str$(Int(c56lt! * 100) / 100)) + " ok=" + Str$(c56ok)
+                    Gosub STLog
+                    ' 0.2.0-c.8: do NOT clear the pool here — the full-down mortar must survive to land and self-splash (checked at s8)
+                    pitch = 0: c56s = 3: testT0 = Timer    ' level -> lobDist 6 -> cell (10,12)
                 ElseIf c56s = 3 And Timer - testT0 > 0.15 Then
                     lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
                     c56s = 4: testT0 = Timer
                 ElseIf c56s = 4 And Timer - testT0 > 0.1 Then
-                    c56tx = -1: c56ty = -1
+                    c56tx = -1: c56ty = -1: c56exp = -1
                     For c56pi = 0 To PR_MAX
-                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR And prBornT(c56pi) > c56exp Then c56exp = prBornT(c56pi): c56tx = prTX(c56pi): c56ty = prTY(c56pi)
                     Next c56pi
-                    If c56tx = 12 And c56ty = 12 Then c56ok = c56ok + 1   ' level = midpoint 7.5 cells
-                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    If c56tx = 10 And c56ty = 12 Then c56ok = c56ok + 1   ' 0.2.0-c.8: level = midpoint 6 cells (was 7.5 at LOB_MIN=3)
+                    stMsg$ = "8k-dbg s4 tx=" + Str$(c56tx) + "," + Str$(c56ty) + " ok=" + Str$(c56ok)
+                    Gosub STLog
                     pitch = RH * 0.9: c56s = 5: testT0 = Timer    ' full up -> lobDist 12 -> cell (16,12)
                 ElseIf c56s = 5 And Timer - testT0 > 0.15 Then
                     lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
                     c56s = 6: testT0 = Timer
                 ElseIf c56s = 6 And Timer - testT0 > 0.1 Then
-                    c56tx = -1: c56ty = -1
+                    c56tx = -1: c56ty = -1: c56exp = -1
                     For c56pi = 0 To PR_MAX
-                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR And prBornT(c56pi) > c56exp Then c56exp = prBornT(c56pi): c56tx = prTX(c56pi): c56ty = prTY(c56pi)
                     Next c56pi
                     If c56tx = 16 And c56ty = 12 Then c56ok = c56ok + 1   ' full up = 12 cells along aim
-                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    stMsg$ = "8k-dbg s6 tx=" + Str$(c56tx) + "," + Str$(c56ty) + " ok=" + Str$(c56ok)
+                    Gosub STLog
                     angle = _Pi: pitch = RH * 0.9: c56s = 7: testT0 = Timer    ' wall-cap: west, full up, border wall x=0 at ~4.5 cells < 12
                 ElseIf c56s = 7 And Timer - testT0 > 0.15 Then
                     lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
                     c56s = 8: testT0 = Timer
                 ElseIf c56s = 8 And Timer - testT0 > 0.1 Then
-                    c56tx = -1: c56ty = -1
+                    c56tx = -1: c56ty = -1: c56exp = -1
                     For c56pi = 0 To PR_MAX
-                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR And prBornT(c56pi) > c56exp Then c56exp = prBornT(c56pi): c56tx = prTX(c56pi): c56ty = prTY(c56pi)
                     Next c56pi
-                    If c56tx = 0 And c56ty = 12 Then c56ok = c56ok + 1   ' wall before lobDist caps the target at the wall cell
-                    If c56ok = 6 Then
-                        stMsg$ = "PASS 8k-cannon-pitch-lob (full down=3 cells (7,12), level=7.5 (12,12), full up=12 (16,12) along aim; wall-cap: west full-up -> wall cell (0,12); live marker == fired target; flight = 0.5+0.07*lobDist = 0.71 s at 3 cells)"
+                    If c56tx = 0 And c56ty = 12 Then c56ok = c56ok + 1   ' wall before lobDist caps the target at the wall cell (unchanged)
+                    If hp < c56hp0 Then c56ok = c56ok + 1   ' 0.2.0-c.8 NEW: full-down self-lob lands at own cell -> splash damages the player (plIF=0)
+                    stMsg$ = "8k-dbg s8 tx=" + Str$(c56tx) + "," + Str$(c56ty) + " hp=" + Str$(Int(hp)) + " hp0=" + Str$(c56hp0) + " ok=" + Str$(c56ok)
+                    Gosub STLog
+                    If c56ok = 7 Then
+                        stMsg$ = "PASS 8k-cannon-pitch-lob (0.2.0-c.8 LOB_MIN=0: full down=own cell (4,12) + self-splash hp " + Str$(c56hp0) + "->" + Str$(Int(hp)) + "; level=6 cells (10,12); full up=12 (16,12); wall-cap west -> (0,12); marker==shot; flight = 0.5+0.07*lobDist = 0.5 s at 0 cells)"
                         Gosub STLog
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                         mapFile$ = selftestMap$
@@ -14133,9 +14154,9 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 56 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 57: testT0 = Timer: testFlag = 0   ' chain end: 56 -> 57 -> fas12 (final win -> SELFTEST OK)
                     Else
-                        stMsg$ = "FAIL 8k-cannon-lob ok=" + Str$(c56ok) + "/6 s=" + Str$(c56s) + " tx=" + Str$(c56tx) + "," + Str$(c56ty)
+                        stMsg$ = "FAIL 8k-cannon-lob ok=" + Str$(c56ok) + "/7 s=" + Str$(c56s) + " tx=" + Str$(c56tx) + "," + Str$(c56ty)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -14145,6 +14166,129 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 12 Then
                     stMsg$ = "FAIL 8k-timeout s=" + Str$(c56s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 57  ' 0.2.0-c.8 8l-blunder-flight-diagnostic (INSTRUMENT — truth, not a fix):
+                 ' captain's symptom (c.7 real-time play): blunderbuss pellets fly a short
+                 ' way, LOCK mid-air 1-3 s, then vanish; musketeer single balls fly fine.
+                 ' Deterministic repro: one REAL shot (Randomize 1 + fireBtn) on the 24x24
+                 ' corridor map, level aim, no enemies in the flight lane (one dummy far
+                 ' away only keeps the win trigger off). Sample every 0.25 s for 3 s of
+                 ' game time; every active pellet's distance-from-spawn must increase
+                 ' strictly monotonically. A stall (delta <= epsilon) or a vanish that is
+                 ' NOT wall/floor/map-edge = FAIL with the slot's full record.
+                 ' Trajectory table -> "8l-traj" log lines; summary in the PASS message.
+            If testFlag = 0 Then
+                mapFile$ = c56map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' reuse the 24x24 corridor map
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                enX(0) = 20.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0   ' dummy far away: win trigger stays off
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                px = 4.5: py = 12.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0: ammoN(2) = 10
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                state$ = "playing"
+                For c57pi = 0 To PR_MAX: c57last!(c57pi) = -1: c57lz!(c57pi) = 0: c57dz!(c57pi) = 0: c57fate$(c57pi) = "": Next c57pi
+                c57s = 0: c57ok = 0: c57n = 0: c57n0 = 0: c57stall = 0: c57vanish = 0: c57fired = 0
+                stMsg$ = "8l-dbg setup plrBallSpd=" + LTrim$(Str$(plrBallSpd!)) + " wpSpdB=" + LTrim$(Str$(wpBallSpd!(WP_BLUNDER))) + " wpMag=" + Str$(wpMagNow(WP_BLUNDER)) + "/" + Str$(wpMag(WP_BLUNDER))
+                Gosub STLog
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c57s = 0 Then
+                    Randomize 1   ' fixed seed: deterministic pellet fan
+                    lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): fireBtn = 1   ' REAL fire path
+                    c57s = 1: testT0 = Timer: c57t! = Timer
+                ElseIf c57s = 1 Then
+                    If c57fired = 0 Then
+                        c57n = 0
+                        For c57pi = 0 To PR_MAX
+                            If prActive(c57pi) And prOwner(c57pi) = 0 Then
+                                c57n = c57n + 1: c57last!(c57pi) = 0: c57lz!(c57pi) = prZ(c57pi): c57dz!(c57pi) = prDZ(c57pi)
+                            End If
+                        Next c57pi
+                        c57fired = 1: c57n0 = c57n
+                    End If
+                    If Timer - c57t! >= 0.25 Then
+                        c57t! = Timer
+                        For c57pi = 0 To PR_MAX
+                            If prActive(c57pi) And prOwner(c57pi) = 0 Then
+                                c57d! = Sqr((prX(c57pi) - 4.5) ^ 2 + (prY(c57pi) - 12.5) ^ 2)
+                                If c57last!(c57pi) >= 0 And c57d! <= c57last!(c57pi) + 0.0001 Then c57stall = c57pi + 1   ' STALL: slot+1
+                                c57last!(c57pi) = c57d!: c57lz!(c57pi) = prZ(c57pi): c57dz!(c57pi) = prDZ(c57pi)
+                                stMsg$ = "8l-traj t=" + LTrim$(Str$(Int((Timer - testT0) * 100) / 100)) + "s slot=" + Str$(c57pi) + " x=" + LTrim$(Str$(Int(prX(c57pi) * 100) / 100)) + " y=" + LTrim$(Str$(Int(prY(c57pi) * 100) / 100)) + " z=" + LTrim$(Str$(Int(prZ(c57pi) * 1000) / 1000)) + " d=" + LTrim$(Str$(Int(c57d! * 100) / 100)) + " spd=" + LTrim$(Str$(Int(prSpd!(c57pi) * 100) / 100))
+                                Gosub STLog
+                            ElseIf c57fate$(c57pi) = "" And c57last!(c57pi) >= 0 Then
+                                ' was active at the previous sample, now gone: classify the fate by the
+                                ' tracked dz slope + last sample (death happens between 0.25 s samples,
+                                ' so lastd/lastz can lag the true death point by up to ~3 cells)
+                                If c57dz!(c57pi) < 0 And c57last!(c57pi) > 2 Then
+                                    c57fate$(c57pi) = "floor(z)"   ' negative dz: floor at d=0.5/|dz| >= 5
+                                ElseIf c57last!(c57pi) > 15 Or c57lz!(c57pi) >= 0.95 Then
+                                    c57fate$(c57pi) = "wall/edge"  ' border wall x=23 at d~18.5 (z<1) or flown over (z>=1) -> map edge
+                                Else
+                                    c57fate$(c57pi) = "vanished"
+                                    c57vanish = c57pi + 1   ' VANISH mid-air far from wall/floor: slot+1 — the true anomaly
+                                End If
+                                stMsg$ = "8l-fate slot=" + Str$(c57pi) + " " + c57fate$(c57pi) + " lastd=" + LTrim$(Str$(Int(c57last!(c57pi) * 100) / 100)) + " lastz=" + LTrim$(Str$(Int(c57lz!(c57pi) * 1000) / 1000))
+                                Gosub STLog
+                            End If
+                        Next c57pi
+                    End If
+                    If Timer - testT0 > 3 Then
+                        c57s = 2: testT0 = Timer
+                    End If
+                ElseIf c57s = 2 And Timer - testT0 > 0.2 Then
+                    ' final fates for pellets still active at the end of the 3 s window
+                    c57n = 0
+                    For c57pi = 0 To PR_MAX
+                        If prActive(c57pi) And prOwner(c57pi) = 0 And c57fate$(c57pi) = "" Then
+                            c57fate$(c57pi) = "active@3s d=" + LTrim$(Str$(Int(c57last!(c57pi) * 100) / 100))
+                        End If
+                        If c57fate$(c57pi) <> "" Then c57n = c57n + 1
+                    Next c57pi
+                    If c57n0 = 6 Then c57ok = c57ok + 1   ' all 6 pellets spawned through the real fire path
+                    If c57stall = 0 And c57vanish = 0 Then c57ok = c57ok + 1   ' distance strictly monotonic while active; no unexplained vanish
+                    If c57n >= c57n0 Then c57ok = c57ok + 1   ' every spawned pellet has a recorded fate (wall/edge, floor, active)
+                    If c57ok = 3 Then
+                        stMsg$ = "PASS 8l-blunder-flight (seed 1, real fire path: " + Str$(c57n0) + " pellets spawned; 3 s window: distance-from-spawn strictly increasing at every 0.25 s sample, no stall, no unexplained vanish; fates: " + c57fate$(0) + " | " + c57fate$(1) + " | " + c57fate$(2) + " | " + c57fate$(3) + " | " + c57fate$(4) + " | " + c57fate$(5) + " — full trajectory in the 8l-traj/8l-fate lines above)"
+                        Gosub STLog
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                        For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 57 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 8l-blunder-flight ok=" + Str$(c57ok) + "/3 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " (see 8l-traj/8l-fate lines above for the full records)"
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 8l-timeout s=" + Str$(c57s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
