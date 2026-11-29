@@ -4,8 +4,7 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: pre-release polish (6L-B cap visibility + starvation-zero
-L3-L5 ammo balance + full selftest suite gate before public release).
+Working on: 0.2.0 combat & clarity passes (weapon switch layout fix, sustained-fire evidence, scatter) — next: 0.2.0-d AI package.
 Easter egg: type QTD while playing — KNOWN-BROKEN per captain's feel-test
 2026-11-27, queued for 0.2.0 (see "QTD easter egg" below + 0.2.0 backlog).
 

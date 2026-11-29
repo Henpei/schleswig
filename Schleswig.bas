@@ -81,6 +81,7 @@ Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of c
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
 DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
+DIM wpScanPrev(0 To 6)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..6 = keys 1..5)
 DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
 DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
 DIM trSlot, trT, trTX!, trTY!, trBX, trBY, trBestD!, trFound, trdx, trdy, tcx, tcy, tcx2, tcy2, trDD!, trHud$   ' 0.2.0-c.4 TestRangeSpawn working vars
@@ -127,9 +128,10 @@ DIM c46s, c46ok, c46pe0, c46seen, c46losA, c46losB   ' Fas 46 (0.2.0-c 8a LOS st
 DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind, c47amber   ' Fas 47 (0.2.0-c 8b fire discipline; 0.2.0-c.2: c47amber = no-amber-box probe) vars
 DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
 DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
-DIM c50s, c50ok, c50key$   ' Fas 50 (0.2.0-c 8e shift+weapon switch) vars
+DIM c50s, c50ok, c50key$, c50scan, c50scan2, c50noChar, c50noScan   ' Fas 50 (0.2.0-c 8e shift+weapon switch + c.3 scancode path) vars
 DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.0-c 8f muzzle spawn offset) vars
-DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same   ' Fas 52 (0.2.0-c 8g blunderbuss scatter) vars
+DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars
+DIM c53s, c53ok, c53key$, c53pe0, c53t!, c53ed!, c53audT!, c53aud$, c53n, c53i, c53balls, c53audit   ' Fas 53 (0.2.0-c.3 8i sustained fire + c53audit instrumentation flag; the global auditMode belongs to the 6H audit-bot) vars
 DIM c54s, c54ok, c54n, c54key$, c54pe0, c54dmg0, c54act, c54max, c54ed!, c54exp(4), c54armed   ' Fas 54 (0.2.0-c.4 TESTRANGE) vars
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
@@ -259,7 +261,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "edf660a"
+Const strBuild$ = "dfca096"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -618,7 +620,7 @@ shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
 lockEngaged = 0: lockEngages = 0: lockDestroys = 0   ' låset engageras vid FÖRSTA fade-slutet (StartRun-vägen), INTE vid init
 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: anglePrev = 0: gunSway = 0: gunRendered = 0   ' Fas 4C viewmodel init
-plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
+plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
 vCurX = RW \ 2: vCurY = RH \ 2   ' PARKED: mouse experiment aa26eee (obrukbar)
 If _FileExists(".schleswig_scores.txt") Then
     f = FreeFile
@@ -787,6 +789,7 @@ Do
     If selftest And testPhase = 49 And c49key$ <> "" Then k$ = c49key$: c49key$ = ""
     If selftest And testPhase = 50 And c50key$ <> "" Then k$ = c50key$: c50key$ = ""
     ' 0.2.0-c.4 fas54: one-shot testrange key injection (Z/X/C/V/B/K/G/H)
+    If selftest And testPhase = 53 And c53key$ <> "" Then k$ = c53key$: c53key$ = ""
     If selftest And testPhase = 54 And c54key$ <> "" Then k$ = c54key$: c54key$ = ""
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
@@ -1102,7 +1105,7 @@ Do
             hpMsg$ = "": hpMsgTime = 0
             lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
             mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
-            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
+            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
             pendingStart = 0
             fading = 0: deathTime = 0
             hover = 0: prevHover = 0
@@ -1524,14 +1527,33 @@ Do
         ' siffertangent 1-5: byt till ägt vapen (oägt = NOP)
         ' 0.2.0-c: matcha BÅDE vanliga och Shift-modifierade siffror — InKey$ ger
         ' "!" för Shift+1, som aldrig matchade "1".."5" (vapenbyte dog under sprint)
+        ' 0.2.0-c.3 JOB 1: ALSO read the digit row via raw SCANCODES 2..6 — the InKey$
+        ' character is layout-dependent (Swedish Shift+2 = " and Shift+4 = ¤), scancodes
+        ' are NOT (layout-, Shift-, CapsLock- and AltGr-independent, and they do not
+        ' consume the InKey$ queue). Edge-triggered per physical key via wpScanPrev —
+        ' one switch per press, no auto-repeat. The character path stays as fallback
+        ' (unshifted digits + shifted chars, INCLUDING the Swedish " and ¤).
+        wk = -1
         dkey$ = k$
+        If selftest And testPhase = 50 And c50noChar Then dkey$ = ""   ' selftest: disable the character path
         If dkey$ = "!" Then dkey$ = "1"
         If dkey$ = "@" Then dkey$ = "2"
         If dkey$ = "#" Then dkey$ = "3"
         If dkey$ = "$" Then dkey$ = "4"
         If dkey$ = "%" Then dkey$ = "5"
-        If dkey$ >= "1" And dkey$ <= "5" Then
-            wk = Val(dkey$) - 1
+        If dkey$ = Chr$(34) Then dkey$ = "2"    ' Swedish layout: Shift+2 = "
+        If dkey$ = Chr$(164) Then dkey$ = "4"   ' Swedish layout: Shift+4 = ¤ (CP437 164)
+        If dkey$ >= "1" And dkey$ <= "5" Then wk = Val(dkey$) - 1
+        For wsc = 2 To 6   ' scancodes 2..6 = digit keys 1..5
+            wscD = _KeyDown(wsc)
+            If selftest And testPhase = 50 Then
+                If c50scan = wsc Or c50scan2 = wsc Then wscD = 1   ' selftest injection
+                If c50noScan Then wscD = 0   ' selftest: disable the scancode path
+            End If
+            If wscD And Not wpScanPrev(wsc) And wk < 0 Then wk = wsc - 2   ' character path wins on a same-frame tie
+            wpScanPrev(wsc) = wscD
+        Next wsc
+        If wk >= 0 Then   ' nested: QB64 And does NOT short-circuit, wpOwned(wk) must not be evaluated at wk=-1
             If wpOwned(wk) And wk <> wpCur Then
                 wpRlT!(wpCur) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
                 wpCur = wk: wpSwitchT! = wpSwitchDur!
@@ -1984,6 +2006,13 @@ Do
                         enZigX(i) = zx: enZigY(i) = zy
                     End If
                     If zamp = 0 And zhold = 0 Then enZigX(i) = Int(px): enZigY(i) = Int(py)   ' captain: straight BFS
+                    ' 0.2.0-c.3 JOB 2: the MUSKETEER (the repeater, etHold > 0) HOLDS inside
+                    ' his fire band while he has LOS — he does not close to melee while he
+                    ' can still shoot (etHold was only a BFS tie-break before). O and K
+                    ' charge-to-melee inside their min range is BY DESIGN and stays untouched.
+                    enHoldFire = 0
+                    If enType(i) = ET_MUSKETEER And enSeen(i) And edist >= etMinR!(enType(i)) And edist <= etRange!(enType(i)) Then enHoldFire = 1
+                    If enHoldFire = 0 Then
                     If bfsForX >= 0 And bcx >= 0 And bcx <= mapW - 1 And bcy >= 0 And bcy <= mapH - 1 And bfsD(bcx, bcy) > 0 Then
                         ' Fas 4A: strict BFS descent (lowest bfsD among open neighbors),
                         ' but among equally-good neighbors pick the one closest to this
@@ -2022,6 +2051,7 @@ Do
                             If OpenCell%(Int(enX(i)), Int(ney + Sgn(ney - enY(i)) * 0.2)) Then enY(i) = ney
                         End If
                     End If
+                    End If   ' enHoldFire = 0 (0.2.0-c.3 JOB 2: musketeer holds his band while seen+LOS)
                     ' förlorad syn > 2 s: gå till sista kända (fältet pekar dit);
                     ' där 5 s lokal patrull -> PATROLL (spelaren kan dölja sig)
                     lostT = Timer - enLastSeen(i)
@@ -2214,6 +2244,10 @@ Do
                         End If
                         spX = px: spY = py: spZ = 0.5
                         spDX = Cos(pang) * apC!: spDY = Sin(pang) * apC!: spDZ = apS!
+                        ' 0.2.0-c.3 JOB 3: multi-pellet weapons (blunderbuss) get a VERTICAL
+                        ' scatter too — per-pellet spDZ = apS! + (Rnd-0.5)*0.2 (the cone was
+                        ' flat before). Single-pellet weapons keep the exact flat apS!.
+                        If wpPellets(wpn) > 1 Then spDZ = apS! + (Rnd - 0.5) * 0.2
                         ' 0.2.0-c JOB 6: ±10% hastighetsjitter per pelle (scatter-vapen)
                         If wpPellets(wpn) > 1 Then
                             spSpd! = wpBallSpd!(wpn) * (1 + (Rnd - 0.5) * 0.2)
@@ -4300,7 +4334,7 @@ StartRun:
     hpMsg$ = "": hpMsgTime = 0
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     deathTime = 0: hover = 0: prevHover = 0: winPending = 0: runTimeFrozen = -1   ' VIDARE: reset tid 0 (ej fryst)
     runT0 = Timer: shotsFired = 0: dmgTaken = 0
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer: lvlT0 = Timer: lvlTime(lvlIdx) = 0   ' 5C: per-level-segment score snapshot
@@ -4834,7 +4868,7 @@ LoadLevel:
     hpMsg$ = "": hpMsgTime = 0
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0   ' 0.2.0-c: dodge-state reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     winPending = 0: runTimeFrozen = -1: deathTime = 0
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
@@ -13134,7 +13168,7 @@ SelftestDrive:
                 For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -13229,7 +13263,7 @@ SelftestDrive:
                 For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
                 wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_BLUNDER) = 1: wpOwned(WP_MG) = 1: wpCur = WP_MUSKET
                 state$ = "playing"
-                c50s = 0: c50ok = 0: c50key$ = ""
+                c50s = 0: c50ok = 0: c50key$ = "": c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
@@ -13252,8 +13286,31 @@ SelftestDrive:
                     c50key$ = "2": c50s = 6: testT0 = Timer    ' plain digit still works
                 ElseIf c50s = 6 And Timer - testT0 > 0.1 Then
                     If wpCur = WP_MUSKET Then c50ok = c50ok + 1
-                    If c50ok = 6 Then
-                        stMsg$ = "PASS 8e-shift-switch (! @ # $ switch owned weapons, % on unowned = NOP, plain 2 works — Shift+number no longer dead)"
+                    ' 0.2.0-c.3 JOB 1: character fallback path ONLY (scancode path disabled),
+                    ' Swedish-layout shifted chars: ¤ (Shift+4) -> slot 4, " (Shift+2) -> slot 2
+                    c50noScan = 1: c50key$ = Chr$(164): c50s = 7: testT0 = Timer    ' ¤ -> slot 4 = MG
+                ElseIf c50s = 7 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MG Then c50ok = c50ok + 1
+                    c50key$ = Chr$(34): c50s = 8: testT0 = Timer    ' " -> slot 2 = MUSKET
+                ElseIf c50s = 8 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    ' 0.2.0-c.3 JOB 1: scancode path ONLY (character path disabled) —
+                    ' scancode 4 = digit 3 -> BLUNDERBUSS; key HELD across frames
+                    c50noScan = 0: c50noChar = 1: c50scan = 4: c50s = 9: testT0 = Timer
+                ElseIf c50s = 9 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_BLUNDER Then c50ok = c50ok + 1
+                    c50scan2 = 2: c50s = 10: testT0 = Timer    ' ALSO hold scancode 2 = digit 1 -> AXE (edge must fire once)
+                ElseIf c50s = 10 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_AXE Then c50ok = c50ok + 1
+                    c50s = 11: testT0 = Timer    ' keep BOTH scancodes held: held sc4 must NOT flip back to BLUNDER
+                ElseIf c50s = 11 And Timer - testT0 > 0.3 Then
+                    If wpCur = WP_AXE Then c50ok = c50ok + 1   ' edge-trigger proven: one switch per physical press, no auto-repeat
+                    c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0
+                    c50key$ = "4": c50s = 12: testT0 = Timer    ' plain digit 4 via restored character path -> MG
+                ElseIf c50s = 12 And Timer - testT0 > 0.1 Then
+                    If wpCur = WP_MG Then c50ok = c50ok + 1
+                    If c50ok = 12 Then
+                        stMsg$ = "PASS 8e-shift-switch (! @ # $ % + plain digits; Swedish Shift+2 (quote char) and Shift+4 (¤) -> slots 2/4; scancode path 2..6 works with char path off; char path works with scancode path off; one switch per held key — layout-independent)"
                         Gosub STLog
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                         mapFile$ = selftestMap$
@@ -13271,11 +13328,12 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0: c50key$ = ""
                         state$ = "playing"
-                        testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
                     Else
-                        stMsg$ = "FAIL 8e-shift-switch ok=" + Str$(c50ok) + "/6 wpCur=" + Str$(wpCur)
+                        stMsg$ = "FAIL 8e-shift-switch ok=" + Str$(c50ok) + "/12 wpCur=" + Str$(wpCur)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -13377,6 +13435,7 @@ SelftestDrive:
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
                                 c52ang!(c52n) = _ATan2(prDY(c52pi), prDX(c52pi))
                                 c52spd!(c52n) = prSpd!(c52pi)
+                                c52dz!(c52n) = prDZ(c52pi)
                                 c52n = c52n + 1
                             End If
                         Next c52pi
@@ -13385,10 +13444,11 @@ SelftestDrive:
                             c52mn! = c52spd!(0): c52mx! = c52spd!(0)
                             For c52pi = 0 To 5
                                 If Abs(c52ang!(c52pi)) > 0.19 Then c52diff = 0
+                                If Abs(c52dz!(c52pi)) > 0.1 Then c52diff = 0   ' 0.2.0-c.3: vertical scatter within ±0.1 of aim pitch (pitch=0 -> apS!=0)
                                 If c52spd!(c52pi) < c52mn! Then c52mn! = c52spd!(c52pi)
                                 If c52spd!(c52pi) > c52mx! Then c52mx! = c52spd!(c52pi)
                             Next c52pi
-                            If c52diff = 1 Then c52ok = c52ok + 1   ' all 6 pellets inside the cone ±0.18
+                            If c52diff = 1 Then c52ok = c52ok + 1   ' all 6 pellets inside the cone ±0.18 AND |prDZ| <= 0.1
                             If c52mx! - c52mn! > 0 And c52mx! <= c52base! * 1.1 + 0.001 And c52mn! >= c52base! * 0.9 - 0.001 Then c52ok = c52ok + 1   ' ±10% speed jitter present
                         End If
                         For c39j = 0 To PR_MAX
@@ -13409,23 +13469,29 @@ SelftestDrive:
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
                                 If c52n < 12 Then
                                     c52ang!(c52n + 6) = _ATan2(prDY(c52pi), prDX(c52pi))
+                                    c52dz!(c52n + 6) = prDZ(c52pi)
                                     If Abs(c52ang!(c52n + 6)) > 0.19 Then c52diff = 1
+                                    If Abs(c52dz!(c52n + 6)) > 0.1 Then c52diff = 1   ' 0.2.0-c.3: 2nd shot vertical scatter also bounded
                                 End If
                                 c52n = c52n + 1
                             End If
                         Next c52pi
                         ' second seed: all in cone + at least one pellet angle differs from shot 1
-                        c52same = 1
+                        c52same = 1: c52dzsame = 1
                         For c52pi = 0 To 5
                             If Abs(c52ang!(c52pi + 6) - c52ang!(c52pi)) > 0.01 Then c52same = 0
+                            If Abs(c52dz!(c52pi + 6) - c52dz!(c52pi)) > 0.001 Then c52dzsame = 0   ' 0.2.0-c.3: two seeds -> differing prDZ
                         Next c52pi
                         If c52n = 6 And c52diff = 0 Then c52ok = c52ok + 1
                         If c52same = 0 Then c52ok = c52ok + 1   ' two seeds -> different scatter (randomness proven)
+                        If c52dzsame = 0 Then c52ok = c52ok + 1   ' 0.2.0-c.3: two seeds -> different VERTICAL scatter
                         For c39j = 0 To PR_MAX
                             If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
                         Next c39j
-                        ' close-range damage: FOOT 1 cell ahead (aim east, angle 0)
-                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = etHP(ET_FOOT): enSpd(0) = 0
+                        ' close-range damage: FOOT 1 cell ahead (aim east, angle 0); HP 100 so the
+                        ' dummy SURVIVES the hit — otherwise the win trigger fires and ends the
+                        ' round before the wall-shot check (race exposed by the extra spDZ Rnd draws)
+                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c52hp0 = enHP(0)
                         Randomize 999
@@ -13451,8 +13517,8 @@ SelftestDrive:
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then c52n = c52n + 1
                         Next c52pi
                         If c52n = 0 Then c52ok = c52ok + 1   ' wall shot: all pellets died on the wall, no crash, no leftover balls
-                        If c52ok = 7 Then
-                            stMsg$ = "PASS 8g-blunder-scatter (register 6 pellets/dmg2/0.18 intact; seeded Rnd: all pellets within ±0.18 of aim, ±10% speed jitter, two seeds -> different angle sets; close-range shot damages; wall shot dies on geometry)"
+                        If c52ok = 8 Then
+                            stMsg$ = "PASS 8g-blunder-scatter (register 6 pellets/dmg2/0.18 intact; seeded Rnd: all pellets within ±0.18 of aim, ±10% speed jitter, two seeds -> different angle sets; 0.2.0-c.3: every pellet |prDZ| <= 0.1 and two seeds -> differing prDZ (vertical scatter); close-range shot damages; wall shot dies on geometry)"
                             Gosub STLog
                             gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                             mapFile$ = selftestMap$
@@ -13470,11 +13536,11 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
-                            testPhase = 54: testT0 = Timer: testFlag = 0   ' chain: 52 -> 54 -> fas12 (final win -> SELFTEST OK)
+                            testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
                         Else
-                            stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/7 n=" + Str$(c52n)
+                            stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/8 n=" + Str$(c52n)
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -13485,6 +13551,71 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 15 Then
                     stMsg$ = "FAIL 8g-timeout s=" + Str$(c52s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 53  ' 0.2.0-c.3 8i-sustained-fire (integration, REAL path, no synthetic fixture):
+                 ' spawn a MUSKETEER via the TESTRANGE spawn key "c" (ARENA -> TestRangeSpawn,
+                 ' ~5 cells ahead of a stationary player, snapped to an open LOS cell), observe
+                 ' 8 s through the normal game loop — expect >= 3 enemy balls AND the repeater
+                 ' still inside his fire band at the end (he holds, does not close to melee).
+                 ' c53audit instrumentation samples enState/enSeen/edist/Timer-enFireT/enWindOn
+                 ' every 0.5 s into the selftest log (the sustained-fire evidence excerpt).
+            If testFlag = 0 Then
+                gameMode$ = "arena"
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub StartRun
+                px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
+                state$ = "playing"
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                bfsForX = -1: bfsForY = -1: winPending = 0
+                c53s = 0: c53ok = 0: c53key$ = "": c53pe0 = projEnemySpawned: c53audT! = 0: c53balls = 0: c53ed! = 99
+                c53audit = 1
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c53s = 0 Then
+                    c53key$ = "c": c53s = 1: testT0 = Timer   ' real spawn key -> TestRangeSpawn ET_MUSKETEER
+                ElseIf c53s = 1 Then
+                    If Timer - c53audT! >= 0.5 Then   ' c53audit sample every 0.5 s
+                        c53audT! = Timer
+                        For c53i = 0 To 10
+                            If enActive(c53i) And enType(c53i) = ET_MUSKETEER Then
+                                c53ed! = Sqr((enX(c53i) - px) ^ 2 + (enY(c53i) - py) ^ 2)
+                                stMsg$ = "8i-audit t=" + LTrim$(Str$(Int((Timer - testT0) * 10) / 10)) + "s st=" + Str$(enState(c53i)) + " seen=" + Str$(enSeen(c53i)) + " edist=" + LTrim$(Str$(Int(c53ed! * 100) / 100)) + " fireT-Timer=" + LTrim$(Str$(Int((enFireT(c53i) - Timer) * 10) / 10)) + " wind=" + Str$(enWindOn(c53i)) + " balls=" + Str$(projEnemySpawned - c53pe0)
+                                Gosub STLog
+                            End If
+                        Next c53i
+                    End If
+                    If Timer - testT0 > 8 Then
+                        c53balls = projEnemySpawned - c53pe0
+                        For c53i = 0 To 10
+                            If enActive(c53i) And enType(c53i) = ET_MUSKETEER Then c53ed! = Sqr((enX(c53i) - px) ^ 2 + (enY(c53i) - py) ^ 2)
+                        Next c53i
+                        If c53balls >= 3 Then c53ok = c53ok + 1
+                        If c53ed! >= etMinR!(ET_MUSKETEER) And c53ed! <= etRange!(ET_MUSKETEER) And c53ed! < 90 Then c53ok = c53ok + 1   ' still inside the fire band at the end (hold enforced)
+                        If c53ok = 2 Then
+                            stMsg$ = "PASS 8i-sustained-fire (TESTRANGE-spawned MUSKETEER vs stationary player, real spawn path, 8 s: " + Str$(c53balls) + " enemy balls (>= 3 required), ended at edist " + LTrim$(Str$(Int(c53ed! * 100) / 100)) + " inside the hold band [" + Str$(etMinR!(ET_MUSKETEER)) + "," + Str$(etRange!(ET_MUSKETEER)) + "] — the repeater holds and sustains fire, see the 8i-audit lines above)"
+                            Gosub STLog
+                            c53audit = 0
+                            testPhase = 54: testT0 = Timer: testFlag = 0   ' chain: 53 -> 54 -> fas12 (final win -> SELFTEST OK)
+                        Else
+                            stMsg$ = "FAIL 8i-sustained-fire balls=" + Str$(c53balls) + " edistEnd=" + LTrim$(Str$(Int(c53ed! * 100) / 100)) + " ok=" + Str$(c53ok) + "/2 (see 8i-audit lines above)"
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    End If
+                End If
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8i-timeout s=" + Str$(c53s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -13608,9 +13739,9 @@ SelftestDrive:
             If testFlag = 3 Then
                 ' (c) spawn a MUSKETEER via the key, stationary player: it must engage from its
                 ' fire band (edist >= etMinR at the first ball) and keep firing through the real
-                ' spawn path (>= 2 balls in 5 s). NOTE: the etHold "hold" is only a BFS
-                ' tie-break, so in open terrain the musketeer closes in after its first shots —
-                ' pre-existing engine behavior, asserted at fire-time here.
+                ' spawn path (>= 2 balls in 5 s). 0.2.0-c.3: while seen+LOS inside [minR,range]
+                ' the repeater HOLDS (enHoldFire) instead of closing to melee — sustained fire
+                ' is proven quantitatively in phase 53 (8i).
                 If c54s = 0 Then
                     c54key$ = "c": c54pe0 = projEnemySpawned: c54ed! = 99: c54s = 1: testT0 = Timer
                 Else
@@ -13623,7 +13754,7 @@ SelftestDrive:
                     End If
                     If Timer - testT0 > 5 Then
                         If projEnemySpawned - c54pe0 >= 1 And c54ed! >= etMinR!(ET_MUSKETEER) And c54ed! < 99 Then
-                            stMsg$ = "PASS 8h-testrange-sustained (spawned musketeer engaged from " + LTrim$(Str$(Int(c54ed! * 10) / 10)) + " cells >= minR " + Str$(etMinR!(ET_MUSKETEER)) + " at first ball; fire through the real spawn path: " + Str$(projEnemySpawned - c54pe0) + " ball(s) in 5 s; it then closes to melee — etHold is only a BFS tie-break, flagged for the balance pass)"
+                            stMsg$ = "PASS 8h-testrange-sustained (spawned musketeer engaged from " + LTrim$(Str$(Int(c54ed! * 10) / 10)) + " cells >= minR " + Str$(etMinR!(ET_MUSKETEER)) + " at first ball; fire through the real spawn path: " + Str$(projEnemySpawned - c54pe0) + " ball(s) in 5 s; 0.2.0-c.3: it HOLDS its band while seen+LOS instead of closing to melee — sustained fire proven in phase 53)"
                             Gosub STLog
                             c54ok = c54ok + 1
                             testFlag = 4: testT0 = Timer: c54s = 0
@@ -13671,7 +13802,7 @@ SelftestDrive:
                 ElseIf c54s = 2 And Timer - testT0 > 0.2 Then
                     If godMode = 1 Then
                         c54ok = c54ok + 1
-                        c54dmg0 = dmgTaken: c54key$ = "c": c54s = 3: testT0 = Timer   ' musketeer: ball reaches the player in < 1 s
+                        c54dmg0 = dmgTaken: c54key$ = "z": c54s = 3: testT0 = Timer   ' FOOT: charges to melee (0.2.0-c.3 musketeers HOLD their band, their spread balls can miss — a foot's melee always connects)
                     Else
                         stMsg$ = "FAIL 8h-testrange-G godMode=" + Str$(godMode)
                         Gosub STLog
@@ -13680,11 +13811,12 @@ SelftestDrive:
                         ShutdownSound
                         End
                     End If
-                ElseIf c54s = 3 And Timer - testT0 > 3 Then
-                    ' a MUSKETEER was spawned; under godmode hp stays 100 but dmgTaken counts
+                ElseIf c54s = 3 And Timer - testT0 > 14 Then
+                    ' a FOOT was spawned; it closes to melee (~11 s at spd 0.45) and hits —
+                    ' under godmode hp stays 100 but dmgTaken counts
                     If hp = 100 And dmgTaken > c54dmg0 Then
                         c54ok = c54ok + 1
-                        stMsg$ = "PASS 8h-testrange-G-god (godmode: hp locked at 100 under enemy ball fire, dmgTaken +" + Str$(dmgTaken - c54dmg0) + " still counted)"
+                        stMsg$ = "PASS 8h-testrange-G-god (godmode: hp locked at 100 under enemy melee fire, dmgTaken +" + Str$(dmgTaken - c54dmg0) + " still counted)"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 8h-testrange-G-god hp=" + Str$(Int(hp)) + " dmg+=" + Str$(dmgTaken - c54dmg0)
@@ -13768,7 +13900,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 54 -> fas12 (final win -> SELFTEST OK)
                         Else
