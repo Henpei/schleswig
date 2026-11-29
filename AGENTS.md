@@ -158,8 +158,8 @@ enemies, lowercase = keys:
   'b' bronze key   's' silver key   'g' gold key
 6A WEAPON/AMMO CHARS (6A — same normalize-to-'.' rule, no collisions with the
 chars above; lowercase = weapon pickups, uppercase = ammo pickups):
-  'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' MINI-KANON
-  'B' ammo type 2 (blunderbuss)   'C' ammo type 3 (maskingevär)   'D' ammo type 4 (mini-kanon)
+  'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' HANDKANON
+  'B' ammo type 2 (blunderbuss)   'C' ammo type 3 (maskingevär)   'D' ammo type 4 (handkanon)
   ('A' stays ammo type 1 = musköt.)
 6B CASE-SENSITIVITY (empirically verified — do NOT "fix"): QB64-PE string
 comparisons (=) and Select Case are CASE-SENSITIVE (test program: 'k' matches
@@ -279,7 +279,7 @@ five weapon chars, row 3 B/C/D next to A — the test kitchen.
 ## Ammo balance (5E + 6A + 6H + 6L-B)
 Const startAmmo = 15. 6A: ammo is PER TYPE — ammoN(1..4). 6H: per-type pickup
 amounts amPickup(AMMO_N) = 10/4/12/2 (A=musköt, B=blunderbuss, C=maskingevär,
-D=mini-kanon) and per-type caps capAmmo = 40/16/48/12 (B 12->16, D 8->12 in 6H).
+D=handkanon) and per-type caps capAmmo = 40/16/48/12 (B 12->16, D 8->12 in 6H).
 Pickup chars: A=+10 typ1, B=+4 typ2, C=+12 typ3, D=+2 typ4 (capped).
 6L: pickup message is per-type — hpMsg$ = "+"+amPickup(t)+" "+AmmoTypeName$(t)+" AMMO".
 6L-B: cap visibility — pool already at cap -> "<NAME> AMMO FULL"; partial
@@ -328,7 +328,7 @@ WP_BLUNDER=2, WP_MG=3, WP_CANNON=4 (WP_COUNT=5).
     mechanics and the 'k' pickup char are UNCHANGED): cooldown 0.08 s
     (3-4x musket), dmg 1, faster ball (16 — 6D FIX D, was 10; musket is 12),
     spread grows with distance (+0.015 rad/cell), ammo type 3.
-  MINI CANNON: reuses the enemy MORTAR (arc + flight 1.2 s + splash), but
+  HAND CANNON: reuses the enemy MORTAR (arc + flight 1.2 s + splash), but
     prOwner=0 (player); target = the crosshair DDA hit cell; splash radius
     2.0 (6B-KOMPLETT FIX C: was 1.5 — covers a whole corridor crossing; the
     ENEMY general's mortar keeps etSplashR 1.5), dmg 40 with linear falloff (6E FIX F: var 25);
@@ -349,7 +349,7 @@ WP_BLUNDER=2, WP_MG=3, WP_CANNON=4 (WP_COUNT=5).
                                     (~1.07 s total) the MUSKET beats the axe (1.2 s)
   BLUNDERBUSS    full hit <2 cells >= 4 dmg -> 1 shot (~0.9 s, +1.2 s reload / 2 shots)
   MACHINE MUSKET dmg 1 / 0.08 s  -> 4 shots, kill at ~0.24 s
-  MINI CANNON    splash 40 (6E FIX F: var 25) -> foot dör av 1 granat i splash; K kräver 2 vid splash-kant (pd 1.7 ger 8/granat)
+  HAND CANNON    splash 40 (6E FIX F: var 25) -> foot dör av 1 granat i splash; K kräver 2 vid splash-kant (pd 1.7 ger 8/granat)
   (Enemy register 6B-KOMPLETT: etHP(ET_FOOT) 3 -> 4 — required so the axe
   dmg 3 does NOT one-shot a foot; fas14a asserts the new value.)
 
@@ -413,7 +413,7 @@ FIX A (aim, ONE source): after `angle = angle + mmx * mouseSens * speed` the
   dirX/dirY pair is recomputed from the SAME angle in the same frame
   (`dirX = Cos(angle): dirY = Sin(angle)`), so render, crosshair DDA,
   player projectiles (ball dir = cos/sin aim, blunderbuss cone spreads around
-  aim, axe cone aims along aim), mini-cannon target and melee all use ONE aim
+  aim, axe cone aims along aim), hand-cannon target and melee all use ONE aim
   angle per frame. Selftest 6d-a: projectile per-frame delta == (cos,sin) of
   aim within 0.01 and hits an enemy placed 3 cells along the aim ray.
 FIX B (HUD ammo panel): BuildAmmoHud builds `ammoHud$ = "AMMO  A:n  B:n  C:n
@@ -492,7 +492,7 @@ FIX D (attack-verifiering): U:s kulor färdas mot spelarens position VID
 FIX E (ammo-caps): maxAmmo 20->40, capAmmo 40/12/48/8 (var 20/6/24/4).
   6d-b justerad (pickup A 11+10=21, ej cap). 5e-d/6c-d körda om: ammo når
   aldrig 0.
-FIX F (mini-kanon): wpSplashDmg 25->40. TTK: foot dör av 1 granat i splash,
+FIX F (handkanon): wpSplashDmg 25->40. TTK: foot dör av 1 granat i splash,
   K (HP 12) kräver 2 vid pd 1.7 (8/granat); spelaren oskadd på säkert avstånd
   (6e-c).
 FIX G (sprint+stamina): Shift = sprint x1.25 (spdMul, appliceras på
@@ -535,7 +535,7 @@ FIX C (enemy balls readable): enemy ball (prOwner=1) was 2-3 px light gray. Now
   Player ball stays plain white — different COLOR. Selftest 6f-c: rendered glow
   width >= 1.5x the old formula at the same distance + core present + the color
   constants differ from the player ball white. (README has the projectile legend.)
-NOT in 6F (6F-full later): ammo-pickup regression, mini-cannon tunneling
+NOT in 6F (6F-full later): ammo-pickup regression, hand-cannon tunneling
   (swept collision) — untouched on purpose.
 
 ## Menu render gating (6B FIX F — no menu blink between levels)

@@ -10,7 +10,7 @@ the pickup cell.
 fresh-run pools 15/0/0/0 (StartRun: ammoN(1)=startAmmo=15, rest 0), the EXACT
 event sequence is asserted per pickup:
   normal   x4 types: "+10 MUSKET AMMO" / "+4 BLUNDERBUSS AMMO" /
-                     "+12 MACHINE MUSKET AMMO" / "+2 MINI CANNON AMMO"
+                     "+12 MACHINE MUSKET AMMO" / "+2 HAND CANNON AMMO"
   partial  (35+10, cap 40): "+5 MUSKET AMMO (FULL: +5 lost)", pool == cap after
   full     (pool already at cap, one per type): "<NAME> AMMO FULL", pool unchanged
 6H amounts amPickup 10/4/12/2, caps capAmmo 40/16/48/12.
@@ -41,7 +41,7 @@ LOG = "/tmp/schleswig_replay.log"
 CAPS = {1: 40, 2: 16, 3: 48, 4: 12}         # 6H capAmmo per type (musket/blunder/MG/cannon; B 12->16, D 8->12)
 PICKUP = {1: 10, 2: 4, 3: 12, 4: 2}         # 6H amPickup(AMMO_N) per type (was single Const +10)
 CHARS = {1: "A", 2: "B", 3: "C", 4: "D"}     # map char per ammo type
-WPNAME = {1: "MUSKET", 2: "BLUNDERBUSS", 3: "MACHINE MUSKET", 4: "MINI CANNON"}   # 6L: wpName$ per ammo-typ
+WPNAME = {1: "MUSKET", 2: "BLUNDERBUSS", 3: "MACHINE MUSKET", 4: "HAND CANNON"}   # 6L: wpName$ per ammo-typ
 NAME2T = {v: k for k, v in WPNAME.items()}
 
 
@@ -80,7 +80,7 @@ SCENARIOS = {
         "expected": [
             seq_normal(4, 0), seq_normal(4, 2), seq_normal(4, 4), seq_normal(4, 6),
             seq_normal(4, 8), seq_normal(4, 10),                 # 10->12 = cap exactly
-            (4, 12, 12, "MINI CANNON AMMO FULL"),                # 6L-B full D
+            (4, 12, 12, "HAND CANNON AMMO FULL"),                # 6L-B full D
         ],
     },
 }
@@ -244,8 +244,8 @@ for run_no in range(1, RUNS + 1):
                   events[9]["msg"] == "MACHINE MUSKET AMMO FULL" and events[9]["pools_after"][2] == CAPS[3],
                   "msg='%s' pool=%d" % (events[9]["msg"], events[9]["pools_after"][2]))
         if sc_name == "fullD" and len(events) == len(exp):
-            check("%s: 6L-B full D -> 'MINI CANNON AMMO FULL' pool==12" % tag,
-                  events[6]["msg"] == "MINI CANNON AMMO FULL" and events[6]["pools_after"][3] == CAPS[4],
+            check("%s: 6L-B full D -> 'HAND CANNON AMMO FULL' pool==12" % tag,
+                  events[6]["msg"] == "HAND CANNON AMMO FULL" and events[6]["pools_after"][3] == CAPS[4],
                   "msg='%s' pool=%d" % (events[6]["msg"], events[6]["pools_after"][3]))
         print()
 

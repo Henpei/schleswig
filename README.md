@@ -29,7 +29,7 @@ repository root as `schleswig`; run it from there (`./schleswig`) so the
 ## What's inside
 - Software raycaster written in modern QB64 BASIC (`Schleswig.bas`, single source file)
 - Five weapons: axe (melee), musket (magazine + reload cycle), blunderbuss,
-  machine musket, mini cannon (lobbed splash) — per-type ammo pools and caps
+  machine musket, hand cannon (lobbed splash) — per-type ammo pools and caps
 - Enemy state machine: PATROL / HUNT / ATTACK, line-of-sight fire gate
   (undetected enemies never shoot), and aggro-on-hit — hit a patroller
   from behind and it will hunt you
@@ -49,7 +49,7 @@ can tell them apart at a distance:
 - Ammo `A` (musket): **yellow** box, dot mark
 - Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** box, vertical bar mark
-- Ammo `D` (mini cannon): **magenta** box, cross mark
+- Ammo `D` (hand cannon): **magenta** box, cross mark
 - Medkit `M`: red square box with a white cross
 - Keys `b`/`s`/`g`: bronze / silver / gold
 - Weapon pickups: their own weapon color with a glint

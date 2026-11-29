@@ -90,7 +90,7 @@ data) — see AGENTS.md.
   and its ammo pool > 0. Firing with an empty magazine also auto-starts a reload.
   When the reload finishes the magazine is filled FROM the ammo pool.
 - Weapons (6H magazine system): start with the AXE (melee, no ammo). Pickups in the maps:
-  `y` axe, `m` musket, `f` blunderbuss, `k` machine musket, `c` mini cannon
+  `y` axe, `m` musket, `f` blunderbuss, `k` machine musket, `c` hand cannon
   (arcing grenade, splash damage). A weapon pickup grants the weapon with a FULL magazine.
 
   | Weapon | Magazine | Reload | Pool cap |
@@ -99,13 +99,13 @@ data) — see AGENTS.md.
   | MUSKET (`m`) | 1 | 1.8 s | 40 |
   | BLUNDERBUSS (`f`) | 2 | 1.2 s | 16 |
   | MACHINE MUSKET (`k`) | 8 | 2.5 s | 48 |
-  | MINI CANNON (`c`) | 1 | 2.2 s | 12 |
+  | HAND CANNON (`c`) | 1 | 2.2 s | 12 |
 
   Ammo pickups per type (6H per-type amounts): `A` musket **+10**, `B` blunderbuss **+4**,
-  `C` machine musket **+12**, `D` mini cannon **+2**
+  `C` machine musket **+12**, `D` hand cannon **+2**
   (HUD ammo panel shows the WEAPON NAMES with pools, and the weapon line shows
   `NAME mag/magCap` for magazine weapons:
-  `AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  MINI CANNON:n`).
+  `AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  HAND CANNON:n`).
   Weapons and ammo carry over between campaign levels (only a fresh round resets them;
   RESTART LEVEL keeps weapons and restores ammo to the level-segment start).
 - E: open door (keys needed for 1/2/3 doors)
@@ -168,7 +168,7 @@ One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key)
 `F`/`O`/`U`/`K`/`G` = foot/officer/musketeer/captain/general spawn,
 `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
 door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
-`y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/mini cannon),
+`y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/hand cannon),
 `B`/`C`/`D` = ammo pickups types 2/3/4.
 See AGENTS.md for the full table.
 
@@ -180,14 +180,14 @@ can tell them apart at a distance:
 - Ammo `A` (musket): **yellow** box, dot mark
 - Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** (RGB 110,170,255) box, vertical bar mark
-- Ammo `D` (mini cannon): **magenta** box, cross mark
+- Ammo `D` (hand cannon): **magenta** box, cross mark
 - Medkit `M`: red **square** box with a centered white cross (square = distinct
   from the rectangular ammo boxes)
 - Keys `b`/`s`/`g`: bronze / silver / gold colored keys
 - Weapon pickups `y`/`m`/`f`/`k`/`c`: keep their own weapon color with a glint
 
 The HUD ammo panel always shows all four pools by WEAPON NAME
-(`AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  MINI CANNON:n`, zeros visible),
+(`AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  HAND CANNON:n`, zeros visible),
 and each owned magazine weapon in the weapon list shows `mag/magCap`
 (e.g. `2:MUSKET*1/1`). The same panel is printed on the result, victory and
 death screens.
@@ -199,4 +199,4 @@ death screens.
   with a **white-hot core** and the same dark rim — clearly a different color
   from the player's white balls, visible at range
 - Mortar grenades: dark red in flight; blinking amber ring (enemy) / cyan ring
-  (player mini cannon) at the landing cell
+  (player hand cannon) at the landing cell

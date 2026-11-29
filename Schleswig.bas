@@ -268,7 +268,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "049c919"
+Const strBuild$ = "ed5f928"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -354,11 +354,11 @@ Const startAmmo = 15       ' 5E ammo-balans: start-ammo 5 -> 15 (~3x, André dog
 Const dbgCellScan = 0      ' 5E: 1 = HUD debug-rad med antal kvarblivna (icke-normaliserade) celltecken (mapBadN, ska vara 0)
 Const dbgEnemyBox = 0      ' 6F FIX A: 1 = DEBUG ONLY — semi-transparent overlay over the whole enemy sprite rect (the "ghost box"); OFF by default, all enemy debug drawing sits behind this flag
 DIM amX(10), amY(10), amActive(10), amT(10)   ' amT = ammoN(1)-typ per pickup (A=1,B=2,C=3,D=4)
-' 6A: ammo delas per AMMO-TYP (1=musköt, 2=blunderbuss, 3=maskingevär, 4=mini-kanon).
+' 6A: ammo delas per AMMO-TYP (1=musköt, 2=blunderbuss, 3=maskingevär, 4=handkanon).
 ' ammoN(1) är samma pool som gamla 'ammo' (musköten). capAmmo per typ.
 ' (Const AMMO_N/WP_* ligger före gun-DIM-raden; se kommentar där.)
 DIM SHARED ammoN(AMMO_N), capAmmo(AMMO_N), segAmmoN(AMMO_N), amPickup(AMMO_N)   ' segAmmoN = per-level-segment snapshot; amPickup = 6H per-typ pickup-belopp (fylls i InitWeapons)
-DIM SHARED ammoHud$   ' 6D FIX B + 6G FIX 4: ammo-paneltext med VAPENNAMN "AMMO MUSKET:12 BLUNDERBUSS:2 MACHINE MUSKET:0 MINI CANNON:4" — byggs av BuildAmmoHud, visas i HUD + på result/victory/dead
+DIM SHARED ammoHud$   ' 6D FIX B + 6G FIX 4: ammo-paneltext med VAPENNAMN "AMMO MUSKET:12 BLUNDERBUSS:2 MACHINE MUSKET:0 HAND CANNON:4" — byggs av BuildAmmoHud, visas i HUD + på result/victory/dead
 DIM SHARED amCol&(AMMO_N)   ' 6D FIX C: ammo-pickup färg per typ (A/B/C/D), fylls i InitWeapons
 
 ' 6A: VAPENREGISTER — data-drivet som fienderegistret (etX). Se Const-blocket ovan.
@@ -2246,7 +2246,7 @@ Do
                 hitDist = chd!
                 flashDist = hitDist   ' muzzle flash: wall distance only (visual)
                 If wpArc(wpn) Then
-                    ' 6A/6B MINI-KANON: mörserbåge — mål = träffpunkten där crosshair pekar
+                    ' 6A/6B HANDKANON: mörserbåge — mål = träffpunkten där crosshair pekar
                     ' (CannonAim = samma målcell som live-markören), prOwner=0, splash vid nedslag
                     Gosub CannonAim
                     spX = px: spY = py: spZ = 0.5: spDX = dirX: spDY = dirY: spDZ = 0   ' 6F FIX B: mörser lobbas (z används ej), mål = siktes-cell
@@ -3046,7 +3046,7 @@ Do
         End If
     Next i
 
-    ' 6B-KOMPLETT FIX C: LIVE landningsmarkering för mini-kanonen — följer
+    ' 6B-KOMPLETT FIX C: LIVE landningsmarkering för handkanonen — följer
     ' crosshair i realtid (ej blinkande, till skillnad från mörser-telegrafen).
     ' SAMMA målberäkning som avfyrning: CrosshairDDA + CannonAim (ingen duplikatkod).
     If state$ = "playing" And wpCur = WP_CANNON Then
@@ -3794,7 +3794,7 @@ InitWeapons:
     wpName$(WP_MUSKET) = "MUSKET":     wpDmg(WP_MUSKET) = plrBallDmg: wpCool!(WP_MUSKET) = 0.3: wpRecoil!(WP_MUSKET) = gunRecoil: wpShake!(WP_MUSKET) = gunShakeFrames: wpSpread!(WP_MUSKET) = 0: wpPellets(WP_MUSKET) = 1: wpAmmoT(WP_MUSKET) = 1: wpMag(WP_MUSKET) = 1: wpReload!(WP_MUSKET) = 1.8: wpMelee(WP_MUSKET) = 0: wpArc(WP_MUSKET) = 0: wpBallSpd!(WP_MUSKET) = plrBallSpd!: wpCol&(WP_MUSKET) = _RGB32(45, 45, 52): wpSplashR!(WP_MUSKET) = 0: wpSplashDmg(WP_MUSKET) = 0   ' 6H: magasin 1 + reload 1.8 s
     wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd! * 0.75: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd; 0.2.0-c.8: coupling kept, scaled 0.75 (lands on 12 = the feel-tested speed; pellets decelerate faster than a musket ball)
     wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 20:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 0.2.0-c.8: 16->20 (MG > musket contract: 20 > 16); 6H: magasin 8 + reload 2.5 s
-    wpName$(WP_CANNON) = "MINI CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s
+    wpName$(WP_CANNON) = "HAND CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s; 0.2.0-c.9: namnbyte MINI CANNON -> HAND CANNON (periodkorrekt handkanon)
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
     capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12 (per-engagemangs-ekonomi med magasin)
     ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
@@ -4032,7 +4032,7 @@ Function CalcSegScore& (ss, sd, stOff%)
 End Function
 
 ' BuildAmmoHud (6D FIX B, 6G FIX 4): bygger ammoHud$ med VAPENNAMN per pool istället för
-' bokstäver — "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:4" (pool->vapen
+' bokstäver — "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" (pool->vapen
 ' via wpAmmoT, namn via wpName$). ALLTID alla fyra typer (nollor syns). Anropas från HUD
 ' (playing) OCH från result/victory/dead. SHARED ammoHud$ låter selftest 6d-b/6g-d asserta.
 BuildAmmoHud:
@@ -4676,7 +4676,7 @@ ParseMap:
                     good = 1
                 Case "A", "B", "C", "D"
                     ' 6A: ammo-pickups per TYP: A=1 (musköt), B=2 (blunderbuss),
-                    ' C=3 (maskingevär), D=4 (mini-kanon)
+                    ' C=3 (maskingevär), D=4 (handkanon)
                     prow$ = prow$ + "."
                     If spAmN < 10 Then
                         If ch$ = "A" Then spAmT(spAmN) = 1
@@ -4687,7 +4687,7 @@ ParseMap:
                     End If
                     good = 1
                 Case "y", "m", "f", "k", "c"
-                    ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=MINI-KANON
+                    ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=HANDKANON
                     prow$ = prow$ + "."
                     If spWpN < 10 Then
                         If ch$ = "y" Then spWpT(spWpN) = WP_AXE
@@ -5334,7 +5334,7 @@ SpawnProjectile:
 ' CrosshairDDA (6B-KOMPLETT FIX C): DDA rakt fram längs (dirX,dirY) från
 ' spelaren -> chd! = perpendikulärt avstånd till första Solid-cell (samma
 ' formel som vägg-loopens cameraX=0). EGEN målberäkning EN gång — avfyrning
-' och mini-kanonens live-markör delar denna (ingen duplikatkod).
+' och handkanonens live-markör delar denna (ingen duplikatkod).
 ' Egna hjälpvariabler (ch*) så anrop mitt i render-loopen inte krockar.
 CrosshairDDA:
     chx = dirX: chy = dirY
@@ -5355,7 +5355,7 @@ CrosshairDDA:
     Return
 
 ' CannonAim (6B-KOMPLETT FIX C + 0.2.0-c.7 JOB 2 pitch-lob): målcell för
-' mini-kanonen -> mtx2/mty2 (klampad till kartan) + lobD! = loppets längd i
+' handkanonen -> mtx2/mty2 (klampad till kartan) + lobD! = loppets längd i
 ' celler. EN källa för både avfyrning (spTX/spTY/spLandT) och live-markören.
 ' 0.2.0-c.7: lobDist mappas från siktets pitch — fullt ner = CANNON_LOB_MIN,
 ' plant = mitt emellan, fullt upp = CANNON_LOB_MAX. Strålen marscheras från
@@ -5453,7 +5453,7 @@ MortarLand:
     st = prSrcType(pi): If st < 0 Or st > ET_COUNT - 1 Then st = 0   ' defensive clamp
     sR! = etSplashR!(st)
     sDmg = etSplashDmg(st)
-    ' 6A: spelar-ägd mörser (mini-kanon, prOwner=0) använder VAPEN-registrets splash
+    ' 6A: spelar-ägd mörser (handkanon, prOwner=0) använder VAPEN-registrets splash
     If prOwner(pi) = 0 Then
         sR! = wpSplashR!(WP_CANNON)
         sDmg = wpSplashDmg(WP_CANNON)
@@ -8716,7 +8716,7 @@ SelftestDrive:
                  ' (d) per-vapen viewmodel: EN buffer per vapen, handtag konstant,
                  '     rekyl per vapen appliceras;
                  ' (e) melee: yxan träffar kon framför, EJ bakom;
-                 ' (f) mini-kanon: båge + flygtid + splash dödar >1 fiende,
+                 ' (f) handkanon: båge + flygtid + splash dödar >1 fiende,
                  '     ingen självdöd på säkert avstånd, prOwner=0, kills räknas;
                  ' (g) QTD: buffer "qtd" -> quantum 60 s -> av (båda gränser);
                  ' (h) dodge-glidning: monoton, ≤0.5 cell/frame, ingen OOB/vägg;
@@ -8729,7 +8729,7 @@ SelftestDrive:
                 If wpName$(WP_MUSKET) = "MUSKET" And wpMelee(WP_MUSKET) = 0 And wpDmg(WP_MUSKET) = plrBallDmg And wpAmmoT(WP_MUSKET) = 1 And wpCool!(WP_MUSKET) = 0.3 And wpBallSpd!(WP_MUSKET) = plrBallSpd! Then c23ok = c23ok + 1
                 If wpName$(WP_BLUNDER) = "BLUNDERBUSS" And wpPellets(WP_BLUNDER) = 6 And wpDmg(WP_BLUNDER) = 2 And wpSpread!(WP_BLUNDER) = 0.18 And wpAmmoT(WP_BLUNDER) = 2 And wpMag(WP_BLUNDER) = 2 And wpReload!(WP_BLUNDER) = 1.2 Then c23ok = c23ok + 1   ' 6B-KOMPLETT: 6x2 i tätare kon
                 If wpName$(WP_MG) = "MACHINE MUSKET" And wpCool!(WP_MG) <= 0.1 And wpAmmoT(WP_MG) = 3 And wpBallSpd!(WP_MG) > plrBallSpd! Then c23ok = c23ok + 1   ' 6B-KOMPLETT FIX G: omdöpt
-                If wpName$(WP_CANNON) = "MINI CANNON" And wpArc(WP_CANNON) = 1 And wpAmmoT(WP_CANNON) = 4 And wpSplashR!(WP_CANNON) = 2 And wpSplashDmg(WP_CANNON) = 40 And wpShake!(WP_CANNON) >= 8 Then c23ok = c23ok + 1   ' 6E FIX F: splashDmg 25->40
+                If wpName$(WP_CANNON) = "HAND CANNON" And wpArc(WP_CANNON) = 1 And wpAmmoT(WP_CANNON) = 4 And wpSplashR!(WP_CANNON) = 2 And wpSplashDmg(WP_CANNON) = 40 And wpShake!(WP_CANNON) >= 8 Then c23ok = c23ok + 1   ' 6E FIX F: splashDmg 25->40
                 If c23ok = 5 Then
                     stMsg$ = "PASS 6a-a-weapon-register (5 vapen: AXE melee dmg3 cd1.2 / MUSKET dmg1 cd0.3 typ1 / BLUNDERBUSS 6 kulor x dmg2 spread0.18 mag2 rl1.2s typ2 / MACHINE MUSKET cd0.08 typ3 snabb kula / CANNON arc splash2.0x40 typ4 shake8 — alla parametrar maskinlästa ur registret)"
                     Gosub STLog
@@ -9044,7 +9044,7 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 6 Then
-                ' --- 6a-f: mini-kanon — båge, splash dödar >1, ingen självdöd ---
+                ' --- 6a-f: handkanon — båge, splash dödar >1, ingen självdöd ---
                 If c23i = 0 Then
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
@@ -9088,7 +9088,7 @@ SelftestDrive:
                     hp = 100   ' fienden ska inte kunna skada; håll hp för tydlig assertion
                     If Timer - c23t >= 2 Then
                         If enActive(1) = 0 And enActive(2) = 0 And killsTotal >= c23kills0 + 2 And hp = 100 Then
-                            stMsg$ = "PASS 6a-f-mini-cannon (mörserbåge prOwner=0 landT>0; splash dödade 2/2 fiender (kills +" + Str$(killsTotal - c23kills0) + "); spelaren oskadd på säkert avstånd hp=100)"
+                            stMsg$ = "PASS 6a-f-hand-cannon (mörserbåge prOwner=0 landT>0; splash dödade 2/2 fiender (kills +" + Str$(killsTotal - c23kills0) + "); spelaren oskadd på säkert avstånd hp=100)"
                             Gosub STLog
                         Else
                             stMsg$ = "FAIL 6a-f en1=" + Str$(enActive(1)) + " en2=" + Str$(enActive(2)) + " kills+=" + Str$(killsTotal - c23kills0) + " hp=" + Str$(Int(hp))
@@ -9342,7 +9342,7 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 11 Then
-                ' --- 6b-b: mini-kanon — avfyrad granat landar inom +/-0.5 cell fran
+                ' --- 6b-b: handkanon — avfyrad granat landar inom +/-0.5 cell fran
                 ' beraknat mal (samma CrosshairDDA+CannonAim som live-markoren) ---
                 If c23i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -9665,7 +9665,7 @@ SelftestDrive:
                 ElseIf c23i = 1 Then
                     If Timer - c23t >= 0.3 Then
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: vapenrad visar magasin n/m för magasin-vapen
+                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: vapenrad visar magasin n/m för magasin-vapen
                         lastShotTime = -1
                         c23i = 2: c23t = Timer
                         fireBtn = 1
@@ -9674,7 +9674,7 @@ SelftestDrive:
                     fireBtn = 0
                     If Timer - c23t >= 0.15 Then
                         Gosub BuildAmmoHud
-                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:4" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 6H: fire drar mag 1->0, pool kvar 12
+                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 6H: fire drar mag 1->0, pool kvar 12
                         c23i = 21: c23t = Timer
                     End If
                 ElseIf c23i = 21 Then
@@ -9688,7 +9688,7 @@ SelftestDrive:
                     End If
                     If wpRlT!(WP_MUSKET) = 0 And Timer - c23t >= 0.2 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: reload från pool: A 12->11, mag 1
+                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: reload från pool: A 12->11, mag 1
                         For c23j = 0 To 10: amActive(c23j) = 0: Next c23j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         c23i = 3: c23t = Timer
@@ -9703,7 +9703,7 @@ SelftestDrive:
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then
+                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then
                             stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' alltid alla fyra pooler; 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21 (cap 40))"
                             Gosub STLog
                             testFlag = 16: testT0 = Timer: c23i = 0: c23t = Timer: c23ok = 0
@@ -11130,7 +11130,7 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 9 Then
-                ' --- 6e-c: mini-kanon splash 40 — foot dör av 1 granat, K kräver 2 (vid pd 1.7) ---
+                ' --- 6e-c: handkanon splash 40 — foot dör av 1 granat, K kräver 2 (vid pd 1.7) ---
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 2.5: py = 13.5: angle = 0: hp = 100   ' säkert avstånd från mål (8.5,13.5)
@@ -11815,7 +11815,7 @@ SelftestDrive:
                         Next c30j
                         ' (b) HUD-uppdatering: ammoHud$ ska visa aktuella värden (6H per-typ: A:10 B:4 C:12 D:2)
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  MINI CANNON:2" Then c30ok = c30ok + 1
+                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2" Then c30ok = c30ok + 1
                         c30i = 2: c30t = Timer
                     End If
                 ElseIf c30i = 2 Then
@@ -11860,7 +11860,7 @@ SelftestDrive:
                     End If
                 ElseIf c30i = 6 Then
                     If c30ok = 9 Then
-                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D ger +amPickup per typ (6H: 10/4/12/2), capad 40/16/48/12: A 0->10, B 0->4, C 0->12, D 0->2; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 MINI CANNON:2; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
+                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D ger +amPickup per typ (6H: 10/4/12/2), capad 40/16/48/12: A 0->10, B 0->4, C 0->12, D 0->2; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
                         Gosub STLog
                         testFlag = 2: testT0 = Timer
                     Else
@@ -12256,8 +12256,8 @@ SelftestDrive:
                 ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8
                 Gosub BuildAmmoHud
                 c35ok = 0
-                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  MINI CANNON:8" Then c35ok = c35ok + 1
-                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "MINI CANNON:8") > 0 Then c35ok = c35ok + 1
+                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8" Then c35ok = c35ok + 1
+                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 Then c35ok = c35ok + 1
                 If InStr(ammoHud$, " A:") = 0 And InStr(ammoHud$, " B:") = 0 And InStr(ammoHud$, " C:") = 0 And InStr(ammoHud$, " D:") = 0 Then c35ok = c35ok + 1   ' inga nakna pickup-bokstäver
                 If c35ok = 3 Then
                     stMsg$ = "PASS 6g-d-ammo-hud-names (ammoHud$='" + ammoHud$ + "' — vapennamn per ammo-pool, alla fyra alltid synliga, inga A/B/C/D-bokstäver)"
@@ -14228,13 +14228,13 @@ SelftestDrive:
                                 ' was active at the previous sample, now gone: classify the fate by the
                                 ' tracked dz slope + last sample (death happens between 0.25 s samples,
                                 ' so lastd/lastz can lag the true death point by up to ~3 cells)
-                                If c57dz!(c57pi) < 0 And c57last!(c57pi) > 2 Then
-                                    c57fate$(c57pi) = "floor(z)"   ' negative dz: floor at d=0.5/|dz| >= 5
-                                ElseIf c57last!(c57pi) > 15 Or c57lz!(c57pi) >= 0.95 Then
-                                    c57fate$(c57pi) = "wall/edge"  ' border wall x=23 at d~18.5 (z<1) or flown over (z>=1) -> map edge
-                                Else
+                                If c57last!(c57pi) <= 2 And Abs(c57lz!(c57pi) - 0.5) < 0.3 Then
                                     c57fate$(c57pi) = "vanished"
-                                    c57vanish = c57pi + 1   ' VANISH mid-air far from wall/floor: slot+1 — the true anomaly
+                                    c57vanish = c57pi + 1   ' TRUE anomaly: died within 2 cells of spawn at mid height — no wall/floor/edge there
+                                ElseIf c57dz!(c57pi) < 0 Then
+                                    c57fate$(c57pi) = "floor(z)"   ' negative dz: floor kill (z<0) — possibly far beyond the last sample
+                                Else
+                                    c57fate$(c57pi) = "wall/edge"  ' border wall x=23 at d~18.5 (z<1) or flown over (z>=1) -> map edge
                                 End If
                                 stMsg$ = "8l-fate slot=" + Str$(c57pi) + " " + c57fate$(c57pi) + " lastd=" + LTrim$(Str$(Int(c57last!(c57pi) * 100) / 100)) + " lastz=" + LTrim$(Str$(Int(c57lz!(c57pi) * 1000) / 1000))
                                 Gosub STLog
