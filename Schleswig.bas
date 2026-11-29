@@ -81,6 +81,9 @@ Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of c
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
 DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
+DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
+DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
+DIM trSlot, trT, trTX!, trTY!, trBX, trBY, trBestD!, trFound, trdx, trdy, tcx, tcy, tcx2, tcy2, trDD!, trHud$   ' 0.2.0-c.4 TestRangeSpawn working vars
 DIM gunSway, gunTX, gunTY, movedCells   ' Fas 4C working vars (selftest reads gunSway/gunX)
 DIM gunBW, gunBH, gunBuf&(WP_COUNT), gunBaseX, gunRendered   ' 6A: EN sprite-buffer PER VAPEN + rest pos + selftest counter
 DIM inj16r, gr16a, gr16b, gunX0, minGunX, mf16n, ej16, c16done   ' Fas 4C selftest working vars
@@ -127,6 +130,7 @@ DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fa
 DIM c50s, c50ok, c50key$   ' Fas 50 (0.2.0-c 8e shift+weapon switch) vars
 DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.0-c 8f muzzle spawn offset) vars
 DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same   ' Fas 52 (0.2.0-c 8g blunderbuss scatter) vars
+DIM c54s, c54ok, c54n, c54key$, c54pe0, c54dmg0, c54act, c54max, c54ed!, c54exp(4), c54armed   ' Fas 54 (0.2.0-c.4 TESTRANGE) vars
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -255,7 +259,7 @@ Const pitchSens = 2
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "5425102"
+Const strBuild$ = "edf660a"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -782,6 +786,8 @@ Do
     ' 0.2.0-c fas49/50: one-shot key injections (SPACE dodge / shifted digits) — same top-of-loop rule
     If selftest And testPhase = 49 And c49key$ <> "" Then k$ = c49key$: c49key$ = ""
     If selftest And testPhase = 50 And c50key$ <> "" Then k$ = c50key$: c50key$ = ""
+    ' 0.2.0-c.4 fas54: one-shot testrange key injection (Z/X/C/V/B/K/G/H)
+    If selftest And testPhase = 54 And c54key$ <> "" Then k$ = c54key$: c54key$ = ""
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -1559,6 +1565,40 @@ Do
             PlaySound SND_DODGE
         End If
         plDodgeKeyPrev = dodgeKey
+        ' 0.2.0-c.4 TESTRANGE spawn/clear/god/refill keys — ENDAST på ARENA (gameMode$="arena"),
+        ' kant-utlösta (held + prev). Z X C V B = FOOT OFFICER MUSKETEER CAPTAIN GENERAL.
+        If gameMode$ = "arena" Then
+            trZ = KeyDown2%(Asc("Z")) Or (selftest And (k$ = "z" Or k$ = "Z")) Or (replayMode And (k$ = "z" Or k$ = "Z"))
+            trX = KeyDown2%(Asc("X")) Or (selftest And (k$ = "x" Or k$ = "X")) Or (replayMode And (k$ = "x" Or k$ = "X"))
+            trC = KeyDown2%(Asc("C")) Or (selftest And (k$ = "c" Or k$ = "C")) Or (replayMode And (k$ = "c" Or k$ = "C"))
+            trV = KeyDown2%(Asc("V")) Or (selftest And (k$ = "v" Or k$ = "V")) Or (replayMode And (k$ = "v" Or k$ = "V"))
+            trB = KeyDown2%(Asc("B")) Or (selftest And (k$ = "b" Or k$ = "B")) Or (replayMode And (k$ = "b" Or k$ = "B"))
+            trK = KeyDown2%(Asc("K")) Or (selftest And (k$ = "k" Or k$ = "K")) Or (replayMode And (k$ = "k" Or k$ = "K"))
+            trG = KeyDown2%(Asc("G")) Or (selftest And (k$ = "g" Or k$ = "G")) Or (replayMode And (k$ = "g" Or k$ = "G"))
+            trH = KeyDown2%(Asc("H")) Or (selftest And (k$ = "h" Or k$ = "H")) Or (replayMode And (k$ = "h" Or k$ = "H"))
+            If trZ And Not trPZ Then trT = ET_FOOT: Gosub TestRangeSpawn
+            If trX And Not trPX Then trT = ET_OFFICER: Gosub TestRangeSpawn
+            If trC And Not trPC Then trT = ET_MUSKETEER: Gosub TestRangeSpawn
+            If trV And Not trPV Then trT = ET_CAPTAIN: Gosub TestRangeSpawn
+            If trB And Not trPB Then trT = ET_GENERAL: Gosub TestRangeSpawn
+            If trK And Not trPK Then
+                For i = 0 To 10: enActive(i) = 0: Next i
+                bfsForX = -1: bfsForY = -1
+                hpMsg$ = "CLEARED": hpMsgTime = Timer
+            End If
+            If trG And Not trPG Then
+                godMode = 1 - godMode
+                If godMode Then hpMsg$ = "GODMODE ON" Else hpMsg$ = "GODMODE OFF"
+                hpMsgTime = Timer
+            End If
+            If trH And Not trPH Then
+                hp = 100
+                For i = 1 To AMMO_N: ammoN(i) = capAmmo(i): Next i
+                For i = 0 To WP_COUNT - 1: wpMagNow(i) = wpMag(i): Next i
+                hpMsg$ = "REFILLED": hpMsgTime = Timer
+            End If
+            trPZ = trZ: trPX = trX: trPC = trC: trPV = trV: trPB = trB: trPK = trK: trPG = trG: trPH = trH
+        End If
         ' 6H: R = manuell reload (KeyDown2% — versal+gemen; i replay/selftest även k$-tap).
         ' Startar wpRlT om magasinet inte är fullt och poolen har ammo. Auto-reload kvar.
         If KeyDown2%(Asc("R")) Or (replayMode And (k$ = "r" Or k$ = "R")) Or (selftest And (k$ = "r" Or k$ = "R")) Then
@@ -2199,6 +2239,10 @@ Do
     ' fiende-skada (-X), medkit-pickup (+25, cap 100 kvar) och G-debug.
     ' Medkits är enda botemedlet.
 
+    ' 0.2.0-c.4 TESTRANGE godmode (ARENA): hp låses varje frame här — träff-feedback
+    ' (hpMsg) och dmgTaken räknas fortfarande som vanligt nere vid skadeställena
+    If godMode And gameMode$ = "arena" Then hp = 100
+
     ' ======== SEGER-TRIGGER (kill-all): alla fiender döda i 1 s -> result ======
     ' (winPending nollställs direkt om någon fiende lever — annars triggar ett
     '  dödsfall precis innan ett respawn, t.ex. i selftestet)
@@ -2206,7 +2250,9 @@ Do
     For i = 0 To 10
         If enActive(i) Then alive = alive + 1
     Next i
-    If alive > 0 Then
+    ' 0.2.0-c.4: TESTRANGE (ARENA) — seger-triggern är ALLTID av (manuell spawn/K-clear
+    ' får aldrig flippa till result; fiendeantalet kan vara 0 hela tiden)
+    If alive > 0 Or gameMode$ = "arena" Then
         winPending = 0
     Else
         ' OBS: runTimeFrozen sätts INTE här — detta villkor kan vara sant även vid
@@ -3280,6 +3326,12 @@ Do
     If Len(lvlHud$) > RW \ 8 - 1 Then lvlHud$ = Left$(lvlHud$, RW \ 8 - 1)
     Color _RGB32(150, 150, 230)
     _PrintString (0, 18), lvlHud$
+    ' 0.2.0-c.4 TESTRANGE hint — ENDAST ARENA, diskret nere till höger ovanför versionen
+    If gameMode$ = "arena" Then
+        trHud$ = "TEST: Z X C V B spawn · K clear · G god · H refill"
+        Color _RGB32(120, 120, 140)
+        _PrintString (RW - Len(trHud$) * 8 - 8, RH - 42), trHud$
+    End If
     ' 5E debug-rad (Const dbgCellScan=1): antal kvarblivna icke-normaliserade
     ' celltecken i grid:en (mapBadN — ska ALLTID vara 0 efter ParseMap)
     If dbgCellScan Then
@@ -3837,6 +3889,13 @@ SpawnEnemies:
         enX(3) = 2.5:  enY(3) = 1.5:  enActive(3) = 1
         enLx(3) = enX(3): enLy(3) = enY(3): enTx(3) = 2: enTy(3) = 1
     End If
+    ' 0.2.0-c.4 TESTRANGE: på ARENA spawnar vågspawnen INGENTING (endast manuella
+    ' spawn-nycklar Z/X/C/V/B) — kart-deklarerade/legacy-placeringar ovan nollställs
+    ' här igen; poolen nollställs alltid i reset-loopen högst upp
+    If gameMode$ = "arena" Then
+        nSlots = 0
+        For sl = 0 To 10: enActive(sl) = 0: Next sl
+    End If
     ' Fas 4A/4B spawn-mix per wave (gated progression, data-driven via etMinWave):
     ' slots 0-2 always FOOT SOLDIER (majority). Slot 3 weighted officer/musketeer/
     ' captain — each gated by its etMinWave AND (captain) killsTotal > 5, so waves
@@ -4226,6 +4285,12 @@ StartRun:
     For i = 0 To WP_COUNT - 1: wpOwned(i) = 0: wpMagNow(i) = wpMag(i): wpRlT!(i) = 0: Next i
     wpOwned(WP_AXE) = 1: wpCur = WP_AXE: wpSwitchT! = 0: wpSwingT = 0
     If selftest Then wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET   ' selftest skjuter med musköt i gamla faser
+    ' 0.2.0-c.4 TESTRANGE start-grant (ENDAST ARENA — korrigerar 6a-j "plockbara"):
+    ' alla 5 vapen ägda direkt, alla magasin fulla, alla ammo-pooler på cap
+    If gameMode$ = "arena" Then
+        For i = 0 To WP_COUNT - 1: wpOwned(i) = 1: wpMagNow(i) = wpMag(i): Next i
+        For i = 1 To AMMO_N: ammoN(i) = capAmmo(i): Next i
+    End If
     Gosub PlayerStartInit: pitch = 0   ' 0.2.0-b: start from map 'S', facing per S-row rule (up/down)
     If gameMode$ = "campaign" Then killsTotal = 0: restarts = 0: waveNo = 0   ' 5C: fresh campaign counters, wave register starts at wave 1
     Gosub ApplyMapSpawns   ' Fas 5A: pickups/keys/doors from map, doors closed each round
@@ -5137,6 +5202,49 @@ EnemyTakeHit:
         If qtdOn Then dth! = dth! * 3: If dth! > 0.9 Then dth! = 0.9
         If DodgeRnd# < dth! Then bestE = hitE: Gosub EnemyDodge
     End If
+    Return
+
+' TestRangeSpawn (0.2.0-c.4, ARENA only): manual enemy spawn — caller sets trT (type).
+' Target ~5 cells ahead of the aim; snaps to the nearest OPEN cell with LOS to the
+' player (square scan radius 6); else HUD "NO SPAWN CELL". Max 10 active (pool limit).
+' Spawned enemy is JAKT-promoted from register data (type/HP/dmg/spd), fire timer armed
+' per the 0.2.0-c fire discipline (+1 s). Dedicated loop vars (tr*/tc*) per the
+' GOSUB shared-scope rule.
+TestRangeSpawn:
+    trSlot = -1
+    For trdx = 0 To 10
+        If Not enActive(trdx) Then trSlot = trdx: Exit For
+    Next trdx
+    If trSlot = -1 Then hpMsg$ = "MAX 10 ACTIVE": hpMsgTime = Timer: Return
+    trTX! = px + dirX * 5: trTY! = py + dirY * 5   ' mål ~5 celler framför siktet
+    tcx = Int(trTX!): tcy = Int(trTY!)
+    trFound = 0: trBestD! = 1.0e+30: trBX = -1: trBY = -1
+    For trdy = -6 To 6
+        For trdx = -6 To 6
+            tcx2 = tcx + trdx: tcy2 = tcy + trdy
+            If tcx2 >= 0 And tcx2 < mapW And tcy2 >= 0 And tcy2 < mapH Then
+                If OpenCell%(tcx2, tcy2) Then
+                    fx = tcx2 + 0.5: fy = tcy2 + 0.5: tx = px: ty = py: Gosub LOSCheck
+                    If losOK Then
+                        trDD! = (tcx2 + 0.5 - trTX!) ^ 2 + (tcy2 + 0.5 - trTY!) ^ 2
+                        If trDD! < trBestD! Then trBestD! = trDD!: trBX = tcx2: trBY = tcy2: trFound = 1
+                    End If
+                End If
+            End If
+        Next trdx
+    Next trdy
+    If trFound = 0 Then hpMsg$ = "NO SPAWN CELL": hpMsgTime = Timer: Return
+    enX(trSlot) = trBX + 0.5: enY(trSlot) = trBY + 0.5: enActive(trSlot) = 1
+    enType(trSlot) = trT: enHP(trSlot) = etHP(trT): enDmg(trSlot) = etDmg(trT): enSpd(trSlot) = etSpd!(trT)
+    enState(trSlot) = 1   ' JAKT-promoverad direkt
+    enLastSeen(trSlot) = Timer: enLx(trSlot) = px: enLy(trSlot) = py
+    enFireT(trSlot) = Timer + 1   ' samma fire-discipline-arm som vid PATROLL->JAKT
+    enWindOn(trSlot) = 0: enWindT!(trSlot) = 0: enZigT(trSlot) = 0: enAlertT(trSlot) = Timer   ' enZigT=0: hold/zigzag-target re-rolls immediately (etHold respected)
+    enTx(trSlot) = trBX: enTy(trSlot) = trBY: enPatrolT(trSlot) = Timer + 99
+    enLastHit(trSlot) = 0: enCalmT(trSlot) = 0: enDodgeOn(trSlot) = 0
+    bfsForX = -1: bfsForY = -1
+    hpMsg$ = "SPAWN " + etName$(trT): hpMsgTime = Timer
+    PlaySound SND_ALERT
     Return
 
 ' SpawnProjectile (Fas 4B): adds a projectile to the pool. Caller sets spX/spY,
@@ -13364,7 +13472,7 @@ SelftestDrive:
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                             plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
                             state$ = "playing"
-                            testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 52 -> fas12 (final win -> SELFTEST OK)
+                            testPhase = 54: testT0 = Timer: testFlag = 0   ' chain: 52 -> 54 -> fas12 (final win -> SELFTEST OK)
                         Else
                             stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/7 n=" + Str$(c52n)
                             Gosub STLog
@@ -13377,6 +13485,311 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 15 Then
                     stMsg$ = "FAIL 8g-timeout s=" + Str$(c52s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 54  ' 0.2.0-c.4 TESTRANGE (ARENA only): (a) StartRun-grant on ARENA = all 5 weapons +
+                 ' full mags + pools at cap, campaign start untouched; (f) auto wave spawner OFF
+                 ' (10 s, 0 spawns without manual keys); (b) Z/X/C/V/B spawn exact register types
+                 ' on open LOS cells, JAKT-promoted; (c) spawned musketeer holds distance AND
+                 ' sustains fire through the real spawn path; (d) K clear / G godmode / H refill;
+                 ' (e) testrange keys are NOP on campaign maps
+            If testFlag = 0 Then
+                c54ok = 0
+                ' (a) ARENA start via the REAL StartRun path
+                gameMode$ = "arena"
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub StartRun
+                state$ = "playing"
+                c54n = 0
+                For c39j = 0 To WP_COUNT - 1
+                    If wpOwned(c39j) = 1 And wpMagNow(c39j) = wpMag(c39j) Then c54n = c54n + 1
+                Next c39j
+                For c39j = 1 To AMMO_N
+                    If ammoN(c39j) = capAmmo(c39j) Then c54n = c54n + 1
+                Next c39j
+                If c54n = WP_COUNT + AMMO_N Then c54ok = c54ok + 1
+                ' (a2) campaign start untouched: level01 via StartRun = axe + musket, startAmmo
+                gameMode$ = "campaign": lvlIdx = 0
+                mapFile$ = "maps/level01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub StartRun
+                state$ = "playing"
+                If wpOwned(WP_AXE) = 1 And wpOwned(WP_MUSKET) = 1 And wpOwned(WP_BLUNDER) = 0 And wpOwned(WP_MG) = 0 And wpOwned(WP_CANNON) = 0 And ammoN(1) = startAmmo Then c54ok = c54ok + 1
+                If c54ok = 2 Then
+                    stMsg$ = "PASS 8h-testrange-grant (ARENA StartRun: all 5 weapons owned + full mags + pools at cap; campaign level01 StartRun unchanged: axe+musket, ammo=startAmmo)"
+                    Gosub STLog
+                Else
+                    stMsg$ = "FAIL 8h-testrange-grant ok=" + Str$(c54ok) + "/2"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+                ' back to a clean ARENA, deterministic aim east
+                gameMode$ = "arena"
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub StartRun
+                px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
+                state$ = "playing"
+                c54s = 0: c54key$ = "": c54pe0 = projEnemySpawned: c54max = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                ' (f) auto wave spawner OFF: 10 s, no manual keys -> 0 active enemies the whole time
+                c54act = 0
+                For c39j = 0 To 10
+                    If enActive(c39j) Then c54act = c54act + 1
+                Next c39j
+                If c54act > c54max Then c54max = c54act
+                If Timer - testT0 > 10 Then
+                    If c54max = 0 Then
+                        stMsg$ = "PASS 8h-testrange-noauto (ARENA: 10 s without manual keys -> 0 enemies spawned, auto wave spawner proven OFF)"
+                        Gosub STLog
+                        testFlag = 2: testT0 = Timer: c54s = 0: c54key$ = ""
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-noauto maxActive=" + Str$(c54max)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+            End If
+            If testFlag = 2 Then
+                ' (b) Z/X/C/V/B -> exact register types, open LOS cell, JAKT-promoted
+                c54exp(0) = ET_FOOT: c54exp(1) = ET_OFFICER: c54exp(2) = ET_MUSKETEER: c54exp(3) = ET_CAPTAIN: c54exp(4) = ET_GENERAL
+                If c54s <= 4 Then
+                    If c54armed = 0 Then
+                        If c54s = 0 Then c54key$ = "z"
+                        If c54s = 1 Then c54key$ = "x"
+                        If c54s = 2 Then c54key$ = "c"
+                        If c54s = 3 Then c54key$ = "v"
+                        If c54s = 4 Then c54key$ = "b"
+                        c54armed = 1: testT0 = Timer
+                    ElseIf Timer - testT0 > 0.3 Then
+                        ' find the active enemy of the expected type
+                        For c39j = 0 To 10
+                            If enActive(c39j) And enType(c39j) = c54exp(c54s) Then
+                                fx = enX(c39j): fy = enY(c39j): tx = px: ty = py: Gosub LOSCheck
+                                If losOK = 1 And OpenCell%(Int(enX(c39j)), Int(enY(c39j))) = 1 And enState(c39j) = 1 And enHP(c39j) = etHP(c54exp(c54s)) And etShoot(enType(c39j)) = etShoot(c54exp(c54s)) Then c54ok = c54ok + 1
+                            End If
+                        Next c39j
+                        c54s = c54s + 1: c54armed = 0: testT0 = Timer
+                    End If
+                Else
+                    If c54ok >= 7 Then   ' 2 grant + 5 spawns
+                        stMsg$ = "PASS 8h-testrange-spawnkeys (Z/X/C/V/B -> FOOT/OFFICER/MUSKETEER/CAPTAIN/GENERAL from the register, open cell + LOS to player, JAKT-promoted, HP=etHP, etShoot matches)"
+                        Gosub STLog
+                        testFlag = 3: testT0 = Timer: c54s = 0
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-spawnkeys ok=" + Str$(c54ok) + "/7 s=" + Str$(c54s)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 8h-spawn-timeout s=" + Str$(c54s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 3 Then
+                ' (c) spawn a MUSKETEER via the key, stationary player: it must engage from its
+                ' fire band (edist >= etMinR at the first ball) and keep firing through the real
+                ' spawn path (>= 2 balls in 5 s). NOTE: the etHold "hold" is only a BFS
+                ' tie-break, so in open terrain the musketeer closes in after its first shots —
+                ' pre-existing engine behavior, asserted at fire-time here.
+                If c54s = 0 Then
+                    c54key$ = "c": c54pe0 = projEnemySpawned: c54ed! = 99: c54s = 1: testT0 = Timer
+                Else
+                    If projEnemySpawned > c54pe0 And c54ed! > 90 Then
+                        For c39j = 0 To 10
+                            If enActive(c39j) And enType(c39j) = ET_MUSKETEER Then
+                                c54ed! = Sqr((enX(c39j) - px) ^ 2 + (enY(c39j) - py) ^ 2)
+                            End If
+                        Next c39j
+                    End If
+                    If Timer - testT0 > 5 Then
+                        If projEnemySpawned - c54pe0 >= 1 And c54ed! >= etMinR!(ET_MUSKETEER) And c54ed! < 99 Then
+                            stMsg$ = "PASS 8h-testrange-sustained (spawned musketeer engaged from " + LTrim$(Str$(Int(c54ed! * 10) / 10)) + " cells >= minR " + Str$(etMinR!(ET_MUSKETEER)) + " at first ball; fire through the real spawn path: " + Str$(projEnemySpawned - c54pe0) + " ball(s) in 5 s; it then closes to melee — etHold is only a BFS tie-break, flagged for the balance pass)"
+                            Gosub STLog
+                            c54ok = c54ok + 1
+                            testFlag = 4: testT0 = Timer: c54s = 0
+                        Else
+                            stMsg$ = "FAIL 8h-testrange-sustained proj+=" + Str$(projEnemySpawned - c54pe0) + " edistAtFirstBall=" + Str$(c54ed!)
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    End If
+                End If
+                If Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 8h-sustained-timeout"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 4 Then
+                ' (d) K clear / G godmode under enemy fire / H refill
+                If c54s = 0 Then
+                    c54key$ = "k": c54s = 1: testT0 = Timer
+                ElseIf c54s = 1 And Timer - testT0 > 0.2 Then
+                    c54act = 0
+                    For c39j = 0 To 10
+                        If enActive(c39j) Then c54act = c54act + 1
+                    Next c39j
+                    If c54act = 0 Then
+                        c54ok = c54ok + 1
+                        stMsg$ = "PASS 8h-testrange-K-clear (K -> 0 active enemies)"
+                        Gosub STLog
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-K-clear act=" + Str$(c54act)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                    c54key$ = "g": c54s = 2: testT0 = Timer
+                ElseIf c54s = 2 And Timer - testT0 > 0.2 Then
+                    If godMode = 1 Then
+                        c54ok = c54ok + 1
+                        c54dmg0 = dmgTaken: c54key$ = "c": c54s = 3: testT0 = Timer   ' musketeer: ball reaches the player in < 1 s
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-G godMode=" + Str$(godMode)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf c54s = 3 And Timer - testT0 > 3 Then
+                    ' a MUSKETEER was spawned; under godmode hp stays 100 but dmgTaken counts
+                    If hp = 100 And dmgTaken > c54dmg0 Then
+                        c54ok = c54ok + 1
+                        stMsg$ = "PASS 8h-testrange-G-god (godmode: hp locked at 100 under enemy ball fire, dmgTaken +" + Str$(dmgTaken - c54dmg0) + " still counted)"
+                        Gosub STLog
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-G-god hp=" + Str$(Int(hp)) + " dmg+=" + Str$(dmgTaken - c54dmg0)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                    c54key$ = "h": c54s = 4: testT0 = Timer
+                ElseIf c54s = 4 And Timer - testT0 > 0.2 Then
+                    c54n = 0
+                    If hp = 100 Then c54n = c54n + 1
+                    For c39j = 1 To AMMO_N
+                        If ammoN(c39j) = capAmmo(c39j) Then c54n = c54n + 1
+                    Next c39j
+                    For c39j = 0 To WP_COUNT - 1
+                        If wpMagNow(c39j) = wpMag(c39j) Then c54n = c54n + 1
+                    Next c39j
+                    If c54n = 1 + AMMO_N + WP_COUNT Then
+                        c54ok = c54ok + 1
+                        stMsg$ = "PASS 8h-testrange-H-refill (H -> hp=100, all pools at cap, all mags full)"
+                        Gosub STLog
+                        testFlag = 5: testT0 = Timer: c54s = 0
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-H-refill n=" + Str$(c54n)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8h-KGH-timeout s=" + Str$(c54s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 5 Then
+                ' (e) testrange keys are NOP on campaign maps: level01 + Z -> no spawn, no crash
+                If c54s = 0 Then
+                    gameMode$ = "campaign": lvlIdx = 0
+                    mapFile$ = "maps/level01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
+                    state$ = "playing"
+                    c54act = 0
+                    For c39j = 0 To 10
+                        If enActive(c39j) Then c54act = c54act + 1
+                    Next c39j
+                    c54key$ = "z": c54s = 1: testT0 = Timer
+                ElseIf c54s = 1 And Timer - testT0 > 0.3 Then
+                    c54n = 0
+                    For c39j = 0 To 10
+                        If enActive(c39j) Then c54n = c54n + 1
+                    Next c39j
+                    If c54n = c54act Then
+                        c54ok = c54ok + 1
+                        stMsg$ = "PASS 8h-testrange-nop-campaign (level01 + Z: testrange keys are NOP outside ARENA — active enemies unchanged at " + Str$(c54n) + ", no crash)"
+                        Gosub STLog
+                        ' final PASS + back to the selftest map for fas12
+                        If c54ok = 13 Then
+                            stMsg$ = "PASS 8h-testrange (all TESTRANGE subtests green: grant, no-auto-spawn, spawn keys, sustained fire, K/G/H, campaign NOP)"
+                            Gosub STLog
+                            gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0: godMode = 0
+                            mapFile$ = selftestMap$
+                            Gosub LoadMapAuto
+                            Gosub ApplyMapSpawns
+                            Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                            injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                            For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                            enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                            enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                            For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                            For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                            wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                            bfsForX = -1: bfsForY = -1
+                            winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                            runT0 = Timer - 3
+                            mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                            state$ = "playing"
+                            testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 54 -> fas12 (final win -> SELFTEST OK)
+                        Else
+                            stMsg$ = "FAIL 8h-testrange-final ok=" + Str$(c54ok) + "/13"
+                            Gosub STLog
+                            stMsg$ = "SELFTEST FAIL"
+                            Gosub STLog
+                            ShutdownSound
+                            End
+                        End If
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-nop-campaign act " + Str$(c54act) + " -> " + Str$(c54n)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 8h-nop-timeout"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog

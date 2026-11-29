@@ -852,3 +852,30 @@ script/log and fail on timing artifacts, not on game bugs).
 - Selftest 47 (8b) re-probed: cue = enWindOn overlay state + c47amber pixel
   probe (NO amber above the head). Selftest 51 (8f) re-probed: offset >= 0.5
   toward player, open spawn cell, z=0.65. Suite 198 PASS / 0 FAIL.
+
+## SCHLESWIG 0.2.0-c.4 — TESTRANGE mode (ARENA / default.map only; campaign untouched)
+DESIGNNOTE: testrange is André's feel-test tool, NOT game content. The campaign
+weapon-progression rule (axe + musket at start, the rest earned) is unaffected.
+No new map chars.
+- START-GRANT on ARENA (StartRun, gameMode$="arena" only): all 5 weapons owned,
+  all mags full, all ammo pools at cap (fixes 6a-j "pickups far among enemies").
+- Auto wave spawner OFF on ARENA: SpawnEnemies still resets the pool but sets
+  nSlots=0 and deactivates all slots on arena; the win trigger is also disabled
+  on arena (K-clear / empty arena must never flip to result).
+- Spawn keys (ARENA only, edge-triggered): Z X C V B = FOOT/OFFICER/MUSKETEER/
+  CAPTAIN/GENERAL via TestRangeSpawn — target ~5 cells ahead of aim, snapped to
+  the nearest OPEN cell with LOS to the player (else HUD "NO SPAWN CELL"), max
+  10 active (else "MAX 10 ACTIVE"), JAKT-promoted from register data with the
+  0.2.0-c fire-discipline arm (enFireT=Timer+1). enZigT=0 so etHold re-rolls.
+- K = clear all enemies; G = godmode toggle (hp locked each frame on arena, hit
+  feedback + dmgTaken still count); H = heal + refill (hp=100, pools at cap,
+  mags full). HUD hint (arena only, bottom-right): "TEST: Z X C V B spawn ·
+  K clear · G god · H refill".
+- Selftest phase 54 (8h): (a) arena grant + campaign start untouched, (f) 10 s
+  no-auto-spawn, (b) Z/X/C/V/B exact register types on LOS cells JAKT, (c) spawned
+  musketeer engages from its band + fires via the real spawn path, (d) K/G/H,
+  (e) keys NOP on level01. Chain 52 -> 54 -> fas12. Suite 207 PASS / 0 FAIL.
+  DEVIATION noted: no phase 53 exists at the parent commit (c.3 not in this
+  tree), so 54(c) is self-contained; and the musketeer does NOT sustain fire
+  while closing to melee in open terrain (etHold is only a BFS tie-break) —
+  flagged for the later balance pass, not fixed here.
