@@ -133,6 +133,8 @@ DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.
 DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars
 DIM c53s, c53ok, c53key$, c53pe0, c53t!, c53ed!, c53audT!, c53aud$, c53n, c53i, c53balls, c53audit   ' Fas 53 (0.2.0-c.3 8i sustained fire + c53audit instrumentation flag; the global auditMode belongs to the 6H audit-bot) vars
 DIM c54s, c54ok, c54n, c54key$, c54pe0, c54dmg0, c54act, c54max, c54ed!, c54exp(4), c54armed   ' Fas 54 (0.2.0-c.4 TESTRANGE) vars
+DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
+DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -256,12 +258,16 @@ moveStep = 0.0156   ' 6F FIX E: +30% (var 0.012 efter 2026-11-23-bumpen, var 0.0
 turnStep = 0.04
 mouseSens = 0.002
 Const pitchSens = 2
+' 0.2.0-c.7 JOB 2: kanon-lobb — pitch mappas till lobb-längd (celler). MIN ligger
+' utanför kanonens egen splash-radie (2.0). Register-rader rörs INTE.
+Const CANNON_LOB_MIN = 3
+Const CANNON_LOB_MAX = 12
 ' Version (semver-light): MINOR = stor fas, PATCH = fix, 1.0.0 = fullständig spelarkrets.
 ' Placering: git-tagg (v0.1.0-beta) + denna rad + titelskärm-hörn + _Title.
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "526e55a"
+Const strBuild$ = "e98f252"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -478,6 +484,10 @@ DIM projSpawned, projEnemySpawned                         ' diagnostics/selftest
 DIM SHARED prLastDX!, prLastDY!, prLastDZ!, prLastSpd!, prLastOwner, prLastType   ' 6D 6d-a + 6F 6f-e: senast spawnade projektilens riktning (oberoende av livslängd)
 DIM pvx, pvy                                              ' player velocity (cells/s) — mortar lead
 DIM aimPitch!                                             ' 6F FIX B: siktets pitch-vinkel (rad) — EN källa: tan(aimPitch!) = pitch/RH
+DIM aimPitchMax!                                          ' 0.2.0-c.7: aim-vinkel vid den befintliga pitch-klampen (±RH*0.9) — sann referens för lobb-mappningen
+aimPitchMax! = _ATan2(RH * 0.9, RH)   ' pitch-klampen i mus-hanteraren är ±RH*0.9 — klampen själv ändras INTE
+DIM lobD!                                                 ' 0.2.0-c.7 JOB 2: kanon-lobbets längd i celler, satt av CannonAim (EN källa för mål + flygtid)
+DIM wheelAcc, wheelRaw, wcycN, wk0, wci                   ' 0.2.0-c.7 JOB 1: mouse-wheel ackumulering + EN cykel-state-machine för [ ] + hjul
 ' SpawnProjectile caller params (globals, gosub-style):
 DIM spX, spY, spDX, spDY, spSpd!, spOwner, spDmg, spType, spSrcType, spTX, spTY, spLandT, spSlot, spZ, spDZ   ' 6F FIX B: spZ/spDZ = projektilens z-start + vertikal riktning
 spZ = 0.5: spDZ = 0   ' 6F FIX B: default projektil-z (spel-öga 0.5, plant) — alla spawn-ställen utom spelarens kulor lämnar dessa
@@ -1560,17 +1570,31 @@ Do
                 PlaySoundVol SND_HIT, 0.4
             End If
         End If
-        ' [ ] = prev/next ägt vapen (wrap)
-        If k$ = "[" Or k$ = "]" Then
-            wk = wpCur
-            For wj = 1 To WP_COUNT
-                If k$ = "[" Then wk = wk - 1: If wk < 0 Then wk = WP_COUNT - 1
-                If k$ = "]" Then wk = wk + 1: If wk > WP_COUNT - 1 Then wk = 0
-                If wpOwned(wk) Then wj = 99
-            Next wj
-            If wpOwned(wk) And wk <> wpCur Then
-                wpRlT!(wpCur) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
-                wpCur = wk: wpSwitchT! = wpSwitchDur!
+        ' [ ] = prev/next ägt vapen (wrap). 0.2.0-c.7 JOB 1: mushjulet cyklar på
+        ' SAMMA sätt — hjul upp = prev (som [), hjul ner = next (som ]). Detents
+        ' ackumuleras per frame (wheelAcc) och konsumeras hela: EN detent = EN
+        ' vapensteg. EN cykel-state-machine för tangenter + hjul (samma
+        ' switch-animation/lift som digit-tangenterna). NOP utanför playing.
+        wheelAcc = wheelAcc + wheelRaw: wheelRaw = 0
+        If selftest And testPhase = 55 Then wheelAcc = wheelAcc + c55wheel: c55wheel = 0   ' selftest: injicerbara detents
+        wcycN = 0
+        If k$ = "[" Then wcycN = -1
+        If k$ = "]" Then wcycN = 1
+        If wheelAcc <> 0 Then wcycN = wcycN - wheelAcc: wheelAcc = 0   ' hjul upp (positivt) = prev, ner (negativt) = next
+        If wcycN <> 0 Then
+            wk0 = wpCur
+            For wci = 1 To Abs(wcycN)
+                wk = wpCur
+                For wj = 1 To WP_COUNT
+                    If wcycN > 0 Then wk = wk + 1: If wk > WP_COUNT - 1 Then wk = 0
+                    If wcycN < 0 Then wk = wk - 1: If wk < 0 Then wk = WP_COUNT - 1
+                    If wpOwned(wk) Then wj = 99
+                Next wj
+                wpCur = wk
+            Next wci
+            If wpOwned(wpCur) And wpCur <> wk0 Then
+                wpRlT!(wk0) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
+                wpSwitchT! = wpSwitchDur!
                 PlaySoundVol SND_HIT, 0.4
             End If
         End If
@@ -1715,10 +1739,11 @@ Do
         ' (nollställning) direkt efter varje rörelse-/hjul-event. Om man bara gjorde
         ' WHILE _MOUSEINPUT: WEND och sedan läste av, skulle _MOUSEMOVEMENTX/Y alltid
         ' bli 0 (reset-eventet blir kvar som senast poppat). Därför ackumuleras här.
-        mdx = 0: mdy = 0
+        mdx = 0: mdy = 0: wheelRaw = 0
         While _MouseInput
             mdx = mdx + _MouseMovementX
             mdy = mdy + _MouseMovementY
+            wheelRaw = wheelRaw + _MouseWheel   ' 0.2.0-c.7 JOB 1: ackumulera hjul per event (samma reset-event-logik som rörelse)
         Wend
         mmx = mdx
         mmy = mdy
@@ -2225,7 +2250,7 @@ Do
                     Gosub CannonAim
                     spX = px: spY = py: spZ = 0.5: spDX = dirX: spDY = dirY: spDZ = 0   ' 6F FIX B: mörser lobbas (z används ej), mål = siktes-cell
                     spSpd! = 0: spOwner = 0: spDmg = wpSplashDmg(wpn): spType = PR_MORTAR
-                    spSrcType = -1: spTX = mtx2: spTY = mty2: spLandT = Timer + 1.2
+                    spSrcType = -1: spTX = mtx2: spTY = mty2: spLandT = Timer + 0.5 + 0.07 * lobD!   ' 0.2.0-c.7: flygtid skalad med lopp-längden (var platt 1.2 s)
                     Gosub SpawnProjectile
                 Else
                     ' 6A: kulor med spridning — blunderbuss = wpPellets i kon,
@@ -5328,11 +5353,25 @@ CrosshairDDA:
     If chd! < 0.2 Then chd! = 0.2
     Return
 
-' CannonAim (6B-KOMPLETT FIX C): målcell för mini-kanonen från chd! ->
-' mtx2/mty2 (klampad till kartan). EN källa för både avfyrning (spTX/spTY)
-' och den live landningsmarkören i render.
+' CannonAim (6B-KOMPLETT FIX C + 0.2.0-c.7 JOB 2 pitch-lob): målcell för
+' mini-kanonen -> mtx2/mty2 (klampad till kartan) + lobD! = loppets längd i
+' celler. EN källa för både avfyrning (spTX/spTY/spLandT) och live-markören.
+' 0.2.0-c.7: lobDist mappas från siktets pitch — fullt ner = CANNON_LOB_MIN,
+' plant = mitt emellan, fullt upp = CANNON_LOB_MAX. Strålen marscheras från
+' spelaren i cellsteg upp till lobDist: ett SOLID-cell före lobDist blir målet
+' (korridorer landar fortfarande i väggen). Egna hjälpvariabler (ca*) enligt
+' shared-label-regeln.
 CannonAim:
-    mtx2 = Int(px + dirX * chd!): mty2 = Int(py + dirY * chd!)
+    lobD! = CANNON_LOB_MIN + (CANNON_LOB_MAX - CANNON_LOB_MIN) * ((aimPitch! / aimPitchMax!) + 1) / 2
+    mtx2 = Int(px + dirX * lobD!): mty2 = Int(py + dirY * lobD!)
+    For cai = 1 To Int(lobD! + 0.999)
+        cax = Int(px + dirX * cai): cay = Int(py + dirY * cai)
+        If cax < 0 Then cax = 0
+        If cax > mapW - 1 Then cax = mapW - 1
+        If cay < 0 Then cay = 0
+        If cay > mapH - 1 Then cay = mapH - 1
+        If Solid%(cax, cay) Then mtx2 = cax: mty2 = cay: Exit For
+    Next cai
     If mtx2 < 0 Then mtx2 = 0
     If mtx2 > mapW - 1 Then mtx2 = mapW - 1
     If mty2 < 0 Then mty2 = 0
@@ -13902,7 +13941,7 @@ SelftestDrive:
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                             plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
-                            testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 54 -> fas12 (final win -> SELFTEST OK)
+                            testPhase = 55: testT0 = Timer: testFlag = 0   ' chain end: 54 -> 55 -> 56 -> fas12 (final win -> SELFTEST OK)
                         Else
                             stMsg$ = "FAIL 8h-testrange-final ok=" + Str$(c54ok) + "/13"
                             Gosub STLog
@@ -13922,6 +13961,190 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 10 Then
                     stMsg$ = "FAIL 8h-nop-timeout"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 55  ' 0.2.0-c.7 8j-mouse-wheel-cycle: wheel detents cycle OWNED weapons via the
+                 ' SAME state machine as [ ] — down = next (wrap), up = prev (wrap),
+                 ' one detent = one step; only AXE+MUSKET owned -> only those two are
+                 ' visited; in the menu state detents change NOTHING. Detents are
+                 ' injected via c55wheel (the real handler accumulates _MouseWheel).
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 1: Next c39j
+                wpCur = WP_AXE: wpMagNow(WP_AXE) = wpMag(WP_AXE)
+                state$ = "playing"
+                c55s = 0: c55ok = 0: c55wheel = 0: c55wp0 = 0: wheelAcc = 0: wheelRaw = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c55s = 0 Then
+                    c55wheel = -2: c55s = 1: testT0 = Timer   ' 2 detents DOWN (wheelAcc<0 = down): AXE -> MUSKET -> BLUNDER
+                ElseIf c55s = 1 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_BLUNDER Then c55ok = c55ok + 1
+                    c55wheel = -3: c55s = 2: testT0 = Timer   ' 3 down with wrap: BLUNDER -> MG -> CANNON -> AXE
+                ElseIf c55s = 2 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_AXE Then c55ok = c55ok + 1
+                    c55wheel = 2: c55s = 3: testT0 = Timer    ' 2 UP (wheelAcc>0 = up) with wrap: AXE -> CANNON -> MG
+                ElseIf c55s = 3 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_MG Then c55ok = c55ok + 1
+                    ' only AXE+MUSKET owned now
+                    For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET
+                    c55wheel = -1: c55s = 4: testT0 = Timer   ' 1 down: MUSKET -> AXE (skips unowned)
+                ElseIf c55s = 4 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_AXE Then c55ok = c55ok + 1
+                    c55wheel = -1: c55s = 5: testT0 = Timer   ' 1 down again: AXE -> MUSKET (wrap over unowned)
+                ElseIf c55s = 5 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_MUSKET Then c55ok = c55ok + 1
+                    state$ = "menu": c55wp0 = wpCur: c55wheel = -3: c55s = 6: testT0 = Timer   ' 3 down in menu = NOP
+                ElseIf c55s = 6 And Timer - testT0 > 0.2 Then
+                    If wpCur = c55wp0 And state$ = "menu" Then c55ok = c55ok + 1
+                    If c55ok = 6 Then
+                        stMsg$ = "PASS 8j-mouse-wheel-cycle (2 down = 2 steps, 3 down wraps, 2 up = backward+wrap; only AXE+MUSKET owned -> cycle visits only those two; menu state: detents change nothing — one cycle state machine for [ ] + wheel)"
+                        Gosub STLog
+                        state$ = "playing"
+                        testPhase = 56: testT0 = Timer: testFlag = 0   ' chain: 55 -> 56 -> fas12
+                    Else
+                        stMsg$ = "FAIL 8j-mouse-wheel ok=" + Str$(c55ok) + "/6 s=" + Str$(c55s) + " wpCur=" + Str$(wpCur)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 8j-timeout s=" + Str$(c55s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 56  ' 0.2.0-c.7 8k-cannon-pitch-lob: CannonAim maps aim pitch to lob distance
+                 ' (full down = CANNON_LOB_MIN=3, level = mid=7.5, full up = CANNON_LOB_MAX=12
+                 ' cells along the aim ray; a SOLID cell before lobDist caps the target there).
+                 ' Deterministic on a custom 24x24 corridor map: S=(4,12), open east to x=22,
+                 ' border wall west at x=0. Asserts prTX/prTY of the fired mortar + the live
+                 ' marker target + the scaled flight time.
+            If testFlag = 0 Then
+                c56map$ = "/tmp/schleswig_selftest24.map"
+                c56f = FreeFile
+                Open c56map$ For Output As #c56f
+                For c56pi = 0 To 23
+                    If c56pi = 12 Then
+                        Print #c56f, "#...S..................#"
+                    Else
+                        Print #c56f, "#......................#"
+                    End If
+                Next c56pi
+                Close #c56f
+                mapFile$ = c56map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                enX(0) = 20.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0   ' dummy keeps the win trigger off
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                px = 4.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                wpOwned(WP_CANNON) = 1: wpCur = WP_CANNON: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): wpRlT!(WP_CANNON) = 0: ammoN(4) = 5
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                state$ = "playing"
+                c56s = 0: c56ok = 0: c56tx = -1: c56ty = -1: c56mx = -1: c56my = -1: c56lt! = 0: c56exp = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c56s = 0 Then
+                    pitch = -RH * 0.9: c56s = 1: testT0 = Timer    ' full down -> lobDist 3 -> cell (7,12)
+                ElseIf c56s = 1 And Timer - testT0 > 0.15 Then
+                    c56mx = mtx2: c56my = mty2   ' live landing marker (render calls CannonAim)
+                    lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
+                    c56s = 2: testT0 = Timer
+                ElseIf c56s = 2 And Timer - testT0 > 0.1 Then
+                    c56tx = -1: c56ty = -1
+                    For c56pi = 0 To PR_MAX
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then
+                            c56tx = prTX(c56pi): c56ty = prTY(c56pi): c56lt! = prLandT(c56pi) - Timer
+                        End If
+                    Next c56pi
+                    If c56tx = 7 And c56ty = 12 Then c56ok = c56ok + 1   ' full down = 3 cells along aim
+                    If c56mx = 7 And c56my = 12 And c56tx = c56mx And c56ty = c56my Then c56ok = c56ok + 1   ' marker == fired target
+                    If c56lt! > 0.55 And c56lt! < 0.9 Then c56ok = c56ok + 1   ' flight time = 0.5 + 0.07*3 = 0.71 s (scaled, not flat 1.2)
+                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    pitch = 0: c56s = 3: testT0 = Timer    ' level -> lobDist 7.5 -> cell (12,12)
+                ElseIf c56s = 3 And Timer - testT0 > 0.15 Then
+                    lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
+                    c56s = 4: testT0 = Timer
+                ElseIf c56s = 4 And Timer - testT0 > 0.1 Then
+                    c56tx = -1: c56ty = -1
+                    For c56pi = 0 To PR_MAX
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                    Next c56pi
+                    If c56tx = 12 And c56ty = 12 Then c56ok = c56ok + 1   ' level = midpoint 7.5 cells
+                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    pitch = RH * 0.9: c56s = 5: testT0 = Timer    ' full up -> lobDist 12 -> cell (16,12)
+                ElseIf c56s = 5 And Timer - testT0 > 0.15 Then
+                    lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
+                    c56s = 6: testT0 = Timer
+                ElseIf c56s = 6 And Timer - testT0 > 0.1 Then
+                    c56tx = -1: c56ty = -1
+                    For c56pi = 0 To PR_MAX
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                    Next c56pi
+                    If c56tx = 16 And c56ty = 12 Then c56ok = c56ok + 1   ' full up = 12 cells along aim
+                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    angle = _Pi: pitch = RH * 0.9: c56s = 7: testT0 = Timer    ' wall-cap: west, full up, border wall x=0 at ~4.5 cells < 12
+                ElseIf c56s = 7 And Timer - testT0 > 0.15 Then
+                    lastShotTime = -99: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): fireBtn = 1
+                    c56s = 8: testT0 = Timer
+                ElseIf c56s = 8 And Timer - testT0 > 0.1 Then
+                    c56tx = -1: c56ty = -1
+                    For c56pi = 0 To PR_MAX
+                        If prActive(c56pi) And prOwner(c56pi) = 0 And prType(c56pi) = PR_MORTAR Then c56tx = prTX(c56pi): c56ty = prTY(c56pi)
+                    Next c56pi
+                    If c56tx = 0 And c56ty = 12 Then c56ok = c56ok + 1   ' wall before lobDist caps the target at the wall cell
+                    If c56ok = 6 Then
+                        stMsg$ = "PASS 8k-cannon-pitch-lob (full down=3 cells (7,12), level=7.5 (12,12), full up=12 (16,12) along aim; wall-cap: west full-up -> wall cell (0,12); live marker == fired target; flight = 0.5+0.07*lobDist = 0.71 s at 3 cells)"
+                        Gosub STLog
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                        For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 56 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 8k-cannon-lob ok=" + Str$(c56ok) + "/6 s=" + Str$(c56s) + " tx=" + Str$(c56tx) + "," + Str$(c56ty)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 8k-timeout s=" + Str$(c56s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
