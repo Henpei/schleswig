@@ -84,6 +84,7 @@ DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeK
 DIM wpScanPrev(0 To 6)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..6 = keys 1..5)
 DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
 DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
+DIM trCalm, trShiftDown   ' 0.2.0-d.3 JOB 4: trCalm=1 -> calm PATROLL spawn; trShiftDown = SHIFT held (plain key = calm, SHIFT+key = old JAKT spawn)
 DIM trSlot, trT, trTX!, trTY!, trBX, trBY, trBestD!, trFound, trdx, trdy, tcx, tcy, tcx2, tcy2, trDD!, trHud$   ' 0.2.0-c.4 TestRangeSpawn working vars
 DIM gunSway, gunTX, gunTY, movedCells   ' Fas 4C working vars (selftest reads gunSway/gunX)
 DIM gunBW, gunBH, gunBuf&(WP_COUNT), gunBaseX, gunRendered   ' 6A: EN sprite-buffer PER VAPEN + rest pos + selftest counter
@@ -150,6 +151,8 @@ fontCand$ = "LiberationMono-Regular.ttf"              ' CWD = exe-dir = repo-rot
 If Not _FileExists(fontCand$) Then fontCand$ = "schleswig/LiberationMono-Regular.ttf"   ' legacy-layout: exe inuti schleswig/
 If Not _FileExists(fontCand$) Then fontCand$ = "/usr/share/fonts/TTF/DejaVuSansMono.ttf"   ' systemfont (ej maskinspecifik) — 6G-public: inga absoluta användarsökvägar
 If _FileExists(fontCand$) Then btnFont& = _LoadFont(fontCand$, btnFontSize, "MONOSPACE")
+' 0.2.0-d.3 JOB 5b: QTD message with real å/ä as single Latin-1 bytes (Chr$) — see DIM SHARED strQtd$
+strQtd$ = "QUANTUM MODE ENGAGED - danskarnas os" + Chr$(228) + "kerhetsprincip " + Chr$(228) + "r DIN"
 ' pil-sprite för menyerna: buffer skapas EN gång i init (~40x40 vid 1080p,
 ' skalad med RH). Spetsig triangel: svart outline + amber kärna RGB(255,200,0).
 ' Pilens TOPP hamnar exakt på pekar-koordinaten (hotspot för ButtonHit%).
@@ -268,7 +271,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "61be0b7"
+Const strBuild$ = "a426bba"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -300,7 +303,10 @@ Const strMedkit$ = "+25 HP"                        ' medkit pickup
 ' 6L: strAmmoPick$ ("+10 AMMO") borttagen — ammo-pickup-meddelandet byggs per-typ
 ' vid pickup (hpMsg$ = "+" + amPickup(at2) + " " + AmmoTypeName$(at2) + " AMMO");
 ' 6L-B: vid cap "<NAME> AMMO FULL", vid partial "+<gain> <NAME> AMMO (FULL: +<lost> lost)"
-Const strQtd$ = "QUANTUM MODE ENGAGED — danskarnas osäkerhetsprincip är DIN"   ' 6A QTD easter egg (permanent)
+' 6A QTD easter egg (permanent). 0.2.0-d.3 JOB 5b: strQtd$ is assigned near the top
+' with Chr$() Latin-1 bytes — QB64-PE _PrintString maps each BYTE to a glyph, so a UTF-8
+' literal (2 bytes) renders as two wrong glyphs; Chr$(228) is ONE byte 0xE4 -> ä in both
+' fonts. Swedish by design (easter egg) — never remove; never in README.
 Const strScore$ = "SCORE:"                         ' death screen/HUD: score line
 Const strBest$ = "BEST:"                           ' death/result screen: best score
 Const strNewRec$ = "NEW RECORD!"                   ' death/result screen: on new record
@@ -444,7 +450,7 @@ DIM SHARED replayMode, keySim%(0 To 127), keySimShift, keySimFire   ' keySim% in
 DIM SHARED auditMode, auLogF, auMsg$, auLvl, auStarted, auT0, auEnN, auEnHP, auShots0, auShots, auStarveN, auStarveWas, auAlive, auBi, auBd, auD, auI, auJ, auT, auWat, auCx, auCy, auNx, auNy, auNx2, auNy2, auBest, auFire, auTx, auTy, auPd, auF2, auWpN, auWhy$, auFr, auUseE, auHasRanged, auCh$, auPk(0 To 4), auMin(0 To 4)   ' 6H STEG 5 audit-bot
 DIM SHARED keyEv%(0 To 255), keyLogOn, keyLogF, khi, khits$, klc, klLine$, keyLogLastSt$, keyLogAnom%(0 To 255), lifeFr&, kcn&, evc   ' 6I/6I-FU2/FU3: event-driven key-state overlay (1=down, -1=up, 0=unknown) + SCHLESWIG_KEYLOG capture
 DIM SHARED enAliveN, enHPTot   ' 6H audit: aktiva fiender + deras total-HP (replay-telemetry)
-DIM SHARED replayAt&(0 To 2000), replayTok$(0 To 2000), replayN, replayCnt, replayLogF, replayClk&, replayPlayFr&   ' replayAt/replayTok = script /tmp/schleswig_replay.scr ("pN" = N frames efter state=playing); replayClk& = monoton frame-räknare (frames nollställs varje sekund för FPS)
+DIM SHARED replayAt&(0 To 2000), replayTok$(0 To 2000), replayN, replayCnt, replayLogF, replayClk&, replayPlayFr&, replayDied   ' replayAt/replayTok = script /tmp/schleswig_replay.scr ("pN" = N frames efter state=playing); replayClk& = monoton frame-räknare (frames nollställs varje sekund för FPS); 0.2.0-d.3: replayDied = selftest hook for ReplayDeathAbort
 Const stamMax! = 100
 Const stamDrain! = 20      ' stamina/s vid sprint
 Const stamRegen! = 12      ' stamina/s vid vila/gång (6F FIX E: var 10 gång / 20 stillastående)
@@ -806,6 +812,7 @@ Do
     ' 0.2.0-c.4 fas54: one-shot testrange key injection (Z/X/C/V/B/K/G/H)
     If selftest And testPhase = 53 And c53key$ <> "" Then k$ = c53key$: c53key$ = ""
     If selftest And testPhase = 54 And c54key$ <> "" Then k$ = c54key$: c54key$ = ""
+    If selftest And testPhase = 66 And c66key$ <> "" Then k$ = c66key$: c66key$ = ""   ' 0.2.0-d.3: F7 (Chr$(0)+"A") QTD trigger injection
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -1537,6 +1544,14 @@ Do
             hpMsg$ = strQtd$: hpMsgTime = Timer
             PlaySound SND_ALERT
         End If
+        ' 0.2.0-d.3 JOB 5a: real-play QTD trigger = F7 (Chr$(0)+"A"; F7 was unbound — no
+        ' Chr$(0) bindings exist). The typed "qtd" buffer STAYS as the replay/selftest
+        ' trigger (phase 23 types it through k$).
+        If k$ = Chr$(0) + "A" And qtdOn = 0 Then
+            qtdT0 = Timer
+            hpMsg$ = strQtd$: hpMsgTime = Timer
+            PlaySound SND_ALERT
+        End If
         qtdOn = 0
         If Timer - qtdT0 < qtdDur! Then qtdOn = 1
         ' siffertangent 1-5: byt till ägt vapen (oägt = NOP)
@@ -1627,11 +1642,16 @@ Do
             trK = KeyDown2%(Asc("K")) Or (selftest And (k$ = "k" Or k$ = "K")) Or (replayMode And (k$ = "k" Or k$ = "K"))
             trG = KeyDown2%(Asc("G")) Or (selftest And (k$ = "g" Or k$ = "G")) Or (replayMode And (k$ = "g" Or k$ = "G"))
             trH = KeyDown2%(Asc("H")) Or (selftest And (k$ = "h" Or k$ = "H")) Or (replayMode And (k$ = "h" Or k$ = "H"))
-            If trZ And Not trPZ Then trT = ET_FOOT: Gosub TestRangeSpawn
-            If trX And Not trPX Then trT = ET_OFFICER: Gosub TestRangeSpawn
-            If trC And Not trPC Then trT = ET_MUSKETEER: Gosub TestRangeSpawn
-            If trV And Not trPV Then trT = ET_CAPTAIN: Gosub TestRangeSpawn
-            If trB And Not trPB Then trT = ET_GENERAL: Gosub TestRangeSpawn
+            ' 0.2.0-d.3 JOB 4: plain Z/X/C/V/B = CALM spawn (~10-12 cells ahead of aim on an
+            ' OCCLUDED open cell, PATROLL, no player knowledge); SHIFT+Z/X/C/V/B = the old
+            ' instant combat spawn (~5 cells ahead, LOS cell, JAKT-promoted). Shift in real
+            ' play = the Shift keycodes; selftest/replay inject UPPERCASE letters for SHIFT.
+            trShiftDown = _KeyDown(100304) Or _KeyDown(100303) Or (replayMode And keySimShift) Or (selftest And Len(k$) = 1 And k$ >= "A" And k$ <= "Z")
+            If trZ And Not trPZ Then trT = ET_FOOT: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
+            If trX And Not trPX Then trT = ET_OFFICER: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
+            If trC And Not trPC Then trT = ET_MUSKETEER: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
+            If trV And Not trPV Then trT = ET_CAPTAIN: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
+            If trB And Not trPB Then trT = ET_GENERAL: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trK And Not trPK Then
                 For i = 0 To 10: enActive(i) = 0: Next i
                 bfsForX = -1: bfsForY = -1
@@ -2104,13 +2124,15 @@ Do
                         If ld < 0.6 Then
                             If enCalmT(i) <= 0 Or Timer - enCalmT(i) >= 1.5 Then
                                 enCalmT(i) = Timer
+                                ' 0.2.0-d.3 JOB 3b: prowl re-target WIDENS — a seeded open cell
+                                ' within ~2-3 cells of the last-known position (OpenCell-clamped),
+                                ' not a single adjacent hop: the search must be VISIBLE
                                 enTx(i) = Int(enLx(i)): enTy(i) = Int(enLy(i))
-                                For tr = 1 To 8
-                                    dr = Int(AiRnd# * 4)
-                                    If dr = 0 Then cx2 = Int(enLx(i)) + 1: cy2 = Int(enLy(i))
-                                    If dr = 1 Then cx2 = Int(enLx(i)) - 1: cy2 = Int(enLy(i))
-                                    If dr = 2 Then cx2 = Int(enLx(i)): cy2 = Int(enLy(i)) + 1
-                                    If dr = 3 Then cx2 = Int(enLx(i)): cy2 = Int(enLy(i)) - 1
+                                For tr = 1 To 12
+                                    trang! = AiRnd# * 6.2831853
+                                    trrad = 2 + Int(AiRnd# * 2)   ' radius 2..3 cells
+                                    cx2 = Int(enLx(i) + Cos(trang!) * trrad)
+                                    cy2 = Int(enLy(i) + Sin(trang!) * trrad)
                                     If cx2 >= 0 And cx2 <= mapW - 1 And cy2 >= 0 And cy2 <= mapH - 1 Then
                                         If OpenCell%(cx2, cy2) Then
                                             enTx(i) = cx2: enTy(i) = cy2
@@ -2409,6 +2431,7 @@ Do
         hp = 0
         state$ = "dead"
         deathTime = Timer
+        If replayMode Then Gosub ReplayDeathAbort   ' 0.2.0-d.3 JOB 6: replay death ABORTS the replay — never parks on the death screen
         If auditMode Then Gosub AuditDead   ' 6H STEG 5: bot dog -> logga + avsluta
         If gameMode$ = "campaign" Then selIdx = 1   ' 5C: death options start on RESTART LEVEL
         LogMouse "LIVSTIDSLAS death (ingen unlock)"
@@ -3433,7 +3456,8 @@ Do
     _PrintString (0, 18), lvlHud$
     ' 0.2.0-c.4 TESTRANGE hint — ENDAST ARENA, diskret nere till höger ovanför versionen
     If gameMode$ = "arena" Then
-        trHud$ = "TEST: Z X C V B spawn · K clear · G god · H refill"
+        ' 0.2.0-d.3 JOB 4/5b: middle dot as Chr$(183) (single Latin-1 byte, renders correctly)
+        trHud$ = "TEST: Z X C V B calm spawn " + Chr$(183) + " SHIFT+Z..B alert spawn " + Chr$(183) + " K clear " + Chr$(183) + " G god " + Chr$(183) + " H refill"
         Color _RGB32(120, 120, 140)
         _PrintString (RW - Len(trHud$) * 8 - 8, RH - 42), trHud$
     End If
@@ -3657,7 +3681,8 @@ LOOP
 ' body color (distance-shaded at render); etSpr sprite id, etScale sprite
 ' scale, etMinWave spawn gating wave (general additionally: wave Mod 5 = 0).
 InitEnemyTypes:
-    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0.3: etDodgeMelee!(ET_FOOT) = 0.1: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(170, 35, 35):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
+    ' 0.2.0-d.3 JOB 2 (AI asymmetry): etDodge!/etDodgeMelee! semantics = "shooters dodge, melee brutes do NOT". FOOT is pure melee -> 0/0 (never dodges); U/O/K dodge incoming fire; G never dodges (0, boss).
+    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0: etDodgeMelee!(ET_FOOT) = 0: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(170, 35, 35):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
     etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(200, 30, 80):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
     etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(150, 90, 40):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
     etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
@@ -5286,7 +5311,9 @@ SoundWake:
             If Sqr(swdx * swdx + swdy * swdy) <= swR Then
                 enState(swi) = 1
                 enLx(swi) = swX: enLy(swi) = swY
-                enLastSeen(swi) = Timer
+                ' 0.2.0-d.3 JOB 3a: stamp last-seen 2 s in the PAST — the prowl search is
+                ' armed at ARRIVAL at the sound origin (no 2 s freeze standing there first)
+                enLastSeen(swi) = Timer - 2
                 enFireT(swi) = Timer + 1
                 enCalmT(swi) = 0
             End If
@@ -5363,19 +5390,27 @@ EnemyTakeHit:
     End If
     Return
 
-' TestRangeSpawn (0.2.0-c.4, ARENA only): manual enemy spawn — caller sets trT (type).
-' Target ~5 cells ahead of the aim; snaps to the nearest OPEN cell with LOS to the
-' player (square scan radius 6); else HUD "NO SPAWN CELL". Max 10 active (pool limit).
-' Spawned enemy is JAKT-promoted from register data (type/HP/dmg/spd), fire timer armed
-' per the 0.2.0-c fire discipline (+1 s). Dedicated loop vars (tr*/tc*) per the
-' GOSUB shared-scope rule.
+' TestRangeSpawn (0.2.0-c.4, ARENA only): manual enemy spawn — caller sets trT (type)
+' and trCalm (0.2.0-d.3 JOB 4): trCalm=0 = old combat spawn ~5 cells ahead on the nearest
+' OPEN cell WITH LOS, JAKT-promoted (fire timer armed +1 s per 0.2.0-c discipline);
+' trCalm=1 = CALM spawn ~11 cells ahead on the nearest OCCLUDED open cell (no LOS — the
+' Dane does NOT see the player), PATROLL with NO player knowledge (enLx/enLy = own cell).
+' Square scan radius 6; else HUD "NO SPAWN CELL". Max 10 active (first free slot —
+' multi-spawn coexistence is proven by selftest phase 54). Dedicated loop vars (tr*/tc*).
 TestRangeSpawn:
     trSlot = -1
+    ' 0.2.0-d.3 JOB 4c FIX: QB64 Not is BITWISE (Not 1 = -2, truthy) — "If Not enActive(trdx)"
+    ' was ALWAYS true, so every spawn took slot 0 and ERASED the previous spawned enemy.
+    ' Proper comparison: first slot with enActive = 0.
     For trdx = 0 To 10
-        If Not enActive(trdx) Then trSlot = trdx: Exit For
+        If enActive(trdx) = 0 Then trSlot = trdx: Exit For
     Next trdx
     If trSlot = -1 Then hpMsg$ = "MAX 10 ACTIVE": hpMsgTime = Timer: Return
-    trTX! = px + dirX * 5: trTY! = py + dirY * 5   ' mål ~5 celler framför siktet
+    If trCalm Then
+        trTX! = px + dirX * 11: trTY! = py + dirY * 11   ' calm: ~10-12 cells ahead of aim
+    Else
+        trTX! = px + dirX * 5: trTY! = py + dirY * 5   ' combat: ~5 cells ahead of aim
+    End If
     tcx = Int(trTX!): tcy = Int(trTY!)
     trFound = 0: trBestD! = 1.0e+30: trBX = -1: trBY = -1
     For trdy = -6 To 6
@@ -5384,9 +5419,16 @@ TestRangeSpawn:
             If tcx2 >= 0 And tcx2 < mapW And tcy2 >= 0 And tcy2 < mapH Then
                 If OpenCell%(tcx2, tcy2) Then
                     fx = tcx2 + 0.5: fy = tcy2 + 0.5: tx = px: ty = py: Gosub LOSCheck
-                    If losOK Then
-                        trDD! = (tcx2 + 0.5 - trTX!) ^ 2 + (tcy2 + 0.5 - trTY!) ^ 2
-                        If trDD! < trBestD! Then trBestD! = trDD!: trBX = tcx2: trBY = tcy2: trFound = 1
+                    If trCalm Then
+                        If losOK = 0 Then   ' calm spawn: OCCLUDED cell, no LOS to the player
+                            trDD! = (tcx2 + 0.5 - trTX!) ^ 2 + (tcy2 + 0.5 - trTY!) ^ 2
+                            If trDD! < trBestD! Then trBestD! = trDD!: trBX = tcx2: trBY = tcy2: trFound = 1
+                        End If
+                    Else
+                        If losOK Then
+                            trDD! = (tcx2 + 0.5 - trTX!) ^ 2 + (tcy2 + 0.5 - trTY!) ^ 2
+                            If trDD! < trBestD! Then trBestD! = trDD!: trBX = tcx2: trBY = tcy2: trFound = 1
+                        End If
                     End If
                 End If
             End If
@@ -5395,15 +5437,23 @@ TestRangeSpawn:
     If trFound = 0 Then hpMsg$ = "NO SPAWN CELL": hpMsgTime = Timer: Return
     enX(trSlot) = trBX + 0.5: enY(trSlot) = trBY + 0.5: enActive(trSlot) = 1
     enType(trSlot) = trT: enHP(trSlot) = etHP(trT): enDmg(trSlot) = etDmg(trT): enSpd(trSlot) = etSpd!(trT)
-    enState(trSlot) = 1   ' JAKT-promoverad direkt
-    enLastSeen(trSlot) = Timer: enLx(trSlot) = px: enLy(trSlot) = py
-    enFireT(trSlot) = Timer + 1   ' samma fire-discipline-arm som vid PATROLL->JAKT
-    enWindOn(trSlot) = 0: enWindT!(trSlot) = 0: enZigT(trSlot) = 0: enAlertT(trSlot) = Timer   ' enZigT=0: hold/zigzag-target re-rolls immediately (etHold respected)
+    If trCalm Then
+        enState(trSlot) = 0   ' PATROLL — calm spawn
+        enLastSeen(trSlot) = 0: enLx(trSlot) = enX(trSlot): enLy(trSlot) = enY(trSlot)   ' no player knowledge
+        enFireT(trSlot) = 0: enAlertT(trSlot) = -99
+        hpMsg$ = "SPAWN " + etName$(trT) + " (calm)": hpMsgTime = Timer
+    Else
+        enState(trSlot) = 1   ' JAKT-promoverad direkt
+        enLastSeen(trSlot) = Timer: enLx(trSlot) = px: enLy(trSlot) = py
+        enFireT(trSlot) = Timer + 1   ' samma fire-discipline-arm som vid PATROLL->JAKT
+        enAlertT(trSlot) = Timer
+        hpMsg$ = "SPAWN " + etName$(trT): hpMsgTime = Timer
+        PlaySound SND_ALERT
+    End If
+    enWindOn(trSlot) = 0: enWindT!(trSlot) = 0: enZigT(trSlot) = 0   ' enZigT=0: hold/zigzag-target re-rolls immediately (etHold respected)
     enTx(trSlot) = trBX: enTy(trSlot) = trBY: enPatrolT(trSlot) = Timer + 99
     enLastHit(trSlot) = 0: enCalmT(trSlot) = 0: enDodgeOn(trSlot) = 0: enRoared(trSlot) = 0   ' 0.2.0-d.2
     bfsForX = -1: bfsForY = -1
-    hpMsg$ = "SPAWN " + etName$(trT): hpMsgTime = Timer
-    PlaySound SND_ALERT
     Return
 
 ' SpawnProjectile (Fas 4B): adds a projectile to the pool. Caller sets spX/spY,
@@ -5587,6 +5637,22 @@ MortarLand:
             End If
         End If
     Next j
+    Return
+
+' ReplayDeathAbort (0.2.0-d.3 JOB 6): in replay mode a player death ABORTS the replay —
+' logs "REPLAY DIED (script <name>, token <n>)" to /tmp/schleswig_replay.log and exits BY
+' ITSELF (never parks on the death screen waiting for r/q). In selftest it only sets the
+' replayDied hook flag (no End), so a phase can prove the path.
+ReplayDeathAbort:
+    replayDied = 1
+    rdf = FreeFile
+    Open "/tmp/schleswig_replay.log" For Append As #rdf
+    Print #rdf, "REPLAY DIED (script /tmp/schleswig_replay.scr, token " + LTrim$(Str$(replayN)) + ")"
+    Close #rdf
+    If selftest = 0 Then
+        ShutdownSound
+        End
+    End If
     Return
 
 ' STLog: append:a en rad till selftest-loggen (fil + konsol)
@@ -6173,14 +6239,14 @@ SelftestDrive:
                 okA = (etHP(ET_FOOT) = 4 And etHP(ET_OFFICER) = 6 And etHP(ET_MUSKETEER) = 5 And etHP(ET_CAPTAIN) = 12 And etHP(ET_GENERAL) = 25)   ' 6B-KOMPLETT: foot HP 3->4 (yxan dmg 3 one-shottar inte längre)
                 okA = okA And (etSpd!(ET_OFFICER) > etSpd!(ET_FOOT) And etSpd!(ET_FOOT) = etSpd!(ET_MUSKETEER) And etSpd!(ET_CAPTAIN) < etSpd!(ET_FOOT) And etSpd!(ET_GENERAL) < etSpd!(ET_CAPTAIN))
                 okA = okA And (etZigAmp(ET_FOOT) = 1 And etZigAmp(ET_OFFICER) = 2 And etZigAmp(ET_MUSKETEER) = 1 And etZigAmp(ET_CAPTAIN) = 0 And etZigAmp(ET_GENERAL) = 0)
-                okA = okA And (etDodge!(ET_FOOT) = 0.3 And etDodge!(ET_OFFICER) = 0.4 And etDodge!(ET_MUSKETEER) = 0.4 And etDodge!(ET_CAPTAIN) = 0.5 And etDodge!(ET_GENERAL) = 0)
+                okA = okA And (etDodge!(ET_FOOT) = 0 And etDodge!(ET_OFFICER) = 0.4 And etDodge!(ET_MUSKETEER) = 0.4 And etDodge!(ET_CAPTAIN) = 0.5 And etDodge!(ET_GENERAL) = 0)   ' 0.2.0-d.3 JOB 2: melee FOOT never dodges (was 0.3); shooters dodge
                 okA = okA And (etShoot(ET_FOOT) = 0 And etShoot(ET_OFFICER) = 1 And etShoot(ET_MUSKETEER) = 1 And etShoot(ET_CAPTAIN) = 1 And etShoot(ET_GENERAL) = 2)   ' 6F FIX D: alla utom FOOT skjuter
                 okA = okA And (etHold!(ET_MUSKETEER) >= 3 And etHold!(ET_MUSKETEER) <= 5 And etHold!(ET_FOOT) = 0)
                 okA = okA And (etCol&(ET_CAPTAIN) <> etCol&(ET_FOOT) And etCol&(ET_OFFICER) <> etCol&(ET_FOOT) And etCol&(ET_GENERAL) <> etCol&(ET_FOOT))
                 okA = okA And (etMinWave(ET_FOOT) = 1 And etMinWave(ET_OFFICER) = 3 And etMinWave(ET_MUSKETEER) = 4 And etMinWave(ET_GENERAL) = 5)
                 okA = okA And (etMortarT!(ET_GENERAL) >= 1.5 And etMortarT!(ET_GENERAL) <= 2 And etSplashR!(ET_GENERAL) > 1 And etSplashDmg(ET_GENERAL) > 0)
                 If okA Then
-                    stMsg$ = "PASS fas14a-register (HP 3/6/5/12/25, spd officer>foot=musketeer>captain>general, zig 1/2/1/0/0, dodge .3/.4/.4/.5/0, shoot 0/1/1/1/2 (6F FIX D: alla utom FOOT skjuter), musketeer hold 3-5, minWave 1/3/4/3/5, mortar 1.5-2s splash, distinct colors)"
+                    stMsg$ = "PASS fas14a-register (HP 3/6/5/12/25, spd officer>foot=musketeer>captain>general, zig 1/2/1/0/0, dodge 0/.4/.4/.5/0 (0.2.0-d.3: melee never dodges), shoot 0/1/1/1/2 (6F FIX D: alla utom FOOT skjuter), musketeer hold 3-5, minWave 1/3/4/3/5, mortar 1.5-2s splash, distinct colors)"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL fas14a-register hp=" + Str$(etHP(ET_FOOT)) + "/" + Str$(etHP(ET_OFFICER)) + "/" + Str$(etHP(ET_MUSKETEER)) + "/" + Str$(etHP(ET_CAPTAIN)) + " dodge=" + Str$(etDodge!(ET_FOOT)) + "/" + Str$(etDodge!(ET_CAPTAIN)) + " shoot=" + Str$(etShoot(ET_CAPTAIN)) + " hold=" + Str$(etHold!(ET_MUSKETEER))
@@ -9260,11 +9326,11 @@ SelftestDrive:
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
                     For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
-                    enX(1) = 10.5: enY(1) = 5.5: enActive(1) = 1: enHP(1) = 100: enSpd(1) = 0: enState(1) = 1: enType(1) = ET_FOOT: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                    enX(1) = 10.5: enY(1) = 5.5: enActive(1) = 1: enHP(1) = 100: enSpd(1) = 0: enState(1) = 1: enType(1) = ET_OFFICER: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99   ' 0.2.0-d.3 JOB 2 conscious edit: FOOT never dodges now — use OFFICER (etDodge 0.4)
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 1: Next c23j
                     For c2Xj = 0 To WP_COUNT - 1: wpMagNow(c2Xj) = wpMag(c2Xj): wpRlT!(c2Xj) = 0: Next c2Xj   ' 6H: fullt magasin i selftest-setup
                     wpCur = WP_MUSKET: ammoN(1) = 20
-                    dodgeSeed& = 2   ' DodgeRnd# ~0.028 < etDodge!(FOOT)=0.3 -> dodge triggas
+                    dodgeSeed& = 2   ' DodgeRnd# ~0.028 < etDodge!(OFFICER)=0.4 -> dodge triggas (0.2.0-d.3: FOOT=0)
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
                     c23px = enX(1): c23py = enY(1)
@@ -12930,7 +12996,7 @@ SelftestDrive:
                 ' row 12 is open; walls (7,13)/(8,13) south. Player west of the enemy -> bullet
                 ' line +x -> perpendicular dodge +-y; +y target (7,13) is the WALL
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                enX(0) = 7.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enX(0) = 7.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_OFFICER   ' 0.2.0-d.3 JOB 2 conscious fixture edit: FOOT never dodges now (etDodge=0) — use OFFICER (0.4) so the forced dodge still triggers
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enLastSeen(0) = 0: enLx(0) = enX(0): enLy(0) = enY(0)
                 enCalmT(0) = 0: enLastHit(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
@@ -13655,7 +13721,7 @@ SelftestDrive:
                         ' close-range damage: FOOT 1 cell ahead (aim east, angle 0); HP 100 so the
                         ' dummy SURVIVES the hit — otherwise the win trigger fires and ends the
                         ' round before the wall-shot check (race exposed by the extra spDZ Rnd draws)
-                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_GENERAL: enHP(0) = 100: enSpd(0) = 0   ' GENERAL: etDodge=0 — the point-blank target can never dodge the pellets (FOOT's 0.3 dodge flaked this check)
+                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_GENERAL: enHP(0) = 100: enSpd(0) = 0   ' GENERAL: etDodge=0 — the point-blank target can never dodge the pellets (0.2.0-d.3: FOOT also never dodges now)
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c52hp0 = enHP(0)
                         c52base2! = wpBallSpd!(WP_BLUNDER): wpBallSpd!(WP_BLUNDER) = 6   ' 0.2.0-c.8 fixture: slow pellets for the point-blank shot — at 16*0.75 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps
@@ -13748,7 +13814,7 @@ SelftestDrive:
             End If
             If testFlag = 1 Then
                 If c53s = 0 Then
-                    c53key$ = "c": c53s = 1: testT0 = Timer   ' real spawn key -> TestRangeSpawn ET_MUSKETEER
+                    c53key$ = "C": c53s = 1: testT0 = Timer   ' 0.2.0-d.3: SHIFT+C = JAKT combat spawn (plain c is now a calm spawn) -> TestRangeSpawn ET_MUSKETEER
                 ElseIf c53s = 1 Then
                     If Timer - c53audT! >= 0.5 Then   ' c53audit sample every 0.5 s
                         c53audT! = Timer
@@ -13865,11 +13931,11 @@ SelftestDrive:
                 c54exp(0) = ET_FOOT: c54exp(1) = ET_OFFICER: c54exp(2) = ET_MUSKETEER: c54exp(3) = ET_CAPTAIN: c54exp(4) = ET_GENERAL
                 If c54s <= 4 Then
                     If c54armed = 0 Then
-                        If c54s = 0 Then c54key$ = "z"
-                        If c54s = 1 Then c54key$ = "x"
-                        If c54s = 2 Then c54key$ = "c"
-                        If c54s = 3 Then c54key$ = "v"
-                        If c54s = 4 Then c54key$ = "b"
+                        If c54s = 0 Then c54key$ = "Z"   ' 0.2.0-d.3: SHIFT+Z..B = old combat spawn (uppercase = shift in selftest injection)
+                        If c54s = 1 Then c54key$ = "X"
+                        If c54s = 2 Then c54key$ = "C"
+                        If c54s = 3 Then c54key$ = "V"
+                        If c54s = 4 Then c54key$ = "B"
                         c54armed = 1: testT0 = Timer
                     ElseIf Timer - testT0 > 0.3 Then
                         ' find the active enemy of the expected type
@@ -13911,8 +13977,12 @@ SelftestDrive:
                 ' the repeater HOLDS (enHoldFire) instead of closing to melee — sustained fire
                 ' is proven quantitatively in phase 53 (8i).
                 If c54s = 0 Then
-                    c54key$ = "c": c54pe0 = projEnemySpawned: c54ed! = 99: c54s = 1: testT0 = Timer
-                Else
+                    ' 0.2.0-d.3: the 5 spawn-key enemies now COEXIST (slot-0 erasure fixed) and
+                    ' would kill the stationary player — K-clear first, then spawn the musketeer
+                    c54key$ = "k": c54s = 1: testT0 = Timer
+                ElseIf c54s = 1 And Timer - testT0 > 0.3 Then
+                    c54key$ = "C": c54pe0 = projEnemySpawned: c54ed! = 99: c54s = 2: testT0 = Timer   ' 0.2.0-d.3: SHIFT+C = JAKT spawn (sustained-fire test needs the alert spawn)
+                ElseIf c54s >= 2 Then
                     If projEnemySpawned > c54pe0 And c54ed! > 90 Then
                         For c39j = 0 To 10
                             If enActive(c39j) And enType(c39j) = ET_MUSKETEER Then
@@ -13970,7 +14040,7 @@ SelftestDrive:
                 ElseIf c54s = 2 And Timer - testT0 > 0.2 Then
                     If godMode = 1 Then
                         c54ok = c54ok + 1
-                        c54dmg0 = dmgTaken: c54key$ = "z": c54s = 3: testT0 = Timer   ' FOOT: charges to melee (0.2.0-c.3 musketeers HOLD their band, their spread balls can miss — a foot's melee always connects)
+                        c54dmg0 = dmgTaken: c54key$ = "Z": c54s = 3: testT0 = Timer   ' 0.2.0-d.3: SHIFT+Z = JAKT foot — charges to melee (musketeers HOLD their band, their spread balls can miss — a foot's melee always connects)
                     Else
                         stMsg$ = "FAIL 8h-testrange-G godMode=" + Str$(godMode)
                         Gosub STLog
@@ -14046,10 +14116,89 @@ SelftestDrive:
                     Next c39j
                     If c54n = c54act Then
                         c54ok = c54ok + 1
-                        stMsg$ = "PASS 8h-testrange-nop-campaign (level01 + Z: testrange keys are NOP outside ARENA — active enemies unchanged at " + Str$(c54n) + ", no crash)"
+                        stMsg$ = "PASS 8h-testrange-nop-campaign (level01 + z: testrange keys are NOP outside ARENA — active enemies unchanged at " + Str$(c54n) + ", no crash)"
                         Gosub STLog
-                        ' final PASS + back to the selftest map for fas12
-                        If c54ok = 13 Then
+                        ' 0.2.0-d.3 JOB 4: continue to the calm-spawn test (testFlag 6)
+                        testFlag = 6: testT0 = Timer: c54s = 0: c54key$ = ""
+                    Else
+                        stMsg$ = "FAIL 8h-testrange-nop-campaign n=" + Str$(c54n) + " act=" + Str$(c54act)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 8h-nop-timeout"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 6 Then
+                ' 0.2.0-d.3 JOB 4: calm spawns — plain z/x/c on ARENA spawn PATROLL Danes
+                ' ~10-12 cells ahead on OCCLUDED cells (no LOS, no player knowledge);
+                ' 3 spawns must COEXIST (multi-spawn proof). Then the final PASS.
+                If c54s = 0 Then
+                    gameMode$ = "arena"
+                    mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: angle = 0   ' deterministic aim east
+                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
+                    bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                    state$ = "playing"
+                    c54s = 1: c54armed = 0: c54key$ = "": testT0 = Timer
+                ElseIf c54s >= 1 And c54s <= 3 Then
+                    If c54armed = 0 Then
+                        If c54s = 1 Then c54key$ = "z"
+                        If c54s = 2 Then c54key$ = "x"
+                        If c54s = 3 Then c54key$ = "c"
+                        c54armed = 1: testT0 = Timer
+                    ElseIf Timer - testT0 > 0.3 Then
+                        c54armed = 0: c54s = c54s + 1: testT0 = Timer
+                    End If
+                ElseIf c54s = 4 And Timer - testT0 > 0.5 Then
+                    ' verify the 3 calm spawns: PATROLL, occluded, ~10-12 cells ahead, no player knowledge
+                    ' (0.2.0-d.3: a PATROLL enemy WANDERS, so enLx/enLy (spawn cell) legitimately
+                    ' differ from the live enX/enY — the correct no-knowledge marker is
+                    ' enLastSeen = 0, stamped only by sight/aggro/sound, never by calm spawn)
+                    c54calm = 0: c54act = 0: c54slots$ = ""
+                    For c39j = 0 To 10
+                        If enActive(c39j) Then
+                            c54act = c54act + 1
+                            c54slots$ = c54slots$ + LTrim$(Str$(c39j))
+                            fx = enX(c39j): fy = enY(c39j): tx = px: ty = py: Gosub LOSCheck
+                            c54d! = Sqr((enX(c39j) - px) ^ 2 + (enY(c39j) - py) ^ 2)
+                            If enState(c39j) = 0 And losOK = 0 And c54d! >= 7 And c54d! <= 15 And enLastSeen(c39j) = 0 And enRoared(c39j) = 0 Then c54calm = c54calm + 1
+                        End If
+                    Next c39j
+                    If c54calm = 3 And c54act = 3 Then c54ok = c54ok + 1   ' all 3 calm: state/dist/occlusion/no-knowledge
+                    If c54calm < 3 And c54act = 3 Then
+                        For c39j = 0 To 10
+                            If enActive(c39j) Then
+                                fx = enX(c39j): fy = enY(c39j): tx = px: ty = py: Gosub LOSCheck
+                                c54d! = Sqr((enX(c39j) - px) ^ 2 + (enY(c39j) - py) ^ 2)
+                                stMsg$ = "8h-calmdbg slot=" + Str$(c39j) + " st=" + Str$(enState(c39j)) + " los=" + Str$(losOK) + " d=" + LTrim$(Str$(Int(c54d! * 100) / 100)) + " lastseen=" + LTrim$(Str$(enLastSeen(c39j))) + " x=" + LTrim$(Str$(enX(c39j))) + " y=" + LTrim$(Str$(enY(c39j))) + " roared=" + Str$(enRoared(c39j))
+                                Gosub STLog
+                            End If
+                        Next c39j
+                    End If
+                    If c54act = 3 And Len(c54slots$) = 3 Then c54ok = c54ok + 1   ' multi-spawn: 3 coexist on distinct slots (no erasure)
+                    ' types landed as spawned: FOOT, OFFICER, MUSKETEER present
+                    c54types = 0
+                    For c39j = 0 To 10
+                        If enActive(c39j) And enType(c39j) = ET_FOOT Then c54types = c54types + 1
+                        If enActive(c39j) And enType(c39j) = ET_OFFICER Then c54types = c54types + 10
+                        If enActive(c39j) And enType(c39j) = ET_MUSKETEER Then c54types = c54types + 100
+                    Next c39j
+                    If c54types = 111 Then c54ok = c54ok + 1
+                    If c54ok >= 16 Then
+                        stMsg$ = "PASS 8h-testrange-calm (plain z/x/c on ARENA: 3 CALM spawns coexist on distinct slots — PATROLL, OCCLUDED (no LOS), 7-15 cells ahead, enLastSeen=0 (no player knowledge); types F/O/U landed) + final PASS + back to the selftest map for fas12"
+                        Gosub STLog
+                        If c54ok = 16 Then
                             stMsg$ = "PASS 8h-testrange (all TESTRANGE subtests green: grant, no-auto-spawn, spawn keys, sustained fire, K/G/H, campaign NOP)"
                             Gosub STLog
                             gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0: godMode = 0
@@ -14072,7 +14221,7 @@ SelftestDrive:
                             state$ = "playing"
                             testPhase = 55: testT0 = Timer: testFlag = 0   ' chain end: 54 -> 55 -> 56 -> fas12 (final win -> SELFTEST OK)
                         Else
-                            stMsg$ = "FAIL 8h-testrange-final ok=" + Str$(c54ok) + "/13"
+                            stMsg$ = "FAIL 8h-testrange-final ok=" + Str$(c54ok) + "/16"
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -14080,7 +14229,7 @@ SelftestDrive:
                             End
                         End If
                     Else
-                        stMsg$ = "FAIL 8h-testrange-nop-campaign act " + Str$(c54act) + " -> " + Str$(c54n)
+                        stMsg$ = "FAIL 8h-testrange-calm calm=" + Str$(c54calm) + " act=" + Str$(c54act) + " slots=" + c54slots$ + " types=" + Str$(c54types) + " ok=" + Str$(c54ok) + "/16"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -14088,8 +14237,8 @@ SelftestDrive:
                         End
                     End If
                 End If
-                If Timer - testT0 > 10 Then
-                    stMsg$ = "FAIL 8h-nop-timeout"
+                If Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 8h-calm-timeout s=" + Str$(c54s)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -14898,7 +15047,7 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 63 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 64: testT0 = Timer: testFlag = 0   ' chain end: 63 -> 64 -> 65 -> 66 -> 67 -> 68 -> fas12 (final win -> SELFTEST OK)
                     Else
                         stMsg$ = "FAIL 9f-persistence calm=" + Str$(c63calm) + " state1=" + Str$(enState(1)) + " d " + LTrim$(Str$(Int(c63d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c63d * 100) / 100)) + " moved=" + LTrim$(Str$(Int(c63moved * 100) / 100))
                         Gosub STLog
@@ -14910,6 +15059,309 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 12 Then
                     stMsg$ = "FAIL 9f-watch-timeout calm=" + Str$(c63calm) + " state1=" + Str$(enState(1))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 64  ' 0.2.0-d.3 JOB 1 9g-fire-telegraph (damage-wake path): a PATROLL musketeer hit
+                 ' at dist 8 (beyond detect) must get enFireT = Timer+~1 s armed at the hit
+                 ' (no shot the same second as the wake), then a VISIBLE windup (enWindOn)
+                 ' before the first ball — first ball lands >= ~1.4 s after the hit.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c64j = 0 To 10: enActive(c64j) = 0: enRoared(c64j) = 0: Next c64j
+                For c64j = 0 To PR_MAX: prActive(c64j) = 0: Next c64j
+                dodgeSeed& = 646464: aiSeed& = 646464
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 0: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = 0: enZigT(0) = Timer + 99: enAlertT(0) = -99   ' enFireT=0 at spawn (the 1a hazard)
+                enWindOn(0) = 0: enWindT!(0) = 0
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                projEnemySpawned = 0
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c64hit = 0: c64pe0 = 0: c64wind = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enHP(0) < 99 And c64hit = 0 Then
+                    c64hit = 1: c64tHit = Timer: c64pe0 = projEnemySpawned
+                    ' 1a: the damage-wake armed the fire timer (~1 s), NOT 0/same-frame
+                    If enFireT(0) >= c64tHit + 0.9 Then c64arm = 1 Else c64arm = 0
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 >= 12 And c64hit = 0 Then
+                    stMsg$ = "FAIL 9g-timeout (ball never hit: enHP=" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 Then
+                If enWindOn(0) = 1 Then c64wind = 1   ' windup observed before the ball
+                If projEnemySpawned > c64pe0 And c64ball = 0 Then
+                    c64ball = 1: c64tBall = Timer
+                    c64ok = 0
+                    If c64arm = 1 And c64wind = 1 And c64tBall - c64tHit >= 1.4 Then c64ok = 1
+                    If c64ok = 1 Then
+                        stMsg$ = "PASS 9g-fire-telegraph-damage-wake (hit at dist 8: enFireT armed to +" + LTrim$(Str$(Int((enFireT(0) - c64tHit) * 100) / 100)) + "s >= 0.9 (no same-second shot); windup enWindOn seen BEFORE the ball; first ball at +" + LTrim$(Str$(Int((c64tBall - c64tHit) * 100) / 100)) + "s >= 1.4 s after the hit)"
+                        Gosub STLog
+                        testPhase = 65: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 9g arm=" + Str$(c64arm) + " wind=" + Str$(c64wind) + " ballAt+" + LTrim$(Str$(Int((c64tBall - c64tHit) * 100) / 100)) + "s"
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 10 Then
+                    stMsg$ = "FAIL 9g-no-ball arm=" + Str$(c64arm) + " wind=" + Str$(c64wind) + " proj+=" + Str$(projEnemySpawned - c64pe0) + " enState=" + Str$(enState(0)) + " enSeen=" + Str$(enSeen(0))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 65  ' 0.2.0-d.3 JOB 3 9h-fresh-roar-prowl: FRESH roar-wake (NO backdated timers).
+                 ' SoundWake stamps enLastSeen = Timer-2 (3a: prowl armed at arrival); the
+                 ' comrade must ARRIVE at the roar origin and then MOVE (net displacement
+                 ' > 0.3 AND traveled path > 1 cell within ~3 s of arrival — the BFS field
+                 ' pulls a prowler back, so path length is the honest visible-search metric)
+                 ' — the backdated timers in phase 63 masked this.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c65j = 0 To 10: enActive(c65j) = 0: enRoared(c65j) = 0: Next c65j
+                For c65j = 0 To PR_MAX: prActive(c65j) = 0: Next c65j
+                dodgeSeed& = 656565: aiSeed& = 656565
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                enX(1) = 10.5: enY(1) = 11.5: enActive(1) = 1: enType(1) = ET_FOOT   ' off the ball line, dist 1 from A
+                enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 2: enState(1) = 0: enLastSeen(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
+                enTx(1) = 9: enTy(1) = 11: enPatrolT(1) = Timer + 9999
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c65hit = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enHP(0) < 99 And c65hit = 0 Then
+                    c65hit = 1
+                    c65rx = enX(0): c65ry = enY(0)   ' roar origin = A's position at the roar
+                    ' 3a assertion: SoundWake stamped enLastSeen ~2 s in the PAST at the wake
+                    If enLastSeen(1) <= Timer - 1.5 Then c65stamp = 1 Else c65stamp = 0
+                    c65arrived = 0
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 >= 12 And c65hit = 0 Then
+                    stMsg$ = "FAIL 9h-timeout (ball never hit A: enHP=" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 Then
+                c65ld = Sqr((enX(1) - c65rx) ^ 2 + (enY(1) - c65ry) ^ 2)
+                If c65arrived = 0 And c65ld < 0.6 Then
+                    c65arrived = 1: c65tArr = Timer: c65ax = enX(1): c65ay = enY(1)
+                    c65px = enX(1): c65py = enY(1): c65path = 0   ' 0.2.0-d.3: path length — the BFS field pulls a prowling enemy BACK to the last-known cell, so NET displacement under-measures the search; traveled path does not
+                End If
+                If c65arrived = 1 Then
+                    c65path = c65path + Sqr((enX(1) - c65px) ^ 2 + (enY(1) - c65py) ^ 2)
+                    c65px = enX(1): c65py = enY(1)
+                End If
+                If c65arrived = 1 And Timer - c65tArr >= 3 Then
+                    c65disp = Sqr((enX(1) - c65ax) ^ 2 + (enY(1) - c65ay) ^ 2)
+                    c65ok = 0
+                    If c65stamp = 1 And enState(1) = 1 And enLx(1) = c65rx And enLy(1) = c65ry And c65disp > 0.3 And c65path > 1 Then c65ok = 1   ' moved visibly: net disp > 0.3 AND traveled > 1 cell in 3 s (prowl out + BFS recall = visible search)
+                    If c65ok = 1 Then
+                        stMsg$ = "PASS 9h-fresh-roar-prowl (FRESH roar-wake, no backdating: enLastSeen stamped " + LTrim$(Str$(Int((Timer - enLastSeen(1)) * 10) / 10)) + "s in the past at wake (3a); B arrived at the roar origin (" + LTrim$(Str$(Int(c65rx * 100) / 100)) + "," + LTrim$(Str$(Int(c65ry * 100) / 100)) + ") and MOVED within 3 s of arrival — net " + LTrim$(Str$(Int(c65disp * 100) / 100)) + " cells, traveled " + LTrim$(Str$(Int(c65path * 100) / 100)) + " cells: visible prowl search, not a freeze)"
+                        Gosub STLog
+                        testPhase = 66: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 9h-prowl stamp=" + Str$(c65stamp) + " state1=" + Str$(enState(1)) + " arrived=" + Str$(c65arrived) + " disp=" + LTrim$(Str$(Int(c65disp * 100) / 100)) + " path=" + LTrim$(Str$(Int(c65path * 100) / 100))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 14 And c65hit = 1 Then
+                    c65disp = Sqr((enX(1) - c65ax) ^ 2 + (enY(1) - c65ay) ^ 2)
+                    stMsg$ = "FAIL 9h-no-prowl stamp=" + Str$(c65stamp) + " arrived=" + Str$(c65arrived) + " disp=" + LTrim$(Str$(Int(c65disp * 100) / 100)) + " path=" + LTrim$(Str$(Int(c65path * 100) / 100))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 66  ' 0.2.0-d.3 JOB 5a 9i-qtd-f7: F7 (Chr$(0)+"A") through the REAL input path (k$
+                 ' injection = what InKey$ delivers) lights QUANTUM mode 60 s with the HUD
+                 ' message; after qtdDur! it is off again. The typed "qtd" path (phase 23) is
+                 ' untouched. F7 was unbound (no Chr$(0) bindings exist).
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c66j = 0 To 10: enActive(c66j) = 0: Next c66j
+                For c66j = 0 To PR_MAX: prActive(c66j) = 0: Next c66j
+                px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                qtdT0 = Timer - qtdDur! - 1: qtdOn = 0: qtdBuf$ = ""
+                state$ = "playing"
+                c66key$ = Chr$(0) + "A"   ' F7 through the real input path
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And Timer - testT0 >= 0.3 Then
+                If qtdOn = 1 And hpMsg$ = strQtd$ And Timer - qtdT0 < qtdDur! Then
+                    stMsg$ = "PASS 9i-qtd-f7 (F7 via real input path -> QUANTUM MODE ON 60 s, HUD msg = strQtd$; typed 'qtd' selftest path untouched)"
+                    Gosub STLog
+                    qtdT0 = Timer - qtdDur! - 1   ' force past the boundary
+                    testFlag = 2: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 9i-qtd-f7 qtdOn=" + Str$(qtdOn) + " msg=" + hpMsg$
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 >= 0.3 Then
+                If qtdOn = 0 Then
+                    stMsg$ = "PASS 9i-qtd-f7-off (after qtdDur! the mode is OFF again)"
+                    Gosub STLog
+                    testPhase = 67: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9i-qtd-f7-off qtdOn=" + Str$(qtdOn)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If Timer - testT0 > 8 Then
+                stMsg$ = "FAIL 9i-timeout flag=" + Str$(testFlag)
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        Case 67  ' 0.2.0-d.3 JOB 5b 9j-glyphs: åäö must render as ONE glyph each (Latin-1 byte via
+                 ' Chr$), not two UTF-8 bytes. Pixel-probe a rendered "A"+Chr$(229)+Chr$(228)+Chr$(246)
+                 ' with the TTF font: each diacritic cell exactly one glyph wide, and the å cell
+                 ' has ink in the TOP rows (the ring above x-height — distinguishes å from "Ã").
+                 ' strQtd$ must carry single-byte Chr$(228).
+            If testFlag = 0 Then
+                c67ok = 0
+                If InStr(strQtd$, Chr$(228)) > 0 And InStr(strQtd$, Chr$(229)) = 0 Then c67ok = c67ok + 1   ' strQtd$ carries single-byte ä (Chr$228), no UTF-8 å literal
+                If btnFont& <> 0 Then
+                    ' draw the probe string on the live display buffer (Point-proven target),
+                    ' read pixels, let the next frame's render overwrite it
+                    _Dest display&
+                    f67& = _Font: If btnFont& > 0 Then _Font btnFont&
+                    c67wA = _PrintWidth("A")
+                    c67wS = _PrintWidth(Chr$(229))   ' å as single byte
+                    Color _RGB32(255, 255, 255)
+                    _PrintString (0, 0), "A" + Chr$(229) + Chr$(228) + Chr$(246)
+                    ' probe: cell 1 (å) spans [c67wA, 2*c67wA); ring ink in top 30% of the cell
+                    c67ring = 0: c67body = 0
+                    For c67y = 0 To Int(_FontHeight * 0.3)
+                        For c67x = c67wA To 2 * c67wA - 1
+                            c67c& = Point(c67x, c67y)
+                            If _Red32(c67c&) > 128 Then c67ring = c67ring + 1
+                        Next c67x
+                    Next c67y
+                    For c67y = Int(_FontHeight * 0.4) To _FontHeight - 1
+                        For c67x = c67wA To 2 * c67wA - 1
+                            c67c& = Point(c67x, c67y)
+                            If _Red32(c67c&) > 128 Then c67body = c67body + 1
+                        Next c67x
+                    Next c67y
+                    _Font f67&
+                    If c67wS = c67wA And c67ring > 0 And c67body > 0 Then c67ok = c67ok + 1   ' å = ONE glyph wide + ring on top + body below
+                End If
+                If c67ok = 2 Then
+                    stMsg$ = "PASS 9j-glyphs-aao (åäö via Chr$ = single Latin-1 byte: _PrintWidth(Chr$(229))=" + Str$(c67wS) + " == _PrintWidth(A)=" + Str$(c67wA) + " (one glyph, not two UTF-8 bytes); pixel probe: å cell ring ink=" + Str$(c67ring) + " top + body=" + Str$(c67body) + "; strQtd$ carries Chr$(228))"
+                    Gosub STLog
+                    testPhase = 68: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9j-glyphs ok=" + Str$(c67ok) + "/2 wA=" + Str$(c67wA) + " wS=" + Str$(c67wS) + " ring=" + Str$(c67ring) + " body=" + Str$(c67body) + " font=" + Str$(btnFont&)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 68  ' 0.2.0-d.3 JOB 6 9k-replay-death-abort (selftest hook): ReplayDeathAbort sets
+                 ' replayDied and logs "REPLAY DIED (script ..., token n)" to the replay log;
+                 ' in selftest it must NOT End (hook only). Real replay mode calls it at hp<=0.
+            If testFlag = 0 Then
+                replayMode = 1: replayN = 7: replayDied = 0
+                Gosub ReplayDeathAbort
+                c68ok = 0
+                If replayDied = 1 Then c68ok = c68ok + 1
+                ' verify the log line
+                c68found = 0
+                If _FileExists("/tmp/schleswig_replay.log") Then
+                    c68f = FreeFile
+                    Open "/tmp/schleswig_replay.log" For Input As #c68f
+                    While Not Eof(c68f)
+                        Line Input #c68f, c68ln$
+                        If InStr(c68ln$, "REPLAY DIED (script /tmp/schleswig_replay.scr, token 7)") > 0 Then c68found = 1
+                    Wend
+                    Close #c68f
+                End If
+                If c68found = 1 Then c68ok = c68ok + 1
+                replayMode = 0
+                If c68ok = 2 Then
+                    stMsg$ = "PASS 9k-replay-death-abort (hook: replayDied=1 + log line 'REPLAY DIED (script /tmp/schleswig_replay.scr, token 7)' written; selftest did not End — real replay mode exits by itself at hp<=0)"
+                    Gosub STLog
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c68j = 0 To 10: enActive(c68j) = 0: Next c68j
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c68j = 0 To PR_MAX: prActive(c68j) = 0: Next c68j
+                    For c68j = 0 To WP_COUNT - 1: wpOwned(c68j) = 0: Next c68j
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 68 -> fas12 (final win -> SELFTEST OK)
+                Else
+                    stMsg$ = "FAIL 9k-replay-death-abort ok=" + Str$(c68ok) + "/2 died=" + Str$(replayDied) + " logFound=" + Str$(c68found)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
