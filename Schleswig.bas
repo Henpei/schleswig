@@ -268,7 +268,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "ed5f928"
+Const strBuild$ = "f206f75"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -2078,21 +2078,47 @@ Do
                         End If
                     End If
                     End If   ' enHoldFire = 0 (0.2.0-c.3 JOB 2: musketeer holds his band while seen+LOS)
-                    ' förlorad syn > 2 s: gå till sista kända (fältet pekar dit);
-                    ' där 5 s lokal patrull -> PATROLL (spelaren kan dölja sig)
+                    ' 0.2.0-d JOB 2 (quicksilver persistence): a woken enemy NEVER returns
+                    ' to PATROLL — the old enCalmT 5 s calm-down and the lostT>7 fallback
+                    ' are REMOVED (no timer calms a woken Dane). Without LOS the BFS field
+                    ' still points at the last-known cell, so the enemy hunts there; once
+                    ' arrived it PROWLS around the last-known position (enCalmT is reused
+                    ' as the prowl re-target timer, ~1.5 s, seeded AiRnd#) — hunting, never
+                    ' idling back to its spawn.
                     lostT = Timer - enLastSeen(i)
                     If lostT > 2 Then
                         ldx = enLx(i) - enX(i): ldy = enLy(i) - enY(i)
                         ld = Sqr(ldx * ldx + ldy * ldy)
                         If ld < 0.6 Then
-                            If enCalmT(i) <= 0 Then enCalmT(i) = Timer
-                            If Timer - enCalmT(i) >= 5 Then
-                                enState(i) = 0: enCalmT(i) = 0: enPatrolT(i) = -99
+                            If enCalmT(i) <= 0 Or Timer - enCalmT(i) >= 1.5 Then
+                                enCalmT(i) = Timer
+                                enTx(i) = Int(enLx(i)): enTy(i) = Int(enLy(i))
+                                For tr = 1 To 8
+                                    dr = Int(AiRnd# * 4)
+                                    If dr = 0 Then cx2 = Int(enLx(i)) + 1: cy2 = Int(enLy(i))
+                                    If dr = 1 Then cx2 = Int(enLx(i)) - 1: cy2 = Int(enLy(i))
+                                    If dr = 2 Then cx2 = Int(enLx(i)): cy2 = Int(enLy(i)) + 1
+                                    If dr = 3 Then cx2 = Int(enLx(i)): cy2 = Int(enLy(i)) - 1
+                                    If cx2 >= 0 And cx2 <= mapW - 1 And cy2 >= 0 And cy2 <= mapH - 1 Then
+                                        If OpenCell%(cx2, cy2) Then
+                                            enTx(i) = cx2: enTy(i) = cy2
+                                            tr = 99
+                                        End If
+                                    End If
+                                Next tr
+                            End If
+                            gdx = enTx(i) + 0.5 - enX(i)
+                            gdy = enTy(i) + 0.5 - enY(i)
+                            gdist = Sqr(gdx * gdx + gdy * gdy)
+                            If gdist > 0.05 Then
+                                nex = enX(i) + gdx / gdist * enSpd(i) * dt * 0.5
+                                ney = enY(i) + gdy / gdist * enSpd(i) * dt * 0.5
+                                If OpenCell%(Int(nex + Sgn(nex - enX(i)) * 0.2), Int(enY(i))) Then enX(i) = nex
+                                If OpenCell%(Int(enX(i)), Int(ney + Sgn(ney - enY(i)) * 0.2)) Then enY(i) = ney
                             End If
                         Else
                             enCalmT(i) = 0
                         End If
-                        If lostT > 7 Then enState(i) = 0: enCalmT(i) = 0: enPatrolT(i) = -99   ' fallback
                     End If
                 Case 2   ' ANFALL: står kvar och slår (själva skadan kommer nedan)
                     If edist > 1.2 Then enState(i) = 1
@@ -3794,7 +3820,7 @@ InitWeapons:
     wpName$(WP_MUSKET) = "MUSKET":     wpDmg(WP_MUSKET) = plrBallDmg: wpCool!(WP_MUSKET) = 0.3: wpRecoil!(WP_MUSKET) = gunRecoil: wpShake!(WP_MUSKET) = gunShakeFrames: wpSpread!(WP_MUSKET) = 0: wpPellets(WP_MUSKET) = 1: wpAmmoT(WP_MUSKET) = 1: wpMag(WP_MUSKET) = 1: wpReload!(WP_MUSKET) = 1.8: wpMelee(WP_MUSKET) = 0: wpArc(WP_MUSKET) = 0: wpBallSpd!(WP_MUSKET) = plrBallSpd!: wpCol&(WP_MUSKET) = _RGB32(45, 45, 52): wpSplashR!(WP_MUSKET) = 0: wpSplashDmg(WP_MUSKET) = 0   ' 6H: magasin 1 + reload 1.8 s
     wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd! * 0.75: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd; 0.2.0-c.8: coupling kept, scaled 0.75 (lands on 12 = the feel-tested speed; pellets decelerate faster than a musket ball)
     wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 20:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 0.2.0-c.8: 16->20 (MG > musket contract: 20 > 16); 6H: magasin 8 + reload 2.5 s
-    wpName$(WP_CANNON) = "HAND CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s; 0.2.0-c.9: namnbyte MINI CANNON -> HAND CANNON (periodkorrekt handkanon)
+    wpName$(WP_CANNON) = "HAND CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s; 0.2.0-c.9: rename MINI CANNON -> HAND CANNON (period-correct hand cannon)
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
     capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12 (per-engagemangs-ekonomi med magasin)
     ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
@@ -5244,7 +5270,14 @@ EnemyTakeHit:
         ' enemy (per-enemy only): JAKT + last-known position + ALERT sound with
         ' the same 0.5 s per-enemy cooldown as the PATROLL->JAKT transition
         ' (general plays SND_ALERT_G). EnemyTakeHit is the ONE damage funnel —
-        ' projectile hits, axe melee hits and mortar splash all land here.
+        ' projectile hits, axe melee hits and mortar splash all land here
+        ' (splash damage counts as a hit: damage is damage).
+        ' 0.2.0-d JOB 1: the hit position IS the last-known position — enLx/enLy
+        ' are set to the player's position AT THE MOMENT OF THE HIT on EVERY new
+        ' hit. No LOS required (a hit is direct evidence) and no clairvoyance:
+        ' while unseen, enLx/enLy are NOT live-tracked (pass 1 only updates them
+        ' on real sight within 6 cells) — the enemy hunts the HIT position; once
+        ' LOS is gained, normal sight-chase takes over.
         If enState(hitE) = 0 Then
             enState(hitE) = 1
             enFireT(hitE) = Timer + 1   ' 0.2.0-c: aggro-on-hit arms the fire timer too (~1 s)
@@ -5672,21 +5705,32 @@ SelftestDrive:
                 Gosub STLog
                 testPhase = 4: testT0 = Timer: testFlag = 0
             End If
-        Case 4   ' FÖRLORAD SYN: spelaren gömmer sig (2.5,12.5) -> >2s -> sista kända -> 5s -> PATROLL
-                 ' (passar även på att verifiera INGEN HP-regen: hp ska vara oförändrad)
+        Case 4   ' FÖRLORAD SYN + 0.2.0-d QUICKSILVER: spelaren gömmer sig (2.5,12.5) och
+                 ' enLastSeen backdatas 8 s (förbi den gamla lostT>7-fallbacken) — fienden
+                 ' FÅR INTE återgå till PATROLL (ingen calm-down någonsin). Passar även på
+                 ' att verifiera INGEN HP-regen: hp ska vara oförändrad.
             If testFlag = 0 Then
                 testFlag = 1
                 px = 2.5: py = 12.5
+                enLastSeen(0) = Timer - 8   ' 0.2.0-d: past the old lostT>7 calm fallback
                 hpAt4 = hp   ' ingen fiende når spelaren här -> hp måste vara samma vid PASS
-                stMsg$ = "fas4: spelaren gömmer sig (2.5,12.5), väntar på återgång PATROLL"
+                stMsg$ = "fas4: quicksilver — spelaren gömmer sig (2.5,12.5), lastSeen backdatad -8 s; fienden måste FORTSÄTTA vara alert"
                 Gosub STLog
             End If
             If enState(0) = 0 Then
-                If hp = hpAt4 Then
-                    stMsg$ = "PASS fas4-forlorad-syn-atergang-PATROLL efter " + LTrim$(Str$(Int((Timer - testT0) * 10) / 10)) + "s (hp oförändrad " + Str$(Int(hp)) + ", ingen regen)"
+                stMsg$ = "FAIL fas4-quicksilver: fienden föll tillbaka till PATROLL (calm-down trots 0.2.0-d)"
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+            If Timer - testT0 >= 2.5 Then
+                If enState(0) >= 1 And hp = hpAt4 Then
+                    stMsg$ = "PASS fas4-quicksilver-ingen-atergang (fienden fortfarande alert efter " + LTrim$(Str$(Int((Timer - testT0) * 10) / 10)) + "s med lastSeen -8 s — ingen calm-down; hp oförändrad " + Str$(Int(hp)) + ", ingen regen)"
                     Gosub STLog
                 Else
-                    stMsg$ = "FAIL fas4-regen-detected: hp " + Str$(Int(hpAt4)) + " -> " + Str$(Int(hp)) + " utan skada"
+                    stMsg$ = "FAIL fas4-quicksilver state=" + Str$(enState(0)) + " hp " + Str$(Int(hpAt4)) + "->" + Str$(Int(hp))
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -5704,9 +5748,12 @@ SelftestDrive:
                 bfsForX = -1: bfsForY = -1
                 testPhase = 5: testT0 = Timer: testFlag = 0
             ElseIf Timer - testT0 >= 14 Then
-                stMsg$ = "FAIL fas4 state=" + Str$(enState(0)) + " en0=(" + LTrim$(Str$(Int(enX(0) * 10) / 10)) + "," + LTrim$(Str$(Int(enY(0) * 10) / 10)) + ")"
+                stMsg$ = "FAIL fas4-quicksilver-timeout state=" + Str$(enState(0)) + " en0=(" + LTrim$(Str$(Int(enX(0) * 10) / 10)) + "," + LTrim$(Str$(Int(enY(0) * 10) / 10)) + ")"
                 Gosub STLog
-                testPhase = 5: testT0 = Timer: testFlag = 0
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
             End If
         Case 5   ' gamla Fas 3: fiende jagar (nu via JAKT/BFS, LOS fri i rad 4)
             If Timer - testT0 >= 1.5 Then
@@ -14277,7 +14324,7 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 57 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 58: testT0 = Timer: testFlag = 0   ' chain end: 57 -> 58 -> 59 -> fas12 (final win -> SELFTEST OK)
                     Else
                         stMsg$ = "FAIL 8l-blunder-flight ok=" + Str$(c57ok) + "/3 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " (see 8l-traj/8l-fate lines above for the full records)"
                         Gosub STLog
@@ -14289,6 +14336,163 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 12 Then
                     stMsg$ = "FAIL 8l-timeout s=" + Str$(c57s)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 58  ' 0.2.0-d JOB 1 9a-damage-aggro-decoy: an UNSEEN enemy (PATROLL, dist 8
+                 ' beyond the 6-cell detect range, LOS clear but too far) hit by a real
+                 ' player ball enters JAKT the same frame and hunts the HIT position —
+                 ' NOT the player's live position. Decoy: after the hit the player
+                 ' teleports to (13.5,1.5) (still >6 cells away -> no sight update, no
+                 ' clairvoyance); the enemy must keep enLx/enLy = hit position and close
+                 ' in on it, never on the decoy.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c58j = 0 To 10: enActive(c58j) = 0: Next c58j
+                For c58j = 0 To PR_MAX: prActive(c58j) = 0: Next c58j
+                dodgeSeed& = 424242: aiSeed& = 242424   ' 0.2.0-d: seeded RNG (6M rule)
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 10: enTy(0) = 12: enPatrolT(0) = Timer + 99
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                ' real player ball straight +x down open row 12 at enemy 0 (real UpdateProjectiles hit path)
+                ' spSpd 1 like fas49/50: the enemy hit test runs once per frame with radius 0.35,
+                ' so a fast ball can hop past it at low headless fps — slow ball = reliable at any fps
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c58hit = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enHP(0) < 99 And c58hit = 0 Then
+                    c58hit = 1
+                    ' aggro same frame + last-known = HIT position (player pos at the hit moment)
+                    If enState(0) = 1 And enLx(0) = 2.5 And enLy(0) = 12.5 Then
+                        ' DECOY: move the player far away (>6 cells from the enemy -> pass 1
+                        ' gives no sight update) and watch where the enemy actually goes
+                        c58dHit0 = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                        c58dDec0 = Sqr((enX(0) - 13.5) ^ 2 + (enY(0) - 1.5) ^ 2)
+                        px = 13.5: py = 1.5
+                        testFlag = 2: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 9a-aggro-same-frame enState=" + Str$(enState(0)) + " enLx=" + LTrim$(Str$(enLx(0))) + " enLy=" + LTrim$(Str$(enLy(0)))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf Timer - testT0 >= 12 And c58hit = 0 Then
+                    stMsg$ = "FAIL 9a-timeout (ball never hit enemy 0: enHP=" + Str$(enHP(0)) + " prActive0=" + Str$(prActive(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 >= 2.5 Then
+                c58dHit = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                c58dDec = Sqr((enX(0) - 13.5) ^ 2 + (enY(0) - 1.5) ^ 2)
+                If enState(0) >= 1 And enLx(0) = 2.5 And enLy(0) = 12.5 And c58dHit <= c58dHit0 - 1 And c58dDec >= c58dDec0 - 0.001 Then
+                    stMsg$ = "PASS 9a-damage-aggro-decoy (unseen PATROLL foot hit at dist 8: JAKT same frame, enLx/enLy=hit pos (2.5,12.5); player decoyed to (13.5,1.5) — enemy kept last-known, closed " + LTrim$(Str$(Int((c58dHit0 - c58dHit) * 100) / 100)) + " cells on the HIT position (d " + LTrim$(Str$(Int(c58dHit0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c58dHit * 100) / 100)) + ") and did NOT approach the decoy (d " + LTrim$(Str$(Int(c58dDec0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c58dDec * 100) / 100)) + ") — no live tracking while unseen)"
+                    Gosub STLog
+                    testPhase = 59: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9a-decoy state=" + Str$(enState(0)) + " enLx=" + LTrim$(Str$(enLx(0))) + " enLy=" + LTrim$(Str$(enLy(0))) + " dHit " + LTrim$(Str$(Int(c58dHit0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c58dHit * 100) / 100)) + " dDec " + LTrim$(Str$(Int(c58dDec0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c58dDec * 100) / 100))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 > 10 Then
+                stMsg$ = "FAIL 9a-watch-timeout hit=" + Str$(c58hit)
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        Case 59  ' 0.2.0-d JOB 2 9b-quicksilver-persistence: a woken enemy NEVER returns
+                 ' to PATROLL. Wake a foot (JAKT, last-known = player pos), move the
+                 ' player out of sight (>6 cells), BACKDATE enLastSeen -10 s and
+                 ' enCalmT -10 s (past the old 5 s calm AND the old lostT>7 fallback),
+                 ' then watch 2.5 s: enState must stay >=1 the whole time and the enemy
+                 ' must keep hunting toward the last-known cell — not idle at its spawn.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c59j = 0 To 10: enActive(c59j) = 0: Next c59j
+                For c59j = 0 To PR_MAX: prActive(c59j) = 0: Next c59j
+                dodgeSeed& = 515151: aiSeed& = 151515   ' 0.2.0-d: seeded RNG (6M rule)
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2
+                enState(0) = 1: enLx(0) = px: enLy(0) = py   ' woken: last-known = (2.5,12.5)
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enCalmT(0) = 0: enLastHit(0) = 0
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                ' decoy out of sight + game time pushed PAST the old calm timers
+                px = 13.5: py = 1.5
+                enLastSeen(0) = Timer - 10   ' old fallback: lostT>7 -> PATROLL
+                enCalmT(0) = Timer - 10      ' old calm: 5 s at last-known -> PATROLL
+                c59x0 = enX(0): c59y0 = enY(0)
+                c59d0 = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                c59calm = 0
+                testFlag = 2: testT0 = Timer
+            End If
+            If testFlag = 2 Then
+                If enState(0) = 0 Then c59calm = 1   ' a woken Dane calmed down -> FAIL
+                If Timer - testT0 >= 2.5 Then
+                    c59d = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                    c59moved = Sqr((enX(0) - c59x0) ^ 2 + (enY(0) - c59y0) ^ 2)
+                    If c59calm = 0 And enState(0) >= 1 And c59d <= c59d0 - 2 And c59moved >= 2 Then
+                        stMsg$ = "PASS 9b-quicksilver-persistence (woken foot, LOS broken, enLastSeen/enCalmT backdated -10 s past the old calm timers: still enState=" + Str$(enState(0)) + " after 2.5 s — never calm; hunting: closed " + LTrim$(Str$(Int((c59d0 - c59d) * 100) / 100)) + " cells on last-known (d " + LTrim$(Str$(Int(c59d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c59d * 100) / 100)) + "), moved " + LTrim$(Str$(Int(c59moved * 100) / 100)) + " cells — not idling at spawn)"
+                        Gosub STLog
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c59j = 0 To 10: enActive(c59j) = 0: Next c59j
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c59j = 0 To PR_MAX: prActive(c59j) = 0: Next c59j
+                        For c59j = 0 To WP_COUNT - 1: wpOwned(c59j) = 0: Next c59j
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 59 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 9b-persistence calm=" + Str$(c59calm) + " state=" + Str$(enState(0)) + " d " + LTrim$(Str$(Int(c59d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c59d * 100) / 100)) + " moved=" + LTrim$(Str$(Int(c59moved * 100) / 100))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 9b-timeout calm=" + Str$(c59calm) + " state=" + Str$(enState(0))
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
