@@ -268,7 +268,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "f206f75"
+Const strBuild$ = "61be0b7"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -366,6 +366,7 @@ DIM SHARED wpName$(WP_COUNT), wpDmg(WP_COUNT), wpCool!(WP_COUNT), wpRecoil!(WP_C
 DIM SHARED wpSpread!(WP_COUNT), wpPellets(WP_COUNT), wpAmmoT(WP_COUNT), wpMag(WP_COUNT), wpReload!(WP_COUNT)
 DIM SHARED wpMelee(WP_COUNT), wpArc(WP_COUNT), wpBallSpd!(WP_COUNT), wpCol&(WP_COUNT)
 DIM SHARED wpSplashR!(WP_COUNT), wpSplashDmg(WP_COUNT)
+DIM SHARED wpSoundR!(WP_COUNT)   ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker fiender inom radien (HAND CANNON=12, övriga 0)
 DIM SHARED wpOwned(WP_COUNT), wpCur, wpMagNow(WP_COUNT), wpRlT!(WP_COUNT)   ' ägda vapen, valt, magasin, reload-timer
 DIM SHARED wpSwitchT!, wpSwingT, qtdOn                              ' byte-animation / yx-sväng-timer / QTD
 DIM SHARED chd!, chx, chy, chmx, chmy, chddx, chddy, chsx, chsy, chstepx, chstepy   ' 6B-KOMPLETT CrosshairDDA hjälpvariabler
@@ -397,6 +398,7 @@ DIM enX(10), enY(10), enActive(10), enHP(10), enDmg(10), enSpd(10), enLastHit(10
 DIM enZ(10)                                               ' 6F FIX B: fiendens höjd över golvet (0 = står på golvet; kulträff kräver |prZ-(enZ+0.5)|<0.5)
 DIM enState(10), enSeen(10), enTx(10), enTy(10), enPatrolT(10), enLastSeen(10)
 DIM enLx(10), enLy(10), enCalmT(10), bfsD(MAP_MAX - 1, MAP_MAX - 1), qx(MAP_MAX * MAP_MAX - 1), qy(MAP_MAX * MAP_MAX - 1)
+DIM enRoared(10)                                                              ' 0.2.0-d.2: roar-latch — en väckt Dane ropar EN gång per uppvaknande
 ' Fas 4A: data-driven enemy-type register ("the Danish regiment"). Per type:
 ' HP, melee dmg, speed, zigzag amplitude (cells), dodge chance, shoot ability
 ' (0 = melee only; ranged weapons arrive in 4B), hold distance (0 = none),
@@ -416,6 +418,7 @@ DIM etMinR!(ET_COUNT), etRange!(ET_COUNT)                                  ' 6F 
 DIM etMortarT!(ET_COUNT), etSplashR!(ET_COUNT), etSplashDmg(ET_COUNT)       ' mortar: flight time, splash radius/dmg
 DIM etScale!(ET_COUNT), etMinWave(ET_COUNT)                                 ' sprite scale + spawn gating wave
 DIM etAspect!(ET_COUNT)                                                       ' 6E FIX B: kropp:bredd/höjd (F 0.667, G 0.8 — bred general)
+DIM etRoarR!(ET_COUNT)                                                         ' 0.2.0-d.2: roarRadius per typ — hur långt ett rop väcker (6 celler)
 DIM enAnimF(10), enAnimT!(10), enLastAX(10), enLastAY(10)                                                 ' 6E FIX A: gång-animationsframe per fiende (4 Hz toggle vid rörelse)
 ' 6E FIX A: fiende-sprite-buffer per typ x 2 gång-frames (procedur-ritade, zoner A-D enligt docs/SPRITE-BRIEF.md)
 Const ESW = 48
@@ -481,7 +484,7 @@ DIM prZ(PR_MAX), prDZ(PR_MAX)                                 ' 6F FIX B: projek
 DIM prSpd!(PR_MAX), prOwner(PR_MAX), prDmg(PR_MAX), prType(PR_MAX), prSrcType(PR_MAX)
 DIM prTX(PR_MAX), prTY(PR_MAX), prLandT(PR_MAX)
 DIM prBornT(PR_MAX)                                       ' 6A: födelsetid per projektil (fiende-kulor självdör vid livslängd)
-DIM projSpawned, projEnemySpawned                         ' diagnostics/selftest counters (enemy-owned projectiles)
+DIM projSpawned, projEnemySpawned, roarCount              ' diagnostics/selftest counters (enemy-owned projectiles; 0.2.0-d.2 roar count)
 DIM SHARED prLastDX!, prLastDY!, prLastDZ!, prLastSpd!, prLastOwner, prLastType   ' 6D 6d-a + 6F 6f-e: senast spawnade projektilens riktning (oberoende av livslängd)
 DIM pvx, pvy                                              ' player velocity (cells/s) — mortar lead
 DIM aimPitch!                                             ' 6F FIX B: siktets pitch-vinkel (rad) — EN källa: tan(aimPitch!) = pitch/RH
@@ -510,7 +513,8 @@ Const SND_BOOM = 9            ' Fas 4B: mortar-landning (långt brus)
 Const SND_ALERT_G = 10        ' 6E FIX H: generals egna upptäcktsljud — ännu lägre (general-bas, 155->232 Hz)
 Const SND_DODGE = 11          ' 0.2.0-c: spelar-dodge — brus-whoosh (sidstepp)
 Const SND_CLICK = 12          ' 0.2.0-c: fiende-vindup trigger-click (kort fyrkantsblip)
-Const SND_COUNT = 12
+Const SND_ROAR = 13           ' 0.2.0-d.2: roar-aggro — lågt skrik när en Dane väcks till JAKT via skada/sikt
+Const SND_COUNT = 13
 ' OBS: DIM SHARED är NÖDVÄNDIGT här — variabler som bara används inuti SUBs
 ' (InitSounds/GenSample#/PlaySoundVol) blir annars sub-lokala i QB64-PE och
 ' sndPipe& läser alltid 0 där -> alla ljud tysta no-op (ljud-debug 2026-11-23).
@@ -1921,7 +1925,10 @@ Do
                     ' 0.2.0-c fire discipline: arm the fire timer on the PATROLL->JAKT
                     ' transition (was enFireT=0 at spawn -> could fire the SAME frame as
                     ' detection). The alert warns, the timer disarms (~1 s).
-                    If enState(i) = 0 Then enFireT(i) = Timer + 1
+                    If enState(i) = 0 Then
+                        enFireT(i) = Timer + 1
+                        roarE = i: Gosub EnemyRoar   ' 0.2.0-d.2: sight-wake emits ONE roar (SoundWake skips the shouter)
+                    End If
                     enState(i) = 1     ' fri sikt + inom 6 celler -> JAKT
                 End If
             End If
@@ -2038,8 +2045,13 @@ Do
                     ' charge-to-melee inside their min range is BY DESIGN and stays untouched.
                     enHoldFire = 0
                     If enType(i) = ET_MUSKETEER And enSeen(i) And edist >= etMinR!(enType(i)) And edist <= etRange!(enType(i)) Then enHoldFire = 1
+                    ' 0.2.0-d.2: an enemy whose OWN last-known cell differs from the shared BFS
+                    ' target (e.g. roar/boom-woken: hunt the SOUND ORIGIN) walks straight toward
+                    ' its own enLx/enLy instead of the shared field
+                    ownTgt = 0
+                    If bfsForX <> Int(enLx(i)) Or bfsForY <> Int(enLy(i)) Then ownTgt = 1
                     If enHoldFire = 0 Then
-                    If bfsForX >= 0 And bcx >= 0 And bcx <= mapW - 1 And bcy >= 0 And bcy <= mapH - 1 And bfsD(bcx, bcy) > 0 Then
+                    If ownTgt = 0 And bfsForX >= 0 And bcx >= 0 And bcx <= mapW - 1 And bcy >= 0 And bcy <= mapH - 1 And bfsD(bcx, bcy) > 0 Then
                         ' Fas 4A: strict BFS descent (lowest bfsD among open neighbors),
                         ' but among equally-good neighbors pick the one closest to this
                         ' enemy's personal zigzag target cell -> visible weaving
@@ -2310,6 +2322,13 @@ Do
                         spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
                         Gosub SpawnProjectile
                     Next pel
+                End If
+                ' 0.2.0-d.2 JOB 2: weapons with a sound radius (HAND CANNON = 12) wake all calm
+                ' enemies within wpSoundR! of the FIRING position — they hunt the firing
+                ' position (where the shot came from), never the player's live position
+                If wpSoundR!(wpn) > 0 Then
+                    swX = px: swY = py: swR = wpSoundR!(wpn): swSkip = -1
+                    Gosub SoundWake
                 End If
                 flashTime = Timer
                 recoil = wpRecoil!(wpn): muzzleT = gunMuzzleFrames: shakeT = wpShake!(wpn)   ' per-vapen rekyl/shake
@@ -3655,6 +3674,8 @@ InitEnemyTypes:
     ' 6E FIX B: kroppsaspekt per typ (bredd/höjd i sprite-render): alla 0.667 (=0.6/0.9 som före), G 0.8 (bred general)
     For i = 0 To ET_COUNT - 1: etAspect!(i) = 0.667: Next i
     etAspect!(ET_GENERAL) = 0.8
+    ' 0.2.0-d.2: roarRadius per typ — ett rop väcker lugna fiender inom 6 celler (datafält, kan justeras per typ)
+    For i = 0 To ET_COUNT - 1: etRoarR!(i) = 6: Next i
     Return
 
 ' InitEnemyPalette (6E FIX A): färgpaletten från docs/SPRITE-BRIEF.md §3 — EN
@@ -3831,6 +3852,10 @@ InitWeapons:
     amCol&(2) = _RGB32(255, 120, 0)
     amCol&(3) = _RGB32(110, 170, 255)
     amCol&(4) = _RGB32(255, 0, 200)
+    ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker lugna fiender inom radien.
+    ' HAND CANNON = 12 celler (kanon-boom); alla andra 0 (tills vidare — extension point).
+    For i = 0 To WP_COUNT - 1: wpSoundR!(i) = 0: Next i
+    wpSoundR!(WP_CANNON) = 12
     Return
 
 ' DrawWeaponSprite (6A): ritar EN viewmodel-silhuett i AKTUELL _Dest-buffer
@@ -3948,6 +3973,7 @@ SpawnEnemies:
         enWindOn(i) = 0: enWindT!(i) = 0   ' 0.2.0-c: windup state reset
         enAnimF(i) = 0: enAnimT!(i) = -99: enLastAX(i) = 0: enLastAY(i) = 0   ' 6E FIX A: gång-animationsframe
         enZ(i) = 0       ' 6F FIX B: fiende på golvet
+        enRoared(i) = 0  ' 0.2.0-d.2: roar-latch nollställd vid spawn
     Next i
     For i = 0 To PR_MAX: prActive(i) = 0: Next i   ' Fas 4B: clear projectile pool on wave start
     bfsForX = -1: bfsForY = -1
@@ -4174,6 +4200,8 @@ InitSounds:
     ' 0.2.0-c: dodge-whoosh (brus med fallande env) + windup trigger-click (880->520 Hz fyrkant)
     sndWave(SND_DODGE) = 1: sndF0!(SND_DODGE) = 0: sndF1!(SND_DODGE) = 0: sndDur!(SND_DODGE) = 0.18: sndVol!(SND_DODGE) = 0.3
     sndWave(SND_CLICK) = 2: sndF0!(SND_CLICK) = 880: sndF1!(SND_CLICK) = 520: sndDur!(SND_CLICK) = 0.05: sndVol!(SND_CLICK) = 0.2
+    ' 0.2.0-d.2: ROAR — lågt skrik (fyrkant svep 140->90 Hz, fallande): "någon väcktes här"
+    sndWave(SND_ROAR) = 2: sndF0!(SND_ROAR) = 140: sndF1!(SND_ROAR) = 90: sndDur!(SND_ROAR) = 0.4: sndVol!(SND_ROAR) = 0.4
     stepAcc = 0
     For i = 0 To 10: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
     Return
@@ -5245,6 +5273,43 @@ Function AiRnd#
     AiRnd# = aiSeed& / 2147483647#
 End Function
 
+' SoundWake (0.2.0-d.2): a sound event at (swX,swY) with radius swR wakes every
+' CALM enemy within range to JAKT, hunting the SOUND ORIGIN (swX,swY) — never
+' the player's live position (no clairvoyance). Woken enemies get the 0.2.0-c
+' fire-discipline arm (+1 s); quicksilver (0.2.0-d.1) keeps them woken forever.
+' swSkip = shouter index to exclude (or -1). Dedicated loop vars (swi*) per the
+' GOSUB shared-scope rule.
+SoundWake:
+    For swi = 0 To 10
+        If swi <> swSkip And enActive(swi) And enState(swi) = 0 Then
+            swdx = enX(swi) - swX: swdy = enY(swi) - swY
+            If Sqr(swdx * swdx + swdy * swdy) <= swR Then
+                enState(swi) = 1
+                enLx(swi) = swX: enLy(swi) = swY
+                enLastSeen(swi) = Timer
+                enFireT(swi) = Timer + 1
+                enCalmT(swi) = 0
+            End If
+        End If
+    Next swi
+    Return
+
+' EnemyRoar (0.2.0-d.2 JOB 1): a Dane entering JAKT via DAMAGE or SIGHT emits ONE
+' roar per wake (enRoared latch). The roar wakes all calm enemies within the
+' shouter's etRoarR! to JAKT hunting the ROAR ORIGIN = the shouter's position at
+' the moment of the roar (NOT the player). Roar-woken enemies do NOT roar again
+' this pass (no chain cascade — documented decision, extension point for later).
+' Feedback: procedural SND_ROAR (low shout); no floating marker (body-language
+' law from 0.2.0-c.2). Caller sets roarE.
+EnemyRoar:
+    If enRoared(roarE) Then Return
+    enRoared(roarE) = 1
+    roarCount = roarCount + 1
+    PlaySound SND_ROAR
+    swX = enX(roarE): swY = enY(roarE): swR = etRoarR!(enType(roarE)): swSkip = roarE
+    Gosub SoundWake
+    Return
+
 ' EnemyTakeHit (Fas 4B): shared damage path for an enemy hit by a player ball
 ' or mortar splash. Caller sets hitE (enemy index) + hitDmg. Kill bookkeeping
 ' (killsTotal, last-kill freeze) + Fas 4A dodge roll on non-lethal hits.
@@ -5281,6 +5346,7 @@ EnemyTakeHit:
         If enState(hitE) = 0 Then
             enState(hitE) = 1
             enFireT(hitE) = Timer + 1   ' 0.2.0-c: aggro-on-hit arms the fire timer too (~1 s)
+            roarE = hitE: Gosub EnemyRoar   ' 0.2.0-d.2: damage-wake emits ONE roar (shouter already state 1 -> not re-woken)
         End If
         enLx(hitE) = px: enLy(hitE) = py: enLastSeen(hitE) = Timer
         If Timer - enAlertT(hitE) >= 0.5 Then
@@ -5334,7 +5400,7 @@ TestRangeSpawn:
     enFireT(trSlot) = Timer + 1   ' samma fire-discipline-arm som vid PATROLL->JAKT
     enWindOn(trSlot) = 0: enWindT!(trSlot) = 0: enZigT(trSlot) = 0: enAlertT(trSlot) = Timer   ' enZigT=0: hold/zigzag-target re-rolls immediately (etHold respected)
     enTx(trSlot) = trBX: enTy(trSlot) = trBY: enPatrolT(trSlot) = Timer + 99
-    enLastHit(trSlot) = 0: enCalmT(trSlot) = 0: enDodgeOn(trSlot) = 0
+    enLastHit(trSlot) = 0: enCalmT(trSlot) = 0: enDodgeOn(trSlot) = 0: enRoared(trSlot) = 0   ' 0.2.0-d.2
     bfsForX = -1: bfsForY = -1
     hpMsg$ = "SPAWN " + etName$(trT): hpMsgTime = Timer
     PlaySound SND_ALERT
@@ -12531,11 +12597,13 @@ SelftestDrive:
                 enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
                 enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
                 enTx(0) = 10: enTy(0) = 12: enPatrolT(0) = Timer + 99
-                enX(1) = 13.5: enY(1) = 12.5: enActive(1) = 1: enType(1) = ET_FOOT
+                ' 0.2.0-d.2 fixture: enemy 1 moved OUTSIDE the 6-cell roar radius of enemy 0
+                ' (was (13.5,12.5), dist 3 — a damage-roar from enemy 0 would now wake it)
+                enX(1) = 13.5: enY(1) = 2.5: enActive(1) = 1: enType(1) = ET_FOOT
                 enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 0: enState(1) = 0: enLastSeen(1) = 0
-                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0: enRoared(0) = 0: enRoared(1) = 0
                 enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
-                enTx(1) = 13: enTy(1) = 12: enPatrolT(1) = Timer + 99
+                enTx(1) = 13: enTy(1) = 2: enPatrolT(1) = Timer + 99
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 ' real player ball straight +x down row 12 at enemy 0 (real UpdateProjectiles hit path)
                 ' 0.2.0-c.8 fixture: spSpd 6 not plrBallSpd — at 16 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps; the phase tests aggro-on-hit, not speed
@@ -14360,7 +14428,7 @@ SelftestDrive:
                 enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
                 enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
                 enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
-                enTx(0) = 10: enTy(0) = 12: enPatrolT(0) = Timer + 99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999   ' pin PATROLL: far row-12 target, no re-roll wander off the ball line
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 ' real player ball straight +x down open row 12 at enemy 0 (real UpdateProjectiles hit path)
                 ' spSpd 1 like fas49/50: the enemy hit test runs once per frame with radius 0.35,
@@ -14481,7 +14549,7 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 59 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 60: testT0 = Timer: testFlag = 0   ' chain end: 59 -> 60 -> 61 -> 62 -> 63 -> fas12 (final win -> SELFTEST OK)
                     Else
                         stMsg$ = "FAIL 9b-persistence calm=" + Str$(c59calm) + " state=" + Str$(enState(0)) + " d " + LTrim$(Str$(Int(c59d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c59d * 100) / 100)) + " moved=" + LTrim$(Str$(Int(c59moved * 100) / 100))
                         Gosub STLog
@@ -14493,6 +14561,355 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 12 Then
                     stMsg$ = "FAIL 9b-timeout calm=" + Str$(c59calm) + " state=" + Str$(enState(0))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 60  ' 0.2.0-d.2 JOB 1 9c-roar-aggro: an UNSEEN enemy A (PATROLL, dist 8) hit by a
+                 ' real player ball roars (ONE roar); calm B within 6 cells of A wakes to
+                 ' JAKT and hunts the ROAR ORIGIN = A's position at the roar — NOT the
+                 ' player's live position (decoy: player teleports to (2.5,1.5) after the
+                 ' hit); calm C beyond 6 cells stays calm.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c60j = 0 To 10: enActive(c60j) = 0: enRoared(c60j) = 0: Next c60j
+                For c60j = 0 To PR_MAX: prActive(c60j) = 0: Next c60j
+                dodgeSeed& = 606060: aiSeed& = 606060   ' 0.2.0-d.2: seeded RNG (6M rule)
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                ' A (index 0) = the one hit; B (index 1) at dist 2 from A -> roar-woken;
+                ' C (index 2) at dist ~12.2 from A -> beyond roarRadius, stays calm
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                enX(1) = 10.5: enY(1) = 11.5: enActive(1) = 1: enType(1) = ET_FOOT   ' off the ball's row-12 line, dist 1 from A
+                enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 2: enState(1) = 0: enLastSeen(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
+                enTx(1) = 9: enTy(1) = 11: enPatrolT(1) = Timer + 9999   ' pin: drift west along row 11, stay off row 12
+                enX(2) = 3.5: enY(2) = 2.5: enActive(2) = 1: enType(2) = ET_FOOT
+                enHP(2) = 99: enDmg(2) = 0: enSpd(2) = 0: enState(2) = 0: enLastSeen(2) = 0
+                enLx(2) = enX(2): enLy(2) = enY(2): enCalmT(2) = 0: enLastHit(2) = 0
+                enFireT(2) = Timer + 99: enZigT(2) = Timer + 99: enAlertT(2) = -99
+                enTx(2) = 1: enTy(2) = 2: enPatrolT(2) = Timer + 9999
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                c60rc0 = roarCount
+                ' real player ball straight +x down open row 12 at A (spSpd 1: hit test is
+                ' once per frame with radius 0.35 — a fast ball can tunnel at low headless fps)
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c60hit = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enHP(0) < 99 And c60hit = 0 Then
+                    c60hit = 1
+                    ' roar origin = A's position AT THE ROAR (captured now; A does not move
+                    ' between UpdateProjectiles and this phase code in the same frame)
+                    c60rx = enX(0): c60ry = enY(0)
+                    c60ok = 0
+                    ' A damage-woken -> ONE roar; B roar-woken hunting A's roar position; C calm
+                    If enState(0) = 1 And enRoared(0) = 1 And roarCount = c60rc0 + 1 Then c60ok = c60ok + 1
+                    If enState(1) = 1 And enLx(1) = c60rx And enLy(1) = c60ry And enRoared(1) = 0 Then c60ok = c60ok + 1
+                    If enState(2) = 0 Then c60ok = c60ok + 1
+                    If c60ok = 3 Then
+                        ' DECOY: player far away (>6 cells from everyone -> no sight update)
+                        c60dRoar0 = Sqr((enX(1) - c60rx) ^ 2 + (enY(1) - c60ry) ^ 2)
+                        c60dDec0 = Sqr((enX(1) - 13.5) ^ 2 + (enY(1) - 1.5) ^ 2)
+                        px = 13.5: py = 1.5
+                        testFlag = 2: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 9c-roar-wake state0=" + Str$(enState(0)) + " roared=" + Str$(enRoared(0)) + " roars+=" + Str$(roarCount - c60rc0) + " state1=" + Str$(enState(1)) + " enLx1=" + LTrim$(Str$(enLx(1))) + " enLy1=" + LTrim$(Str$(enLy(1))) + " state2=" + Str$(enState(2))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf Timer - testT0 >= 12 And c60hit = 0 Then
+                    stMsg$ = "FAIL 9c-timeout (ball never hit A: enHP=" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 >= 2.5 Then
+                c60dRoar = Sqr((enX(1) - c60rx) ^ 2 + (enY(1) - c60ry) ^ 2)
+                c60dDec = Sqr((enX(1) - 13.5) ^ 2 + (enY(1) - 1.5) ^ 2)
+                If enState(1) >= 1 And enLx(1) = c60rx And enLy(1) = c60ry And enState(2) = 0 And c60dRoar <= c60dRoar0 - 0.5 And c60dDec >= c60dDec0 - 0.001 Then
+                    stMsg$ = "PASS 9c-roar-aggro (unseen A hit at dist 8 -> ONE roar (roarCount+1, enRoared); B within 6 woke and hunts the ROAR ORIGIN (" + LTrim$(Str$(Int(c60rx * 100) / 100)) + "," + LTrim$(Str$(Int(c60ry * 100) / 100)) + "), enLx/enLy = roar origin; decoy player at (13.5,1.5): B closed " + LTrim$(Str$(Int((c60dRoar0 - c60dRoar) * 100) / 100)) + " cells on the roar origin (d " + LTrim$(Str$(Int(c60dRoar0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c60dRoar * 100) / 100)) + ") and did NOT approach the decoy (d " + LTrim$(Str$(Int(c60dDec0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c60dDec * 100) / 100)) + "); C beyond 6 cells stayed calm)"
+                    Gosub STLog
+                    testPhase = 61: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9c-hunt state1=" + Str$(enState(1)) + " enLx1=" + LTrim$(Str$(enLx(1))) + " enLy1=" + LTrim$(Str$(enLy(1))) + " state2=" + Str$(enState(2)) + " dRoar " + LTrim$(Str$(Int(c60dRoar0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c60dRoar * 100) / 100)) + " dDec " + LTrim$(Str$(Int(c60dDec0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c60dDec * 100) / 100))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 > 12 Then
+                stMsg$ = "FAIL 9c-watch-timeout hit=" + Str$(c60hit)
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        Case 61  ' 0.2.0-d.2 JOB 1 no-chain: A sight-woken (player at dist 3) roars ONCE; B
+                 ' (dist 4 from A) wakes via the roar but does NOT roar again; D within B's
+                 ' 6-cell radius but beyond A's stays CALM (no cascade).
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c61j = 0 To 10: enActive(c61j) = 0: enRoared(c61j) = 0: Next c61j
+                For c61j = 0 To PR_MAX: prActive(c61j) = 0: Next c61j
+                dodgeSeed& = 616161: aiSeed& = 616161
+                px = 13.5: py = 12.5: angle = 3.14159265: pitch = 0: hp = 100
+                ' A idx0 at dist 3 from the player -> sight-woken (roar via SIGHT path)
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 0: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                ' B idx1 at dist 4 from A (within roarRadius) but dist 7 from player (>6, no sight)
+                enX(1) = 6.5: enY(1) = 12.5: enActive(1) = 1: enType(1) = ET_FOOT
+                enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 0: enState(1) = 0: enLastSeen(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
+                enTx(1) = 1: enTy(1) = 12: enPatrolT(1) = Timer + 9999
+                ' D idx2: dist 9 from A (beyond A's roar) but dist 5 from B (within B's radius)
+                enX(2) = 1.5: enY(2) = 12.5: enActive(2) = 1: enType(2) = ET_FOOT
+                enHP(2) = 99: enDmg(2) = 0: enSpd(2) = 0: enState(2) = 0: enLastSeen(2) = 0
+                enLx(2) = enX(2): enLy(2) = enY(2): enCalmT(2) = 0: enLastHit(2) = 0
+                enFireT(2) = Timer + 99: enZigT(2) = Timer + 99: enAlertT(2) = -99
+                enTx(2) = 5: enTy(2) = 12: enPatrolT(2) = Timer + 9999
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                c61rc0 = roarCount
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And Timer - testT0 >= 2 Then
+                ' A sight-woken frame 1 -> roared once -> B woken; B must NOT roar (D calm)
+                c61ok = 0
+                If enState(0) = 1 And enRoared(0) = 1 And roarCount = c61rc0 + 1 Then c61ok = c61ok + 1
+                If enState(1) = 1 And enRoared(1) = 0 And enLx(1) = 10.5 And enLy(1) = 12.5 Then c61ok = c61ok + 1
+                If enState(2) = 0 Then c61ok = c61ok + 1   ' no chain cascade: D stayed calm
+                If c61ok = 3 Then
+                    stMsg$ = "PASS 9d-no-chain-roar (A sight-woken at dist 3 -> exactly ONE roar (roarCount+1); B (dist 4 from A) woke via roar with enLx/enLy=roar origin, enRoared(B)=0 — B did NOT roar; D (dist 5 from B, 9 from A) stayed CALM)"
+                    Gosub STLog
+                    testPhase = 62: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9d-no-chain state0=" + Str$(enState(0)) + " roared0=" + Str$(enRoared(0)) + " roars+=" + Str$(roarCount - c61rc0) + " state1=" + Str$(enState(1)) + " roared1=" + Str$(enRoared(1)) + " enLx1=" + LTrim$(Str$(enLx(1))) + " state2=" + Str$(enState(2))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 1 And Timer - testT0 > 8 Then
+                stMsg$ = "FAIL 9d-timeout roars+=" + Str$(roarCount - c61rc0) + " state0=" + Str$(enState(0)) + " state1=" + Str$(enState(1))
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        Case 62  ' 0.2.0-d.2 JOB 2 9e-cannon-boom: firing the HAND CANNON (real fire path)
+                 ' emits a sound event radius 12 from the FIRING position: E0 (dist 8) and
+                 ' E1 (dist 12, boundary inclusive) wake to JAKT hunting the firing position;
+                 ' E2 (dist ~16.3) stays calm. The boom is NOT a roar (roarCount unchanged,
+                 ' no enRoared latch).
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c62j = 0 To 10: enActive(c62j) = 0: enRoared(c62j) = 0: Next c62j
+                For c62j = 0 To PR_MAX: prActive(c62j) = 0: Next c62j
+                dodgeSeed& = 626262: aiSeed& = 626262
+                px = 2.5: py = 12.5: angle = -1.5707963: pitch = 0: hp = 100   ' aim north — mortar lands away from the enemies
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                enX(1) = 14.5: enY(1) = 12.5: enActive(1) = 1: enType(1) = ET_FOOT
+                enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 2: enState(1) = 0: enLastSeen(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
+                enTx(1) = 9: enTy(1) = 11: enPatrolT(1) = Timer + 9999   ' pin: drift west along row 11, stay off row 12
+                enX(2) = 14.5: enY(2) = 1.5: enActive(2) = 1: enType(2) = ET_FOOT
+                enHP(2) = 99: enDmg(2) = 0: enSpd(2) = 0: enState(2) = 0: enLastSeen(2) = 0
+                enLx(2) = enX(2): enLy(2) = enY(2): enCalmT(2) = 0: enLastHit(2) = 0
+                enFireT(2) = Timer + 99: enZigT(2) = Timer + 99: enAlertT(2) = -99
+                enTx(2) = 10: enTy(2) = 1: enPatrolT(2) = Timer + 9999
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                For c62j = 0 To WP_COUNT - 1: wpOwned(c62j) = 0: Next c62j
+                wpOwned(WP_CANNON) = 1: wpCur = WP_CANNON: wpMagNow(WP_CANNON) = wpMag(WP_CANNON): wpRlT!(WP_CANNON) = 0: ammoN(4) = 2
+                lastShotTime = -1
+                c62rc0 = roarCount: c62pr0 = projSpawned
+                c62go = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c62go = 0 Then
+                    c62go = 1: fireBtn = 1   ' single trigger pull, armed on the frame AFTER setup (else the zeroing below eats it same-frame)
+                Else
+                    fireBtn = 0
+                End If
+                If projSpawned > c62pr0 And c62fired = 0 Then
+                    c62fired = 1
+                    c62ok = 0
+                    If enState(0) = 1 And enLx(0) = 2.5 And enLy(0) = 12.5 And enRoared(0) = 0 Then c62ok = c62ok + 1
+                    If enState(1) = 1 And enLx(1) = 2.5 And enLy(1) = 12.5 Then c62ok = c62ok + 1
+                    If enState(2) = 0 Then c62ok = c62ok + 1
+                    If roarCount = c62rc0 Then c62ok = c62ok + 1   ' cannon boom is not a roar
+                    If c62ok = 4 Then
+                        c62d0 = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                        testFlag = 2: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 9e-boom-wake ok=" + Str$(c62ok) + "/4 state0=" + Str$(enState(0)) + " enLx0=" + LTrim$(Str$(enLx(0))) + " state1=" + Str$(enState(1)) + " state2=" + Str$(enState(2)) + " roars+=" + Str$(roarCount - c62rc0)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf Timer - testT0 >= 5 And c62fired = 0 Then
+                    stMsg$ = "FAIL 9e-timeout (cannon never fired: projSpawned=" + Str$(projSpawned) + " wpMagNow=" + Str$(wpMagNow(WP_CANNON)) + " ammoN4=" + Str$(ammoN(4)) + " wpCur=" + Str$(wpCur) + " cool=" + LTrim$(Str$(wpCool!(wpCur))) + " lastShot=" + LTrim$(Str$(lastShotTime)) + " now=" + LTrim$(Str$(Timer)) + " owned=" + Str$(wpOwned(WP_CANNON)) + " state=" + state$ + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 >= 2 Then
+                c62d = Sqr((enX(0) - 2.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                If enState(0) >= 1 And enState(1) >= 1 And enState(2) = 0 And c62d <= c62d0 - 1 Then
+                    stMsg$ = "PASS 9e-cannon-boom (HAND CANNON fired via real path: sound event radius 12 from firing pos (2.5,12.5) — E0 (dist 8) and E1 (dist 12, inclusive) woke to JAKT with enLx/enLy = firing position and E0 closed " + LTrim$(Str$(Int((c62d0 - c62d) * 100) / 100)) + " cells on it (d " + LTrim$(Str$(Int(c62d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c62d * 100) / 100)) + "); E2 (dist ~16.3) stayed calm; roarCount unchanged — boom is not a roar)"
+                    Gosub STLog
+                    testPhase = 63: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 9e-hunt state0=" + Str$(enState(0)) + " state1=" + Str$(enState(1)) + " state2=" + Str$(enState(2)) + " d " + LTrim$(Str$(Int(c62d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c62d * 100) / 100))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 And Timer - testT0 > 10 Then
+                stMsg$ = "FAIL 9e-watch-timeout fired=" + Str$(c62fired)
+                Gosub STLog
+                stMsg$ = "SELFTEST FAIL"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        Case 63  ' 0.2.0-d.2 JOB 1/2 never-calm: a ROAR-woken enemy stays hunting past the old
+                 ' calm timers — backdate enLastSeen/enCalmT -10 s, break LOS (decoy), watch:
+                 ' enState stays >=1 and the enemy keeps moving toward the roar origin.
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c63j = 0 To 10: enActive(c63j) = 0: enRoared(c63j) = 0: Next c63j
+                For c63j = 0 To PR_MAX: prActive(c63j) = 0: Next c63j
+                dodgeSeed& = 636363: aiSeed& = 636363
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = 99: enDmg(0) = 0: enSpd(0) = 2: enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = 1: enTy(0) = 12: enPatrolT(0) = Timer + 9999
+                enX(1) = 10.5: enY(1) = 11.5: enActive(1) = 1: enType(1) = ET_FOOT   ' off the ball's row-12 line, dist 1 from A
+                enHP(1) = 99: enDmg(1) = 0: enSpd(1) = 2: enState(1) = 0: enLastSeen(1) = 0
+                enLx(1) = enX(1): enLy(1) = enY(1): enCalmT(1) = 0: enLastHit(1) = 0
+                enFireT(1) = Timer + 99: enZigT(1) = Timer + 99: enAlertT(1) = -99
+                enTx(1) = 9: enTy(1) = 11: enPatrolT(1) = Timer + 9999   ' pin: drift west along row 11, stay off row 12
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 1: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c63hit = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If enHP(0) < 99 And c63hit = 0 Then
+                    c63hit = 1
+                    c63rx = enX(0): c63ry = enY(0)   ' roar origin = A's position at the roar
+                    If enState(1) = 1 And enLx(1) = c63rx And enLy(1) = c63ry Then
+                        ' decoy + time pushed past the old calm timers; watch B
+                        px = 2.5: py = 1.5
+                        enLastSeen(1) = Timer - 10   ' old fallback: lostT>7 -> PATROLL
+                        enCalmT(1) = Timer - 10      ' old calm: 5 s at last-known -> PATROLL
+                        c63x0 = enX(1): c63y0 = enY(1)
+                        c63d0 = Sqr((enX(1) - c63rx) ^ 2 + (enY(1) - c63ry) ^ 2)
+                        c63calm = 0
+                        testFlag = 2: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 9f-wake state1=" + Str$(enState(1)) + " enLx1=" + LTrim$(Str$(enLx(1)))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                ElseIf Timer - testT0 >= 12 And c63hit = 0 Then
+                    stMsg$ = "FAIL 9f-timeout (ball never hit A: enHP=" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 Then
+                If enState(1) = 0 Then c63calm = 1   ' a woken Dane calmed down -> FAIL
+                If Timer - testT0 >= 2.5 Then
+                    c63d = Sqr((enX(1) - c63rx) ^ 2 + (enY(1) - c63ry) ^ 2)
+                    c63moved = Sqr((enX(1) - c63x0) ^ 2 + (enY(1) - c63y0) ^ 2)
+                    If c63calm = 0 And enState(1) >= 1 And c63d <= c63d0 - 0.5 And c63moved >= 0.5 Then
+                        stMsg$ = "PASS 9f-roar-never-calm (roar-woken B, LOS broken, enLastSeen/enCalmT backdated -10 s past the old calm timers: still enState=" + Str$(enState(1)) + " after 2.5 s — never calm; still hunting the roar origin: closed " + LTrim$(Str$(Int((c63d0 - c63d) * 100) / 100)) + " cells (d " + LTrim$(Str$(Int(c63d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c63d * 100) / 100)) + "), moved " + LTrim$(Str$(Int(c63moved * 100) / 100)) + " cells)"
+                        Gosub STLog
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c63j = 0 To 10: enActive(c63j) = 0: Next c63j
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c63j = 0 To PR_MAX: prActive(c63j) = 0: Next c63j
+                        For c63j = 0 To WP_COUNT - 1: wpOwned(c63j) = 0: Next c63j
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 63 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 9f-persistence calm=" + Str$(c63calm) + " state1=" + Str$(enState(1)) + " d " + LTrim$(Str$(Int(c63d0 * 100) / 100)) + "->" + LTrim$(Str$(Int(c63d * 100) / 100)) + " moved=" + LTrim$(Str$(Int(c63moved * 100) / 100))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 9f-watch-timeout calm=" + Str$(c63calm) + " state1=" + Str$(enState(1))
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
