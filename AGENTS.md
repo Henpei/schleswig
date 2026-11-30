@@ -9,8 +9,9 @@ Working on: 0.2.0 brief archive (orders → docs/) — next: 0.2.0-d AI package.
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
-Easter egg: type QTD while playing — KNOWN-BROKEN per captain's feel-test
-2026-11-27, queued for 0.2.0 (see "QTD easter egg" below + 0.2.0 backlog).
+Easter egg: press F7 while playing (typed "qtd" also works) — see
+"QTD easter egg" below. Intentional easter egg — Swedish by design, keep it.
+Never mentioned in README.
 
 ## Language rules (STRICT)
 - ALL commit messages: English.
@@ -128,8 +129,6 @@ Easter egg: type QTD while playing — KNOWN-BROKEN per captain's feel-test
   DrawCursor, cursorBuf&.
 
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
-- QTD — investigate what's wrong and fix (known-broken in real play per
-  captain's 2026-11-27 feel-test; see "QTD easter egg" above).
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
 - AI asymmetry + balance (the aggro-on-hit base from 6M/fade532 is the
   foundation; difficulty tuning belongs here — captain notes the Danes are
@@ -380,15 +379,17 @@ Viewmodels: gunBuf&(WP_COUNT) — ONE procedural sprite buffer per weapon
 (wpRecoil!) and shake (wpShake!): axe swing, blunderbuss wide kick, MG small
 quick kicks, cannon heavy screen shake.
 
-## QTD easter egg (6A — PERMANENT official joke feature) — KNOWN-BROKEN, queued for 0.2.0
-Type "qtd" on the keyboard while playing (last-3-keys buffer qtdBuf$) ->
-quantum mode for qtdDur! = 60 s: HUD message "QUANTUM MODE ENGAGED —
-danskarnas osäkerhetsprincip är DIN", enemy dodge rolls get x3 threshold and
-the dodge becomes an instant sideways TELEPORT (the normal dodge is a glide —
-see below). Auto-off after 60 s. Documented here as a permanent feature.
-STATUS 2026-11-27 (captain's feel-test): does NOT trigger reliably in real
-play (works via injected selftest/replay input). Known-broken — do not
-document as working in player-facing docs; fix queued for 0.2.0.
+## QTD easter egg (6A — PERMANENT official joke feature, fixed in 0.2.0-d.3/e)
+Real-play trigger: F7 (Chr$(0)+"A") while playing; the typed "qtd" path
+(last-3-keys buffer qtdBuf$) is kept; the replay/selftest trigger (msg=QUANTUM)
+is unchanged. -> quantum mode for qtdDur! = 60 s: HUD message "QUANTUM MODE
+ENGAGED — danskarnas osäkerhetsprincip är DIN" (the message is Swedish BY
+DESIGN — intentional easter egg, keep it; never mentioned in README).
+0.2.0-e: the mode is AUTONOMOUS — every active enemy teleports sideways on
+its own every ~0.3-0.5 s (seeded AiRnd# per enemy, desynchronized), open
+cells only, never the player's cell; on-hit dodge threshold becomes a
+UNIVERSAL dth! = 0.9 for the duration. QTD mode overrides AI asymmetry by
+design (tribute to the original foot-dodge bug). Auto-off after 60 s.
 
 ## Dodge = glide, not teleport (6A)
 EnemyDodge now sets a glide target (enDodgeSX!/SY! -> TX!/TY!, 0.2 s) instead

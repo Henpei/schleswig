@@ -271,7 +271,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "a426bba"
+Const strBuild$ = "6aeb148"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -389,6 +389,7 @@ DIM qtdBuf$, qtdT0, qtdLast$
 ' dodge-glide (6A FIX D): fienden GLIDER till sidled istället för teleport
 DIM enDodgeOn(10)
 DIM enDodgeSX!(10), enDodgeSY!(10), enDodgeTX!(10), enDodgeTY!(10), enDodgeT!(10), enDodgeDur!(10)
+DIM enQtdT!(10)   ' 0.2.0-e JOB 1: per-enemy next autonomous QTD teleport-hop time (0 = re-arm on first quantum frame)
 DIM hitMelee                                                    ' EnemyTakeHit: 1 = melee-hit (lägre dodge-tröskel)
 DIM splX, splY, splT0                                           ' splash-ring fx vid mörser-nedslag
 ammoN(1) = startAmmo
@@ -434,6 +435,7 @@ DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer o
 ' 6E FIX A: färgpalett enligt SPRITE-BRIEF.md §3 (EN källa; selftest 6e-s1 speglar mot briefens _RGB32-värden).
 ' Kan INTE vara Const (RGB32() är funktionsanrop) -> DIM SHARED + InitEnemyPalette.
 DIM SHARED spUniformBlue&, spUniformDeep&, spOfficerBlue&, spGeneralRed&, spHatBlack&, spHatBrim&
+DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type uniform split (F blue / U off-white / O navy / K keeps the old blue)
 DIM SHARED spCrossWhite&, spGoldYellow&, spFaceSkin&, spBootBlack&, spMusketBrown&, spFeatherWhite&
 DIM SHARED spEyeDark&, spEyeAlertRed&
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
@@ -1998,6 +2000,37 @@ Do
                     If OpenCell%(Int(enX(i)), Int(ney2 + Sgn(ney2 - enY(i)) * 0.2)) Then enY(i) = ney2
                 End If
                 If df2! >= 1 Then enDodgeOn(i) = 0
+            End If
+            ' 0.2.0-e JOB 1a: QTD quantum mode = AUTONOMOUS tunneling — every active enemy
+            ' hops sideways ON ITS OWN every ~0.3-0.5 s (seeded AiRnd# per enemy, desynced),
+            ' any state, any type (the mode overrides the 0.2.0-d.3 AI asymmetry by design).
+            ' Clamps (1b): OPEN cell only, never the player's cell, never outside the map.
+            If qtdOn Then
+                If enQtdT!(i) <= 0 Then enQtdT!(i) = Timer + AiRnd# * 0.5   ' desync the first hop per enemy
+                If Timer >= enQtdT!(i) Then
+                    enQtdT!(i) = Timer + 0.3 + AiRnd# * 0.2
+                    qhopDX = enX(i) - px: qhopDY = enY(i) - py
+                    qhopL! = Sqr(qhopDX * qhopDX + qhopDY * qhopDY): If qhopL! < 0.01 Then qhopDX = 1: qhopDY = 0: qhopL! = 1
+                    qhopUX! = -qhopDY / qhopL!: qhopUY! = qhopDX / qhopL!   ' unit perpendicular (lateral)
+                    If Abs(qhopUX!) >= Abs(qhopUY!) Then qhopRX = Sgn(qhopUX!): qhopRY = 0 Else qhopRX = 0: qhopRY = Sgn(qhopUY!)
+                    qhopS = 1: If AiRnd# < 0.5 Then qhopS = -1
+                    qhopDone = 0
+                    For qhopK = 0 To 3   ' lateral side first, then the other side, then straight/back
+                        qhopTX = Int(enX(i)): qhopTY = Int(enY(i))
+                        If qhopK = 0 Then qhopTX = qhopTX + qhopRX * qhopS: qhopTY = qhopTY + qhopRY * qhopS
+                        If qhopK = 1 Then qhopTX = qhopTX - qhopRX * qhopS: qhopTY = qhopTY - qhopRY * qhopS
+                        If qhopK = 2 Then qhopTX = qhopTX - qhopRX: qhopTY = qhopTY - qhopRY
+                        If qhopK = 3 Then qhopTX = qhopTX + qhopRX: qhopTY = qhopTY + qhopRY
+                        If qhopTX >= 0 And qhopTX <= mapW - 1 And qhopTY >= 0 And qhopTY <= mapH - 1 Then
+                            If OpenCell%(qhopTX, qhopTY) And (qhopTX <> Int(px) Or qhopTY <> Int(py)) Then
+                                enX(i) = qhopTX + 0.5: enY(i) = qhopTY + 0.5   ' instant hop = the quantum discontinuity
+                                qhopDone = 1: qhopK = 99
+                            End If
+                        End If
+                    Next qhopK
+                End If
+            Else
+                enQtdT!(i) = 0   ' mode off: re-arm on the next quantum frame
             End If
             Select Case enState(i)
                 Case 0   ' PATROLL: långsam vandra mot slumpad närliggande cell, nytt mål ~var 3:e s
@@ -3682,9 +3715,10 @@ LOOP
 ' scale, etMinWave spawn gating wave (general additionally: wave Mod 5 = 0).
 InitEnemyTypes:
     ' 0.2.0-d.3 JOB 2 (AI asymmetry): etDodge!/etDodgeMelee! semantics = "shooters dodge, melee brutes do NOT". FOOT is pure melee -> 0/0 (never dodges); U/O/K dodge incoming fire; G never dodges (0, boss).
-    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0: etDodgeMelee!(ET_FOOT) = 0: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(170, 35, 35):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
-    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(200, 30, 80):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
-    etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(150, 90, 40):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
+    ' 0.2.0-e JOB 2: etCol& F/O/U = DECIDED blue / marine navy-black / off-white (K gold + G green kept); F-blue stays darker than C-ammo light blue
+    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0: etDodgeMelee!(ET_FOOT) = 0: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(40, 90, 200):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
+    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(14, 22, 44):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
+    etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(235, 232, 220):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
     etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
     etName$(ET_GENERAL) = "GENERAL":    etHP(ET_GENERAL) = 25: etDmg(ET_GENERAL) = 10: etSpd!(ET_GENERAL) = 0.2:  etZigAmp(ET_GENERAL) = 0: etDodge!(ET_GENERAL) = 0: etDodgeMelee!(ET_GENERAL) = 0:    etShoot(ET_GENERAL) = 2: etHold!(ET_GENERAL) = 0:   etCol&(ET_GENERAL) = _RGB32(30, 90, 40):   etSpr(ET_GENERAL) = 0: etScale!(ET_GENERAL) = 1.4: etMinWave(ET_GENERAL) = ET_BOSS_STEP: etFireT!(ET_GENERAL) = 2: etProjSpd!(ET_GENERAL) = 0:   etProjDmg(ET_GENERAL) = 0: etMortarT!(ET_GENERAL) = 1.8: etSplashR!(ET_GENERAL) = 1.5: etSplashDmg(ET_GENERAL) = 25   ' 6F FIX D: G mörser-kadens 3->2 s (mest aggressiv)
     ' 6F FIX D: räckvidd per fiendetyp — kula: etMinR!..etRange!, mörser: <= etRange!
@@ -3707,9 +3741,15 @@ InitEnemyTypes:
 ' källa i kod (kan ej vara Const då _RGB32() är ett funktionsanrop).
 ' Selftest 6e-s1 speglar dessa mot briefens värden.
 InitEnemyPalette:
-    spUniformBlue& = _RGB32(22, 44, 110)
-    spUniformDeep& = _RGB32(16, 32, 80)
-    spOfficerBlue& = _RGB32(32, 56, 120)
+    ' 0.2.0-e JOB 2: distance-readable uniforms — F blue / U off-white / O navy-black /
+    ' K keeps the old blue + gold / G keeps red. F's blue (40,90,200) is DECIDED and stays
+    ' clearly darker than the C-ammo pickup light blue (110,170,255) — delta-L checked in 6e-s2.
+    spUniformBlue& = _RGB32(40, 90, 200)
+    spFootHat& = _RGB32(20, 45, 100)
+    spUniformDeep& = _RGB32(235, 232, 220)
+    spMuskHat& = _RGB32(198, 195, 185)
+    spOfficerBlue& = _RGB32(14, 22, 44)
+    spCaptainBlue& = _RGB32(22, 44, 110)
     spGeneralRed& = _RGB32(150, 28, 28)
     spHatBlack& = _RGB32(24, 24, 24)
     spHatBrim& = _RGB32(40, 40, 40)
@@ -3787,13 +3827,19 @@ Sub DrawEnemySprite (t%, fr%)
     sw = fr%                     ' rocksvaj i zon C vid gång-frame 1
     ' --- ZONE A: mössa/hatt ---
     Select Case t%
-        Case ET_FOOT, ET_MUSKETEER
-            ' trekantmössa i uniformens mörka ton
-            Line (bx0 + 8, 3)-(bx1 - 8, ay1 - 2), spUniformDeep&, BF
-            Line (bx0 + 5, ay1 - 2)-(bx0 + 12, 0), spUniformDeep&
-            Line (bx1 - 12, 0)-(bx1 - 5, ay1 - 2), spUniformDeep&
-            Line (bx0 + 12, 0)-(bx1 - 12, 0), spUniformDeep&
-            If t% = ET_MUSKETEER Then Line (ESW \ 2 - 1, 5)-(ESW \ 2, 6), spGoldYellow&, BF   ' U: gul emblem-pixel
+        Case ET_FOOT
+            ' trekantmössa i mörk ton av F:s blå (0.2.0-e: egen hattfärg — spUniformDeep är numera U:s vitaktiga)
+            Line (bx0 + 8, 3)-(bx1 - 8, ay1 - 2), spFootHat&, BF
+            Line (bx0 + 5, ay1 - 2)-(bx0 + 12, 0), spFootHat&
+            Line (bx1 - 12, 0)-(bx1 - 5, ay1 - 2), spFootHat&
+            Line (bx0 + 12, 0)-(bx1 - 12, 0), spFootHat&
+        Case ET_MUSKETEER
+            ' trekantmössa i skuggad vitaktig ton (0.2.0-e)
+            Line (bx0 + 8, 3)-(bx1 - 8, ay1 - 2), spMuskHat&, BF
+            Line (bx0 + 5, ay1 - 2)-(bx0 + 12, 0), spMuskHat&
+            Line (bx1 - 12, 0)-(bx1 - 5, ay1 - 2), spMuskHat&
+            Line (bx0 + 12, 0)-(bx1 - 12, 0), spMuskHat&
+            Line (ESW \ 2 - 1, 5)-(ESW \ 2, 6), spGoldYellow&, BF   ' U: gul emblem-pixel
         Case ET_OFFICER
             Line (bx0 + 5, 4)-(bx1 - 5, ay1 - 1), spHatBlack&, BF   ' mellan-hatt
         Case ET_CAPTAIN, ET_GENERAL
@@ -3808,9 +3854,11 @@ Sub DrawEnemySprite (t%, fr%)
     ' --- ZONE B: ansikte ---
     Line (bx0 + 8, ay1)-(bx1 - 8, by1 - 1), spFaceSkin&, BF   ' ögon ritas vid render (tillståndsberoende)
     ' --- ZONE C: rock + rem + vapen ---
+    ' 0.2.0-e JOB 2: coat per type — F blue / U off-white / O navy-black / K old blue (kept) / G red (kept)
     rock& = spUniformBlue&
     If t% = ET_MUSKETEER Then rock& = spUniformDeep&
     If t% = ET_OFFICER Then rock& = spOfficerBlue&
+    If t% = ET_CAPTAIN Then rock& = spCaptainBlue&
     If t% = ET_GENERAL Then rock& = spGeneralRed&
     Line (bx0 + sw, by1)-(bx1 + sw, cy1 - 1), rock&, BF
     ' vit diagonal korsrem
@@ -3904,20 +3952,45 @@ DrawWeaponSprite:
             Line (gmid, gy16)-(gsx1, gy16), _RGB32(140, 92, 44)    ' light wood (lit side)
         Next gy16
     ElseIf wpDraw = WP_AXE Then
-        ' träskäft + blad, diagonalt läge (sväng animeras via wpSwingT i render)
-        For gy16 = Int(gunBH * 0.45) To gunBH - 1   ' skaft: diagonal från nedre mitten mot övre höger
-            gx16 = vmCX - Int((gy16 - gunBH * 0.45) * gunBW * 0.30 / (gunBH * 0.55))
-            If gx16 < 2 Then gx16 = 2
-            If gx16 > gunBW - 3 Then gx16 = gunBW - 3
-            Line (gx16, gy16)-(gx16 + 3, gy16), _RGB32(140, 92, 44), BF
-            Line (gx16, gy16)-(gx16 + 1, gy16), _RGB32(96, 60, 28), BF
+        ' 0.2.0-e JOB 3: SKOGSHUGGARYXA 1676 (snapphane-authentic) — half-moon blade at the
+        ' SIDE of the shaft top + thick tapered wooden haft. Steel gray + wood brown ONLY.
+        ' Shaft: diagonal stance kept, 6-8 px thick, narrower at the head, swell at the grip,
+        ' flared butt; two wood tones + a grain highlight line on the lit edge.
+        axY1 = Int(gunBH * 0.45)   ' shaft top (head) row
+        For gy16 = axY1 To gunBH - 1   ' shaft: diagonal from lower-middle up to (vmCX, axY1)
+            axU! = (gy16 - axY1) / (gunBH - 1 - axY1)   ' 0 at the head, 1 at the butt
+            axHW = Int(gunBW * (0.035 + 0.030 * Sin(3.1415926 * axU!)))   ' half-width: narrow head, grip swell mid
+            If gy16 > Int(gunBH * 0.92) Then axHW = axHW + 2   ' flared butt end
+            gx16 = vmCX - Int((gy16 - axY1) * gunBW * 0.30 / (gunBH * 0.55))
+            If gx16 - axHW < 2 Then axHW = gx16 - 2
+            If axHW < 1 Then axHW = 1
+            If gx16 + axHW > gunBW - 3 Then axHW = gunBW - 3 - gx16
+            If axHW < 1 Then axHW = 1
+            axX0 = gx16 - axHW: axX1 = gx16 + axHW
+            axMid = gx16 - axHW \ 3   ' shadow | base | grain split across the haft width
+            If axMid < axX0 Then axMid = axX0
+            If axX0 < 0 Then axX0 = 0
+            If axX1 > gunBW - 1 Then axX1 = gunBW - 1
+            Line (axX0, gy16)-(axMid, gy16), _RGB32(96, 60, 28), BF         ' shadow side wood
+            Line (axMid + 1, gy16)-(axX1 - 1, gy16), _RGB32(140, 92, 44), BF ' base wood (dominates)
+            Line (axX1, gy16)-(axX1, gy16), _RGB32(178, 122, 62)             ' grain highlight line (lit edge)
         Next gy16
-        ' blad: ljust stål ovanför skaft-toppen (diagonalt)
-        For gy16 = Int(gunBH * 0.08) To Int(gunBH * 0.45)
-            gw16 = Int(gunBW * 0.16 * (gy16 - gunBH * 0.08) / (gunBH * 0.37))
-            gx16 = vmCX - Int((Int(gunBH * 0.45) - gy16) * gunBW * 0.30 / (gunBH * 0.55)) - gw16
+        ' Blade: half-moon crescent at the LEFT side of the shaft top — straight poll at the
+        ' shaft, broad convex edge outward, darker eye/socket where the shaft enters, thin
+        ' light edge highlight on the convex rim. Light steel only.
+        axY0 = Int(gunBH * 0.05)
+        For gy16 = axY0 To axY1 - 1
+            axT! = (gy16 - axY0) / (axY1 - 1 - axY0): If axT! > 1 Then axT! = 1
+            axW! = gunBW * 0.34 * (Sin(3.1415926 * axT!)) ^ 0.8   ' half-moon profile: 0 at eye, max mid, 0 at edge tip
+            axSX = vmCX - Int((gy16 - axY1) * gunBW * 0.30 / (gunBH * 0.55))   ' shaft line x at this row
+            gx16 = axSX - Int(axW!) - 2   ' poll overlaps the shaft by 2 px (the socket)
             If gx16 < 1 Then gx16 = 1
-            Line (gx16, gy16)-(gx16 + gw16 + 2, gy16), _RGB32(190, 195, 205), BF
+            gw16 = axSX - gx16
+            If gw16 > 0 Then
+                Line (gx16, gy16)-(gx16 + gw16 - 2, gy16), _RGB32(190, 195, 205), BF   ' blade body: light steel
+                If gw16 >= 3 Then Line (gx16 + gw16 - 2, gy16)-(gx16 + gw16 - 1, gy16), _RGB32(90, 95, 105), BF   ' dark eye/socket at the poll (shaft side)
+                Line (gx16, gy16)-(gx16, gy16), _RGB32(225, 230, 238)   ' thin edge highlight on the convex rim
+            End If
         Next gy16
     ElseIf wpDraw = WP_BLUNDER Then
         ' TVÅ trummor bredvid varandra (mörk metall), kort + klumpig, bredare pip-parti än kolv
@@ -5385,7 +5458,10 @@ EnemyTakeHit:
         ' höjer tröskeln högfrekvent (x3) — och dodgen blir teleport då.
         dth! = etDodge!(enType(hitE))
         If hitMelee Then dth! = etDodgeMelee!(enType(hitE))
-        If qtdOn Then dth! = dth! * 3: If dth! > 0.9 Then dth! = 0.9
+        ' 0.2.0-e JOB 1c: inside quantum mode the on-hit threshold is a UNIVERSAL 0.9
+        ' (the old dth!*3 multiplied a zero floor to zero — FOOT would never dodge);
+        ' outside the mode the 0.2.0-d.3 asymmetry is untouched (FOOT still never dodges)
+        If qtdOn Then dth! = 0.9
         If DodgeRnd# < dth! Then bestE = hitE: Gosub EnemyDodge
     End If
     Return
@@ -6598,9 +6674,10 @@ SelftestDrive:
                 For etT = 0 To ET_COUNT - 1
                     cc& = etCol&(etT)
                     rr = _Red32(cc&): gg = _Green32(cc&): bb = _Blue32(cc&)
-                    If etT = ET_FOOT And (rr <> 170 Or gg <> 35 Or bb <> 35) Then okG = 0
-                    If etT = ET_OFFICER And (rr <> 200 Or gg <> 30 Or bb <> 80) Then okG = 0
-                    If etT = ET_MUSKETEER And (rr <> 150 Or gg <> 90 Or bb <> 40) Then okG = 0
+                    ' 0.2.0-e JOB 2 conscious edit: F/O/U register colors are now blue/navy/off-white (K/G kept)
+                    If etT = ET_FOOT And (rr <> 40 Or gg <> 90 Or bb <> 200) Then okG = 0
+                    If etT = ET_OFFICER And (rr <> 14 Or gg <> 22 Or bb <> 44) Then okG = 0
+                    If etT = ET_MUSKETEER And (rr <> 235 Or gg <> 232 Or bb <> 220) Then okG = 0
                     If etT = ET_CAPTAIN And (rr <> 230 Or gg <> 180 Or bb <> 40) Then okG = 0
                     If etT = ET_GENERAL And (rr <> 30 Or gg <> 90 Or bb <> 40) Then okG = 0
                     If Int(rr * 51 / 255) < 1 Or Int(gg * 51 / 255) < 1 Or Int(bb * 51 / 255) < 1 Then okG = 0
@@ -10900,11 +10977,14 @@ SelftestDrive:
                  ' z-order/anim/ögon) + 6e-a..e (fiendesikte, vägg/dörr, kanon,
                  ' sprint/stamina, alert-ljud). Sedan fas12.
             If testFlag = 0 Then
-                ' --- 6e-s1: paletten speglar SPRITE-BRIEF §3 exakt ---
+                ' --- 6e-s1: paletten speglar SPRITE-BRIEF §3 exakt (0.2.0-e JOB 2: F/U/O/K re-split, 17 entries) ---
                 c26ok = 0
-                If spUniformBlue& = _RGB32(22, 44, 110) Then c26ok = c26ok + 1
-                If spUniformDeep& = _RGB32(16, 32, 80) Then c26ok = c26ok + 1
-                If spOfficerBlue& = _RGB32(32, 56, 120) Then c26ok = c26ok + 1
+                If spUniformBlue& = _RGB32(40, 90, 200) Then c26ok = c26ok + 1   ' 0.2.0-e: F coat blue (DECIDED)
+                If spFootHat& = _RGB32(20, 45, 100) Then c26ok = c26ok + 1   ' 0.2.0-e: F hat
+                If spUniformDeep& = _RGB32(235, 232, 220) Then c26ok = c26ok + 1   ' 0.2.0-e: U coat off-white
+                If spMuskHat& = _RGB32(198, 195, 185) Then c26ok = c26ok + 1   ' 0.2.0-e: U hat
+                If spOfficerBlue& = _RGB32(14, 22, 44) Then c26ok = c26ok + 1   ' 0.2.0-e: O coat marine navy-black
+                If spCaptainBlue& = _RGB32(22, 44, 110) Then c26ok = c26ok + 1   ' 0.2.0-e: K coat = the old uniform blue, kept
                 If spGeneralRed& = _RGB32(150, 28, 28) Then c26ok = c26ok + 1
                 If spHatBlack& = _RGB32(24, 24, 24) Then c26ok = c26ok + 1
                 If spHatBrim& = _RGB32(40, 40, 40) Then c26ok = c26ok + 1
@@ -10916,12 +10996,12 @@ SelftestDrive:
                 If spFeatherWhite& = _RGB32(240, 240, 240) Then c26ok = c26ok + 1
                 If spEyeDark& = _RGB32(20, 20, 30) Then c26ok = c26ok + 1
                 If spEyeAlertRed& = _RGB32(255, 60, 60) Then c26ok = c26ok + 1
-                If c26ok = 14 Then
-                    stMsg$ = "PASS 6e-s1-palette (alla 14 palettfärger == SPRITE-BRIEF §3 _RGB32-värden)"
+                If c26ok = 17 Then
+                    stMsg$ = "PASS 6e-s1-palette (alla 17 palettfärger == värden i InitEnemyPalette; 0.2.0-e: F/U/O/K uniforms re-split)"
                     Gosub STLog
                     testFlag = 1: testT0 = Timer
                 Else
-                    stMsg$ = "FAIL 6e-s1 ok=" + Str$(c26ok) + "/14"
+                    stMsg$ = "FAIL 6e-s1 ok=" + Str$(c26ok) + "/17"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -10930,22 +11010,33 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 1 Then
-                ' --- 6e-s2: uniform-blå/guld krockar INTE med pickup-färger; G ensam röd ---
+                ' --- 6e-s2: uniform-färger/guld krockar INTE med pickup/telegraf-färger; G ensam röd ---
+                ' 0.2.0-e JOB 2: alla sju uniforms/hatt-färger kollas + delta-L F-blå vs C-ammo ljusblå
                 c26bad = 0
                 For c26j = 1 To AMMO_N
                     If amCol&(c26j) = spUniformBlue& Or amCol&(c26j) = spUniformDeep& Or amCol&(c26j) = spOfficerBlue& Then c26bad = 1
+                    If amCol&(c26j) = spFootHat& Or amCol&(c26j) = spMuskHat& Or amCol&(c26j) = spCaptainBlue& Then c26bad = 1
                     If amCol&(c26j) = spGoldYellow& Then c26bad = 1
                 Next c26j
                 If _RGB32(200, 30, 30) = spUniformBlue& Or _RGB32(200, 30, 30) = spUniformDeep& Or _RGB32(200, 30, 30) = spOfficerBlue& Then c26bad = 1   ' medkit
                 If _RGB32(205, 127, 50) = spUniformBlue& Or _RGB32(200, 200, 215) = spUniformBlue& Or _RGB32(255, 215, 0) = spUniformBlue& Then c26bad = 1   ' nycklar
                 If _RGB32(205, 127, 50) = spUniformDeep& Or _RGB32(200, 200, 215) = spUniformDeep& Or _RGB32(255, 215, 0) = spUniformDeep& Then c26bad = 1
                 If _RGB32(205, 127, 50) = spOfficerBlue& Or _RGB32(200, 200, 215) = spOfficerBlue& Or _RGB32(255, 215, 0) = spOfficerBlue& Then c26bad = 1
+                If _RGB32(0, 255, 255) = spUniformBlue& Or _RGB32(255, 180, 0) = spUniformBlue& Then c26bad = 1   ' 0.2.0-e: telegraf cyan/amber
+                If _RGB32(0, 255, 255) = spUniformDeep& Or _RGB32(255, 180, 0) = spUniformDeep& Then c26bad = 1
+                If _RGB32(0, 255, 255) = spOfficerBlue& Or _RGB32(255, 180, 0) = spOfficerBlue& Then c26bad = 1
+                If _RGB32(0, 255, 255) = spFootHat& Or _RGB32(255, 180, 0) = spMuskHat& Or _RGB32(0, 255, 255) = spCaptainBlue& Then c26bad = 1
                 For c26j = 0 To WP_COUNT - 1
                     If wpCol&(c26j) = spUniformBlue& Or wpCol&(c26j) = spUniformDeep& Or wpCol&(c26j) = spOfficerBlue& Then c26bad = 1
+                    If wpCol&(c26j) = spFootHat& Or wpCol&(c26j) = spMuskHat& Or wpCol&(c26j) = spCaptainBlue& Then c26bad = 1
                 Next c26j
+                ' 0.2.0-e JOB 2: delta-L mellan F-blå och C-ammo ljusblå måste vara tydlig (läsbarhet på håll)
+                c26lF = 0.2126 * _Red32(spUniformBlue&) + 0.7152 * _Green32(spUniformBlue&) + 0.0722 * _Blue32(spUniformBlue&)
+                c26lC = 0.2126 * _Red32(amCol&(3)) + 0.7152 * _Green32(amCol&(3)) + 0.0722 * _Blue32(amCol&(3))
+                If Abs(c26lF - c26lC) < 40 Then c26bad = 1   ' F-blue (L~87) vs C-ammo (L~163): delta ~76
                 ' (generalRed/guld "bara hos G/K" kontrolleras via buffer-scan i 6e-s4)
                 If c26bad = 0 Then
-                    stMsg$ = "PASS 6e-s2-no-pickup-collision (uniform-blå/guld finns EJ bland ammo/medkit/nyckel/vapen-färger)"
+                    stMsg$ = "PASS 6e-s2-no-pickup-collision (uniform/hatt-färger finns EJ bland ammo/medkit/nyckel/vapen/telegraf-färger; delta-L F-blå vs C-ammo = " + LTrim$(Str$(Int(Abs(c26lF - c26lC)))) + " > 40)"
                     Gosub STLog
                     testFlag = 2: testT0 = Timer
                 Else
@@ -10960,20 +11051,22 @@ SelftestDrive:
             If testFlag = 2 Then
                 ' --- 6e-s4: zon-scan per typ i enBuf&(t,0): A hatt, B ansikte, C rock, D stövlar ---
                 ' + G ensam röd rock + guld EJ i F/O/U-buffrar + fjäder bara hos G
+                ' 0.2.0-e JOB 2: utökad till alla fem typer — varje typ måste ha SIN beslutade rockfärg i zon C
                 c26ok = 0: c26bad = 0
                 For c26j = 0 To ET_COUNT - 1
                     ' Point() läser bara skärmen i denna QB64-build -> blitta bufferten till display& först
                     _Dest display&
                     _PutImage (0, 0), enBuf&(c26j, 0), display&
                     c26zone = 0   ' bit0 A-hatt, bit1 B-ansikte, bit2 C-rock, bit3 D-stövlar
-                    c26rockOK = 0: c26redOK = 0: c26goldOK = 0: c26featherOK = 0
+                    c26rockOK = 0: c26redOK = 0: c26goldOK = 0: c26featherOK = 0: c26coat& = 0
                     For c26y = 0 To ESH - 1
                         For c26x = 0 To ESW - 1
                             c26c& = Point(c26x, c26y)
-                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spUniformDeep& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite&) Then c26zone = c26zone Or 1
+                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spUniformDeep& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite& Or c26c& = spFootHat& Or c26c& = spMuskHat&) Then c26zone = c26zone Or 1
                             If c26y >= Int(ESH * 0.2) And c26y < Int(ESH * 0.45) And c26c& = spFaceSkin& Then c26zone = c26zone Or 2
                             If c26y >= Int(ESH * 0.45) And c26y < Int(ESH * 0.85) Then
-                                If c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spGeneralRed& Then c26zone = c26zone Or 4
+                                If c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spGeneralRed& Or c26c& = spCaptainBlue& Then c26zone = c26zone Or 4
+                                If c26coat& = 0 And (c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spCaptainBlue& Or c26c& = spGeneralRed&) Then c26coat& = c26c&   ' 0.2.0-e: första rockfärg = typens rock
                                 If c26c& = spGeneralRed& Then c26redOK = 1
                                 If c26c& = spGoldYellow& Then c26goldOK = 1
                             End If
@@ -10984,16 +11077,22 @@ SelftestDrive:
                     _Dest display&
                     If c26zone = 15 Then c26ok = c26ok + 1
                     If c26j = ET_GENERAL And c26redOK = 1 And c26featherOK = 1 Then c26ok = c26ok + 1
+                    ' 0.2.0-e: per-typ rockfärg — F blå / U vitaktig / O marinblå / K gamla blå / G röd
+                    If c26j = ET_FOOT And c26coat& = spUniformBlue& Then c26ok = c26ok + 1
+                    If c26j = ET_MUSKETEER And c26coat& = spUniformDeep& Then c26ok = c26ok + 1
+                    If c26j = ET_OFFICER And c26coat& = spOfficerBlue& Then c26ok = c26ok + 1
+                    If c26j = ET_CAPTAIN And c26coat& = spCaptainBlue& Then c26ok = c26ok + 1
+                    If c26j = ET_GENERAL And c26coat& = spGeneralRed& Then c26ok = c26ok + 1
                     If c26j <> ET_GENERAL And c26j <> ET_CAPTAIN And c26goldOK = 1 Then c26bad = 1   ' guld bara K+G
                     If c26j <> ET_GENERAL And c26redOK = 1 Then c26bad = 1   ' röd rock bara G
                     If c26j <> ET_GENERAL And c26featherOK = 1 Then c26bad = 1
                 Next c26j
-                If c26ok = 6 And c26bad = 0 Then
-                    stMsg$ = "PASS 6e-s4-zones (alla 5 typer: zon A hatt + B ansikte + C rock + D stövlar i buffer; G ensam röd+fjäder; guld bara K/G)"
+                If c26ok = 11 And c26bad = 0 Then
+                    stMsg$ = "PASS 6e-s4-zones (alla 5 typer: zon A hatt + B ansikte + C rock + D stövlar; VARJE typ sin beslutade rockfärg (F blå/U vit/O marin/K gammal blå/G röd); G ensam röd+fjäder; guld bara K/G)"
                     Gosub STLog
                     testFlag = 3: testT0 = Timer: c26i = 0
                 Else
-                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/6 bad=" + Str$(c26bad)
+                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/11 bad=" + Str$(c26bad)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -13013,16 +13112,22 @@ SelftestDrive:
             If testFlag >= 1 And testFlag <= 5 Then
                 ' invariant EVERY frame while a dodge scenario runs: never inside a wall cell
                 If enActive(0) And Solid%(Int(enX(0)), Int(enY(0))) Then c44bad = c44bad + 1
+                ' 0.2.0-e: track if the enemy EVER left its start cell during the scenario (a QTD
+                ' autonomous hop can bring it back before the check instant — net displacement is unreliable)
+                If Abs(enY(0) - 12.5) > 0.1 Or Abs(enX(0) - 7.5) > 0.1 Then c44moved = 1
                 enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enPatrolT(0) = Timer + 99   ' freeze fire/patrol drift
                 If c44s = 0 Then
-                    enX(0) = 7.5: enY(0) = 12.5: enDodgeOn(0) = 0: enState(0) = 0
+                    enX(0) = 7.5: enY(0) = 12.5: enDodgeOn(0) = 0: enState(0) = 0: c44moved = 0
                     c44seed& = 31337 + 7919 * testFlag
                     dodgeSeed& = c44seed&
                     If testFlag >= 4 Then qtdT0 = Timer: qtdOn = 1   ' QTD variant: instant teleport
                     bestE = 0: Gosub EnemyDodge
                     c44s = 1: testT0 = Timer
                 ElseIf c44s = 1 And Timer - testT0 >= 0.55 Then
-                    If Abs(enY(0) - 12.5) > 0.1 Then c44ok = c44ok + 1   ' the dodge actually executed
+                    ' 0.2.0-e conscious fixture edit: QTD adds autonomous hops that can cancel NET
+                    ' displacement — count the scenario as executed if the enemy EVER left the start
+                    ' cell (c44moved); the never-in-wall invariant is c44bad every frame anyway
+                    If c44moved = 1 Then c44ok = c44ok + 1   ' the dodge/hop actually executed
                     testFlag = testFlag + 1: c44s = 0: testT0 = Timer
                 End If
                 If Timer - testT0 > 10 Then
@@ -15359,9 +15464,179 @@ SelftestDrive:
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 68 -> fas12 (final win -> SELFTEST OK)
+                    testPhase = 69: testT0 = Timer: testFlag = 0   ' chain: 68 -> 69 (0.2.0-e 9l) -> 70 (9m) -> fas12
                 Else
                     stMsg$ = "FAIL 9k-replay-death-abort ok=" + Str$(c68ok) + "/2 died=" + Str$(replayDied) + " logFound=" + Str$(c68found)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 69  ' 0.2.0-e JOB 1d 9l-qtd-autonomous: an UNSHOT enemy under qtdOn teleports ON ITS
+                 ' OWN (hops > walk speed, >= 3 within 3.5 s, OPEN cells only, never the
+                 ' player's cell, in bounds). Outside the mode: zero autonomous teleports
+                 ' and the on-hit asymmetry is intact (a real ball hit does NOT dodge a FOOT).
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c69j = 0 To 10: enActive(c69j) = 0: enQtdT!(c69j) = 0: Next c69j
+                For c69j = 0 To PR_MAX: prActive(c69j) = 0: Next c69j
+                dodgeSeed& = 696969: aiSeed& = 696969
+                px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = etHP(ET_FOOT): enDmg(0) = 0: enSpd(0) = etSpd!(ET_FOOT): enState(0) = 0: enLastSeen(0) = 0
+                enLx(0) = enX(0): enLy(0) = enY(0): enCalmT(0) = 0: enLastHit(0) = 0
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
+                enTx(0) = Int(enX(0)): enTy(0) = Int(enY(0)): enPatrolT(0) = Timer + 9999
+                enDodgeOn(0) = 0: enRoared(0) = 0
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                qtdT0 = Timer - qtdDur! - 1: qtdOn = 0   ' mode OFF
+                ' real player ball straight at the FOOT (fast: spSpd 12) — the on-hit asymmetry probe
+                spX = px: spY = py: spZ = 0.5: spDX = 1: spDY = 0: spDZ = 0: spSpd! = 12: spOwner = 0: spDmg = 1: spType = PR_BALL
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                c69hit = 0: c69dodged = -1: c69px = enX(0): c69py = enY(0): c69hopsOff = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then   ' mode OFF: no autonomous teleport + a real hit does NOT dodge the FOOT
+                c69d! = Sqr((enX(0) - c69px) ^ 2 + (enY(0) - c69py) ^ 2)
+                If c69d! > 0.3 Then c69hopsOff = c69hopsOff + 1
+                c69px = enX(0): c69py = enY(0)
+                If enHP(0) < etHP(ET_FOOT) And c69hit = 0 Then
+                    c69hit = 1
+                    If enDodgeOn(0) = 1 Then c69dodged = 1 Else c69dodged = 0
+                End If
+                If Timer - testT0 >= 2 Then
+                    If c69hopsOff = 0 And c69hit = 1 And c69dodged = 0 And etDodge!(ET_FOOT) = 0 Then
+                        qtdT0 = Timer   ' quantum mode ON via the real per-frame update path
+                        c69hops = 0: c69bad = 0: c69on = 0
+                        c69px = enX(0): c69py = enY(0)
+                        testFlag = 2: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 9l-qtd-off hopsOff=" + Str$(c69hopsOff) + " hit=" + Str$(c69hit) + " dodged=" + Str$(c69dodged) + " etDodgeF=" + LTrim$(Str$(etDodge!(ET_FOOT)))
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 12 And c69hit = 0 Then
+                    stMsg$ = "FAIL 9l-timeout (ball never hit the FOOT: enHP=" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 2 Then   ' mode ON: autonomous hops every ~0.3-0.5 s, clamped
+                If qtdOn = 1 Then c69on = 1
+                c69d! = Sqr((enX(0) - c69px) ^ 2 + (enY(0) - c69py) ^ 2)
+                If c69d! > 0.3 Then
+                    c69hops = c69hops + 1
+                    If OpenCell%(Int(enX(0)), Int(enY(0))) = 0 Then c69bad = 1   ' never into a wall
+                    If Int(enX(0)) < 0 Or Int(enX(0)) > mapW - 1 Or Int(enY(0)) < 0 Or Int(enY(0)) > mapH - 1 Then c69bad = 1   ' never outside the map
+                    If Int(enX(0)) = Int(px) And Int(enY(0)) = Int(py) Then c69bad = 1   ' never the player's cell
+                End If
+                c69px = enX(0): c69py = enY(0)
+                If Timer - testT0 >= 3.5 Then
+                    If c69on = 1 And c69hops >= 3 And c69bad = 0 Then
+                        stMsg$ = "PASS 9l-qtd-autonomous (mode OFF: 0 autonomous teleports + real ball hit did NOT dodge the FOOT (etDodge=0); mode ON via qtdT0: " + Str$(c69hops) + " hops > walk-speed in 3.5 s on an unshot enemy, all OPEN cells, in bounds, never the player's cell — autonomous tunneling, asymmetry overridden by design)"
+                        Gosub STLog
+                        testPhase = 70: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 9l-qtd-on on=" + Str$(c69on) + " hops=" + Str$(c69hops) + " bad=" + Str$(c69bad)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL"
+                        Gosub STLog
+                        ShutdownSound
+                        End
+                    End If
+                End If
+                If Timer - testT0 > 8 Then
+                    stMsg$ = "FAIL 9l-qtd-timeout on=" + Str$(c69on) + " hops=" + Str$(c69hops) + " bad=" + Str$(c69bad)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 70  ' 0.2.0-e JOB 3 9m-foresters-axe: pixel-probe gunBuf&(WP_AXE) — crescent steel
+                 ' blade at the SIDE of the shaft top (not a top wedge), 6-8 px wooden haft,
+                 ' wood brown DOMINATES over steel, dark socket + thin edge highlight present.
+            If testFlag = 0 Then
+                wpDraw = WP_AXE
+                _Dest gunBuf&(WP_AXE)
+                Line (0, 0)-(gunBW - 1, gunBH - 1), _RGBA32(0, 0, 0, 0), BF   ' clear before redraw (buffers persist)
+                Gosub DrawWeaponSprite
+                _Dest display&
+                _PutImage (0, 0), gunBuf&(WP_AXE), display&
+                c70steel = 0: c70edge = 0: c70socket = 0: c70wood = 0: c70shadow = 0: c70grain = 0: c70side = 0
+                c70woodLow = 0: c70steelLow = 0   ' 0.2.0-e: below the blade (y >= 45% H) the haft must be PURE wood
+                For c70y = 0 To gunBH - 1
+                    For c70x = 0 To gunBW - 1
+                        c70c& = Point(c70x, c70y)
+                        If c70c& = _RGB32(190, 195, 205) Then
+                            c70steel = c70steel + 1
+                            If c70y >= Int(gunBH * 0.45) Then c70steelLow = c70steelLow + 1
+                        End If
+                        If c70c& = _RGB32(225, 230, 238) Then c70edge = c70edge + 1
+                        If c70c& = _RGB32(90, 95, 105) Then c70socket = c70socket + 1
+                        If c70c& = _RGB32(140, 92, 44) Then
+                            c70wood = c70wood + 1
+                            If c70y >= Int(gunBH * 0.45) Then c70woodLow = c70woodLow + 1
+                        End If
+                        If c70c& = _RGB32(96, 60, 28) Then
+                            c70shadow = c70shadow + 1
+                            If c70y >= Int(gunBH * 0.45) Then c70woodLow = c70woodLow + 1
+                        End If
+                        If c70c& = _RGB32(178, 122, 62) Then
+                            c70grain = c70grain + 1
+                            If c70y >= Int(gunBH * 0.45) Then c70woodLow = c70woodLow + 1
+                        End If
+                        ' side-mounted crescent: steel far LEFT of the shaft top, upper third of the sprite
+                        If (c70c& = _RGB32(190, 195, 205) Or c70c& = _RGB32(225, 230, 238)) And c70x <= vmCX - Int(gunBW * 0.15) And c70y < Int(gunBH * 0.30) Then c70side = 1
+                    Next c70x
+                Next c70y
+                ' haft thickness: at 70% height the wood row must be >= 6 px wide
+                c70row = Int(gunBH * 0.7): c70th = 0
+                For c70x = 0 To gunBW - 1
+                    c70c& = Point(c70x, c70row)
+                    If c70c& = _RGB32(140, 92, 44) Or c70c& = _RGB32(96, 60, 28) Or c70c& = _RGB32(178, 122, 62) Then c70th = c70th + 1
+                Next c70x
+                c70ok = 0
+                If c70steel > 0 And c70edge > 0 And c70socket > 0 Then c70ok = c70ok + 1   ' steel blade + edge highlight + dark socket
+                If c70wood > 0 And c70shadow > 0 And c70grain > 0 And c70woodLow > 0 And c70steelLow = 0 Then c70ok = c70ok + 1   ' wood tones present; below the blade the haft is PURE wood (brown dominates, never a metal wire)
+                If c70side = 1 Then c70ok = c70ok + 1   ' blade at the SIDE of the shaft top
+                If c70th >= 6 Then c70ok = c70ok + 1   ' 6-8 px haft
+                If c70ok = 4 Then
+                    stMsg$ = "PASS 9m-foresters-axe (gunBuf&(WP_AXE): steel=" + Str$(c70steel) + " edge=" + Str$(c70edge) + " socket=" + Str$(c70socket) + " wood=" + Str$(c70wood) + " shadow=" + Str$(c70shadow) + " grain=" + Str$(c70grain) + " — haft below the blade is pure wood (" + Str$(c70woodLow) + " px, 0 steel); side-mounted crescent (steel left of shaft top, upper third); haft row 70% = " + Str$(c70th) + " px >= 6)"
+                    Gosub STLog
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c70j = 0 To 10: enActive(c70j) = 0: Next c70j
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c70j = 0 To PR_MAX: prActive(c70j) = 0: Next c70j
+                    For c70j = 0 To WP_COUNT - 1: wpOwned(c70j) = 0: Next c70j
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 70 -> fas12 (final win -> SELFTEST OK)
+                Else
+                    stMsg$ = "FAIL 9m-foresters-axe ok=" + Str$(c70ok) + "/4 steel=" + Str$(c70steel) + " edge=" + Str$(c70edge) + " socket=" + Str$(c70socket) + " wood=" + Str$(c70wood) + " shadow=" + Str$(c70shadow) + " grain=" + Str$(c70grain) + " side=" + Str$(c70side) + " th=" + Str$(c70th) + " woodLow=" + Str$(c70woodLow) + " steelLow=" + Str$(c70steelLow)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
