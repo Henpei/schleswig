@@ -153,6 +153,7 @@ If Not _FileExists(fontCand$) Then fontCand$ = "/usr/share/fonts/TTF/DejaVuSansM
 If _FileExists(fontCand$) Then btnFont& = _LoadFont(fontCand$, btnFontSize, "MONOSPACE")
 ' 0.2.0-d.3 JOB 5b: QTD message with real å/ä as single Latin-1 bytes (Chr$) — see DIM SHARED strQtd$
 strQtd$ = "QUANTUM MODE ENGAGED - danskarnas os" + Chr$(228) + "kerhetsprincip " + Chr$(228) + "r DIN"
+' 0.2.0-f: saveFile$ + lvResetHp are assigned right after the DIM block below (QB64: DIM before first use)
 ' pil-sprite för menyerna: buffer skapas EN gång i init (~40x40 vid 1080p,
 ' skalad med RH). Spetsig triangel: svart outline + amber kärna RGB(255,200,0).
 ' Pilens TOPP hamnar exakt på pekar-koordinaten (hotspot för ButtonHit%).
@@ -196,7 +197,7 @@ gunBaseX = RW \ 2 + Int(RW * vmOffsetX!)   ' Fas 4C/5A-hotfix2 rest position: ri
 ' pendingStart: fortsättning från result går samma START-väg som meny-START (se meny-grenen)
 pendingStart = 0
 startRuns = 0            ' räknare: antal START-vägs-triggeringar via StartRun (diagnos-bevis)
-DIM selIdx               ' meny-markering (tangentdriven): 1=START GAME 2=QUIT GAME; paus: 1..3
+DIM selIdx               ' meny-markering (tangentdriven): huvudmeny 0.2.0-f: 1=CONTINUE 2=NEW GAME 3=QUIT GAME; pick/dead/victory: 1..2; paus: 1..3
 selIdx = 1
 hover = 0: prevHover = 0   ' PARKED: mouse experiment aa26eee (mus-hover i menyer borttagen)
 ' LIVSTIDS-LÅS vid APP-START: låset engageras NU, före första meny-framen —
@@ -239,6 +240,13 @@ DIM SHARED lvlFile$(20), lvlName$(20), lvlN, lvlIdx   ' campaign list; lvlIdx = 
 DIM SHARED lvlT0, lvlTime(20)                          ' per-level start time / cleared time (s)
 DIM SHARED segShots, segDmg, segT0, segStartT          ' per-level-segment score snapshot (RESTART LEVEL restores it)
 DIM SHARED restarts, pendingNext                       ' HUD restart counter / CONTINUE->next-level flag
+Const SAVE_VERSION = 1   ' 0.2.0-f JOB 1: checkpoint format version ("schleswig.sav")
+DIM SHARED saveFile$, saveOK, saveChecked, saveMsg$    ' 0.2.0-f: single-slot checkpoint state (menu CONTINUE row)
+DIM SHARED svLvl, svHp, svDone&, svShots, svDmg, svSegShots, svSegDmg, svRunEl, svSegEl, svWpMask, svWpCur   ' 0.2.0-f: validated save fields
+DIM SHARED slv$(1 To 20)                               ' 0.2.0-f: save line buffer for LoadSave
+DIM SHARED svMag(0 To 4), svAmmo(1 To 4)               ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save
+DIM SHARED lvResetHp                                    ' 0.2.0-f JOB 3: LoadLevel resets hp=100 only when lvResetHp=1 (VIDARE/CONTINUE keep hp)
+saveFile$ = "schleswig.sav": lvResetHp = 1   ' 0.2.0-f: single-slot checkpoint in the game working dir; hp-reset default for LoadLevel
 DIM SHARED menuPick, autoCamp                          ' 5D/6B: menuPick=1 -> no-arg pick menu (1 CAMPAIGN / 2 TEST ARENA); autoCamp=1 -> campaign arg starts straight in
 DIM SHARED menuRenderN                                  ' 6B FIX F: räknare för RIKTIGA meny-render (state$="menu" vid render) — selftest 6b-d kräver 0 under övergångar
 DIM mapValid                 ' 1 only after a FULL successful ParseMap commit
@@ -271,7 +279,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "1cdeee2"
+Const strBuild$ = "56b52e6"   ' 0.2.0-f: save system (checkpoint, CONTINUE/NEW GAME, hp persistence fix)
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -282,8 +290,10 @@ Const KeyUse = 101   ' Asc("E")
 ' are diagnostics and stay with the selftest code.
 Const strAppName$ = "Schleswig"                    ' window title (_Title)
 Const strTitle$ = "SCHLESWIG"                      ' big title on the title screen
-Const strStartBtn$ = "START GAME"                  ' menu button
-Const strQuitBtn$ = "QUIT GAME"                    ' menu button 2 (same menu, same width)
+Const strStartBtn$ = "NEW GAME"                    ' menu button row 2 (0.2.0-f: was START GAME; row 1 is CONTINUE)
+Const strQuitBtn$ = "QUIT GAME"                    ' menu button row 3 (same menu, same width)
+Const strContPlain$ = "CONTINUE"                   ' 0.2.0-f: CONTINUE row label when grayed out
+Const strContBtn$ = "CONTINUE - LVL 99"            ' 0.2.0-f: width upper bound for the CONTINUE row (with level number)
 Const strDead$ = "YOU DIED"                        ' death screen, big text
 Const strRestart$ = "Press R to restart"           ' death screen, line 2
 Const strHudHp$ = "HP:"                            ' HUD label
@@ -712,6 +722,7 @@ If selftest Then
         stMsg$ = "knappfont: FALLBACK inbyggd font (ingen TTF hittades) size=" + Str$(btnFontSize)
     End If
     Gosub STLog
+    saveFile$ = "/tmp/schleswig_selftest.sav"   ' 0.2.0-f: selftest never touches the real schleswig.sav in the repo
     testPhase = 1: testT0 = Timer
 Else
     Gosub SpawnEnemies
@@ -790,6 +801,7 @@ Do
         End If
         keyLogLastSt$ = state$
     End If
+    If state$ <> "menu" Then saveChecked = 0   ' 0.2.0-f: re-validate the checkpoint once per menu visit
     ' selftest fas12d: meny-nav via tangent — ner-pil (navStep 0->1), upp-pil (2->3)
     If selftest And testPhase = 12 And testFlag = 5 And navStep = 0 Then k$ = Chr$(0) + "P": navStep = 1
     If selftest And testPhase = 12 And testFlag = 5 And navStep = 2 Then k$ = Chr$(0) + "H": navStep = 3
@@ -815,6 +827,7 @@ Do
     If selftest And testPhase = 53 And c53key$ <> "" Then k$ = c53key$: c53key$ = ""
     If selftest And testPhase = 54 And c54key$ <> "" Then k$ = c54key$: c54key$ = ""
     If selftest And testPhase = 66 And c66key$ <> "" Then k$ = c66key$: c66key$ = ""   ' 0.2.0-d.3: F7 (Chr$(0)+"A") QTD trigger injection
+    If selftest And testPhase = 76 And c76key$ <> "" Then k$ = c76key$: c76key$ = ""   ' 0.2.0-f: menu CONTINUE key injection (E)
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -879,7 +892,10 @@ Do
         If pendingNext And state$ = "menu" Then
             pendingNext = 0
             lvlIdx = lvlIdx + 1
+            Gosub SaveGame   ' 0.2.0-f JOB 1: checkpoint written EXACTLY once, at the level-clear advance (VIDARE)
+            lvResetHp = 0     ' 0.2.0-f JOB 3: hp persists into the next level (no free heal)
             Gosub LoadLevel
+            lvResetHp = 1
             SOUND 300, 2: SOUND 150, 3
         End If
         ' 5D: campaign argument ("campaign" / "--level N") skips the menu entirely
@@ -910,11 +926,14 @@ Do
         End If
         ' KEY-nav (always active, even after the lock): W/S or up/down arrows
         ' move the selection; E (KeyUse) selects. SPACE is NOT a menu selector.
-        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432)) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
-        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480)) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+        ' 0.2.0-f: main menu has 3 rows — 1 CONTINUE (checkpoint, grayed when no save), 2 NEW GAME, 3 QUIT GAME
+        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432)) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
+        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480)) Then selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
         If state$ = "menu" And menuPick = 0 And KeyUseHit%(k$) Then   ' E (KeyUse) selects the highlighted row
             If selIdx = 1 Then
-                Gosub StartRun
+                Gosub ContinueAction   ' 0.2.0-f: CONTINUE loads the checkpoint; loud-fails to a fresh start if INCOMPATIBLE
+            ElseIf selIdx = 2 Then
+                Gosub StartRun         ' NEW GAME = exactly the old START behavior (save file NOT deleted)
                 SOUND 300, 2: SOUND 150, 3
             Else
                 Gosub QuitGame   ' QUIT GAME = same exit as menu-ESC
@@ -926,23 +945,34 @@ Do
         If menuPick Then
             BtnTextW strPickArena$, w1: BtnTextW strPickCamp$, w2
         Else
-            BtnTextW strStartBtn$, w1: BtnTextW strQuitBtn$, w2
+            BtnTextW strStartBtn$, w1: BtnTextW strQuitBtn$, w2: BtnTextW strContBtn$, w3   ' 0.2.0-f: 3 rows, CONTINUE width incl. level number
         End If
         If w2 > w1 Then w1 = w2
+        If menuPick = 0 And w3 > w1 Then w1 = w3
         menuBtnW = w1 + padX * 2
         menuBtnTop = RH \ 2 + Int(RH * 40 / 1080)
-        BtnGeom menuBtnW, RW \ 2, menuBtnTop, btnX0, btnY0, btnX1, btnY1          ' START GAME
-        quitBtnTop = btnY1 + Int(RH * 16 / 1080)
-        BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' QUIT GAME
-        menuPanelHalf = (quitY1 + Int(RH * 30 / 1080)) - RH \ 2   ' panel rymmer båda knapparna
+        If menuPick = 0 And saveChecked = 0 Then Gosub CheckSave   ' 0.2.0-f: CONTINUE row needs saveOK (once per menu visit)
+        If menuPick Then
+            BtnGeom menuBtnW, RW \ 2, menuBtnTop, btnX0, btnY0, btnX1, btnY1          ' row 1: CAMPAIGN
+            quitBtnTop = btnY1 + Int(RH * 16 / 1080)
+            BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 2: TEST ARENA
+        Else
+            BtnGeom menuBtnW, RW \ 2, menuBtnTop, contX0, contY0, contX1, contY1      ' 0.2.0-f row 1: CONTINUE
+            newTop = contY1 + Int(RH * 16 / 1080)
+            BtnGeom menuBtnW, RW \ 2, newTop, btnX0, btnY0, btnX1, btnY1              ' row 2: NEW GAME
+            quitBtnTop = btnY1 + Int(RH * 16 / 1080)
+            BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 3: QUIT GAME
+        End If
+        menuPanelHalf = (quitY1 + Int(RH * 30 / 1080)) - RH \ 2   ' panel rymmer alla rader
         ' MUS-driven meny FÖRE första låset (lockEngaged=0): riktig Wayland-pekare
         ' (default, syns automatiskt — INGEN _MOUSESHOW). Hover via ButtonHit,
         ' klick väljer. Efter låset (lockEngaged=1) är pekaren borta — då gäller
         ' enbart tangent-nav ovan (selIdx).
         hover = 0
         If state$ = "menu" And lockEngaged = 0 Then
-            If ButtonHit%(mx, my, btnX0, btnY0, btnX1, btnY1) Then hover = 1
-            If ButtonHit%(mx, my, quitX0, quitY0, quitX1, quitY1) Then hover = 2
+            If menuPick = 0 And ButtonHit%(mx, my, contX0, contY0, contX1, contY1) Then hover = 1   ' 0.2.0-f: CONTINUE row (main menu only)
+            If ButtonHit%(mx, my, btnX0, btnY0, btnX1, btnY1) Then hover = 2 - menuPick   ' main: NEW GAME=2; pick: CAMPAIGN=1
+            If ButtonHit%(mx, my, quitX0, quitY0, quitX1, quitY1) Then hover = 3 - menuPick   ' main: QUIT=3; pick: ARENA=2
             If hover <> prevHover Then
                 prevHover = hover
                 If hover > 0 Then SOUND 1500, 1   ' hover-tick
@@ -952,6 +982,8 @@ Do
                 If menuPick Then
                     pickAct = hover: Gosub PickAction   ' 5D pick menu: click row 1/2
                 ElseIf hover = 1 Then
+                    Gosub ContinueAction   ' 0.2.0-f: CONTINUE row (click)
+                ElseIf hover = 2 Then
                     Gosub StartRun
                     SOUND 300, 2: SOUND 150, 3
                 Else
@@ -988,8 +1020,27 @@ Do
             Color _RGB32(150, 150, 150)
             _PrintString ((RW - Len(strPickHint$) * 8) \ 2, quitY1 + Int(RH * 18 / 1080)), strPickHint$
         Else
-            DrawButton btnX0, btnY0, btnX1, btnY1, strStartBtn$, (selIdx = 1)
-            DrawButton quitX0, quitY0, quitX1, quitY1, strQuitBtn$, (selIdx = 2)
+            ' 0.2.0-f row 1: CONTINUE — enabled with the saved level number, GRAYED OUT (visible,
+            ' disabled) when no readable save exists; never hidden, never shifts the layout
+            If saveOK Then
+                DrawButton contX0, contY0, contX1, contY1, "CONTINUE - LVL " + LTrim$(Str$(svLvl + 1)), (selIdx = 1)
+            Else
+                Line (contX0, contY0)-(contX1, contY1), _RGB32(45, 45, 60), BF
+                Line (contX0, contY0)-(contX1, contY1), _RGB32(90, 90, 110), B
+                f9& = _Font: If btnFont& > 0 Then _Font btnFont&
+                _PrintMode _KeepBackground
+                tw9 = _PrintWidth(strContPlain$): th9 = _FontHeight
+                Color _RGB32(130, 130, 145)
+                _PrintString (contX0 + (contX1 - contX0 - tw9) \ 2, contY0 + (contY1 - contY0 - th9) \ 2), strContPlain$
+                _PrintMode _FillBackground
+                _Font f9&
+            End If
+            DrawButton btnX0, btnY0, btnX1, btnY1, strStartBtn$, (selIdx = 2)   ' NEW GAME
+            DrawButton quitX0, quitY0, quitX1, quitY1, strQuitBtn$, (selIdx = 3)   ' QUIT GAME
+            If saveMsg$ <> "" Then   ' 0.2.0-f loud-fail line (SAVE INCOMPATIBLE ...)
+                Color _RGB32(255, 80, 80)
+                _PrintString ((RW - Len(saveMsg$) * 8) \ 2, quitY1 + Int(RH * 18 / 1080)), saveMsg$
+            End If
         End If
         ' versionshörn nere till höger på titelskärmen (ver + commit-hash)
         Color _RGB32(110, 110, 140)
@@ -1035,11 +1086,12 @@ Do
                 ' slutkontroller: 2 knappar samma bredd, staplade utan överlapp;
                 ' parkerade pekar-funktioner (MoveVirtualCursor/ButtonHit) testas
                 ' som rena funktioner; livstids-lås; pil-buffer skapad men renderas ej
-                If quitY0 >= btnY1 And quitY1 > quitY0 And (quitX1 - quitX0) = (btnX1 - btnX0) And btnY1 > btnY0 Then
-                    stMsg$ = "PASS fas12d-meny-renderad (2 knappar START+QUIT samma bredd=" + Str$(btnX1 - btnX0) + " px, staplade utan överlapp, ingen pekare renderad, ingen krasch)"
+                ' 0.2.0-f conscious edit: main menu now has 3 rows (CONTINUE/NEW GAME/QUIT), same width, stacked
+                If menuPick = 0 And quitY0 >= btnY1 And btnY0 >= contY1 And quitY1 > quitY0 And btnY1 > btnY0 And contY1 > contY0 And (quitX1 - quitX0) = (btnX1 - btnX0) And (btnX1 - btnX0) = (contX1 - contX0) Then
+                    stMsg$ = "PASS fas12d-meny-renderad (0.2.0-f: 3 knappar CONTINUE/NEW GAME/QUIT samma bredd=" + Str$(btnX1 - btnX0) + " px, staplade utan överlapp, ingen pekare renderad, ingen krasch)"
                     Gosub STLog
                 Else
-                    stMsg$ = "FAIL fas12d-meny-layout btnW=" + Str$(btnX1 - btnX0) + " quitW=" + Str$(quitX1 - quitX0) + " btnY1=" + Str$(btnY1) + " quitY0=" + Str$(quitY0)
+                    stMsg$ = "FAIL fas12d-meny-layout btnW=" + Str$(btnX1 - btnX0) + " quitW=" + Str$(quitX1 - quitX0) + " contW=" + Str$(contX1 - contX0) + " btnY1=" + Str$(btnY1) + " quitY0=" + Str$(quitY0) + " menuPick=" + Str$(menuPick)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -4493,6 +4545,7 @@ StartRun:
     ' startRuns räknar triggeringar — selftest fas12b bevisar att VIDARE går här.
     startRuns = startRuns + 1
     hp = 100: ammoN(1) = startAmmo
+    saveMsg$ = ""   ' 0.2.0-f: clear any SAVE INCOMPATIBLE line on a fresh run
     doneScore& = 0   ' 6D FIX G: ny runda nollställer löpande total + per-bana scores
     For i = 0 To 19: lvlScore&(i) = 0: Next i
     ' 6A: NY runda nollställer VAPEN (start = YXA + start-ammo typ 1).
@@ -5044,7 +5097,11 @@ LoadLevel:
     End If
     Gosub ApplyMapSpawns
     Gosub PlayerStartInit: pitch = 0   ' 0.2.0-b: start from map 'S', facing per S-row rule (up/down)
-    hp = 100: stamina! = stamMax!: sprintLock = 0   ' 6E FIX G + 6A: ammoN/vapen PERSISTERAR över banor (ingen reset här)
+    ' 0.2.0-f JOB 3: hp PERSISTS through LoadLevel when lvResetHp=0 (VIDARE / CONTINUE-from-save —
+    ' no free heal; medkits are the only remedy). Default lvResetHp=1 keeps hp=100 (death-restart,
+    ' PLAY AGAIN, fresh fixtures). 6A: ammoN/vapen persisterar över banor (ingen reset här).
+    If lvResetHp Then hp = 100
+    stamina! = stamMax!: sprintLock = 0   ' 6E FIX G: stamina refills, sprintLock resets on every level load
     waveNo = 0
     Gosub SpawnEnemies   ' resets ALL enemy state + projectiles + BFS (no leak from level N)
     ' 0.2.0-b: FaceNearestEnemy (6G FIX 5) anropas INTE längre vid banstart — PlayerStartInit-regeln gäller
@@ -5059,6 +5116,137 @@ LoadLevel:
     lvlT0 = Timer: lvlTime(lvlIdx) = 0
     state$ = "fadeout"
     fadeT0 = Timer
+    Return
+
+' SaveNumOK% (0.2.0-f): strict integer check for save fields (digits, optional leading minus)
+Function SaveNumOK% (sa$)
+    t9$ = sa$
+    t9$ = LTrim$(RTrim$(t9$))   ' this QB64 build rejects Trim$(param) — use LTrim$/RTrim$
+    ok9 = 1
+    If Len(t9$) < 1 Then ok9 = 0
+    If ok9 = 1 And Asc(t9$, 1) = 45 Then t9$ = Mid$(t9$, 2)
+    If ok9 = 1 And Len(t9$) < 1 Then ok9 = 0
+    For si9 = 1 To Len(t9$)
+        c9 = Asc(t9$, si9)
+        If c9 < 48 Or c9 > 57 Then ok9 = 0
+    Next si9
+    SaveNumOK% = ok9
+End Function
+
+' SaveGame (0.2.0-f JOB 1): writes the single-slot checkpoint saveFile$ as text lines.
+' Called EXACTLY once per level-clear advance (the pendingNext branch). Fields:
+' magic, version, lvlIdx, hp, doneScore&, shotsFired, dmgTaken, runElapsed, segShots,
+' segDmg, segElapsed, wpOwned-mask, wpCur, wpMagNow(0..4), ammoN(1..4). All integers.
+SaveGame:
+    svf = FreeFile
+    Open saveFile$ For Output As #svf
+    Print #svf, "SCHLESWIG-SAVE"
+    Print #svf, SAVE_VERSION
+    Print #svf, lvlIdx
+    Print #svf, hp
+    Print #svf, doneScore&
+    Print #svf, shotsFired
+    Print #svf, dmgTaken
+    Print #svf, Int(Timer - runT0)
+    Print #svf, segShots
+    Print #svf, segDmg
+    Print #svf, Int(segStartT - segT0)
+    wpm = 0
+    For wi = 0 To WP_COUNT - 1
+        If wpOwned(wi) Then wpm = wpm + 2 ^ wi
+    Next wi
+    Print #svf, wpm
+    Print #svf, wpCur
+    For wi = 0 To WP_COUNT - 1: Print #svf, wpMagNow(wi): Next wi
+    For wi = 1 To AMMO_N: Print #svf, ammoN(wi): Next wi
+    Close #svf
+    Return
+
+' LoadSave (0.2.0-f JOB 1): reads + VALIDATES saveFile$ into the sv* vars, sets saveOK.
+' Loud-fail rule: missing file, wrong magic/version, wrong line count, non-numeric or
+' out-of-range field -> saveOK = 0 (INCOMPATIBLE). Never crashes, never loads garbage.
+LoadSave:
+    saveOK = 0
+    If _FileExists(saveFile$) = 0 Then Return
+    svf = FreeFile
+    Open saveFile$ For Input As #svf
+    Line Input #svf, sl1$
+    If Eof(svf) Then Close #svf: Return
+    Line Input #svf, sl2$
+    If Eof(svf) Then Close #svf: Return
+    If LTrim$(RTrim$(sl1$)) <> "SCHLESWIG-SAVE" Then Close #svf: Return
+    If SaveNumOK%(sl2$) = 0 Or Val(sl2$) <> SAVE_VERSION Then Close #svf: Return
+    For sli = 1 To 20
+        If Eof(svf) Then Close #svf: Return
+        Line Input #svf, slv$(sli)
+    Next sli
+    If Not Eof(svf) Then Close #svf: Return   ' trailing garbage = incompatible
+    Close #svf
+    For sli = 1 To 20
+        If SaveNumOK%(slv$(sli)) = 0 Then Return
+    Next sli
+    svLvl = Val(slv$(1)): svHp = Val(slv$(2)): svDone& = Val(slv$(3))
+    svShots = Val(slv$(4)): svDmg = Val(slv$(5)): svRunEl = Val(slv$(6))
+    svSegShots = Val(slv$(7)): svSegDmg = Val(slv$(8)): svSegEl = Val(slv$(9))
+    svWpMask = Val(slv$(10)): svWpCur = Val(slv$(11))
+    For sli = 0 To WP_COUNT - 1: svMag(sli) = Val(slv$(12 + sli)): Next sli
+    For sli = 1 To AMMO_N: svAmmo(sli) = Val(slv$(12 + WP_COUNT + sli - 1)): Next sli
+    ' range validation — every field
+    If svLvl < 0 Or svLvl > 19 Then Return
+    If svHp < 1 Or svHp > 100 Then Return
+    If svDone& < 0 Or svShots < 0 Or svDmg < 0 Then Return
+    If svRunEl < 0 Or svRunEl > 86400 Or svSegEl < 0 Or svSegEl > 86400 Then Return
+    If svSegShots < 0 Or svSegDmg < 0 Then Return
+    If svWpMask < 0 Or svWpMask > 31 Or svWpCur < 0 Or svWpCur > WP_COUNT - 1 Then Return
+    For sli = 0 To WP_COUNT - 1
+        If svMag(sli) < 0 Or svMag(sli) > wpMag(sli) Then Return
+    Next sli
+    For sli = 1 To AMMO_N
+        If svAmmo(sli) < 0 Or svAmmo(sli) > capAmmo(sli) Then Return
+    Next sli
+    saveOK = 1
+    Return
+
+' CheckSave (0.2.0-f JOB 2): refresh saveOK for the menu CONTINUE row, once per menu visit
+CheckSave:
+    Gosub LoadSave
+    saveChecked = 1
+    Return
+
+' ContinueAction (0.2.0-f JOB 2): the CONTINUE row — apply the checkpoint, or loud-fail
+' (SAVE INCOMPATIBLE on screen + fresh-start fallback; never crash, never garbage)
+ContinueAction:
+    If saveOK Then
+        gameMode$ = "campaign": menuPick = 0
+        lstFile$ = "maps/levels.lst"
+        Gosub LoadLevelsLst
+        If loadFatal Then Print fatalMsg$: state$ = "fatal": Return
+        If svLvl > lvlN - 1 Then svLvl = lvlN - 1
+        If svLvl < 0 Then svLvl = 0
+        lvlIdx = svLvl
+        hp = svHp: doneScore& = svDone&
+        shotsFired = svShots: dmgTaken = svDmg
+        runT0 = Timer - svRunEl: If runT0 > Timer Then runT0 = Timer
+        lvResetHp = 0   ' CONTINUE keeps the saved hp through LoadLevel (0.2.0-f JOB 3)
+        Gosub LoadLevel
+        lvResetHp = 1
+        ' restore the level segment counters AFTER LoadLevel snapshotted them (score continuity)
+        segShots = svSegShots: segDmg = svSegDmg
+        segT0 = Timer - svSegEl: If segT0 > Timer Then segT0 = Timer
+        segStartT = Timer
+        For wi = 0 To WP_COUNT - 1
+            If (svWpMask And (2 ^ wi)) Then wpOwned(wi) = 1 Else wpOwned(wi) = 0
+            wpMagNow(wi) = svMag(wi): wpRlT!(wi) = 0
+        Next wi
+        wpCur = svWpCur
+        For wi = 1 To AMMO_N: ammoN(wi) = svAmmo(wi): segAmmoN(wi) = ammoN(wi): Next wi
+        saveMsg$ = ""
+        SOUND 300, 2: SOUND 150, 3
+    Else
+        Gosub StartRun
+        saveMsg$ = "SAVE INCOMPATIBLE - NEW GAME STARTED"   ' loud-fail + fresh-start fallback (set AFTER StartRun, which clears it)
+        SOUND 300, 2: SOUND 150, 3
+    End If
     Return
 
 ' ApplyMapSpawns: push map spawn lists into the live arrays; reset keys + doors
@@ -15733,9 +15921,204 @@ SelftestDrive:
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 71 -> fas12 (final win -> SELFTEST OK)
+                    testPhase = 72: testT0 = Timer: testFlag = 0   ' chain: 71 -> 72 (0.2.0-f save system) -> ... -> 76 -> fas12
                 Else
                     stMsg$ = "FAIL 9n-hat-audit ok=" + Str$(c71ok) + "/7 hue=" + Str$(c71hue) + " emblem=" + Str$(c71emblem) + " bad=" + Str$(c71bad)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 72  ' 0.2.0-f JOB 4 10a-save-roundtrip: build run state -> SaveGame -> mutate -> LoadSave -> every field identical
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "campaign"
+                lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 2: hp = 37: doneScore& = 12345
+                shotsFired = 11: dmgTaken = 22: runT0 = Timer - 120
+                segShots = 5: segDmg = 6: segT0 = Timer - 30: segStartT = Timer
+                For c72j = 0 To WP_COUNT - 1: wpOwned(c72j) = 0: wpMagNow(c72j) = wpMag(c72j): wpRlT!(c72j) = 0: Next c72j
+                wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_CANNON) = 1: wpCur = WP_MUSKET
+                wpMagNow(WP_MUSKET) = 0: wpMagNow(WP_BLUNDER) = 1   ' partial magazines
+                ammoN(1) = 7: ammoN(2) = 3: ammoN(3) = 12: ammoN(4) = 0
+                Gosub SaveGame
+                ' mutate ALL state, then load and compare
+                lvlIdx = 0: hp = 99: doneScore& = 0: shotsFired = 0: dmgTaken = 0: runT0 = Timer
+                segShots = 0: segDmg = 0: segT0 = Timer: segStartT = Timer
+                For c72j = 0 To WP_COUNT - 1: wpOwned(c72j) = 0: wpMagNow(c72j) = 0: Next c72j
+                wpCur = WP_AXE
+                For c72j = 1 To AMMO_N: ammoN(c72j) = 0: Next c72j
+                Gosub LoadSave
+                c72ok = 0
+                If saveOK = 1 Then c72ok = c72ok + 1
+                If svLvl = 2 And svHp = 37 And svDone& = 12345 And svShots = 11 And svDmg = 22 Then c72ok = c72ok + 1
+                If svRunEl >= 119 And svRunEl <= 122 Then c72ok = c72ok + 1   ' runElapsed ~120 s
+                If svSegShots = 5 And svSegDmg = 6 And svSegEl >= 29 And svSegEl <= 32 Then c72ok = c72ok + 1
+                If svWpMask = 19 And svWpCur = WP_MUSKET Then c72ok = c72ok + 1   ' axe+musket+cannon = 1+2+16
+                If svMag(WP_MUSKET) = 0 And svMag(WP_BLUNDER) = 1 And svMag(WP_AXE) = wpMag(WP_AXE) And svMag(WP_MG) = wpMag(WP_MG) Then c72ok = c72ok + 1
+                If svAmmo(1) = 7 And svAmmo(2) = 3 And svAmmo(3) = 12 And svAmmo(4) = 0 Then c72ok = c72ok + 1
+                If c72ok = 7 Then
+                    stMsg$ = "PASS 10a-save-roundtrip (SaveGame -> mutate -> LoadSave: saveOK=1, all 7 field groups identical — lvl/hp/score/counters/elapsed/weapon mask+cur/mags/ammo pools)"
+                    Gosub STLog
+                    testPhase = 73: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 10a-save-roundtrip ok=" + Str$(c72ok) + "/7 saveOK=" + Str$(saveOK) + " lvl=" + Str$(svLvl) + " hp=" + Str$(svHp) + " mask=" + Str$(svWpMask) + " a1=" + Str$(svAmmo(1))
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 73  ' 0.2.0-f JOB 4 10b-save-corrupt: garbage file -> LoadSave saveOK=0 (no crash) -> ContinueAction loud-fails to fresh start
+            If testFlag = 0 Then
+                c73f = FreeFile
+                Open saveFile$ For Output As #c73f
+                Print #c73f, "GARBAGE-NOT-A-SAVE"
+                Print #c73f, "1"
+                Print #c73f, "notanumber"
+                Close #c73f
+                Gosub LoadSave
+                c73ok = 0
+                If saveOK = 0 Then c73ok = c73ok + 1   ' corrupt detected, no crash
+                c73sr0 = startRuns: c73hp0 = hp
+                Gosub ContinueAction   ' must take the INCOMPATIBLE fallback path
+                If InStr(saveMsg$, "INCOMPATIBLE") > 0 Then c73ok = c73ok + 1
+                If startRuns = c73sr0 + 1 And hp = 100 Then c73ok = c73ok + 1   ' fresh-start fallback taken (StartRun, hp=100)
+                If c73ok = 3 Then
+                    stMsg$ = "PASS 10b-save-corrupt (garbage file -> saveOK=0, no crash; CONTINUE -> 'SAVE INCOMPATIBLE' on screen + fresh StartRun fallback, hp=100)"
+                    Gosub STLog
+                    testPhase = 74: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 10b-save-corrupt ok=" + Str$(c73ok) + "/3 saveOK=" + Str$(saveOK) + " msg=" + saveMsg$ + " sr=" + Str$(startRuns - c73sr0) + " hp=" + Str$(hp)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 74  ' 0.2.0-f JOB 4 10c-save-version: valid-looking file with SAVE_VERSION 99 -> INCOMPATIBLE
+            If testFlag = 0 Then
+                c74f = FreeFile
+                Open saveFile$ For Output As #c74f
+                Print #c74f, "SCHLESWIG-SAVE"
+                Print #c74f, "99"
+                For c74j = 1 To 20: Print #c74f, "1": Next c74j
+                Close #c74f
+                Gosub LoadSave
+                If saveOK = 0 Then
+                    stMsg$ = "PASS 10c-save-version (SAVE_VERSION 99 file -> saveOK=0, INCOMPATIBLE path, no crash)"
+                    Gosub STLog
+                    testPhase = 75: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 10c-save-version saveOK=" + Str$(saveOK) + " (version 99 must be rejected)"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 75  ' 0.2.0-f JOB 4 10d-hp-persistence: VIDARE keeps hp through LoadLevel; death-restart and NEW GAME reset to 100
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "campaign"
+                lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 0
+                lvResetHp = 1: Gosub LoadLevel: lvResetHp = 1   ' default: LoadLevel resets hp
+                c75a = (hp = 100)
+                hp = 18: lvlIdx = 1: lvResetHp = 0: Gosub LoadLevel: lvResetHp = 1   ' VIDARE path: hp persists
+                c75b = (hp = 18)
+                hp = 55: lvResetHp = 1: Gosub LoadLevel   ' death-restart path: default reset
+                c75c = (hp = 100)
+                hp = 77: Gosub StartRun   ' NEW GAME: StartRun sets hp=100
+                c75d = (hp = 100)
+                If c75a And c75b And c75c And c75d Then
+                    stMsg$ = "PASS 10d-hp-persistence (LoadLevel lvResetHp=1 -> hp=100; VIDARE lvResetHp=0 -> hp stays 18; death-restart -> 100; StartRun -> 100 — no free heal on win-progression)"
+                    Gosub STLog
+                    testPhase = 76: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 10d-hp-persistence a=" + Str$(c75a) + " b=" + Str$(c75b) + " c=" + Str$(c75c) + " d=" + Str$(c75d) + " hp=" + Str$(hp)
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+        Case 76  ' 0.2.0-f JOB 4 10e-menu-continue: valid save -> CONTINUE enabled + loads it; no save -> grayed + E loud-fails to fresh start
+            If testFlag = 0 Then
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "campaign"
+                lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 2: hp = 42: doneScore& = 777: shotsFired = 3: dmgTaken = 4: runT0 = Timer - 50
+                segShots = 3: segDmg = 4: segT0 = Timer - 20: segStartT = Timer
+                For c76j = 0 To WP_COUNT - 1: wpOwned(c76j) = 0: wpMagNow(c76j) = wpMag(c76j): Next c76j
+                wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: ammoN(1) = 9: ammoN(2) = 2
+                Gosub SaveGame
+                saveMsg$ = ""
+                state$ = "menu": menuPick = 0: saveChecked = 0: selIdx = 1: c76key$ = ""
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And Timer - testT0 >= 0.3 Then
+                ' a menu frame ran -> CheckSave ran: CONTINUE must be ENABLED (valid save present)
+                c76a = (saveOK = 1 And saveChecked = 1 And svLvl = 2 And svHp = 42)
+                c76key$ = "e"   ' press E on row 1 (CONTINUE)
+                testFlag = 2: testT0 = Timer
+            End If
+            If testFlag = 2 And Timer - testT0 >= 0.2 Then
+                ' CONTINUE fired: checkpoint applied (lvlIdx=2, hp=42 persisted through LoadLevel), still in fadeout (0.4 s fade)
+                ' 0.2.0-f conscious edit: fadeout is only 0.4 s and frame time on a loaded box can exceed it,
+                ' so accept fadeout OR the already-advanced playing state — the strict assertions are lvlIdx/hp
+                c76b = (lvlIdx = 2 And hp = 42 And (state$ = "fadeout" Or state$ = "playing"))
+                If c76a <> 0 And c76b <> 0 Then   ' QB64 booleans are -1/0, not 1/0
+                    ' now WITHOUT a save: grayed CONTINUE + E -> INCOMPATIBLE fallback
+                    Kill saveFile$
+                    Gosub CheckSave   ' refresh saveOK NOW (menu CheckSave runs after key handling — too late for the injected E)
+                    state$ = "menu": saveChecked = 1: selIdx = 1: saveMsg$ = ""
+                    c76sr0 = startRuns
+                    c76key$ = "e"
+                    testFlag = 3: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 10e-menu-continue a=" + Str$(c76a) + " b=" + Str$(c76b) + " saveOK=" + Str$(saveOK) + " lvl=" + Str$(lvlIdx) + " hp=" + Str$(hp) + " state=" + state$
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    ShutdownSound
+                    End
+                End If
+            End If
+            If testFlag = 3 And Timer - testT0 >= 0.8 Then
+                c76c = (saveOK = 0)   ' no save file -> CONTINUE grayed (saveOK=0)
+                c76d = (InStr(saveMsg$, "INCOMPATIBLE") > 0 And startRuns = c76sr0 + 1 And hp = 100)   ' E on grayed row -> loud-fail fresh start
+                If c76a <> 0 And c76b <> 0 And c76c <> 0 And c76d <> 0 Then   ' QB64 booleans are -1/0, not 1/0
+                    stMsg$ = "PASS 10e-menu-continue (valid save: CONTINUE enabled (saveOK=1, LVL 3) and loads it — lvlIdx=2, hp=42 persisted, fadeout; no save: row grayed (saveOK=0), E -> 'SAVE INCOMPATIBLE' + fresh StartRun hp=100)"
+                    Gosub STLog
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c76j = 0 To 10: enActive(c76j) = 0: Next c76j
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c76j = 0 To PR_MAX: prActive(c76j) = 0: Next c76j
+                    For c76j = 0 To WP_COUNT - 1: wpOwned(c76j) = 0: Next c76j
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 76 -> fas12 (final win -> SELFTEST OK)
+                Else
+                    stMsg$ = "FAIL 10e-menu-gray a=" + Str$(c76a) + " b=" + Str$(c76b) + " c=" + Str$(c76c) + " d=" + Str$(c76d) + " saveOK=" + Str$(saveOK) + " msg=" + saveMsg$ + " sr=" + Str$(startRuns - c76sr0) + " hp=" + Str$(hp)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog

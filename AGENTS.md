@@ -128,6 +128,23 @@ Never mentioned in README.
   vCurX/vCurY, MoveVirtualCursor, ButtonHit%,
   DrawCursor, cursorBuf&.
 
+## SAVE SYSTEM (0.2.0-f)
+- Single-slot checkpoint: one text file "schleswig.sav" in the game's working
+  directory. Line 1 = magic "SCHLESWIG-SAVE", line 2 = SAVE_VERSION (1), then one
+  integer field per line: level index, hp, doneScore, shotsFired, dmgTaken,
+  runElapsed, segShots, segDmg, segElapsed, wpOwned mask, wpCur, wpMagNow per
+  weapon, ammoN per type. EVERY field is validated on load (numeric + range);
+  any failure or missing file = INCOMPATIBLE.
+- Written exactly once per level-clear advance (VIDARE), never mid-level.
+  NEW GAME does NOT delete the save; it is overwritten at the next level clear.
+- Loud-fail rule: corrupt/version-mismatched save -> on-screen
+  "SAVE INCOMPATIBLE" + fresh-start fallback. Never crash, never load garbage.
+- Menu: CONTINUE (row 1, shows saved level, grayed out when no readable save)
+  above NEW GAME and QUIT GAME.
+- HP canon: hp persists through VIDARE (LoadLevel with lvResetHp=0); death
+  restart and NEW GAME reset to 100. Medkits are the only remedy — the
+  checkpoint stores the hp the player ENTERED the level with.
+
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
 - AI asymmetry + balance (the aggro-on-hit base from 6M/fade532 is the
