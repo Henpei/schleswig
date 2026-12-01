@@ -86,9 +86,9 @@ DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låse
 DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
 DIM trCalm, trShiftDown   ' 0.2.0-d.3 JOB 4: trCalm=1 -> calm PATROLL spawn; trShiftDown = SHIFT held (plain key = calm, SHIFT+key = old JAKT spawn)
 DIM trSlot, trT, trTX!, trTY!, trBX, trBY, trBestD!, trFound, trdx, trdy, tcx, tcy, tcx2, tcy2, trDD!, trHud$   ' 0.2.0-c.4 TestRangeSpawn working vars
-DIM gunSway, gunTX, gunTY, movedCells   ' Fas 4C working vars (selftest reads gunSway/gunX)
+DIM gunSway, gunTX, gunTY, movedCells, gunLerpK!   ' Fas 4C working vars (selftest reads gunSway/gunX); gunLerpK! = 0.2.0-g dt-scaled lerp factor
 DIM gunBW, gunBH, gunBuf&(WP_COUNT), gunBaseX, gunRendered   ' 6A: EN sprite-buffer PER VAPEN + rest pos + selftest counter
-DIM inj16r, gr16a, gr16b, gunX0, minGunX, mf16n, ej16, c16done   ' Fas 4C selftest working vars
+DIM inj16r, gr16a, gr16b, gunX0, minGunX, mf16n, ej16, c16done, mf16t0!, mf16dur!   ' Fas 4C selftest working vars; mf16t0!/mf16dur! = 0.2.0-g muzzle-flash duration (s)
 DIM c14hit, c14t   ' 6A: fas14c waits out the dodge GLIDE (0.2 s) before asserting the sidestep
 DIM inj17a, inj17b, inj17c, f17, ej17, k17, c17, el17, per17, d17, row17save$, mapW17save   ' Fas 5A selftest working vars
 DIM ej18, px18(20), py18(20), pch$(20), pm18, pj1&, pj2&, p18n, hash18&, row18save$, mapW18save, p18sway   ' Fas 5A-hotfix2 selftest vars
@@ -134,6 +134,10 @@ DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.
 DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52base2!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame, c52ma!, c52md!   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars — c52base2!: 0.2.0-c.8 fixture ball-speed save/restore
 DIM c53s, c53ok, c53key$, c53pe0, c53t!, c53ed!, c53audT!, c53aud$, c53n, c53i, c53balls, c53audit   ' Fas 53 (0.2.0-c.3 8i sustained fire + c53audit instrumentation flag; the global auditMode belongs to the 6H audit-bot) vars
 DIM c54s, c54ok, c54n, c54key$, c54pe0, c54dmg0, c54act, c54max, c54ed!, c54exp(4), c54armed   ' Fas 54 (0.2.0-c.4 TESTRANGE) vars
+DIM g77run, g77done, g77s1, g77s2, g77wall, g77i, g77zigSave!, g77ppx!, g77ppy!, g77maxhop!, g77dt!, g77dur!, g77t0!, gst!, ghop!   ' 0.2.0-g phases 77-79/81 twin-run runner vars
+DIM g77px!, g77py!, g77ang!, g77ex!, g77ey!, g77stam!, g77sc&, g77sim!   ' 0.2.0-g current-row results
+DIM g77Apx!, g77Apy!, g77Aang!, g77Aex!, g77Aey!, g77Astam!, g77Asc&, g77Asim!   ' 0.2.0-g row A (dt=1/60) results, kept for phases 78/79
+DIM g80n, g80hit, g80ok, g80maxd!, c77ok, g77Ash   ' 0.2.0-g phase 80 tunneling vars + 77-81 ok-counter + phase 81 row-A shots
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
 DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
@@ -279,7 +283,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "56b52e6"   ' 0.2.0-f: save system (checkpoint, CONTINUE/NEW GAME, hp persistence fix)
+Const strBuild$ = "c38add8"   ' 0.2.0-g: dt-audit (time-based simulation, hit substepping, twin-run determinism, 10x stability mandate)
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -385,6 +389,8 @@ DIM SHARED wpSplashR!(WP_COUNT), wpSplashDmg(WP_COUNT)
 DIM SHARED wpSoundR!(WP_COUNT)   ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker fiender inom radien (HAND CANNON=12, övriga 0)
 DIM SHARED wpOwned(WP_COUNT), wpCur, wpMagNow(WP_COUNT), wpRlT!(WP_COUNT)   ' ägda vapen, valt, magasin, reload-timer
 DIM SHARED wpSwitchT!, wpSwingT, qtdOn                              ' byte-animation / yx-sväng-timer / QTD
+DIM SHARED dtOverride!, simT!, simRunBase!, prMaxStep!              ' 0.2.0-g: frozen-dt test injection (dtOverride!>0 -> dt forced), simT! = dt-accumulated clock, simRunBase! = its zero point; prMaxStep! = max projectile substep this frame (tunneling probe 80)
+Const WP_SWING_DUR! = 3 / 60                                        ' 0.2.0-g: axe swing = 3 frames at 60 fps, now SECONDS (dt-based)
 DIM SHARED chd!, chx, chy, chmx, chmy, chddx, chddy, chsx, chsy, chstepx, chstepy   ' 6B-KOMPLETT CrosshairDDA hjälpvariabler
 DIM SHARED catdx, catdy, catdist, caang, catdistP, catcx, catgy, catrp             ' 6B-KOMPLETT live kanon-markör (render)
 DIM wpX(10), wpY(10), wpT(10), wpActive(10)                     ' live vapen-pickups
@@ -704,6 +710,7 @@ If selftest Then
     stMsg$ = "pre-lock-init: lockEngaged=" + Str$(lockEngaged) + " engages=" + Str$(lockEngages) + " (lås sker vid första fade-slut, ej vid init)": Gosub STLog
     lockHint = 1
     runT0 = Timer: shotsFired = 0: dmgTaken = 0: winPending = 0: runTimeFrozen = -1   ' highscore-counters i selftest
+    dtOverride! = 0   ' 0.2.0-g: frozen-dt injection OFF at selftest start (probes 77-81 set it per row)
     Gosub SpawnEnemies
     ' Fas 3.1-scenario: EN fiende i PATROLL utan LOS till spelaren (10.5,6.5)->(8.5,4.5)
     For i = 1 To 10: enActive(i) = 0: Next i
@@ -735,14 +742,17 @@ frames = 0
 fpsShow = 0
 lastTime = Timer
 prevTime = Timer
+dtOverride! = 0: simT! = 0: simRunBase! = 0   ' 0.2.0-g: frozen-dt injection OFF, sim clock zeroed
 
 Do
     curTime = Timer
     dt = curTime - prevTime
     If dt <= 0 Then dt = 1 / 60
-    If dt > 0.25 Then dt = 0.25
+    If dt > 0.05 Then dt = 0.05   ' 0.2.0-g law 2: dt clamp = max 1/20 s — a long frame is slow-mo, NEVER a teleport/physics breach (was 0.25)
     prevTime = curTime
+    If dtOverride! > 0 Then dt = dtOverride!: If dt > 0.05 Then dt = 0.05   ' 0.2.0-g: frozen-dt test injection (twin-run probes 77-81); same 1/20 clamp
     speed = dt * 60
+    simT! = simT! + dt   ' 0.2.0-g: dt-accumulated simulation clock (Hz-invariant score in frozen-dt mode)
 
     ' ======== INPUT: tangenter (WASD/pilar/ESC/SPACE) + mustömning ========
 
@@ -1681,7 +1691,7 @@ Do
             If mvL Then plDodgeDX! = dirY: plDodgeDY! = -dirX
             If mvR Then plDodgeDX! = -dirY: plDodgeDY! = dirX
             If Not mvL And Not mvR Then plDodgeDX! = -dirX: plDodgeDY! = -dirY   ' kort backsteg
-            shakeT = 4
+            shakeT = 4 / 60   ' 0.2.0-g: dodge FOV-kick was 4 frames, now 4/60 s
             PlaySound SND_DODGE
         End If
         plDodgeKeyPrev = dodgeKey
@@ -1847,9 +1857,9 @@ Do
     gunSway = -turnDelta * gunSwayGain
     If gunSway > gunSwayMax Then gunSway = gunSwayMax
     If gunSway < -gunSwayMax Then gunSway = -gunSwayMax
-    recoil = recoil * gunRecoilDecay!
-    If muzzleT > 0 Then muzzleT = muzzleT - 1
-    If shakeT > 0 Then shakeT = shakeT - 1
+    recoil = recoil * gunRecoilDecay! ^ speed   ' 0.2.0-g: per-frame decay -> per-second (0.82^(dt*60)); identical at 60 fps
+    If muzzleT > 0 Then muzzleT = muzzleT - dt: If muzzleT < 0 Then muzzleT = 0   ' 0.2.0-g: muzzle flash frames -> SECONDS (clamped so =0 is reachable)
+    If shakeT > 0 Then shakeT = shakeT - dt: If shakeT < 0 Then shakeT = 0      ' 0.2.0-g: screen shake frames -> SECONDS (clamped)
     ' 6A: reload-timer per vapen (magasin fylls från ammo-poolen när timern når 0)
     For i = 0 To WP_COUNT - 1
         If wpRlT!(i) > 0 Then
@@ -1880,12 +1890,14 @@ Do
     End If
     wpSwingLift = 0
     If wpSwingT > 0 Then
-        wpSwingT = wpSwingT - 1
-        wpSwingLift = Sin((wpSwingT / 3) * 3.14159265) * gunBH * 0.25   ' sväng: fram-ner, 3 fr
+        wpSwingT = wpSwingT - dt   ' 0.2.0-g: swing frames -> SECONDS (WP_SWING_DUR! = 3/60 s)
+        If wpSwingT < 0 Then wpSwingT = 0   ' clamp so =0 is reachable
+        wpSwingLift = Sin((wpSwingT / WP_SWING_DUR!) * 3.14159265) * gunBH * 0.25   ' sväng: fram-ner
     End If
     gunTY = gunTY + wpSwitchLow - wpSwingLift
-    gunX = gunX + (gunTX - gunX) * gunLerp!
-    gunY = gunY + (gunTY - gunY) * gunLerp!
+    gunLerpK! = 1 - (1 - gunLerp!) ^ speed   ' 0.2.0-g: per-frame lerp -> dt-scaled (identical at 60 fps)
+    gunX = gunX + (gunTX - gunX) * gunLerpK!
+    gunY = gunY + (gunTY - gunY) * gunLerpK!
     ' pitch = vertikal lutning i pixlar. Minus här: mus UPP (mdy<0) ska ge titta upp.
     pitch = pitch - mdy * pitchSens
     If pitch > RH * 0.9 Then pitch = RH * 0.9
@@ -2044,8 +2056,8 @@ Do
                 gdx2 = tgx2 - enX(i): gdy2 = tgy2 - enY(i)
                 gdist2 = Sqr(gdx2 * gdx2 + gdy2 * gdy2)
                 If gdist2 > 0.01 Then
-                    ' EN sub-steg per frame: max 0.3 cell/frame, kollisionscheckad
-                    gstep = gdist2: If gstep > 0.3 Then gstep = 0.3
+                    ' EN sub-steg: max 0.3 cell per 1/60 s (0.3 * speed), kollisionscheckad — 0.2.0-g: was 0.3 cell/FRAME (fps-dependent)
+                    gstep = gdist2: If gstep > 0.3 * speed Then gstep = 0.3 * speed
                     nex2 = enX(i) + gdx2 / gdist2 * gstep
                     ney2 = enY(i) + gdy2 / gdist2 * gstep
                     If OpenCell%(Int(nex2 + Sgn(nex2 - enX(i)) * 0.2), Int(enY(i))) Then enX(i) = nex2
@@ -2344,7 +2356,7 @@ Do
         If wpMelee(wpn) Then
             ' 6A YXA: melee-sväng — ingen ammo, kon framför spelaren (~1 cell, ~45°)
             shotsFired = shotsFired + 1
-            wpSwingT = 3
+            wpSwingT = WP_SWING_DUR!   ' 0.2.0-g: was 3 frames, now 3/60 s
             pitch = pitch + 3
             PlaySoundVol SND_HIT, 0.7
             hitMelee = 1
@@ -2364,7 +2376,7 @@ Do
                 End If
             Next i
             hitMelee = 0
-            recoil = wpRecoil!(wpn): shakeT = wpShake!(wpn)
+            recoil = wpRecoil!(wpn): shakeT = wpShake!(wpn) / 60   ' 0.2.0-g: shake frames -> seconds
         Else
             wat = wpAmmoT(wpn)
             wCanFire = 0
@@ -2438,7 +2450,7 @@ Do
                     Gosub SoundWake
                 End If
                 flashTime = Timer
-                recoil = wpRecoil!(wpn): muzzleT = gunMuzzleFrames: shakeT = wpShake!(wpn)   ' per-vapen rekyl/shake
+                recoil = wpRecoil!(wpn): muzzleT = gunMuzzleFrames / 60: shakeT = wpShake!(wpn) / 60   ' 0.2.0-g: per-vapen rekyl/shake, frames -> seconds
             Else
                 hpMsg$ = "CLICK"
                 hpMsgTime = Timer
@@ -3368,7 +3380,7 @@ Do
     ' few px over a black fill (1-2 frames after a shot).
     If shakeT > 0 Then
         Line (0, 0)-(RW - 1, RH - 1), _RGB32(0, 0, 0), BF
-        If shakeT Mod 2 = 0 Then shkX = gunShakeAmp: shkY = -gunShakeAmp Else shkX = -gunShakeAmp: shkY = gunShakeAmp
+        If Int(shakeT * 60) Mod 2 = 0 Then shkX = gunShakeAmp: shkY = -gunShakeAmp Else shkX = -gunShakeAmp: shkY = gunShakeAmp   ' 0.2.0-g: shakeT is now seconds — frame-parity at 60 fps = Int(shakeT*60) parity
         _PutImage (shkX, shkY)-(RW - 1 + shkX, RH - 1 + shkY), buf&
     Else
         _PutImage (0, 0)-(RW - 1, RH - 1), buf&
@@ -4212,6 +4224,10 @@ FreezeAtLastKill:
 Function CurRunTime%
     If runTimeFrozen >= 0 Then
         CurRunTime% = runTimeFrozen
+    ElseIf dtOverride! > 0 Then
+        ' 0.2.0-g: frozen-dt test mode — score clock runs on the dt-accumulated sim clock,
+        ' so the highscore is Hz-invariant in twin-run probes (probe 81). Real play: wall clock.
+        CurRunTime% = Int(simT! - simRunBase!)
     Else
         CurRunTime% = Int(Timer - runT0)
     End If
@@ -4544,6 +4560,7 @@ StartRun:
     ' ENDA start-vägen (meny START-klick/SPACE + pendingStart från VIDARE).
     ' startRuns räknar triggeringar — selftest fas12b bevisar att VIDARE går här.
     startRuns = startRuns + 1
+    simRunBase! = simT!   ' 0.2.0-g: sim-clock zero point follows StartRun
     hp = 100: ammoN(1) = startAmmo
     saveMsg$ = ""   ' 0.2.0-f: clear any SAVE INCOMPATIBLE line on a fresh run
     doneScore& = 0   ' 6D FIX G: ny runda nollställer löpande total + per-bana scores
@@ -5810,6 +5827,7 @@ UpdateProjectiles:
                 move! = prSpd!(pi) * dt
                 steps = Int(move! / 0.1) + 1
                 stp! = move! / steps
+                If stp! > prMaxStep! Then prMaxStep! = stp!   ' 0.2.0-g probe 80: max advance per collision check (rule: <= 0.3 cells, code uses 0.1)
                 dead = 0
                 For s = 1 To steps
                     nx = prX(pi) + prDX(pi) * stp!
@@ -7063,7 +7081,7 @@ SelftestDrive:
                 If recoil > 10 And muzzleT > 0 And shakeT > 0 Then
                     stMsg$ = "PASS fas16a-recoil-trigger (recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " muzzleT=" + Str$(muzzleT) + " shakeT=" + Str$(shakeT) + " right after 1 shot)"
                     Gosub STLog
-                    testFlag = 2: testT0 = Timer: mf16n = 0
+                    testFlag = 2: testT0 = Timer: mf16n = 0: mf16t0! = simT!   ' 0.2.0-g: muzzleT is now SECONDS — measure flash duration in SIM time (Timer resolution is too coarse at high fps)
                 ElseIf Timer - testT0 >= 1 Then
                     stMsg$ = "FAIL fas16a-recoil recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " muzzleT=" + Str$(muzzleT) + " shakeT=" + Str$(shakeT)
                     Gosub STLog
@@ -7074,14 +7092,18 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 2 Then
+                ' 0.2.0-g CONSCIOUS EDIT: was "muzzleT>0 for 2..5 FRAMES" — a per-frame relation.
+                ' dt-equivalent: flash DURATION 3/60 s = 0.05 s, asserted in seconds (tolerance 0.02..0.12 s
+                ' = the old 2..5-frame window at 60 fps, plus margin for slow frames).
                 If muzzleT > 0 Then mf16n = mf16n + 1
                 If muzzleT = 0 Then
-                    If mf16n >= 2 And mf16n <= 5 Then
-                        stMsg$ = "PASS fas16d-muzzle-flash-frames (muzzleT>0 for " + Str$(mf16n) + " frames after the shot, then 0; recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " decaying)"
+                    mf16dur! = simT! - mf16t0!
+                    If mf16n >= 1 And mf16dur! >= 0.02 And mf16dur! <= 0.12 Then
+                        stMsg$ = "PASS fas16d-muzzle-flash-dur (muzzleT>0 for " + LTrim$(Str$(Int(mf16dur! * 1000) / 1000)) + " s = 3/60 s flash, " + Str$(mf16n) + " frames at this fps, then 0; recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " decaying)"
                         Gosub STLog
                         testFlag = 3: testT0 = Timer
                     Else
-                        stMsg$ = "FAIL fas16d-muzzle-frames mf16n=" + Str$(mf16n)
+                        stMsg$ = "FAIL fas16d-muzzle-dur dur=" + LTrim$(Str$(Int(mf16dur! * 1000) / 1000)) + " mf16n=" + Str$(mf16n)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -16116,7 +16138,7 @@ SelftestDrive:
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 76 -> fas12 (final win -> SELFTEST OK)
+                    testPhase = 77: testT0 = Timer: testFlag = 0   ' chain end: 76 -> 77 (0.2.0-g dt-audit probes) -> ... -> fas12
                 Else
                     stMsg$ = "FAIL 10e-menu-gray a=" + Str$(c76a) + " b=" + Str$(c76b) + " c=" + Str$(c76c) + " d=" + Str$(c76d) + " saveOK=" + Str$(saveOK) + " msg=" + saveMsg$ + " sr=" + Str$(startRuns - c76sr0) + " hp=" + Str$(hp)
                     Gosub STLog
@@ -16126,6 +16148,253 @@ SelftestDrive:
                     End
                 End If
             End If
+        Case 77   ' 0.2.0-g: twin-run dt=1/60 vs dt=1/200 — same scripted row (seeded RNG, frozen dt) -> identical end state
+            If testFlag = 0 Then
+                Gosub G77Setup
+                g77dt! = 1 / 60: dtOverride! = g77dt!: g77dur! = 2: g77t0! = simT!: g77run = 1: g77done = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                Gosub G77Row
+                If g77done Then
+                    g77Apx! = g77px!: g77Apy! = g77py!: g77Aang! = g77ang!: g77Aex! = g77ex!: g77Aey! = g77ey!
+                    g77Astam! = g77stam!: g77Asc& = g77sc&: g77Asim! = g77sim!: g77Ash = shotsFired
+                    Gosub G77Setup
+                    g77dt! = 1 / 200: dtOverride! = g77dt!: g77dur! = 2: g77t0! = simT!: g77run = 1: g77done = 0
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 > 60 Then
+                    stMsg$ = "FAIL 11a-twin-run rowA timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+            If testFlag = 2 Then
+                Gosub G77Row
+                If g77done Then
+                    c77ok = 0
+                    If Abs(g77px! - g77Apx!) <= 0.05 And Abs(g77py! - g77Apy!) <= 0.05 And Abs(g77ang! - g77Aang!) <= 0.05 Then c77ok = c77ok + 1
+                    If Abs(g77ex! - g77Aex!) <= 0.05 And Abs(g77ey! - g77Aey!) <= 0.05 Then c77ok = c77ok + 1
+                    If Abs(g77stam! - g77Astam!) <= 1 And Abs(g77sim! - g77Asim!) <= 0.05 And g77sc& = g77Asc& And shotsFired = g77Ash Then c77ok = c77ok + 1
+                    If g77wall = 0 Then c77ok = c77ok + 1
+                    If c77ok = 4 Then
+                        stMsg$ = "PASS 11a-twin-1/60-vs-1/200 (dpos<=0.05 cells, dang<=0.05, enemy<=0.05, stamina<=1, simT<=0.05 s, score EXACT " + Str$(g77sc&) + ", shots=" + Str$(shotsFired) + ", no wall breach)"
+                        Gosub STLog
+                        etZigAmp(ET_FOOT) = g77zigSave!: dtOverride! = 0
+                        testPhase = 78: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 11a-twin-run ok=" + Str$(c77ok) + "/4 dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000)) + " dpy=" + LTrim$(Str$(Int(Abs(g77py! - g77Apy!) * 1000) / 1000)) + " dex=" + LTrim$(Str$(Int(Abs(g77ex! - g77Aex!) * 1000) / 1000)) + " scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 120 Then
+                    stMsg$ = "FAIL 11a-twin-run rowB timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 78   ' 0.2.0-g: dt=1/18 clamps to 1/20 — slow-mo NOT glitch: no wall breach, no teleport, end near row A
+            If testFlag = 0 Then
+                Gosub G77Setup
+                g77dt! = 1 / 18: dtOverride! = g77dt!: g77dur! = 2: g77t0! = simT!: g77run = 1: g77done = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                Gosub G77Row
+                If g77done Then
+                    c77ok = 0
+                    If g77wall = 0 Then c77ok = c77ok + 1
+                    If g77maxhop! <= 0.7 Then c77ok = c77ok + 1   ' per-frame hop bound (no teleport at clamp)
+                    If Abs(g77px! - g77Apx!) <= 0.5 And Abs(g77py! - g77Apy!) <= 0.5 And Abs(g77ex! - g77Aex!) <= 0.5 And Abs(g77ey! - g77Aey!) <= 0.5 Then c77ok = c77ok + 1
+                    If c77ok = 3 Then
+                        stMsg$ = "PASS 11b-clamp-1/20 (dt=1/18 -> clamp 0.05: no wall breach, maxhop=" + LTrim$(Str$(Int(g77maxhop! * 1000) / 1000)) + " cells/frame, end within 0.5 cells of the 1/60 row)"
+                        Gosub STLog
+                        etZigAmp(ET_FOOT) = g77zigSave!: dtOverride! = 0
+                        testPhase = 79: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 11b-clamp ok=" + Str$(c77ok) + "/3 wall=" + Str$(g77wall) + " maxhop=" + LTrim$(Str$(Int(g77maxhop! * 1000) / 1000)) + " dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 60 Then
+                    stMsg$ = "FAIL 11b-clamp timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 79   ' 0.2.0-g: dt=1/390 (fast machine) — zero behavior change vs the 1/60 row
+            If testFlag = 0 Then
+                Gosub G77Setup
+                g77dt! = 1 / 390: dtOverride! = g77dt!: g77dur! = 2: g77t0! = simT!: g77run = 1: g77done = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                Gosub G77Row
+                If g77done Then
+                    c77ok = 0
+                    If Abs(g77px! - g77Apx!) <= 0.05 And Abs(g77py! - g77Apy!) <= 0.05 And Abs(g77ang! - g77Aang!) <= 0.05 Then c77ok = c77ok + 1
+                    If Abs(g77ex! - g77Aex!) <= 0.05 And Abs(g77ey! - g77Aey!) <= 0.05 Then c77ok = c77ok + 1
+                    If g77sc& = g77Asc& And g77wall = 0 Then c77ok = c77ok + 1
+                    If c77ok = 3 Then
+                        stMsg$ = "PASS 11c-twin-1/390 (dt=1/390 vs 1/60: dpos<=0.05, enemy<=0.05, score EXACT " + Str$(g77sc&) + " — zero behavior change at high fps)"
+                        Gosub STLog
+                        etZigAmp(ET_FOOT) = g77zigSave!: dtOverride! = 0
+                        testPhase = 80: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 11c-twin-1/390 ok=" + Str$(c77ok) + "/3 dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000)) + " scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 120 Then
+                    stMsg$ = "FAIL 11c-twin-1/390 timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 80   ' 0.2.0-g: tunneling proof — 16 cells/s ball point-blank at an enemy boundary hits EVERY run (10 runs, dt 1/60 and 1/20 alternating)
+            If testFlag = 0 Then
+                Gosub G77Setup
+                g80n = 0: g80hit = 0: g80maxd! = 0: prMaxStep! = 0
+                dtOverride! = 1 / 60
+                enX(0) = 8.5: enY(0) = 12.5: enHP(0) = etHP(ET_FOOT): enState(0) = 1: enSeen(0) = 1: enSpd(0) = 0
+                prActive(0) = 1: prType(0) = PR_BALL: prOwner(0) = 0: prDmg(0) = 5
+                prX(0) = 6.9: prY(0) = 12.5: prZ(0) = 0.5: prDX(0) = 1: prDY(0) = 0: prDZ(0) = 0
+                prSpd!(0) = 16: prBornT(0) = Timer
+                g77ppx! = prX(0): g77ppy! = prY(0)
+                g77t0! = simT!: g77dur! = 0.6
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If prActive(0) Then
+                    ghop! = Sqr((prX(0) - g77ppx!) ^ 2 + (prY(0) - g77ppy!) ^ 2)
+                    If ghop! > g80maxd! Then g80maxd! = ghop!
+                    g77ppx! = prX(0): g77ppy! = prY(0)
+                End If
+                If prActive(0) = 0 Or simT! - g77t0! >= g77dur! Then
+                    If enHP(0) < etHP(ET_FOOT) Then g80hit = g80hit + 1
+                    g80n = g80n + 1
+                    If g80n >= 10 Then
+                        If g80hit = 10 And prMaxStep! <= 0.3 And g80maxd! <= 16 * 0.05 + 0.001 Then
+                            stMsg$ = "PASS 11d-tunneling (10/10 point-blank 16 cells/s balls hit — no hop-past; max advance per collision check=" + LTrim$(Str$(Int(prMaxStep! * 1000) / 1000)) + " cells <= 0.3; max per-frame displacement=" + LTrim$(Str$(Int(g80maxd! * 1000) / 1000)) + " <= 0.8)"
+                            Gosub STLog
+                            etZigAmp(ET_FOOT) = g77zigSave!: dtOverride! = 0
+                            testPhase = 81: testT0 = Timer: testFlag = 0
+                        Else
+                            stMsg$ = "FAIL 11d-tunneling hits=" + Str$(g80hit) + "/10 maxStep=" + LTrim$(Str$(Int(prMaxStep! * 1000) / 1000)) + " maxd=" + LTrim$(Str$(Int(g80maxd! * 1000) / 1000))
+                            Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        End If
+                    Else
+                        If g80n Mod 2 = 0 Then dtOverride! = 1 / 60 Else dtOverride! = 1 / 20   ' 1/20 = the dt clamp
+                        enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enHP(0) = etHP(ET_FOOT): enState(0) = 1: enSeen(0) = 1: enSpd(0) = 0   ' re-arm ALIVE (run 0 may have killed the foot)
+                        prActive(0) = 1: prType(0) = PR_BALL: prOwner(0) = 0: prDmg(0) = 5
+                        prX(0) = 6.9: prY(0) = 12.5: prZ(0) = 0.5: prDX(0) = 1: prDY(0) = 0: prDZ(0) = 0
+                        prSpd!(0) = 16: prBornT(0) = Timer
+                        g77ppx! = prX(0): g77ppy! = prY(0)
+                        g77t0! = simT!: testT0 = Timer
+                    End If
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 11d-tunneling run=" + Str$(g80n) + " stuck (prActive=" + Str$(prActive(0)) + ")"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 81   ' 0.2.0-g: Hz-invariant highscore — same scenario at dt=1/60 vs 1/200 -> IDENTICAL score (exact)
+            If testFlag = 0 Then
+                Gosub G77Setup
+                g77dt! = 1 / 60: dtOverride! = g77dt!: g77dur! = 3: g77t0! = simT!: g77run = 1: g77done = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                Gosub G77Row
+                If g77done Then
+                    g77Asc& = g77sc&: g77Ash = shotsFired
+                    Gosub G77Setup
+                    g77dt! = 1 / 200: dtOverride! = g77dt!: g77dur! = 3: g77t0! = simT!: g77run = 1: g77done = 0
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 > 90 Then
+                    stMsg$ = "FAIL 11e-score rowA timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+            If testFlag = 2 Then
+                Gosub G77Row
+                If g77done Then
+                    If g77sc& = g77Asc& And shotsFired = g77Ash Then
+                        stMsg$ = "PASS 11e-hz-invariant-score (dt=1/60 vs 1/200, 3 sim-s: score EXACT " + Str$(g77sc&) + " both rows, shots=" + Str$(shotsFired) + " both — highscore is Hz-invariant)"
+                        Gosub STLog
+                        etZigAmp(ET_FOOT) = g77zigSave!: dtOverride! = 0
+                        ' chain end: 81 -> fas12 (final win -> SELFTEST OK)
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For g77i = 0 To 10: enActive(g77i) = 0: Next g77i
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For g77i = 0 To PR_MAX: prActive(g77i) = 0: Next g77i
+                        For g77i = 0 To WP_COUNT - 1: wpOwned(g77i) = 0: Next g77i
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        saveChecked = 0: saveMsg$ = ""
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 11e-score scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&) + " shotsA=" + Str$(g77Ash) + " shotsB=" + Str$(shotsFired)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 150 Then
+                    stMsg$ = "FAIL 11e-score rowB timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
     End Select
+    Return
+
+' G77Setup (0.2.0-g): reset the world to the shared twin-run scenario — open row-12 corridor of the
+' 16x16 selftest map, player at (2.5,12.5) facing +x, one disarmed JAKT FOOT at (12.5,12.5) with
+' zigzag disabled (straight BFS) so the row is deterministic in SIM time. Seeded RNG per row.
+G77Setup:
+    mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+    Gosub PlayerStartInit: pitch = 0: hp = 100: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0: fireBtn = 0
+    For g77i = 0 To 10: enActive(g77i) = 0: Next g77i
+    For g77i = 0 To PR_MAX: prActive(g77i) = 0: Next g77i
+    enX(0) = 12.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
+    enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = etSpd!(ET_FOOT)
+    enState(0) = 1: enSeen(0) = 1: enLastSeen(0) = Timer: enLx(0) = 2.5: enLy(0) = 12.5
+    enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enCalmT(0) = 0: enDodgeOn(0) = 0
+    g77zigSave! = etZigAmp(ET_FOOT): etZigAmp(ET_FOOT) = 0   ' no wall-clock zigzag re-rolls inside a frozen-dt row
+    px = 2.5: py = 12.5: angle = 0
+    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+    ammoN(1) = 20: lastShotTime = -1
+    shotsFired = 0: dmgTaken = 0: runTimeFrozen = -1: runT0 = Timer: simRunBase! = simT!
+    score = 0: liveScore& = CalcScore&
+    bfsForX = -1: bfsForY = -1
+    winPending = 0: restarts = 0
+    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+    g77s1 = 0: g77s2 = 0: g77wall = 0: g77maxhop! = 0: g77ppx! = px: g77ppy! = py
+    aiSeed& = 777: Randomize 4242   ' seeded RNG per the 6M rule — every row starts from the same stream
+    state$ = "playing"
+    Return
+
+' G77Row (0.2.0-g): one frozen-dt scripted row, driven by SIM time (simT!). Caller sets
+' dtOverride!/g77dur!/g77t0!/g77run=1. Walks forward, turns left during sim [0.3,0.9) s,
+' fires the musket at sim 0.5 s and 1.5 s. Probes wall-breach and per-frame hop every frame.
+' On completion records end state into g77* result vars and sets g77done=1.
+G77Row:
+    If g77run = 0 Then Return
+    gst! = simT! - g77t0!
+    injMvF = 1
+    If gst! >= 0.3 And gst! < 0.9 Then injTurnL = 1 Else injTurnL = 0
+    If gst! >= 0.5 And g77s1 = 0 Then fireBtn = 1: g77s1 = 1
+    If gst! >= 1.5 And g77s2 = 0 Then fireBtn = 1: g77s2 = 1
+    If Solid%(Int(px), Int(py)) Then g77wall = 1
+    ghop! = Sqr((px - g77ppx!) ^ 2 + (py - g77ppy!) ^ 2)
+    If ghop! > g77maxhop! Then g77maxhop! = ghop!
+    g77ppx! = px: g77ppy! = py
+    If gst! >= g77dur! Then
+        g77run = 0: g77done = 1
+        g77px! = px: g77py! = py: g77ang! = angle
+        g77ex! = enX(0): g77ey! = enY(0)
+        g77stam! = stamina!: g77sc& = CalcScore&: g77sim! = gst!
+    End If
     Return
 

@@ -145,6 +145,22 @@ Never mentioned in README.
   restart and NEW GAME reset to 100. Medkits are the only remedy — the
   checkpoint stores the hp the player ENTERED the level with.
 
+## TIME & DETERMINISM (0.2.0-g)
+- Game logic NEVER counts in frames: all speeds are per second, all timers in
+  seconds (or dt-accumulated). `speed = dt * 60` is the frame-scale factor;
+  per-frame decay/lerp constants are applied as `c ^ speed` (identical at 60 fps).
+- dt clamp: dt is clamped to max 1/20 s. A long frame = slow-mo, NEVER a
+  teleport or physics breach.
+- Hit substepping: projectiles/pellets substep so NO single collision check
+  advances more than 0.3 cells (code uses 0.1; prMaxStep! records the max per
+  frame for probe 80) — continuous collision, no tunneling at any fps.
+- Input stays per-frame (polled); consequences are dt-scaled.
+- Save system untouched by dt: SAVE_VERSION 1, fields already seconds.
+- Future systems (DoT pools etc.) MUST be dt-based from birth.
+- Test hooks: dtOverride! > 0 forces a frozen dt per frame (clamped to 1/20);
+  simT! is the dt-accumulated clock; in frozen mode CurRunTime% runs on
+  simT! - simRunBase! so the highscore is Hz-invariant (probes 77-81).
+
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
 - AI asymmetry + balance (the aggro-on-hit base from 6M/fade532 is the
