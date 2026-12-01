@@ -271,7 +271,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "df4a594"
+Const strBuild$ = "1e3d5c4"
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -435,8 +435,7 @@ DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer o
 ' 6E FIX A: färgpalett enligt SPRITE-BRIEF.md §3 (EN källa; selftest 6e-s1 speglar mot briefens _RGB32-värden).
 ' Kan INTE vara Const (RGB32() är funktionsanrop) -> DIM SHARED + InitEnemyPalette.
 DIM SHARED spUniformBlue&, spUniformDeep&, spOfficerBlue&, spGeneralRed&, spHatBlack&, spHatBrim&
-DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type uniform split
-DIM SHARED spOfficerHat&, spGenHat&   ' 0.2.0-e.2 JOB 2b/3: O hat dark-green family, G hat dark-red family (hat audit)
+DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type uniform split (0.2.0-e.3: O/G hats are black again, K hat retinted blue — no extra hat vars)
 DIM SHARED spCrossWhite&, spGoldYellow&, spFaceSkin&, spBootBlack&, spMusketBrown&, spFeatherWhite&
 DIM SHARED spEyeDark&, spEyeAlertRed&
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
@@ -3719,9 +3718,9 @@ LOOP
 ' scale, etMinWave spawn gating wave (general additionally: wave Mod 5 = 0).
 InitEnemyTypes:
     ' 0.2.0-d.3 JOB 2 (AI asymmetry): etDodge!/etDodgeMelee! semantics = "shooters dodge, melee brutes do NOT". FOOT is pure melee -> 0/0 (never dodges); U/O/K dodge incoming fire; G never dodges (0, boss).
-    ' 0.2.0-e.2 captain's ruling: etCol& F = mellangrå (110,114,104), O = dark green (42,94,58), U = off-white (K gold + G green kept)
-    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0: etDodgeMelee!(ET_FOOT) = 0: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(110, 114, 104):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
-    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(42, 94, 58):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
+    ' 0.2.0-e.3 captain's rulings v3: etCol& F = neutral gray (118,118,118), O = deep forest green (18,42,26), U = off-white (K gold + G green kept)
+    etName$(ET_FOOT) = "FOOT SOLDIER":  etHP(ET_FOOT) = 4:  etDmg(ET_FOOT) = 10: etSpd!(ET_FOOT) = 0.45: etZigAmp(ET_FOOT) = 1: etDodge!(ET_FOOT) = 0: etDodgeMelee!(ET_FOOT) = 0: etShoot(ET_FOOT) = 0: etHold!(ET_FOOT) = 0:   etCol&(ET_FOOT) = _RGB32(118, 118, 118):   etSpr(ET_FOOT) = 0: etScale!(ET_FOOT) = 1:   etMinWave(ET_FOOT) = 1: etFireT!(ET_FOOT) = 0: etProjSpd!(ET_FOOT) = 0: etProjDmg(ET_FOOT) = 0: etMortarT!(ET_FOOT) = 0: etSplashR!(ET_FOOT) = 0: etSplashDmg(ET_FOOT) = 0   ' 6B-KOMPLETT: HP 3->4 så yxan (dmg 3) INTE one-shottar en foot (1 HP marginal kvar)
+    etName$(ET_OFFICER) = "OFFICER":    etHP(ET_OFFICER) = 6:  etDmg(ET_OFFICER) = 10: etSpd!(ET_OFFICER) = 0.6:  etZigAmp(ET_OFFICER) = 2: etDodge!(ET_OFFICER) = 0.4: etDodgeMelee!(ET_OFFICER) = 0.15: etShoot(ET_OFFICER) = 1: etHold!(ET_OFFICER) = 0:   etCol&(ET_OFFICER) = _RGB32(18, 42, 26):  etSpr(ET_OFFICER) = 0: etScale!(ET_OFFICER) = 1.1: etMinWave(ET_OFFICER) = 3: etFireT!(ET_OFFICER) = 1: etProjSpd!(ET_OFFICER) = 8: etProjDmg(ET_OFFICER) = 8: etMortarT!(ET_OFFICER) = 0: etSplashR!(ET_OFFICER) = 0: etSplashDmg(ET_OFFICER) = 0   ' 6F FIX D: officeren skjuter (kula spd 8 dmg 8, kadens 1 s, räckvidd 2-10)
     etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(235, 232, 220):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
     etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
     etName$(ET_GENERAL) = "GENERAL":    etHP(ET_GENERAL) = 25: etDmg(ET_GENERAL) = 10: etSpd!(ET_GENERAL) = 0.2:  etZigAmp(ET_GENERAL) = 0: etDodge!(ET_GENERAL) = 0: etDodgeMelee!(ET_GENERAL) = 0:    etShoot(ET_GENERAL) = 2: etHold!(ET_GENERAL) = 0:   etCol&(ET_GENERAL) = _RGB32(30, 90, 40):   etSpr(ET_GENERAL) = 0: etScale!(ET_GENERAL) = 1.4: etMinWave(ET_GENERAL) = ET_BOSS_STEP: etFireT!(ET_GENERAL) = 2: etProjSpd!(ET_GENERAL) = 0:   etProjDmg(ET_GENERAL) = 0: etMortarT!(ET_GENERAL) = 1.8: etSplashR!(ET_GENERAL) = 1.5: etSplashDmg(ET_GENERAL) = 25   ' 6F FIX D: G mörser-kadens 3->2 s (mest aggressiv)
@@ -3745,18 +3744,15 @@ InitEnemyTypes:
 ' källa i kod (kan ej vara Const då _RGB32() är ett funktionsanrop).
 ' Selftest 6e-s1 speglar dessa mot briefens värden.
 InitEnemyPalette:
-    ' 0.2.0-e JOB 2 + 0.2.0-e.2 captain's palette ruling: distance-readable uniforms —
-    ' F mellangrå (undyed wool, 1676) / U off-white / O dark green / K old blue + gold / G red.
-    ' 0.2.0-e.2: F's gray (110,114,104) stays distinct from C-ammo light blue (110,170,255)
-    ' (delta-L ~51) — checked in 6e-s2.
-    spUniformBlue& = _RGB32(110, 114, 104)
-    spFootHat& = _RGB32(80, 84, 76)
+    ' 0.2.0-e.3 captain's rulings v3: F = TRUE neutral gray (118,118,118 — balanced channels,
+    ' the e.2 (110,114,104) was green-tilted) / U off-white / O = MUCH darker forest green
+    ' (18,42,26) / K blue+gold / G red. F-gray vs C-ammo light blue delta-L ~45 — checked in 6e-s2.
+    spUniformBlue& = _RGB32(118, 118, 118)
+    spFootHat& = _RGB32(88, 88, 88)
     spUniformDeep& = _RGB32(235, 232, 220)
     spMuskHat& = _RGB32(198, 195, 185)
-    spOfficerBlue& = _RGB32(42, 94, 58)
-    spOfficerHat& = _RGB32(26, 58, 36)
+    spOfficerBlue& = _RGB32(18, 42, 26)
     spCaptainBlue& = _RGB32(22, 44, 110)
-    spGenHat& = _RGB32(110, 24, 24)
     spGeneralRed& = _RGB32(150, 28, 28)
     spHatBlack& = _RGB32(24, 24, 24)
     spHatBrim& = _RGB32(40, 40, 40)
@@ -3848,17 +3844,13 @@ Sub DrawEnemySprite (t%, fr%)
             Line (bx0 + 12, 0)-(bx1 - 12, 0), spMuskHat&
             Line (ESW \ 2 - 1, 5)-(ESW \ 2, 6), spGoldYellow&, BF   ' U: gul emblem-pixel
         Case ET_OFFICER
-            Line (bx0 + 5, 4)-(bx1 - 5, ay1 - 1), spOfficerHat&, BF   ' mellan-hatt i mörkgrön familj (0.2.0-e.2 hat audit)
+            Line (bx0 + 5, 4)-(bx1 - 5, ay1 - 1), spHatBlack&, BF   ' mellan-hatt SVART (0.2.0-e.3: shape restored byte-for-byte from df4a594, black per captain's ruling)
         Case ET_CAPTAIN, ET_GENERAL
-            If t% = ET_GENERAL Then
-                Line (bx0 + 2, 6)-(bx1 - 2, ay1 - 1), spGenHat&, BF   ' G: bred hatt i mörkröd familj (0.2.0-e.2 hat audit)
-            Else
-                Line (bx0 + 2, 6)-(bx1 - 2, ay1 - 1), spHatBlack&, BF   ' K: bred hatt
-            End If
             If t% = ET_CAPTAIN Then
-                Line (bx0 + 2, ay1 - 3)-(bx1 - 2, ay1 - 2), spCaptainBlue&   ' K: blått hattband (blå+guld-familj, 0.2.0-e.2)
+                Line (bx0 + 2, 6)-(bx1 - 2, ay1 - 1), spCaptainBlue&, BF   ' K: bred hatt — ORIGINAL shape from df4a594, retinted blue only (0.2.0-e.3: no new bands/geometry)
                 Line (bx0, ay1 - 1)-(bx1, ay1 - 1), spGoldYellow&   ' K: guldkant
             Else
+                Line (bx0 + 2, 6)-(bx1 - 2, ay1 - 1), spHatBlack&, BF   ' G: bred hatt SVART (restored from df4a594)
                 Line (bx0, ay1 - 1)-(bx1, ay1 - 1), spHatBrim&       ' G: hattkant
                 For fy = 0 To 5: Line (ESW \ 2, fy)-(ESW \ 2, fy), spFeatherWhite&: Next fy   ' G: fjäder (vit pixel-rad)
             End If
@@ -6686,9 +6678,9 @@ SelftestDrive:
                 For etT = 0 To ET_COUNT - 1
                     cc& = etCol&(etT)
                     rr = _Red32(cc&): gg = _Green32(cc&): bb = _Blue32(cc&)
-                    ' 0.2.0-e.2 conscious edit: F/O register colors are mellangrå / dark green now (U off-white, K/G kept)
-                    If etT = ET_FOOT And (rr <> 110 Or gg <> 114 Or bb <> 104) Then okG = 0
-                    If etT = ET_OFFICER And (rr <> 42 Or gg <> 94 Or bb <> 58) Then okG = 0
+                    ' 0.2.0-e.3 conscious edit: F/O register colors are neutral gray / deep forest green now (U off-white, K/G kept)
+                    If etT = ET_FOOT And (rr <> 118 Or gg <> 118 Or bb <> 118) Then okG = 0
+                    If etT = ET_OFFICER And (rr <> 18 Or gg <> 42 Or bb <> 26) Then okG = 0
                     If etT = ET_MUSKETEER And (rr <> 235 Or gg <> 232 Or bb <> 220) Then okG = 0
                     If etT = ET_CAPTAIN And (rr <> 230 Or gg <> 180 Or bb <> 40) Then okG = 0
                     If etT = ET_GENERAL And (rr <> 30 Or gg <> 90 Or bb <> 40) Then okG = 0
@@ -10991,14 +10983,12 @@ SelftestDrive:
             If testFlag = 0 Then
                 ' --- 6e-s1: paletten speglar SPRITE-BRIEF §3 exakt (0.2.0-e JOB 2: F/U/O/K re-split, 17 entries) ---
                 c26ok = 0
-                If spUniformBlue& = _RGB32(110, 114, 104) Then c26ok = c26ok + 1   ' 0.2.0-e.2: F coat mellangrå (captain's ruling)
-                If spFootHat& = _RGB32(80, 84, 76) Then c26ok = c26ok + 1   ' 0.2.0-e.2: F hat, darker gray family
+                If spUniformBlue& = _RGB32(118, 118, 118) Then c26ok = c26ok + 1   ' 0.2.0-e.3: F coat TRUE neutral gray (captain's ruling)
+                If spFootHat& = _RGB32(88, 88, 88) Then c26ok = c26ok + 1   ' 0.2.0-e.3: F hat, darker neutral gray
                 If spUniformDeep& = _RGB32(235, 232, 220) Then c26ok = c26ok + 1   ' 0.2.0-e: U coat off-white
                 If spMuskHat& = _RGB32(198, 195, 185) Then c26ok = c26ok + 1   ' 0.2.0-e: U hat
-                If spOfficerBlue& = _RGB32(42, 94, 58) Then c26ok = c26ok + 1   ' 0.2.0-e.2: O coat dark green (captain's ruling)
-                If spOfficerHat& = _RGB32(26, 58, 36) Then c26ok = c26ok + 1   ' 0.2.0-e.2: O hat, darker green family
+                If spOfficerBlue& = _RGB32(18, 42, 26) Then c26ok = c26ok + 1   ' 0.2.0-e.3: O coat deep forest green (captain's ruling)
                 If spCaptainBlue& = _RGB32(22, 44, 110) Then c26ok = c26ok + 1   ' 0.2.0-e: K coat = the old uniform blue, kept
-                If spGenHat& = _RGB32(110, 24, 24) Then c26ok = c26ok + 1   ' 0.2.0-e.2 JOB 3: G hat dark-red family
                 If spGeneralRed& = _RGB32(150, 28, 28) Then c26ok = c26ok + 1
                 If spHatBlack& = _RGB32(24, 24, 24) Then c26ok = c26ok + 1
                 If spHatBrim& = _RGB32(40, 40, 40) Then c26ok = c26ok + 1
@@ -11010,12 +11000,12 @@ SelftestDrive:
                 If spFeatherWhite& = _RGB32(240, 240, 240) Then c26ok = c26ok + 1
                 If spEyeDark& = _RGB32(20, 20, 30) Then c26ok = c26ok + 1
                 If spEyeAlertRed& = _RGB32(255, 60, 60) Then c26ok = c26ok + 1
-                If c26ok = 19 Then
-                    stMsg$ = "PASS 6e-s1-palette (alla 19 palettfärger == värden i InitEnemyPalette; 0.2.0-e.2: F mellangrå / O dark green + hat-audit vars)"
+                If c26ok = 17 Then
+                    stMsg$ = "PASS 6e-s1-palette (alla 17 palettfärger == värden i InitEnemyPalette; 0.2.0-e.3: F neutral gray / O deep green)"
                     Gosub STLog
                     testFlag = 1: testT0 = Timer
                 Else
-                    stMsg$ = "FAIL 6e-s1 ok=" + Str$(c26ok) + "/19"
+                    stMsg$ = "FAIL 6e-s1 ok=" + Str$(c26ok) + "/17"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -11030,7 +11020,6 @@ SelftestDrive:
                 For c26j = 1 To AMMO_N
                     If amCol&(c26j) = spUniformBlue& Or amCol&(c26j) = spUniformDeep& Or amCol&(c26j) = spOfficerBlue& Then c26bad = 1
                     If amCol&(c26j) = spFootHat& Or amCol&(c26j) = spMuskHat& Or amCol&(c26j) = spCaptainBlue& Then c26bad = 1
-                    If amCol&(c26j) = spOfficerHat& Or amCol&(c26j) = spGenHat& Then c26bad = 1   ' 0.2.0-e.2 hat vars
                     If amCol&(c26j) = spGoldYellow& Then c26bad = 1
                 Next c26j
                 If _RGB32(200, 30, 30) = spUniformBlue& Or _RGB32(200, 30, 30) = spUniformDeep& Or _RGB32(200, 30, 30) = spOfficerBlue& Then c26bad = 1   ' medkit
@@ -11044,21 +11033,25 @@ SelftestDrive:
                 For c26j = 0 To WP_COUNT - 1
                     If wpCol&(c26j) = spUniformBlue& Or wpCol&(c26j) = spUniformDeep& Or wpCol&(c26j) = spOfficerBlue& Then c26bad = 1
                     If wpCol&(c26j) = spFootHat& Or wpCol&(c26j) = spMuskHat& Or wpCol&(c26j) = spCaptainBlue& Then c26bad = 1
-                    If wpCol&(c26j) = spOfficerHat& Or wpCol&(c26j) = spGenHat& Then c26bad = 1   ' 0.2.0-e.2 hat vars
                 Next c26j
-                ' 0.2.0-e.2 JOB 2c constraints: distinctness of the new uniform colors (delta-L = 0.2126R+0.7152G+0.0722B)
-                c26lF = 0.2126 * _Red32(spUniformBlue&) + 0.7152 * _Green32(spUniformBlue&) + 0.0722 * _Blue32(spUniformBlue&)      ' F mellangrå L~112
+                ' 0.2.0-e.3 JOB 2c/3a constraints: distinctness of the uniform colors (delta-L = 0.2126R+0.7152G+0.0722B)
+                c26lF = 0.2126 * _Red32(spUniformBlue&) + 0.7152 * _Green32(spUniformBlue&) + 0.0722 * _Blue32(spUniformBlue&)      ' F neutral gray L~118
                 c26lC = 0.2126 * _Red32(amCol&(3)) + 0.7152 * _Green32(amCol&(3)) + 0.0722 * _Blue32(amCol&(3))                    ' C-ammo ljusblå L~163
                 c26lU = 0.2126 * _Red32(spUniformDeep&) + 0.7152 * _Green32(spUniformDeep&) + 0.0722 * _Blue32(spUniformDeep&)    ' U off-white L~232
-                c26lO = 0.2126 * _Red32(spOfficerBlue&) + 0.7152 * _Green32(spOfficerBlue&) + 0.0722 * _Blue32(spOfficerBlue&)    ' O dark green L~80
+                c26lO = 0.2126 * _Red32(spOfficerBlue&) + 0.7152 * _Green32(spOfficerBlue&) + 0.0722 * _Blue32(spOfficerBlue&)    ' O deep green L~36
                 c26lK = 0.2126 * _Red32(spCaptainBlue&) + 0.7152 * _Green32(spCaptainBlue&) + 0.0722 * _Blue32(spCaptainBlue&)    ' K blue L~44
-                If spUniformBlue& = amCol&(3) Or Abs(c26lF - c26lC) < 40 Then c26bad = 1   ' F-gray vs C-ammo: delta ~51
-                If Abs(c26lF - c26lU) < 40 Then c26bad = 1   ' F-gray vs U off-white: delta ~119 (healthy)
-                If spOfficerBlue& = spCaptainBlue& Or Abs(c26lO - c26lK) < 20 Then c26bad = 1   ' O-green vs K-blue: hue differs, delta ~36
-                If spOfficerBlue& = spUniformBlue& Or Abs(c26lO - c26lF) < 15 Then c26bad = 1   ' O-green vs F-gray: saturation+darkness, delta ~32
+                If spUniformBlue& = amCol&(3) Or Abs(c26lF - c26lC) < 40 Then c26bad = 1   ' F-gray vs C-ammo: delta ~45
+                If Abs(c26lF - c26lU) < 40 Then c26bad = 1   ' F-gray vs U off-white: delta ~114 (healthy)
+                ' O-green vs K-blue: delta-L is small (~8) — HUE does the work (0.2.0-e.3): O must read GREEN, K BLUE
+                If spOfficerBlue& = spCaptainBlue& Then c26bad = 1
+                If (_Green32(spOfficerBlue&) > _Red32(spOfficerBlue&) + 10 And _Green32(spOfficerBlue&) > _Blue32(spOfficerBlue&) + 10) = 0 Then c26bad = 1   ' O hue = green-dominant (avoid bitwise Not trap: compare = 0)
+                If (_Blue32(spCaptainBlue&) > _Red32(spCaptainBlue&) + 10 And _Blue32(spCaptainBlue&) > _Green32(spCaptainBlue&) + 10) = 0 Then c26bad = 1   ' K hue = blue-dominant
+                If spOfficerBlue& = spUniformBlue& Or Abs(c26lO - c26lF) < 15 Then c26bad = 1   ' O-green vs F-gray: delta ~82
+                ' F-gray must be NEUTRAL (0.2.0-e.3 JOB 2: the e.2 gray was green-tilted) — balanced channels
+                If _Red32(spUniformBlue&) <> _Green32(spUniformBlue&) Or _Green32(spUniformBlue&) <> _Blue32(spUniformBlue&) Then c26bad = 1
                 ' (generalRed/guld "bara hos G/K" kontrolleras via buffer-scan i 6e-s4)
                 If c26bad = 0 Then
-                    stMsg$ = "PASS 6e-s2-no-pickup-collision (uniform/hatt-färger finns EJ bland ammo/medkit/nyckel/vapen/telegraf-färger; 0.2.0-e.2 delta-L: F-gray vs C-ammo = " + LTrim$(Str$(Int(Abs(c26lF - c26lC)))) + ", F vs U = " + LTrim$(Str$(Int(Abs(c26lF - c26lU)))) + ", O vs K = " + LTrim$(Str$(Int(Abs(c26lO - c26lK)))) + ", O vs F = " + LTrim$(Str$(Int(Abs(c26lO - c26lF)))) + " — all above their floors)"
+                    stMsg$ = "PASS 6e-s2-no-pickup-collision (uniform/hatt-färger finns EJ bland ammo/medkit/nyckel/vapen/telegraf-färger; 0.2.0-e.3: F-gray neutral channels, delta-L F-C = " + LTrim$(Str$(Int(Abs(c26lF - c26lC)))) + ", F-U = " + LTrim$(Str$(Int(Abs(c26lF - c26lU)))) + ", O-F = " + LTrim$(Str$(Int(Abs(c26lO - c26lF)))) + "; O reads GREEN-hue, K BLUE-hue — all checks green)"
                     Gosub STLog
                     testFlag = 2: testT0 = Timer
                 Else
@@ -11084,7 +11077,7 @@ SelftestDrive:
                     For c26y = 0 To ESH - 1
                         For c26x = 0 To ESW - 1
                             c26c& = Point(c26x, c26y)
-                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite& Or c26c& = spFootHat& Or c26c& = spMuskHat& Or c26c& = spOfficerHat& Or c26c& = spGenHat& Or c26c& = spCaptainBlue& Or c26c& = spGoldYellow&) Then c26zone = c26zone Or 1   ' 0.2.0-e.2: alla hatt-familjer inkl. O-grön/G-röd/K-blå band
+                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite& Or c26c& = spFootHat& Or c26c& = spMuskHat& Or c26c& = spCaptainBlue& Or c26c& = spGoldYellow&) Then c26zone = c26zone Or 1   ' 0.2.0-e.3: O/G hattar svarta igen, K hatt blå (retint)
                             If c26y >= Int(ESH * 0.2) And c26y < Int(ESH * 0.45) And c26c& = spFaceSkin& Then c26zone = c26zone Or 2
                             If c26y >= Int(ESH * 0.45) And c26y < Int(ESH * 0.85) Then
                                 If c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spGeneralRed& Or c26c& = spCaptainBlue& Then c26zone = c26zone Or 4
@@ -15666,34 +15659,46 @@ SelftestDrive:
                     End
                 End If
             End If
-        Case 71  ' 0.2.0-e.2 JOB 3 9n-hat-audit: pixel-probe ALL FIVE hats in enBuf&(t,0) zone A —
-                 ' each type's hat must render in its OWN family color (primary), and no other
-                 ' type's primary hat color may appear in its zone A (wrong-family hat = fail).
+        Case 71  ' 0.2.0-e.3 JOB 1c/3a 9n-hat-audit: pixel-probe ALL FIVE hats in enBuf&(t,0) zone A on the
+                 ' RESTORED df4a594 shapes — F=spFootHat gray, U=spMuskHat off-white, K=spCaptainBlue (blue
+                 ' retint of the original wide hat + gold brim), O and G = spHatBlack (captain: "good black").
+                 ' Zero cross-family pixels on F/U/K; O's zone C must read GREEN hue (not black).
             If testFlag = 0 Then
                 ' register order: ET_FOOT=0, ET_OFFICER=1, ET_MUSKETEER=2, ET_CAPTAIN=3, ET_GENERAL=4
-                c71prim&(0) = spFootHat&: c71prim&(1) = spOfficerHat&: c71prim&(2) = spMuskHat&: c71prim&(3) = spHatBlack&: c71prim&(4) = spGenHat&
-                c71ok = 0: c71bad = 0
+                c71prim&(0) = spFootHat&: c71prim&(2) = spMuskHat&: c71prim&(3) = spCaptainBlue&   ' distinct-color hats (indices 0,2,3)
+                c71ok = 0: c71bad = 0: c71hue = 0
                 For c71t = 0 To ET_COUNT - 1
                     _Dest display&
                     Line (0, 0)-(ESW - 1, ESH - 1), _RGB32(0, 0, 0), BF   ' clear: transparent sprite px must read black, not the previous type's leftover blit
                     _PutImage (0, 0), enBuf&(c71t, 0), display&
-                    For c71k = 0 To 4: c71cnt(c71k) = 0: Next c71k
+                    c71f = 0: c71u = 0: c71k = 0: c71b = 0   ' counts of spFootHat / spMuskHat / spCaptainBlue / spHatBlack in zone A
                     For c71y = 0 To Int(ESH * 0.2) - 1
                         For c71x = 0 To ESW - 1
                             c71c& = Point(c71x, c71y)
-                            For c71k = 0 To 4
-                                If c71c& = c71prim&(c71k) Then c71cnt(c71k) = c71cnt(c71k) + 1
-                            Next c71k
+                            If c71c& = spFootHat& Then c71f = c71f + 1
+                            If c71c& = spMuskHat& Then c71u = c71u + 1
+                            If c71c& = spCaptainBlue& Then c71k = c71k + 1
+                            If c71c& = spHatBlack& Then c71b = c71b + 1
                         Next c71x
                     Next c71y
+                    If c71t = 0 And c71f > 0 And c71u = 0 And c71k = 0 And c71b = 0 Then c71ok = c71ok + 1   ' F: gray hat only
+                    If c71t = 2 And c71u > 0 And c71f = 0 And c71k = 0 And c71b = 0 Then c71ok = c71ok + 1   ' U: off-white hat only
+                    If c71t = 3 And c71k > 0 And c71f = 0 And c71u = 0 Then c71ok = c71ok + 1   ' K: blue retint (+ gold brim allowed)
+                    If (c71t = 1 Or c71t = 4) And c71b > 0 And c71f = 0 And c71u = 0 And c71k = 0 Then c71ok = c71ok + 1   ' O and G: BLACK hats
+                    ' 0.2.0-e.3 JOB 3a: O's coat (zone C) must read GREEN hue, not black
+                    If c71t = 1 Then
+                        For c71y = Int(ESH * 0.45) To Int(ESH * 0.85) - 1
+                            For c71x = 0 To ESW - 1
+                                c71c& = Point(c71x, c71y)
+                                If _Green32(c71c&) > _Red32(c71c&) + 10 And _Green32(c71c&) > _Blue32(c71c&) + 10 Then c71hue = 1
+                            Next c71x
+                        Next c71y
+                    End If
                     _Dest display&
-                    If c71cnt(c71t) > 0 Then c71ok = c71ok + 1   ' own family hat present in zone A
-                    For c71k = 0 To 4
-                        If c71k <> c71t And c71cnt(c71k) > 0 Then c71bad = 1   ' cross-family hat color leaked into zone A
-                    Next c71k
                 Next c71t
-                If c71ok = 5 And c71bad = 0 Then
-                    stMsg$ = "PASS 9n-hat-audit (all 5 hats pixel-probed in zone A of enBuf&(t,0): F=spFootHat gray, U=spMuskHat off-white, O=spOfficerHat green, K=spHatBlack+gold+blue band, G=spGenHat dark red — each own primary present, zero cross-family pixels)"
+                If c71hue = 1 Then c71ok = c71ok + 1
+                If c71ok = 6 And c71bad = 0 Then
+                    stMsg$ = "PASS 9n-hat-audit (restored df4a594 hat shapes, retinted only: F=spFootHat gray, U=spMuskHat off-white, K=spCaptainBlue blue+gold, O+G=spHatBlack BLACK — each own family present, zero cross-family pixels on F/U/K; O coat zone C reads GREEN hue)"
                     Gosub STLog
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                     mapFile$ = selftestMap$
@@ -15715,7 +15720,7 @@ SelftestDrive:
                     state$ = "playing"
                     testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 71 -> fas12 (final win -> SELFTEST OK)
                 Else
-                    stMsg$ = "FAIL 9n-hat-audit ok=" + Str$(c71ok) + "/5 bad=" + Str$(c71bad)
+                    stMsg$ = "FAIL 9n-hat-audit ok=" + Str$(c71ok) + "/6 hue=" + Str$(c71hue) + " bad=" + Str$(c71bad)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
