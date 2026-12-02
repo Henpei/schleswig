@@ -283,7 +283,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "c38add8"   ' 0.2.0-g: dt-audit (time-based simulation, hit substepping, twin-run determinism, 10x stability mandate)
+Const strBuild$ = "7c5361a"   ' 0.2.0-h: docs-sync (AGENTS.md TIME DOCTRINE + FLAKE WATCH LIST); parent 7c5361a = 0.2.0-g dt-audit
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).

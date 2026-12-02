@@ -4,7 +4,9 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.2.0 brief archive (orders → docs/) — next: 0.2.0-d AI package.
+Working on: 0.2.0-g DT-AUDIT complete (dt-independence proven).
+Next: beta sequence — map data + balance, small items, TITLE +
+release paperwork.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
@@ -160,6 +162,34 @@ Never mentioned in README.
 - Test hooks: dtOverride! > 0 forces a frozen dt per frame (clamped to 1/20);
   simT! is the dt-accumulated clock; in frozen mode CurRunTime% runs on
   simT! - simRunBase! so the highscore is Hz-invariant (probes 77-81).
+
+## TIME DOCTRINE (locked 0.2.0-g)
+- All gameplay timing is seconds or dt-multiplied units: speed registers
+  are cells/s, movement = speed * dt. Frame counters in gameplay logic are
+  FORBIDDEN in new code; timers are seconds.
+- dt is clamped at 0.05 (1/20): a long frame means slow-motion, never
+  teleportation or tunneling.
+- Intended behavior (0.2.0-g): on machines faster than 60 fps the game runs
+  at designed speed (previously some viewmodel counters ran hot on fast
+  machines).
+- Standing dt-independence guard = twin-run probes 11a-11e:
+  11a dt=1/60 vs 1/200 agreement within tolerances, exact score;
+  11b dt=1/18 clamp, no wall breach; 11c dt=1/390 zero behavior change;
+  11d tunneling, max advance per collision check <= 0.3;
+  11e Hz-invariant score, exact match across dt.
+- Any change that reintroduces a frame-counted gameplay value must convert
+  it to seconds/dt in the same pass and keep 11a-11e green.
+
+## FLAKE WATCH LIST
+- 8l, 8g: chronic environmental flakes, load-dependent (proven on the
+  unmodified base commit). Interpretation: journal the fall, rerun, do not
+  chase.
+- 6g-a (input phase, hold k=65 mv=0, 20-frame window): fell 3x across the
+  13-run 0.2.0-g mandate, every observed fall coincided with a load spike;
+  judged environmental, input path untouched by that diff. Interpretation:
+  a fall WITH a load spike = journal and continue; 3+ falls WITHOUT
+  load-spike coincidence = treat as possible regression and investigate
+  before continuing.
 
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
