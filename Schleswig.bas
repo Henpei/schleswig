@@ -138,6 +138,8 @@ DIM g77run, g77done, g77s1, g77s2, g77wall, g77i, g77zigSave!, g77ppx!, g77ppy!,
 DIM g77px!, g77py!, g77ang!, g77ex!, g77ey!, g77stam!, g77sc&, g77sim!   ' 0.2.0-g current-row results
 DIM g77Apx!, g77Apy!, g77Aang!, g77Aex!, g77Aey!, g77Astam!, g77Asc&, g77Asim!   ' 0.2.0-g row A (dt=1/60) results, kept for phases 78/79
 DIM g80n, g80hit, g80ok, g80maxd!, c77ok, g77Ash   ' 0.2.0-g phase 80 tunneling vars + 77-81 ok-counter + phase 81 row-A shots
+DIM c82x, c82y, c82c&, c82ok, c82heelX, c82heelY, c82toeX, c82toeY, c82minY, c82maxY, c82maxW, c82maxWY, c82w, c82L!, c82D!, c82ang!, c82n   ' 0.2.0-i phase 82 axe_asymmetry probe vars
+DIM c83x, c83y, c83c&, c83ok, c83n, c83dev!, c83cx!, c83y0, c83y1, c83x0, c83x1, c83solid, c83steel   ' 0.2.0-i phase 83 axe_silhouette probe vars
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
 DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
@@ -283,7 +285,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "7c5361a"   ' 0.2.0-h: docs-sync (AGENTS.md TIME DOCTRINE + FLAKE WATCH LIST); parent 7c5361a = 0.2.0-g dt-audit
+Const strBuild$ = "f737e80"   ' 0.2.0-i: yx-v3 axe redesign (1600s peat axe — straight sloping edge, widest near socket); parent f737e80 = 0.2.0-h docs-sync
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -4021,46 +4023,53 @@ DrawWeaponSprite:
             Line (gmid, gy16)-(gsx1, gy16), _RGB32(140, 92, 44)    ' light wood (lit side)
         Next gy16
     ElseIf wpDraw = WP_AXE Then
-        ' 0.2.0-e JOB 3: SKOGSHUGGARYXA 1676 (snapphane-authentic) — half-moon blade at the
-        ' SIDE of the shaft top + thick tapered wooden haft. Steel gray + wood brown ONLY.
-        ' Shaft: diagonal stance kept, 6-8 px thick, narrower at the head, swell at the grip,
-        ' flared butt; two wood tones + a grain highlight line on the lit edge.
-        axY1 = Int(gunBH * 0.45)   ' shaft top (head) row
-        For gy16 = axY1 To gunBH - 1   ' shaft: diagonal from lower-middle up to (vmCX, axY1)
-            axU! = (gy16 - axY1) / (gunBH - 1 - axY1)   ' 0 at the head, 1 at the butt
-            axHW = Int(gunBW * (0.035 + 0.030 * Sin(3.1415926 * axU!)))   ' half-width: narrow head, grip swell mid
-            If gy16 > Int(gunBH * 0.92) Then axHW = axHW + 2   ' flared butt end
-            gx16 = vmCX - Int((gy16 - axY1) * gunBW * 0.30 / (gunBH * 0.55))
-            If gx16 - axHW < 2 Then axHW = gx16 - 2
-            If axHW < 1 Then axHW = 1
-            If gx16 + axHW > gunBW - 3 Then axHW = gunBW - 3 - gx16
-            If axHW < 1 Then axHW = 1
-            axX0 = gx16 - axHW: axX1 = gx16 + axHW
-            axMid = gx16 - axHW \ 3   ' shadow | base | grain split across the haft width
-            If axMid < axX0 Then axMid = axX0
+        ' 0.2.0-i YX-V3: 1600s peat axe (torvyxa). STRAIGHT VERTICAL shaft; long blade whose
+        ' CUTTING EDGE is a STRAIGHT line sloping DOWN from the heel (highest corner, at the
+        ' socket end) to the toe (lowest corner, at the outer tip) — no hook, no arc; blade
+        ' WIDEST near the socket (triangle heel->socket->toe); edge length ~= 2x blade depth;
+        ' blade ~12 deg off the shaft line; short dark rectangular socket where the shaft
+        ' enters the head. Colors: steel 190,195,205 / edge 222,225,232 / socket 90,95,105 /
+        ' wood 140,92,44 + 96,60,28 + grain 178,122,62.
+        axHW = Int(gunBW * 0.028) + 1   ' shaft half-width (6-8 px class at game scale)
+        axYH = Int(gunBH * 0.07)        ' heel row: top of the cutting edge, at the socket
+        axDY = Int(gunBH * 0.14)        ' edge vertical run heel->toe
+        axDX = Int(axDY * 0.2126)       ' edge horizontal run = 12 deg off the shaft line
+        axD = Int(axDY * 0.51)          ' blade depth at widest point (near socket): edge ~= 2x depth
+        axSX = vmCX - axHW - 2          ' socket corner x (shaft side of the blade top)
+        axHX = axSX - axD               ' heel x (outer end of the blade top = widest row)
+        axTX = axHX - axDX              ' toe x (outer tip, lowest corner)
+        axTY = axYH + axDY              ' toe row (lowest)
+        ' shaft: STRAIGHT VERTICAL at vmCX, narrow at the head, grip swell, flared butt
+        For gy16 = axYH - 2 To gunBH - 1
+            axU! = (gy16 - (axYH - 2)) / (gunBH - 1 - (axYH - 2)): If axU! > 1 Then axU! = 1
+            axW2 = axHW - 1 + Int(2 * Sin(3.1415926 * axU!))   ' narrow head, swell toward grip
+            If gy16 > Int(gunBH * 0.92) Then axW2 = axW2 + 2    ' flared butt end
+            axX0 = vmCX - axW2: axX1 = vmCX + axW2
+            axMid = vmCX - axW2 \ 3   ' shadow | base | grain split across the haft width
             If axX0 < 0 Then axX0 = 0
             If axX1 > gunBW - 1 Then axX1 = gunBW - 1
-            Line (axX0, gy16)-(axMid, gy16), _RGB32(96, 60, 28), BF         ' shadow side wood
-            Line (axMid + 1, gy16)-(axX1 - 1, gy16), _RGB32(140, 92, 44), BF ' base wood (dominates)
-            Line (axX1, gy16)-(axX1, gy16), _RGB32(178, 122, 62)             ' grain highlight line (lit edge)
+            If axX0 > axX1 Then axX0 = axX1
+            Line (axX0, gy16)-(axMid, gy16), _RGB32(96, 60, 28), BF          ' shadow side wood
+            If axMid + 1 <= axX1 - 1 Then Line (axMid + 1, gy16)-(axX1 - 1, gy16), _RGB32(140, 92, 44), BF   ' base wood (dominates)
+            If axX1 > axX0 Then Line (axX1, gy16)-(axX1, gy16), _RGB32(178, 122, 62)   ' grain highlight line (lit edge)
         Next gy16
-        ' Blade: half-moon crescent at the LEFT side of the shaft top — straight poll at the
-        ' shaft, broad convex edge outward, darker eye/socket where the shaft enters, thin
-        ' light edge highlight on the convex rim. Light steel only.
-        axY0 = Int(gunBH * 0.05)
-        For gy16 = axY0 To axY1 - 1
-            axT! = (gy16 - axY0) / (axY1 - 1 - axY0): If axT! > 1 Then axT! = 1
-            axW! = gunBW * 0.34 * (Sin(3.1415926 * axT!)) ^ 0.8   ' half-moon profile: 0 at eye, max mid, 0 at edge tip
-            axSX = vmCX - Int((gy16 - axY1) * gunBW * 0.30 / (gunBH * 0.55))   ' shaft line x at this row
-            gx16 = axSX - Int(axW!) - 2   ' poll overlaps the shaft by 2 px (the socket)
+        ' blade: triangle heel(H)->socket(S)->toe(T). Cutting edge H->T is the STRAIGHT outer
+        ' (left) boundary; inner boundary S->T is the straight release line (only the inside
+        ' may curve — kept straight here). Row width = S-T minus H-T span: max at the heel row.
+        For gy16 = axYH To axTY
+            axT! = (gy16 - axYH) / axDY: If axT! > 1 Then axT! = 1
+            axEX = axHX + (axTX - axHX) * axT!   ' cutting edge x at this row (straight line)
+            axIX = axSX + (axTX - axSX) * axT!   ' inner (shaft-side) boundary x at this row
+            gx16 = Int(axEX): gw16 = Int(axIX)
             If gx16 < 1 Then gx16 = 1
-            gw16 = axSX - gx16
-            If gw16 > 0 Then
-                Line (gx16, gy16)-(gx16 + gw16 - 2, gy16), _RGB32(190, 195, 205), BF   ' blade body: light steel
-                If gw16 >= 3 Then Line (gx16 + gw16 - 2, gy16)-(gx16 + gw16 - 1, gy16), _RGB32(90, 95, 105), BF   ' dark eye/socket at the poll (shaft side)
-                Line (gx16, gy16)-(gx16, gy16), _RGB32(225, 230, 238)   ' thin edge highlight on the convex rim
+            If gw16 > vmCX - 1 Then gw16 = vmCX - 1
+            If gw16 > gx16 Then
+                Line (gx16, gy16)-(gw16, gy16), _RGB32(190, 195, 205), BF   ' blade body: light steel
+                Line (gx16, gy16)-(gx16, gy16), _RGB32(222, 225, 232)        ' single-px edge highlight along the straight cutting edge
             End If
         Next gy16
+        ' socket: short dark rectangular silhouette where the shaft enters the head
+        Line (vmCX - axHW - 3, axYH - 4)-(vmCX + axHW + 2, axYH + 3), _RGB32(90, 95, 105), BF
     ElseIf wpDraw = WP_BLUNDER Then
         ' TVÅ trummor bredvid varandra (mörk metall), kort + klumpig, bredare pip-parti än kolv
         bhw = Int(gunBW * 0.11)
@@ -15811,7 +15820,7 @@ SelftestDrive:
                             c70steel = c70steel + 1
                             If c70y >= Int(gunBH * 0.45) Then c70steelLow = c70steelLow + 1
                         End If
-                        If c70c& = _RGB32(225, 230, 238) Then c70edge = c70edge + 1
+                        If c70c& = _RGB32(222, 225, 232) Then c70edge = c70edge + 1   ' 0.2.0-i yx-v3 edge highlight color
                         If c70c& = _RGB32(90, 95, 105) Then c70socket = c70socket + 1
                         If c70c& = _RGB32(140, 92, 44) Then
                             c70wood = c70wood + 1
@@ -15826,7 +15835,7 @@ SelftestDrive:
                             If c70y >= Int(gunBH * 0.45) Then c70woodLow = c70woodLow + 1
                         End If
                         ' side-mounted crescent: steel far LEFT of the shaft top, upper third of the sprite
-                        If (c70c& = _RGB32(190, 195, 205) Or c70c& = _RGB32(225, 230, 238)) And c70x <= vmCX - Int(gunBW * 0.15) And c70y < Int(gunBH * 0.30) Then c70side = 1
+                        If (c70c& = _RGB32(190, 195, 205) Or c70c& = _RGB32(222, 225, 232)) And c70x <= vmCX - Int(gunBW * 0.15) And c70y < Int(gunBH * 0.30) Then c70side = 1   ' 0.2.0-i: edge color updated
                     Next c70x
                 Next c70y
                 ' haft thickness: at 70% height the wood row must be >= 6 px wide
@@ -16334,13 +16343,151 @@ SelftestDrive:
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0
+                        testPhase = 82: testT0 = Timer: testFlag = 0   ' chain: 81 -> 82 (0.2.0-i yx-v3 axe probes) -> 83 -> fas12
                     Else
                         stMsg$ = "FAIL 11e-score scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&) + " shotsA=" + Str$(g77Ash) + " shotsB=" + Str$(shotsFired)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     End If
                 ElseIf Timer - testT0 > 150 Then
                     stMsg$ = "FAIL 11e-score rowB timeout state=" + state$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 82   ' 0.2.0-i axe_asymmetry: heel (socket end) is the HIGHEST edge point, toe (outer tip)
+                  ' the LOWEST; blade widest within the socket-third of the blade; edge length ~= 2x
+                  ' blade depth (+/-25%); edge angle 10-15 deg off the shaft line. All from gunBuf pixels.
+            If testFlag = 0 Then
+                wpDraw = WP_AXE
+                _Dest gunBuf&(WP_AXE)
+                Line (0, 0)-(gunBW - 1, gunBH - 1), _RGBA32(0, 0, 0, 0), BF   ' clear before redraw
+                Gosub DrawWeaponSprite
+                ' captain's eye-test screenshot: sprite scaled 2x on the display
+                _Dest display&
+                Line (0, 0)-(RW - 1, RH - 1), _RGB32(24, 24, 32), BF
+                _PutImage (0, 0)-(gunBW * 2 - 1, gunBH * 2 - 1), gunBuf&(WP_AXE), display&
+                _SaveImage "docs/dumps/0.2.0-i_axe-yxv3.bmp", display&
+                _Dest gunBuf&(WP_AXE)
+                ' scan the sprite buffer
+                c82heelX = -1: c82heelY = 10 ^ 9: c82toeX = -1: c82toeY = -1   ' edge-highlight pixels: min-y = heel, max-y = toe
+                c82minY = 10 ^ 9: c82maxY = -1: c82maxW = -1: c82maxWY = -1
+                For c82y = 0 To gunBH - 1
+                    c82w = 0
+                    For c82x = 0 To gunBW - 1
+                        c82c& = Point(c82x, c82y)
+                        If c82c& = _RGB32(222, 225, 232) Then
+                            If c82y < c82heelY Then c82heelY = c82y: c82heelX = c82x
+                            If c82y > c82toeY Then c82toeY = c82y: c82toeX = c82x
+                        End If
+                        If c82c& = _RGB32(190, 195, 205) Or c82c& = _RGB32(222, 225, 232) Then
+                            c82w = c82w + 1
+                            If c82y < c82minY Then c82minY = c82y
+                            If c82y > c82maxY Then c82maxY = c82y
+                        End If
+                    Next c82x
+                    If c82w > c82maxW Then c82maxW = c82w: c82maxWY = c82y
+                Next c82y
+                c82ok = 0
+                If c82heelX > 0 And c82toeX > 0 And c82heelY < c82toeY And c82heelX > c82toeX Then c82ok = c82ok + 1   ' heel highest + at socket end, toe lowest + outer
+                If c82maxWY <= c82minY + (c82maxY - c82minY) \ 3 Then c82ok = c82ok + 1   ' widest row inside the socket-third of the blade
+                c82L! = Sqr((c82heelX - c82toeX) ^ 2 + (c82heelY - c82toeY) ^ 2)   ' edge length
+                c82D! = c82maxW                                                    ' blade depth at widest point
+                If c82D! > 0 And c82L! >= 1.5 * c82D! And c82L! <= 2.5 * c82D! Then c82ok = c82ok + 1   ' edge ~= 2x depth (+/-25%)
+                c82ang! = _ATan2(Abs(c82heelX - c82toeX), Abs(c82heelY - c82toeY))   ' edge angle off the vertical shaft
+                If c82ang! >= 0.1745 And c82ang! <= 0.2618 Then c82ok = c82ok + 1   ' 10-15 deg
+                If c82ok = 4 Then
+                    stMsg$ = "PASS 12a-axe_asymmetry (heel=(" + Str$(c82heelX) + "," + Str$(c82heelY) + ") highest+socket-end, toe=(" + Str$(c82toeX) + "," + Str$(c82toeY) + ") lowest+outer; widest row y=" + Str$(c82maxWY) + " in socket-third [" + Str$(c82minY) + ".." + Str$(c82maxY) + "]; edge L=" + LTrim$(Str$(Int(c82L! * 10) / 10)) + " ~= 2x depth D=" + Str$(c82maxW) + "; angle=" + LTrim$(Str$(Int(c82ang! * 573) / 10)) + " deg; dump docs/dumps/0.2.0-i_axe-yxv3.bmp)"
+                    Gosub STLog
+                    testPhase = 83: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 12a-axe_asymmetry ok=" + Str$(c82ok) + "/4 heel=(" + Str$(c82heelX) + "," + Str$(c82heelY) + ") toe=(" + Str$(c82toeX) + "," + Str$(c82toeY) + ") maxW=" + Str$(c82maxW) + "@y=" + Str$(c82maxWY) + " bladeY=[" + Str$(c82minY) + ".." + Str$(c82maxY) + "] L=" + LTrim$(Str$(Int(c82L! * 10) / 10)) + " ang=" + LTrim$(Str$(Int(c82ang! * 573) / 10))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 83   ' 0.2.0-i axe_silhouette: from the drawing DATA (gunBuf pixels), the silhouette is a
+                  ' straight sloping edge line (edge-highlight pixels collinear within 1 px) plus a
+                  ' straight VERTICAL shaft (solid-span center at vmCX +/-1 px over the lower half).
+            If testFlag = 0 Then
+                wpDraw = WP_AXE
+                _Dest gunBuf&(WP_AXE)
+                Line (0, 0)-(gunBW - 1, gunBH - 1), _RGBA32(0, 0, 0, 0), BF
+                Gosub DrawWeaponSprite
+                ' scan via a display copy (same proven pattern as phase 70): sentinel background,
+                ' then _PutImage the sprite over it — transparent sprite pixels stay sentinel
+                _Dest display&
+                Line (0, 0)-(gunBW - 1, gunBH - 1), _RGB32(1, 1, 1), BF
+                _PutImage (0, 0), gunBuf&(WP_AXE), display&
+                ' edge line endpoints from the edge-highlight color
+                c83x0 = -1: c83y0 = 10 ^ 9: c83x1 = -1: c83y1 = -1
+                c83n = 0: c83dev! = 0: c83solid = 0: c83steel = 0
+                For c83y = 0 To gunBH - 1
+                    For c83x = 0 To gunBW - 1
+                        c83c& = Point(c83x, c83y)
+                        If c83c& <> _RGB32(1, 1, 1) Then c83solid = c83solid + 1
+                        If c83c& = _RGB32(190, 195, 205) Then c83steel = c83steel + 1
+                        If c83c& = _RGB32(222, 225, 232) Then
+                            c83n = c83n + 1
+                            If c83y < c83y0 Then c83y0 = c83y: c83x0 = c83x
+                            If c83y > c83y1 Then c83y1 = c83y: c83x1 = c83x
+                        End If
+                    Next c83x
+                Next c83y
+                ' collinearity: every edge pixel within 1 px of the straight line heel->toe
+                If c83n > 0 And c83y1 > c83y0 Then
+                    For c83y = c83y0 To c83y1
+                        For c83x = 0 To gunBW - 1
+                            c83c& = Point(c83x, c83y)
+                            If c83c& = _RGB32(222, 225, 232) Then
+                                c83dev! = Abs(c83x - (c83x0 + (c83x1 - c83x0) * (c83y - c83y0) / (c83y1 - c83y0)))
+                                If c83dev! > 1 Then c83n = -1000   ' not straight -> fail marker
+                            End If
+                        Next c83x
+                    Next c83y
+                End If
+                ' shaft straight: solid-span center at vmCX +/- 1 px over rows 50%..90% H
+                c83ok = 0
+                If c83n > 10 Then c83ok = c83ok + 1   ' enough edge pixels AND collinear (straight sloping edge)
+                c83cx! = 0
+                For c83y = Int(gunBH * 0.5) To Int(gunBH * 0.9)
+                    c83x0 = -1: c83x1 = -1
+                    For c83x = 0 To gunBW - 1
+                        c83c& = Point(c83x, c83y)
+                        If c83c& <> _RGB32(1, 1, 1) Then   ' any non-sentinel pixel = solid silhouette
+                            If c83x0 < 0 Then c83x0 = c83x
+                            c83x1 = c83x
+                        End If
+                    Next c83x
+                    If c83x0 >= 0 Then
+                        c83cx! = (c83x0 + c83x1) / 2
+                        If Abs(c83cx! - vmCX) > 1 Then c83n = -2000   ' shaft not vertical
+                    End If
+                Next c83y
+                If c83n > 10 Then c83ok = c83ok + 1   ' straight vertical shaft (the yx-v3 sign)
+                If c83ok = 2 Then
+                    stMsg$ = "PASS 12b-axe_silhouette (" + Str$(c83n) + " edge-highlight pixels collinear within 1 px = straight sloping edge; shaft span center at vmCX +/-1 px over rows 50-90% H = straight vertical shaft — from gunBuf data, not eyes)"
+                    Gosub STLog
+                    ' chain end: 83 -> fas12 (final win -> SELFTEST OK)
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 12b-axe_silhouette ok=" + Str$(c83ok) + "/2 edgeN=" + Str$(c83n) + " solid=" + Str$(c83solid) + " steel=" + Str$(c83steel) + " wpDraw=" + Str$(wpDraw) + " destOK (<=10 or non-collinear or shaft off-center)"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
