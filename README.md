@@ -1,6 +1,6 @@
-# SCHLESWIG
+# MADNESS OF URANIBORG
 ### A retro raycaster set in an alternative reality of Skåne, 1676.
-**v0.1.0-beta — Henpei Game Studios**
+**v0.2.0-beta — Henpei Game Studios** *(repo working name: schleswig)*
 
 Skåne, autumn 1676 — in an alternative reality. The Danish army is at the
 walls. You have a musket, an axe, and a fortress to hold.
@@ -9,37 +9,48 @@ This beta contains the five-level campaign from The Outskirts to The
 Citadel: the core loop — explore, fight, find the bronze, silver and gold
 keys, break the siege line.
 
-## Build it yourself (no EXE in this release)
+## Play it
+
+Download `madness-of-uraniborg-v0.2.0-beta-linux.zip` from the
+[releases page](https://github.com/Henpei/schleswig/releases) — unzip it
+and run `./schleswig` from the unzipped folder (Wayland-native Linux).
+
+## Or build it yourself
 1. Download QB64 Phoenix Edition (free) — https://qb64phoenix.com
 2. Either open `Schleswig.bas` in the QB64-PE editor and press F11 (Make EXE),
    or compile from a terminal:
 
        qb64pe -c Schleswig.bas -o schleswig -x
 
-Done — no dependencies, no DRM, no launcher. The binary lands at the
-repository root as `schleswig`; run it from there (`./schleswig`) so the
-`maps/` folder and the font resolve.
+No dependencies, no DRM, no launcher. The binary lands at the repository
+root as `schleswig`; run it from there (`./schleswig`) so the `maps/`
+folder and the font resolve.
 
 ## Run
 
-    ./schleswig            # START MENU: [1] CAMPAIGN / [2] TEST ARENA
+    ./schleswig            # START MENU: [1] CAMPAIGN / [2] TEST ARENA / [3] QUIT
     ./schleswig campaign   # straight into the campaign (maps/levels.lst)
     ./schleswig selftest   # scripted self-test, log: /tmp/schleswig_selftest.log
 
 ## What's inside
 - Software raycaster written in modern QB64 BASIC (`Schleswig.bas`, single source file)
 - Five weapons: axe (melee), musket (magazine + reload cycle), blunderbuss,
-  machine musket, hand cannon (lobbed splash) — per-type ammo pools and caps
+  machine musket, hand cannon (lobbed splash) — per-type ammo pools, caps
+  and an N/M HUD readout
+- Smarter Danes: they hunt where your shot came from, a woken Dane roars
+  and nearby Danes hunt the sound, and every attack is telegraphed — the
+  windup is visible before the shot
 - Enemy state machine: PATROL / HUNT / ATTACK, line-of-sight fire gate
-  (undetected enemies never shoot), and aggro-on-hit — hit a patroller
-  from behind and it will hunt you
-- Enemies dodge incoming shots (a sidestep away from your ball)
-- You can dodge too: SPACE sidesteps (direction = A/D strafe key, else a short
-  backstep) with ~0.25 s of i-frames — a timed dip through an incoming ball —
-  and a 1.8 s cooldown
+  (undetected enemies never shoot), and aggro-on-hit
+- Enemies dodge incoming shots, and so can you: SPACE sidesteps with brief
+  i-frames and a cooldown
+- Corner minimap plus a full-screen map (M) with fog-of-war
+- Checkpoint saves: CONTINUE / NEW GAME in the main menu
+- Frame-rate independent simulation: identical behavior at any refresh rate
+- Title screen: animated fire, menu blips, GET PSYCHED load screen
 - Unified depth-sorted renderer (walls, sprites, projectiles, pickups)
 - Procedural enemy sprites and procedural sound (no binary assets, no audio files)
-- 164-assertion self-test suite, all green at release (commit fade532)
+- 244-phase self-test suite, all green at release (v0.2.0-beta)
 
 ### Pickup color legend
 
@@ -66,8 +77,8 @@ can tell them apart at a distance:
 
 ## Known issues (beta)
 - Difficulty is unbalanced (the Danes show no mercy) — balancing pass is next
-- A few self-test fixtures are timing-sensitive under heavy CPU load
-- This release is source-only; binaries may follow
+- The game window needs two keypresses to close after "press any key" on
+  some Wayland setups
 
 ---
 *Henpei Game Studios. Yes, "Henpei" means "flat foot" in Japanese.
