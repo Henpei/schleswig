@@ -4,9 +4,9 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.2.0-g DT-AUDIT complete (dt-independence proven).
-Next: beta sequence — map data + balance, small items, TITLE +
-release paperwork.
+Working on: v0.2.0-beta RELEASED (tag v0.2.0-beta, zip
+madness-of-uraniborg-v0.2.0-beta-linux.zip, docs/release-notes-v0.2.0-beta.md).
+Repo stays PRIVATE — no public flip. Next: post-beta playtests + balance.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
