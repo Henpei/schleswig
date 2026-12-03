@@ -29,7 +29,8 @@ Wayland-native; the mouse is captured on the first click in-game.
 
 - Title screen with animated fire, menu with sound blips, load screen
 - Campaign (5 maps), test arena, single-map mode; checkpoint save
-  (`schleswig.sav`, single slot) with CONTINUE / NEW GAME on the title menu
+  (`schleswig.sav`, single slot) with CONTINUE / NEW GAME rows in the
+  in-game main menu
 - Five enemy types with distinct colors, telegraphed attacks, roar/sound
   aggro, and a boss general with mortar
 - Five weapons: axe, musket, blunderbuss, machine musket, hand cannon —
@@ -37,12 +38,6 @@ Wayland-native; the mouse is captured on the first click in-game.
 - Health is never free: medkits are the only remedy; your HP carries
   between levels
 - Frame-rate independent simulation (identical behavior at any refresh rate)
-
-## Easter egg — quantum mode (QTD)
-
-Press **F7** during play to engage quantum mode for 60 seconds: every Dane
-teleports erratically on its own and your dodge threshold is amplified.
-Press F7 again (or wait 60 s) to end it.
 
 ## Known issues
 
