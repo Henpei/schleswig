@@ -25,19 +25,38 @@ Wayland-native; the mouse is captured on the first click in-game.
 - M — full map overlay; minimap is always top-right
 - ESC — pause / quit from menu
 
-## Features in this beta
+## What's new since v0.1.0-beta
 
-- Title screen with animated fire, menu with sound blips, load screen
-- Campaign (5 maps), test arena, single-map mode; checkpoint save
-  (`schleswig.sav`, single slot) with CONTINUE / NEW GAME rows in the
-  in-game main menu
-- Five enemy types with distinct colors, telegraphed attacks, roar/sound
-  aggro, and a boss general with mortar
-- Five weapons: axe, musket, blunderbuss, machine musket, hand cannon —
-  per-type ammo with an N/M HUD readout
-- Health is never free: medkits are the only remedy; your HP carries
-  between levels
-- Frame-rate independent simulation (identical behavior at any refresh rate)
+**Maps & navigation**
+- Corner minimap, plus a full-screen map (M) with fog-of-war:
+  you only see what you've explored
+
+**Smarter Danes**
+- They hunt where your shot came from — no clairvoyance while
+  unseen
+- A woken Dane roars, and nearby Danes hunt the sound
+- Every attack is telegraphed: the windup is visible on the
+  sprite before the shot
+
+**Combat**
+- Cannon pitch: lob cannonballs over obstacles
+- Blunderbuss fires a proper random pellet scatter from the
+  muzzle
+- Weapon keys work on any keyboard layout (Swedish included),
+  plus mouse-wheel cycling
+
+**Weapons & look**
+- MINI CANNON is now HAND CANNON
+- New forester's axe viewmodel (1600s peat axe)
+- Uniform pass: distinct colors and hats per enemy type
+- Ammo readout shows current/max per weapon (N/M)
+
+**Title & meta**
+- New title screen: MADNESS OF URANIBORG — animated fire,
+  menu blips, GET PSYCHED load screen, QUIT option
+- Checkpoint saves: CONTINUE / NEW GAME in the main menu
+- Frame-rate independent simulation: identical behavior at
+  any refresh rate
 
 ## Known issues
 
