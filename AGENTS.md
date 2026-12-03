@@ -4,10 +4,10 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-b LIGHT-ENGINE (moonlight lightmap + flicker + area
-lighting profiles DANISH/FOREST; map chars 'p' fire pool / 'w' lit window;
-selftest phases 93-97). Next: 0.3.0-c FOREST-ENEMIES per
-docs/AREA-BRIEF-SKOGEN.md.
+Working on: 0.3.0-b.1 LIGHT-ENGINE HOTFIX (AREA_PROFILE_DEFAULT =
+PROFILE_DANISH — campaign maps have no p/w lights; FOREST-profile lightmap
+shading of enemy sprites; 1px eye dots, halo removed; selftest phases
+98-100). Next: 0.3.0-c FOREST-ENEMIES per docs/AREA-BRIEF-SKOGEN.md.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.

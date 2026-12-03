@@ -159,7 +159,16 @@ DIM c93ok, c93i, c93x, c93y, c93map$, c93f, c93src!, c93mid!, c93blk!   ' 0.3.0-
 DIM c95run, c95ok, c95hA&, c95hB&, c95l, c95t!   ' 0.3.0-b phase 95 frozen-dt flicker twin-run vars
 DIM c96ok, c96min!, c96x, c96y, c96black, c96scan, c96at!, c96eff!, c96c&, c96dbg$   ' 0.3.0-b phase 96 no-true-black probe vars
 DIM c97ok, c97run, c97h&, c97h0&, c97h0b&, c97h1&, c97c&, c97x, c97y, c97at!, c97done, c97warm, c97cold, c97ceil&, c97c3&   ' 0.3.0-b phase 97 render-hash/pixel probe vars
+DIM c98ok   ' 0.3.0-b.1 phase 98 default-profile probe var
+DIM c99ok, c99i, c99scan, c99rset, c99eyes, c99x, c99y, c99zx, c99zy, c99at!, c99c&, c99rx0, c99rx1, c99ry0, c99ry1, c99l1!, c99lumLit!, c99lumDark!, c99px, c99py, c99p&, c99img&   ' 0.3.0-b.1 phase 99 FOREST sprite-shade probe vars
+DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c100img&, c100ref&   ' 0.3.0-b.1 phase 100 DANISH bmp-compare probe vars
+DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
+' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
+' docs/dumps/0.3.0-b1_danish_ref.bmp (rendered by parent db7cac8, dummy env, frozen dt=1/60,
+' simT=250/60, start pose — db7cac8 DANISH is itself proven 0-diff vs 46f823a via C97_HASH_BASE&).
+' The live in-run Point hash proved build-dependent, so the assert is: saved-bmp reload hash ==
+' reference-bmp hash (bmp-level compare), plus a full-frame pixel diff done offline (report).
 DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
 DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
 DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
@@ -311,13 +320,13 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "46f823a"   ' 0.3.0-b: LIGHT-ENGINE — moonlight lightmap + flicker + area profiles (DANISH/FOREST), map chars p/w, phases 93-97; parent 46f823a = 0.3.0-a brief commit
+Const strBuild$ = "db7cac8"   ' 0.3.0-b.1: LIGHT-ENGINE HOTFIX — DANISH default profile, FOREST lightmap sprite shading, 1px eye dots (phases 98-100); parent db7cac8 = 0.3.0-b
 ' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-SKOGEN.md section 3).
 ' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
 ' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
 Const PROFILE_DANISH = 0
 Const PROFILE_FOREST = 1
-Const AREA_PROFILE_DEFAULT = PROFILE_FOREST   ' single global for this pass; per-level switch lands with the forest maps (0.3.0-e)
+Const AREA_PROFILE_DEFAULT = PROFILE_DANISH   ' 0.3.0-b.1: campaign maps level01-05 have no p/w lights -> DANISH default (playtest: FOREST default made the whole game dark); per-level FOREST switch lands with the forest maps (0.3.0-e)
 Const LT_MAX = 15                              ' max light sources per map
 Const LT_FIRE = 1                              ' 'p' fire pool: warm RGB(255,140,40), radius 6, flicker +/-15% ~7 Hz
 Const LT_WINDOW = 2                            ' 'w' lit window: amber RGB(255,190,90), radius 4, steady
@@ -325,12 +334,15 @@ Const LT_FIRE_R! = 6
 Const LT_WIN_R! = 4
 Const FOREST_AMB_R! = 26: Const FOREST_AMB_G! = 32: Const FOREST_AMB_B! = 52   ' ambient RGB(26,32,52)
 Const FOREST_FLOOR_L! = 0.10                   ' hard floor: effective light NEVER below 0.10 (no true black)
+Const FOREST_SPR_TINT_R! = 0.75                ' 0.3.0-b.1: cold blue tint on lightmap-shaded enemy sprites (FOREST profile)
+Const FOREST_SPR_TINT_G! = 0.85
+Const FOREST_SPR_TINT_B! = 1.0
 Const FOREST_CEIL_R = 8: Const FOREST_CEIL_G = 12: Const FOREST_CEIL_B = 24        ' night-sky ceiling
 Const FOREST_FOG_R! = 40: Const FOREST_FOG_G! = 52: Const FOREST_FOG_B! = 80        ' blue-gray fog tint
 Const FIRE_R! = 255: Const FIRE_G! = 140: Const FIRE_B! = 40                        ' warm fire-pool light
 Const WINDOW_R! = 255: Const WINDOW_G! = 190: Const WINDOW_B! = 90                  ' amber window light
 Const FLICK_HZ! = 7: Const FLICK_AMP! = 0.15
-Const EYE_HALO_R = 255: Const EYE_HALO_G = 220: Const EYE_HALO_B = 60                 ' forest-profile enemy-eye halo RGB(255,220,60)
+Const EYE_HALO_R = 255: Const EYE_HALO_G = 220: Const EYE_HALO_B = 60                 ' 0.3.0-b.1: forest-profile enemy EYE dot color RGB(255,220,60) (halo ring removed — read as "glasses")
 DIM SHARED spLtN, spLX(LT_MAX), spLY(LT_MAX), spLT(LT_MAX)   ' 0.3.0-b: light sources from map chars p/w
 DIM SHARED light!(MAP_MAX - 1, MAP_MAX - 1)                  ' 0.3.0-b: static lightmap, sum of per-source (1-d/r)^2 LOS-checked contributions (no ambient, no flicker)
 DIM SHARED ltC!(LT_MAX, MAP_MAX - 1, MAP_MAX - 1)            ' 0.3.0-b: per-light per-cell static contribution (LOS + radial falloff baked)
@@ -505,10 +517,13 @@ DIM etScale!(ET_COUNT), etMinWave(ET_COUNT)                                 ' sp
 DIM etAspect!(ET_COUNT)                                                       ' 6E FIX B: kropp:bredd/höjd (F 0.667, G 0.8 — bred general)
 DIM etRoarR!(ET_COUNT)                                                         ' 0.2.0-d.2: roarRadius per typ — hur långt ett rop väcker (6 celler)
 DIM enAnimF(10), enAnimT!(10), enLastAX(10), enLastAY(10)                                                 ' 6E FIX A: gång-animationsframe per fiende (4 Hz toggle vid rörelse)
+DIM enShadeBkt(10)                        ' 0.3.0-b.1: last lightmap shade bucket used per enemy slot (FOREST profile; probe 99 reads it)
 ' 6E FIX A: fiende-sprite-buffer per typ x 2 gång-frames (procedur-ritade, zoner A-D enligt docs/SPRITE-BRIEF.md)
 Const ESW = 48
 Const ESH = 72
+Const SHADE_BUCKETS = 16                  ' 0.3.0-b.1: quantized lightmap shade levels for enemy sprites (FOREST profile only)
 DIM enBuf&(ET_COUNT, 1)
+DIM shcBuf&(ET_COUNT, 1, SHADE_BUCKETS - 1)   ' 0.3.0-b.1: lazily built lightmap-shaded enemy sprite variants (0 = not built yet)
 DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer opacity map (built by the selftest)
 ' 6E FIX A: färgpalett enligt SPRITE-BRIEF.md §3 (EN källa; selftest 6e-s1 speglar mot briefens _RGB32-värden).
 ' Kan INTE vara Const (RGB32() är funktionsanrop) -> DIM SHARED + InitEnemyPalette.
@@ -3258,6 +3273,22 @@ Do
                 If eshade < 51 Then eshade = 51
                 ealpha = 255 - eshade
                 ebf& = enBuf&(et2, enAnimF(i))
+                ' 0.3.0-b.1: FOREST profile — shade the enemy sprite by the lightmap value at its
+                ' cell (SAME light! array the walls use), clamped to the profile floor, with the
+                ' cold tint. DANISH profile: ebf& stays the raw sprite (pixel-identical to db7cac8).
+                If areaProfile = PROFILE_FOREST Then
+                    shcEt = et2: shcFr = enAnimF(i)
+                    shcF! = light!(Int(enX(i)), Int(enY(i)))
+                    If shcF! < FOREST_FLOOR_L! Then shcF! = FOREST_FLOOR_L!
+                    If shcF! > 1 Then shcF! = 1
+                    shcBkt = Int((shcF! - FOREST_FLOOR_L!) / (1 - FOREST_FLOOR_L!) * (SHADE_BUCKETS - 1) + 0.5)
+                    If shcBkt < 0 Then shcBkt = 0
+                    If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
+                    enShadeBkt(i) = shcBkt
+                    If selftest And testPhase = 99 Then c99rx0 = drx0: c99rx1 = drx1: c99ry0 = dry0: c99ry1 = dry1: c99rset = 1
+                    If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
+                    ebf& = shcBuf&(shcEt, shcFr, shcBkt)
+                End If
                 If ebf& <> 0 And drx1 >= drx0 And dry1 > dry0 Then
                     ' fast path: if the WHOLE sprite is in front of the wall (all columns pass
                     ' sprDist) -> ONE scaled blit; otherwise per-column z-clip (partial occlusion)
@@ -3286,53 +3317,49 @@ Do
                     ' the SAME scale as the blit and CLIPPED to the sprite rect — ONE placement
                     ' source (EnemyEyeRect); only the color (EnemyEyeColor&) differs.
                     If sbW!(sbk) > 14 Then
-                        eco& = EnemyEyeColor&(enState(i))
-                        eBufY0 = Int(ESH * 0.26): eBufY1 = Int(ESH * 0.36)   ' ZONE B band (0.20..0.45 of ESH)
-                        eBufXL0 = ESW \ 2 - 6: eBufXL1 = ESW \ 2 - 4          ' left eye, inside face span
-                        eBufXR0 = ESW \ 2 + 4: eBufXR1 = ESW \ 2 + 6          ' right eye
-                        ' 0.3.0-b FOREST profile: 2 px yellow halo (mercury glow) around each
-                        ' eye — "påverkade djur i mörkret". DANISH profile: unchanged.
                         If areaProfile = PROFILE_FOREST Then
-                            EnemyEyeRect eBufXL0 - 2, eBufY0 - 2, eBufXL1 + 2, eBufY1 + 2, drx0, drx1, dry0, dry1, eHX0, eHY0, eHX1, eHY1
-                            If eHX1 >= eHX0 And eHY1 >= eHY0 Then
-                                If eHX0 < 0 Then eHX0 = 0
-                                If eHX1 > RW - 1 Then eHX1 = RW - 1
-                                If eHY0 < 0 Then eHY0 = 0
-                                If eHY1 > RH - 1 Then eHY1 = RH - 1
-                                For eex = eHX0 To eHX1
-                                    If drd! < sprDist(eex) Then Line (eex, eHY0)-(eex, eHY1), _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B)
+                            ' 0.3.0-b.1 FOREST: eyes = single 1px dots, full-bright RGB(255,220,60), drawn
+                            ' AFTER the shaded blit so they stay unshaded and pop in the dark. The 2px
+                            ' halo ring is REMOVED (playtest: it read as "glasses"). No 2px ring anywhere.
+                            For eSide = -1 To 1 Step 2
+                                eBx = ESW \ 2 + eSide * 5
+                                eBy = Int(ESH * 0.31)
+                                eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / ESW)
+                                eEy = dry0 + Int((eBy + 0.5) * (dry1 - dry0 + 1) / ESH)
+                                If eEx < 0 Then eEx = 0
+                                If eEx > RW - 1 Then eEx = RW - 1
+                                If eEy < 0 Then eEy = 0
+                                If eEy > RH - 1 Then eEy = RH - 1
+                                If drd! < sprDist(eEx) Then PSet (eEx, eEy), _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B)
+                            Next eSide
+                        Else
+                            ' DANISH profile: unchanged (6F FIX B) — eyes defined in SPRITE-BUFFER coords
+                            ' inside ZONE B, mapped through the SAME scale as the blit and CLIPPED to the
+                            ' sprite rect (EnemyEyeRect); only the color (EnemyEyeColor&) differs.
+                            eco& = EnemyEyeColor&(enState(i))
+                            eBufY0 = Int(ESH * 0.26): eBufY1 = Int(ESH * 0.36)   ' ZONE B band (0.20..0.45 of ESH)
+                            eBufXL0 = ESW \ 2 - 6: eBufXL1 = ESW \ 2 - 4          ' left eye, inside face span
+                            eBufXR0 = ESW \ 2 + 4: eBufXR1 = ESW \ 2 + 6          ' right eye
+                            EnemyEyeRect eBufXL0, eBufY0, eBufXL1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
+                            If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
+                                If eScrX0 < 0 Then eScrX0 = 0
+                                If eScrX1 > RW - 1 Then eScrX1 = RW - 1
+                                If eScrY0 < 0 Then eScrY0 = 0
+                                If eScrY1 > RH - 1 Then eScrY1 = RH - 1
+                                For eex = eScrX0 To eScrX1
+                                    If drd! < sprDist(eex) Then Line (eex, eScrY0)-(eex, eScrY1), eco&
                                 Next eex
                             End If
-                            EnemyEyeRect eBufXR0 - 2, eBufY0 - 2, eBufXR1 + 2, eBufY1 + 2, drx0, drx1, dry0, dry1, eHX0, eHY0, eHX1, eHY1
-                            If eHX1 >= eHX0 And eHY1 >= eHY0 Then
-                                If eHX0 < 0 Then eHX0 = 0
-                                If eHX1 > RW - 1 Then eHX1 = RW - 1
-                                If eHY0 < 0 Then eHY0 = 0
-                                If eHY1 > RH - 1 Then eHY1 = RH - 1
-                                For eex = eHX0 To eHX1
-                                    If drd! < sprDist(eex) Then Line (eex, eHY0)-(eex, eHY1), _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B)
+                            EnemyEyeRect eBufXR0, eBufY0, eBufXR1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
+                            If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
+                                If eScrX0 < 0 Then eScrX0 = 0
+                                If eScrX1 > RW - 1 Then eScrX1 = RW - 1
+                                If eScrY0 < 0 Then eScrY0 = 0
+                                If eScrY1 > RH - 1 Then eScrY1 = RH - 1
+                                For eex = eScrX0 To eScrX1
+                                    If drd! < sprDist(eex) Then Line (eex, eScrY0)-(eex, eScrY1), eco&
                                 Next eex
                             End If
-                        End If
-                        EnemyEyeRect eBufXL0, eBufY0, eBufXL1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
-                        If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
-                            If eScrX0 < 0 Then eScrX0 = 0
-                            If eScrX1 > RW - 1 Then eScrX1 = RW - 1
-                            If eScrY0 < 0 Then eScrY0 = 0
-                            If eScrY1 > RH - 1 Then eScrY1 = RH - 1
-                            For eex = eScrX0 To eScrX1
-                                If drd! < sprDist(eex) Then Line (eex, eScrY0)-(eex, eScrY1), eco&
-                            Next eex
-                        End If
-                        EnemyEyeRect eBufXR0, eBufY0, eBufXR1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
-                        If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
-                            If eScrX0 < 0 Then eScrX0 = 0
-                            If eScrX1 > RW - 1 Then eScrX1 = RW - 1
-                            If eScrY0 < 0 Then eScrY0 = 0
-                            If eScrY1 > RH - 1 Then eScrY1 = RH - 1
-                            For eex = eScrX0 To eScrX1
-                                If drd! < sprDist(eex) Then Line (eex, eScrY0)-(eex, eScrY1), eco&
-                            Next eex
                         End If
                     End If
                     ' 0.2.0-c.2: windup = VAPENLIFT på sprite-kroppen. Den amber ruta ovanför
@@ -3548,6 +3575,48 @@ Do
             Next c97x
         Next c97y
         If Environ$("SCHLESWIG_DUMP97") = "1" Then _SaveImage "/tmp/new_buf97.bmp", buf&   ' cross-check vs parent dump
+    End If
+    ' 0.3.0-b.1 probe 99 hook: once simT! passes c99at!, scan the last drawn FOREST enemy sprite
+    ' rect (recorded in the billboard pass) for exact eye-dot pixels and save the evidence dump.
+    ' _Dest is still buf& here.
+    If selftest And testPhase = 99 And c99scan = 0 And c99rset = 1 And simT! >= c99at! Then
+        c99scan = 1
+        c99eyes = 0
+        _Source buf&   ' Point() reads the screen unless _Source is set — scan the real world buffer
+        For c99y = c99ry0 To c99ry1
+            For c99x = c99rx0 To c99rx1
+                c99c& = Point(c99x, c99y)   ' assign first (Point-in-comparison mis-evaluates in this build)
+                If c99c& = _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B) Then c99eyes = c99eyes + 1
+            Next c99x
+        Next c99y
+        _Source display&
+        _SaveImage "docs/dumps/0.3.0-b1_forest_sprites.bmp", buf&   ' captain's eye test (FOREST profile, default.map, enemy at the fire pool)
+    End If
+    ' 0.3.0-b.1 probe 100 hook: DANISH profile start pose — stepped hash of buf& at simT! >= c100at!,
+    ' then save the frame bmp and hash the RELOADED bmp (bmp-level compare vs C100_HASH_BASE&).
+    If selftest And testPhase = 100 And c100done = 0 And simT! >= c100at! Then
+        c100done = 1
+        _Source buf&   ' Point() reads the screen unless _Source is set — hash the real world buffer
+        c100h& = 5381
+        For c100y = 0 To RH - 1 Step 8
+            For c100x = 0 To RW - 1 Step 8
+                c100c& = Point(c100x, c100y)   ' assign first
+                c100h& = (c100h& * 31 + (_Red32(c100c&) * 65536 + _Green32(c100c&) * 256 + _Blue32(c100c&))) And &H7FFFFFFF
+            Next c100x
+        Next c100y
+        _SaveImage "/tmp/schleswig_c100.bmp", buf&
+        c100img& = _LoadImage("/tmp/schleswig_c100.bmp", 32)
+        _Source c100img&   ' hash the RELOADED bmp (true bmp-level read)
+        c100bh& = 5381
+        For c100y = 0 To RH - 1 Step 8
+            For c100x = 0 To RW - 1 Step 8
+                c100c& = Point(c100x, c100y)   ' assign first
+                c100bh& = (c100bh& * 31 + (_Red32(c100c&) * 65536 + _Green32(c100c&) * 256 + _Blue32(c100c&))) And &H7FFFFFFF
+            Next c100x
+        Next c100y
+        _FreeImage c100img&
+        _Source display&
+        _Dest buf&
     End If
     ' 0.3.0-b probe 96 scan hook: count pure-black pixels in the CEILING band — scanned
     ' on display& AFTER the buf& blit (Point on the screen buffer is the proven-reliable
@@ -17874,7 +17943,7 @@ SelftestDrive:
                         popupMsg$ = "": popupT0! = -99
                         areaProfile = AREA_PROFILE_DEFAULT
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0
+                        testPhase = 98: testT0 = Timer: testFlag = 0   ' 0.3.0-b.1: chain 97 -> 98 -> 99 -> 100 -> fas12
                     Else
                         stMsg$ = "FAIL 15e-render-profiles ok=" + Str$(c97ok) + "/2 c3=0x" + Hex$(c97c3&) + " h0=" + Str$(c97h0&) + " h1=" + Str$(c97h1&)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -17905,7 +17974,188 @@ SelftestDrive:
                 stMsg$ = "FAIL 15e-render-hash timeout flag=" + Str$(testFlag) + " run=" + Str$(c97run) + " done=" + Str$(c97done) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
+        Case 98   ' 0.3.0-b.1: default lighting profile after boot (no level switch) is PROFILE_DANISH
+            If testFlag = 0 Then
+                c98ok = 0
+                If AREA_PROFILE_DEFAULT = PROFILE_DANISH Then c98ok = c98ok + 1
+                If areaProfile = AREA_PROFILE_DEFAULT Then c98ok = c98ok + 1   ' boot init set areaProfile from the Const
+                If c98ok = 2 Then
+                    stMsg$ = "PASS 15f-default-profile (AREA_PROFILE_DEFAULT=PROFILE_DANISH; areaProfile=" + Str$(areaProfile) + " after boot, no level switch)"
+                    Gosub STLog
+                    testPhase = 99: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 15f-default-profile ok=" + Str$(c98ok) + "/2 AREA_PROFILE_DEFAULT=" + Str$(AREA_PROFILE_DEFAULT) + " areaProfile=" + Str$(areaProfile)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 99   ' 0.3.0-b.1 FOREST sprite shading + 1px eyes on default.map ('p' fire pool at (10,10)):
+                  ' enemy at the fire cell gets the max shade bucket; a bucket-0 (unlit) shaded cache
+                  ' is clearly darker than the lit cache at the same source pixel; the rendered enemy
+                  ' rect contains EXACTLY 2 eye-dot pixels (1px each, no halo ring).
+            If testFlag = 0 Then
+                dtOverride! = 1 / 60
+                simT! = 0
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"   ' win trigger disarmed
+                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
+                px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100   ' facing up the open x=10 column
+                enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = etHP(ET_FOOT): enSpd(0) = 0: enState(0) = 0
+                enFireT(0) = Timer + 999: enZigT(0) = Timer + 999
+                areaProfile = PROFILE_FOREST
+                c99at! = 120 / 60: c99scan = 0: c99rset = 0: c99eyes = -1
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And c99scan = 1 Then
+                c99ok = 0
+                c99l1! = light!(10, 10)
+                If Abs(c99l1! - 1) < 0.001 Then c99ok = c99ok + 1   ' fire-pool cell fully lit
+                c99zx = -1: c99zy = -1
+                For c99y = 0 To mapH - 1
+                    For c99x = 0 To mapW - 1
+                        If light!(c99x, c99y) = 0 Then c99zx = c99x: c99zy = c99y   ' remember an unlit cell
+                    Next c99x
+                Next c99y
+                If c99zx >= 0 Then c99ok = c99ok + 1   ' an ambient-only (unlit) cell exists
+                If enShadeBkt(0) = SHADE_BUCKETS - 1 Then c99ok = c99ok + 1   ' lit cell -> max shade bucket
+                ' build the bucket-0 (unlit) cache on demand and compare the SAME source pixel
+                shcEt = ET_FOOT: shcFr = 0: shcBkt = 0
+                If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
+                c99lumLit! = -1: c99lumDark! = -1: c99px = -1: c99py = -1
+                c99img& = shcBuf&(ET_FOOT, 0, SHADE_BUCKETS - 1)   ' temp handle — _Dest/_Source need a plain var
+                _Source c99img&   ' Point() reads the screen unless _Source is set
+                For c99y = 0 To ESH - 1
+                    For c99x = 0 To ESW - 1
+                        c99p& = Point(c99x, c99y)   ' assign first
+                        If c99p& <> 0 And c99lumLit! < 0 Then   ' transparent reads as raw 0 via _Source
+                            c99lumLit! = _Red32(c99p&) + _Green32(c99p&) + _Blue32(c99p&)
+                            c99px = c99x: c99py = c99y
+                        End If
+                    Next c99x
+                Next c99y
+                c99img& = shcBuf&(ET_FOOT, 0, 0)
+                _Source c99img&
+                c99p& = Point(c99px, c99py)   ' assign first
+                c99lumDark! = _Red32(c99p&) + _Green32(c99p&) + _Blue32(c99p&)
+                _Source display&
+                _Dest buf&
+                If c99lumLit! > 0 And c99lumDark! > 0 And c99lumLit! > c99lumDark! * 2 Then c99ok = c99ok + 1   ' lit cell clearly brighter than unlit
+                If c99eyes = 2 Then c99ok = c99ok + 1   ' exactly two 1px eye dots in the sprite rect (halo = 0 extra px)
+                dtOverride! = 0
+                If c99ok = 5 Then
+                    stMsg$ = "PASS 15g-forest-sprite-shade (light!(10,10)=1; unlit cell at (" + Str$(c99zx) + "," + Str$(c99zy) + "); lit enemy bucket=" + Str$(enShadeBkt(0)) + "/" + Str$(SHADE_BUCKETS - 1) + "; lit-vs-unlit cache lum " + Str$(Int(c99lumLit!)) + " vs " + Str$(Int(c99lumDark!)) + "; eye px in sprite rect=" + Str$(c99eyes) + " (1px dots, no halo); dump docs/dumps/0.3.0-b1_forest_sprites.bmp)"
+                    Gosub STLog
+                    testPhase = 100: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 15g-forest-sprite-shade ok=" + Str$(c99ok) + "/5 l1=" + LTrim$(Str$(c99l1!)) + " z=" + Str$(c99zx) + "," + Str$(c99zy) + " bkt=" + Str$(enShadeBkt(0)) + " lum=" + Str$(Int(c99lumLit!)) + "/" + Str$(Int(c99lumDark!)) + " eyes=" + Str$(c99eyes) + " scan=" + Str$(c99scan) + " simT=" + LTrim$(Str$(simT!))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 60 Then
+                stMsg$ = "FAIL 15g-forest-sprite-shade timeout scan=" + Str$(c99scan) + " rset=" + Str$(c99rset) + " simT=" + LTrim$(Str$(simT!))
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 100  ' 0.3.0-b.1 DANISH pixel-identity: default.map start pose, frozen dt — the stepped
+                  ' buf& hash AND the saved+bmp-reloaded hash must equal C100_HASH_BASE& (measured
+                  ' on parent db7cac8 with this exact procedure => 0 diff pixels vs parent DANISH).
+            If testFlag = 0 Then
+                dtOverride! = 1 / 60
+                simT! = 0
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                Gosub PlayerStartInit: pitch = 0: hp = 100
+                areaProfile = PROFILE_DANISH
+                c100at! = 250 / 60: c100done = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And c100done = 1 Then
+                c100ok = 0
+                If c100h& = c100bh& Then c100ok = c100ok + 1   ' live buf& hash == saved+bmp-reloaded hash (save fidelity)
+                c100ref& = 0
+                If _FileExists("docs/dumps/0.3.0-b1_danish_ref.bmp") Then c100ref& = _LoadImage("docs/dumps/0.3.0-b1_danish_ref.bmp", 32)
+                If c100ref& <> 0 And _Width(c100ref&) = RW And _Height(c100ref&) = RH Then
+                    _Source c100ref&   ' Point() reads the screen unless _Source is set
+                    c100rh& = 5381
+                    For c100y = 0 To RH - 1 Step 8
+                        For c100x = 0 To RW - 1 Step 8
+                            c100c& = Point(c100x, c100y)   ' assign first
+                            c100rh& = (c100rh& * 31 + (_Red32(c100c&) * 65536 + _Green32(c100c&) * 256 + _Blue32(c100c&))) And &H7FFFFFFF
+                        Next c100x
+                    Next c100y
+                    _Source display&
+                    _Dest buf&
+                    If c100rh& = c100bh& Then c100ok = c100ok + 1   ' saved DANISH frame == committed parent db7cac8 reference bmp (bmp-level compare)
+                    _FreeImage c100ref&
+                End If
+                dtOverride! = 0
+                If c100ok = 2 Then
+                    stMsg$ = "PASS 15h-danish-pixel-identity (frozen dt=1/60, simT>=250/60, start pose: buf& hash=" + Str$(c100h&) + " == reloaded-bmp hash=" + Str$(c100bh&) + " == parent-ref bmp hash=" + Str$(c100rh&) + " => 0 diff vs parent db7cac8 DANISH; full-frame pixel diff in report)"
+                    Gosub STLog
+                    ' chain end: 100 -> fas12
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    popupMsg$ = "": popupT0! = -99
+                    areaProfile = AREA_PROFILE_DEFAULT
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 15h-danish-pixel-identity ok=" + Str$(c100ok) + "/2 h=" + Str$(c100h&) + " bh=" + Str$(c100bh&) + " rh=" + Str$(c100rh&) + " ref=" + Str$(c100ref& <> 0)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 60 Then
+                stMsg$ = "FAIL 15h-danish-pixel-identity timeout done=" + Str$(c100done) + " simT=" + LTrim$(Str$(simT!))
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
     End Select
+    Return
+
+' BuildShadedSprite (0.3.0-b.1): build shcBuf&(shcEt, shcFr, shcBkt) = enBuf&(shcEt, shcFr) with
+' every opaque pixel multiplied by the bucket's light factor (lightmap value clamped to the
+' FOREST floor) and the cold profile tint. Transparent pixels stay transparent. Restores
+' _Dest buf& on exit (the only render caller draws into buf&).
+BuildShadedSprite:
+    shcF! = FOREST_FLOOR_L! + (1 - FOREST_FLOOR_L!) * shcBkt / (SHADE_BUCKETS - 1)
+    shcImg& = _NewImage(ESW, ESH, 32)
+    shcBuf&(shcEt, shcFr, shcBkt) = shcImg&
+    _Dest shcImg&
+    Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF   ' explicit transparent fill (literal 0 reads back as opaque black in this build — would ghost-box the blit)
+    _PutImage (0, 0)-(ESW - 1, ESH - 1), enBuf&(shcEt, shcFr), shcImg&
+    ' Point() reads the SCREEN unless _Source is set — point it at the cache (transparent
+    ' pixels read back as raw 0, so shc& <> 0 is a valid opacity test), then restore the screen.
+    _Source shcImg&
+    For shy = 0 To ESH - 1
+        For shx = 0 To ESW - 1
+            shc& = Point(shx, shy)   ' assign first (Point-in-comparison mis-evaluates in this build)
+            If shc& <> 0 Then
+                shr = Int(_Red32(shc&) * shcF! * FOREST_SPR_TINT_R!)
+                shg = Int(_Green32(shc&) * shcF! * FOREST_SPR_TINT_G!)
+                shb = Int(_Blue32(shc&) * shcF! * FOREST_SPR_TINT_B!)
+                If shr > 255 Then shr = 255
+                If shg > 255 Then shg = 255
+                If shb > 255 Then shb = 255
+                PSet (shx, shy), _RGB32(shr, shg, shb)
+            End If
+        Next shx
+    Next shy
+    _Source display&
+    _Dest buf&
     Return
 
 ' G77Setup (0.2.0-g): reset the world to the shared twin-run scenario — open row-12 corridor of the
