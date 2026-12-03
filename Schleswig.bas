@@ -144,6 +144,7 @@ DIM g77Apx!, g77Apy!, g77Aang!, g77Aex!, g77Aey!, g77Astam!, g77Asc&, g77Asim!  
 DIM g80n, g80hit, g80ok, g80maxd!, c77ok, g77Ash   ' 0.2.0-g phase 80 tunneling vars + 77-81 ok-counter + phase 81 row-A shots
 DIM c82x, c82y, c82c&, c82ok, c82heelX, c82heelY, c82toeX, c82toeY, c82minY, c82maxY, c82maxW, c82maxWY, c82w, c82L!, c82D!, c82ang!, c82n   ' 0.2.0-i phase 82 axe_asymmetry probe vars
 DIM c83x, c83y, c83c&, c83ok, c83n, c83dev!, c83cx!, c83y0, c83y1, c83x0, c83x1, c83solid, c83steel   ' 0.2.0-i phase 83 axe_silhouette probe vars
+DIM c84ok, c84sx0, c84sx1, c84sy0, c84sy1, c84ov, c84magSave   ' 0.2.0-l phase 84 HUD layout + ammo N/M probe vars
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
 DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
@@ -290,7 +291,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "27627b9"   ' 0.2.0-k: 8l-deterministic (frozen dt + double-run hash) + selftest phase filter; parent 27627b9 = 0.2.0-i yx-v3 axe
+Const strBuild$ = "9d498d2"   ' 0.2.0-l: small items (ammo HUD "N/M", HUD overlap probe phase 84; HAND CANNON rename already landed in 0.2.0-c.9); parent 9d498d2 = 0.2.0-k
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -402,6 +403,7 @@ DIM SHARED chd!, chx, chy, chmx, chmy, chddx, chddy, chsx, chsy, chstepx, chstep
 DIM SHARED catdx, catdy, catdist, caang, catdistP, catcx, catgy, catrp             ' 6B-KOMPLETT live kanon-markör (render)
 DIM wpX(10), wpY(10), wpT(10), wpActive(10)                     ' live vapen-pickups
 DIM wam$, amTi                                                  ' 6D: HUD ammo-sträng / pickup-typ i render
+DIM hudAmmoStr$                                                 ' 0.2.0-l: ammo readout text copy ("N/M") — selftest phase 84 asserts it
 DIM sg$, ls$                                                    ' 6D FIX G: score-rader på död/result-skärmarna
 DIM SHARED doneScore&, lvlScore&(20)   ' 6D FIX G: doneScore& = summa av klara banors lvlScore&; lvlScore&(n) = banans score vid dess slut
 DIM spWpT(10), spWpX(10), spWpY(10), spWpN                      ' vapen-spawns från kartan (y/m/f/k/c)
@@ -3660,15 +3662,17 @@ Do
         End If
     Next ti
     Color _RGB32(230, 200, 0)
+    ' 0.2.0-l JOB 1: ammo readout is ALWAYS "N/M" (current/max) — mag weapons n/m,
+    ' pool weapons n/capAmmo; only an unlimited max (hudCap<=0) shows the bare count.
+    ' hudAmmoStr$ = probe copy (selftest phase 84 asserts the exact text).
     If hudAmmo < 0 Then
-        _PrintString (amX1 + 8, hudY + 4), strHudAmmo$ + "--"
+        hudAmmoStr$ = strHudAmmo$ + "--"
+    ElseIf hudCap > 0 Then
+        hudAmmoStr$ = strHudAmmo$ + Str$(hudAmmo) + "/" + Str$(hudCap)
     Else
-        If wpMag(wpCur) > 0 Then
-            _PrintString (amX1 + 8, hudY + 4), strHudAmmo$ + Str$(hudAmmo) + "/" + Str$(hudCap)
-        Else
-            _PrintString (amX1 + 8, hudY + 4), strHudAmmo$ + Str$(hudAmmo)
-        End If
+        hudAmmoStr$ = strHudAmmo$ + Str$(hudAmmo)
     End If
+    _PrintString (amX1 + 8, hudY + 4), hudAmmoStr$
     ' 6A/6D: vapenlista — endast ÄGDA vapen visas, valt markerat '*', och VARJE
     ' vapen med SIN EGEN ammo-pool (6D FIX B: "2:MUSKET* 12"; yxa "--"; magasin "n/m")
     wpHud$ = "WPN"
@@ -3681,7 +3685,7 @@ Do
                 Else
                     wat2 = wpAmmoT(wi)
                     If wat2 < 1 Or wat2 > AMMO_N Then wat2 = 1
-                    wam$ = LTrim$(Str$(ammoN(wat2)))
+                    wam$ = LTrim$(Str$(ammoN(wat2))) + "/" + LTrim$(Str$(capAmmo(wat2)))   ' 0.2.0-l JOB 1: pool weapons also "N/M" (n/cap)
                 End If
             End If
             If wi = wpCur Then
@@ -6107,11 +6111,11 @@ BuildMapFogBuf:
 ' fas4 spelare kan dö (kollas i dead-grenen)
 SelftestDrive:
     ' 0.2.0-k PHASE FILTER: with phaseFilter$ set, non-selected phases are skipped by advancing
-    ' the chain (phases run 1..83 then terminal 12). Default (phaseFilter$ = "") is unchanged.
+    ' the chain (phases run 1..84 then terminal 12; 0.2.0-l added phase 84). Default (phaseFilter$ = "") is unchanged.
     If phaseFilter$ <> "" And PhaseSelected%(testPhase) = 0 Then
         testPhase = testPhase + 1
         If testPhase = 12 Then testPhase = 13   ' 12 is terminal-only in the real chain; transparent while scanning
-        If testPhase > 83 Then
+        If testPhase > 84 Then
             If PhaseSelected%(12) Then
                 testPhase = 12   ' terminal phase explicitly requested: run it
             Else
@@ -16600,11 +16604,92 @@ SelftestDrive:
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0
+                    testPhase = 84: testT0 = Timer: testFlag = 0   ' chain end: 83 -> 84 (0.2.0-l HUD probes) -> fas12
                 Else
                     stMsg$ = "FAIL 12b-axe_silhouette ok=" + Str$(c83ok) + "/2 edgeN=" + Str$(c83n) + " solid=" + Str$(c83solid) + " steel=" + Str$(c83steel) + " wpDraw=" + Str$(wpDraw) + " destOK (<=10 or non-collinear or shaft off-center)"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
+            End If
+        Case 84   ' 0.2.0-l: HUD layout + ammo "N/M" probes. SelftestDrive runs BEFORE the render in
+                  ' the main loop, so on every entry the HUD vars (wpHud$/hudAmmoStr$/mm*/hpX0/amX1/
+                  ' hudY/hudAmmo/hudCap) hold the PREVIOUS frame's rendered values — assert those.
+            If testFlag = 0 Then
+                ' state$ = "playing", AXE+MUSKET owned, MUSKET selected with full mag (phase 83 reset)
+                mapFull = 0
+                testFlag = 1: testT0 = Timer   ' let one full HUD frame render first
+            ElseIf testFlag = 1 And Timer - testT0 >= 0.2 Then
+                c84ok = 0
+                ' (a) overlap probe from draw data: minimap rect (mmx0..mmx1 x mmy0..mmy1) must be
+                ' top-right AND disjoint from the stats cluster rect (hpX0..right edge of the
+                ' widest HUD text, hudY-68..hudY+34 — score/wpn/ammo rows + HP/STA boxes)
+                c84sx0 = hpX0
+                c84sx1 = amX1 + 8 + 8 * Len(hudAmmoStr$)
+                If hpX0 + 8 * Len(wpHud$) > c84sx1 Then c84sx1 = hpX0 + 8 * Len(wpHud$)
+                c84sy0 = hudY - 68: c84sy1 = hudY + 34
+                c84ov = (c84sx0 < mmx1) And (c84sx1 > mmx0) And (c84sy0 < mmy1) And (c84sy1 > mmy0)
+                If mapFull = 0 And mmx0 > RW \ 2 And mmy0 < RH \ 2 And c84ov = 0 Then c84ok = c84ok + 1
+                ' (b) score row drawn bottom-left (scHud$ prints at (hpX0, hudY-68))
+                If hpX0 < RW \ 2 And (hudY - 68) > RH \ 2 Then c84ok = c84ok + 1
+                ' (c) ammo readout "N/M" for a mag weapon + weapon-list row "MUSKET*n/m"
+                If hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + Str$(wpMag(WP_MUSKET)) Then c84ok = c84ok + 1
+                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 Then c84ok = c84ok + 1
+                If c84ok = 4 Then
+                    ' (d) pool-weapon branch: force MUSKET into pool mode (wpMag=0) -> N/M = n/capAmmo
+                    c84magSave = wpMag(WP_MUSKET): wpMag(WP_MUSKET) = 0: ammoN(1) = startAmmo
+                    testFlag = 2: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 12c-hud-layout flag1 ok=" + Str$(c84ok) + "/4 ov=" + Str$(c84ov) + " mm=(" + Str$(mmx0) + "," + Str$(mmy0) + ")-(" + Str$(mmx1) + "," + Str$(mmy1) + ") stats=(" + Str$(c84sx0) + "," + Str$(c84sy0) + ")-(" + Str$(c84sx1) + "," + Str$(c84sy1) + ") hudAmmoStr='" + hudAmmoStr$ + "' wpHud='" + wpHud$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 2 And Timer - testT0 >= 0.2 Then
+                c84ok = 0
+                If hudAmmoStr$ = strHudAmmo$ + Str$(ammoN(1)) + "/" + Str$(capAmmo(1)) Then c84ok = c84ok + 1
+                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(capAmmo(1)))) > 0 Then c84ok = c84ok + 1
+                wpMag(WP_MUSKET) = c84magSave: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET)   ' restore mag weapon
+                If c84ok = 2 Then
+                    testFlag = 3: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 12c-hud-layout flag2 (pool branch) ok=" + Str$(c84ok) + "/2 hudAmmoStr='" + hudAmmoStr$ + "' (want '" + strHudAmmo$ + Str$(ammoN(1)) + "/" + Str$(capAmmo(1)) + "') wpHud='" + wpHud$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 3 And Timer - testT0 >= 0.2 Then
+                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 And hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + Str$(wpMag(WP_MUSKET)) Then
+                    ' captain's eye-test screenshot of the HUD frame (weapon shows N/M, score bottom-left)
+                    _SaveImage "docs/dumps/0.2.0-l_hud.bmp", display&
+                    stMsg$ = "PASS 12c-hud-layout (minimap rect (" + Str$(mmx0) + "," + Str$(mmy0) + ")-(" + Str$(mmx1) + "," + Str$(mmy1) + ") top-right, disjoint from stats rect (" + Str$(c84sx0) + "," + Str$(c84sy0) + ")-(" + Str$(c84sx1) + "," + Str$(c84sy1) + "); score row bottom-left at (hpX0,hudY-68); ammo readout '" + hudAmmoStr$ + "' = N/M for mag AND pool weapons ('AMMO:" + LTrim$(Str$(startAmmo)) + "/" + LTrim$(Str$(capAmmo(1))) + "' in pool mode); wpHud$='" + wpHud$ + "'; dump docs/dumps/0.2.0-l_hud.bmp)"
+                    Gosub STLog
+                    ' chain end: 84 -> fas12 (final win -> SELFTEST OK)
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    state$ = "playing"
+                    ' 0.2.0-l: in FILTER mode chain to 85 (the scan then exits via the >84
+                    ' boundary) — chaining to 12 would rescan 13..84 and re-run selected phases
+                    ' forever; unfiltered the normal terminal is 12.
+                    If phaseFilter$ <> "" Then testPhase = 85 Else testPhase = 12
+                    testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 12c-hud-layout flag3 restore wpHud='" + wpHud$ + "' hudAmmoStr='" + hudAmmoStr$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 30 Then
+                stMsg$ = "FAIL 12c-hud-layout timeout flag=" + Str$(testFlag) + " state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
     End Select
     Return
