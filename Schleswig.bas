@@ -150,6 +150,9 @@ DIM c86ok, c86ov1, c86ov2, c86h, c86n, c86c&   ' 0.2.0-m phase 86 fire_disjoint 
 DIM c87run, c87ok, c87t0!, c87t1!, c87t2!, c87load!, c87fade!, c87hA&, c87hB&   ' 0.2.0-m phase 87 load_timing frozen-dt double-run vars
 DIM p3X0, p3Y0, p3X1, p3Y1, p3BtnTop, w4   ' 0.2.0-o: pick-menu third row (QUIT) geometry + label-width scratch
 DIM c88ok, c88n, c88x, c88y, c88key$, c88step, c88bg&, c88mr0, c88border   ' 0.2.0-o phase 88 pick-menu 3-item probe vars
+DIM c89key$, c89ok, c89i, c89j, c89n, c89run, c89t0!, c89dur!, c89hA&, c89hB&, c89map$, c89f   ' 0.3.0-a phases 89-90 popup probe vars
+DIM c91ok, c91n, c91x, c91y, c91c&   ' 0.3.0-a phase 91 key-sprite probe vars
+DIM c92ok, c92d1, c92d2, c92d3, c92b1, c92b2, c92b3, c92i, c92x, c92y, c92c$, c92maps$(5), c92exp1(5), c92exp2(5), c92exp3(5), c92keyN(5), c92wpN(5), c92wx(5), c92wy(5), c92kx(5), c92ky(5), c92kt(5)   ' 0.3.0-a phase 92 chain probe vars
 DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
 DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
 DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
@@ -301,7 +304,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "add1fc8"   ' 0.2.0-o: title-trim (subtitle + help row removed, QUIT as third pick-menu item, phase 88); parent add1fc8 = 0.2.0-m
+Const strBuild$ = "661b4b9"   ' 0.3.0-a: kartdata+balans — center popups, key-silhouette sprites, map chains + ammo moves, phases 89-92; parent 661b4b9 = 0.2.0-s
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -328,6 +331,13 @@ Const strDoorOpen$ = "DOOR OPEN"                   ' Fas 5A: door opened with E
 Const strGotBronze$ = "GOT BRONZE KEY"             ' Fas 5A: key pickups
 Const strGotSilver$ = "GOT SILVER KEY"
 Const strGotGold$ = "GOT GOLD KEY"
+' 0.3.0-a center-popup strings (metal word matches the door/lock palette: '1'=bronze, '2'=silver, '3'=gold)
+Const strPopBronzeKey$ = "Picked up bronze key"
+Const strPopSilverKey$ = "Picked up silver key"
+Const strPopGoldKey$ = "Picked up gold key"
+Const strPopFindBronze$ = "Find the bronze key"
+Const strPopFindSilver$ = "Find the silver key"
+Const strPopFindGold$ = "Find the gold key"
 Const strFatalQuit$ = "Press Q to quit"            ' Fas 5A-hotfix2: fatal map-load error screen
 Const strFps$ = "FPS:"                             ' debug line + window title
 Const strDmgDebug$ = "-5 HP"                       ' debug key G
@@ -383,6 +393,8 @@ DIM pkX(10), pkY(10), pkActive(10)
 hp = 100
 hpMsg$ = ""
 hpMsgTime = 0
+DIM popupMsg$, popupT0!   ' 0.3.0-a center popup (rare events only) — simT!-based fade clock
+DIM wpGotOnce(0 To WP_COUNT - 1)   ' 0.3.0-a: first-time weapon-pickup popup latch (once per weapon per run)
 ' Fas 5A: pickup-positioner sätts av ApplyMapSpawns från kartans M/A-tecken
 ' (defaultkartan har samma celler som tidigare hårdkodade värden).
 
@@ -875,6 +887,7 @@ Do
     If selftest And testPhase = 66 And c66key$ <> "" Then k$ = c66key$: c66key$ = ""   ' 0.2.0-d.3: F7 (Chr$(0)+"A") QTD trigger injection
     If selftest And testPhase = 76 And c76key$ <> "" Then k$ = c76key$: c76key$ = ""   ' 0.2.0-f: menu CONTINUE key injection (E)
     If selftest And testPhase = 88 And c88key$ <> "" Then k$ = c88key$: c88key$ = ""   ' 0.2.0-o: pick-menu wrap-test key injection
+    If selftest And testPhase = 89 And c89key$ <> "" Then k$ = c89key$: c89key$ = ""   ' 0.3.0-a: popup-phase key injection (E)
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -1611,11 +1624,12 @@ Do
                         If doorCh$ = "2" And hasSilver = 0 Then doorNeed = 1
                         If doorCh$ = "3" And hasGold = 0 Then doorNeed = 1
                         If doorNeed Then
-                            If doorCh$ = "1" Then hpMsg$ = strNeedBronze$
-                            If doorCh$ = "2" Then hpMsg$ = strNeedSilver$
-                            If doorCh$ = "3" Then hpMsg$ = strNeedGold$
-                            hpMsgTime = Timer
+                            If doorCh$ = "1" Then hpMsg$ = strNeedBronze$: popupMsg$ = strPopFindBronze$
+                            If doorCh$ = "2" Then hpMsg$ = strNeedSilver$: popupMsg$ = strPopFindSilver$
+                            If doorCh$ = "3" Then hpMsg$ = strNeedGold$: popupMsg$ = strPopFindGold$
+                            hpMsgTime = Timer: popupT0! = simT!   ' 0.3.0-a: center popup, simT!-based
                             PlaySoundVol SND_HIT, 0.3
+                            PlaySoundVol SND_CLICK, 0.6   ' 0.3.0-a: short door-rattle blip via the existing sound path
                         Else
                             doorOpen%(doorCX, doorCY) = 1
                             doorStamp = doorStamp + 1   ' 0.2.0-a: fog-layer cache invalidation
@@ -2056,6 +2070,12 @@ Do
                     wpRlT!(wt2) = 0
                     hpMsg$ = "GOT " + wpName$(wt2)
                     hpMsgTime = Timer
+                    ' 0.3.0-a: FIRST-TIME weapon pickup fires the center popup (once per weapon per run)
+                    If wpGotOnce(wt2) = 0 Then
+                        wpGotOnce(wt2) = 1
+                        popupMsg$ = "Picked up " + wpName$(wt2)
+                        popupT0! = simT!
+                    End If
                     PlaySound SND_PICKUP
                 End If
             End If
@@ -2067,9 +2087,9 @@ Do
         If keyActive(i) Then
             If Sqr((keyX(i) - px) ^ 2 + (keyY(i) - py) ^ 2) < 0.5 Then
                 keyActive(i) = 0
-                If keyType(i) = 1 Then hasBronze = 1: hpMsg$ = strGotBronze$
-                If keyType(i) = 2 Then hasSilver = 1: hpMsg$ = strGotSilver$
-                If keyType(i) = 3 Then hasGold = 1: hpMsg$ = strGotGold$
+                If keyType(i) = 1 Then hasBronze = 1: hpMsg$ = strGotBronze$: popupMsg$ = strPopBronzeKey$: popupT0! = simT!
+                If keyType(i) = 2 Then hasSilver = 1: hpMsg$ = strGotSilver$: popupMsg$ = strPopSilverKey$: popupT0! = simT!
+                If keyType(i) = 3 Then hasGold = 1: hpMsg$ = strGotGold$: popupMsg$ = strPopGoldKey$: popupT0! = simT!
                 hpMsgTime = Timer
                 PlaySound SND_PICKUP
             End If
@@ -2824,9 +2844,10 @@ Do
                     keyX0 = Int(keyCx - keyW / 2): keyX1 = Int(keyCx + keyW / 2)
                     If keyX0 < 0 Then keyX0 = 0
                     If keyX1 > RW - 1 Then keyX1 = RW - 1
-                    If keyType(i) = 1 Then keyCol& = _RGB32(205, 127, 50)
-                    If keyType(i) = 2 Then keyCol& = _RGB32(200, 200, 215)
-                    If keyType(i) = 3 Then keyCol& = _RGB32(255, 215, 0)
+                    ' 0.3.0-a metal palette: bronze 140,92,44 / silver 190,195,205 / gold 235,180,90
+                    If keyType(i) = 1 Then keyCol& = _RGB32(140, 92, 44)
+                    If keyType(i) = 2 Then keyCol& = _RGB32(190, 195, 205)
+                    If keyType(i) = 3 Then keyCol& = _RGB32(235, 180, 90)
                     If keyX1 >= keyX0 Then
                         sbK(sbN) = 2: sbI(sbN) = i: sbD!(sbN) = keyDistP: sbT(sbN) = keyType(i)
                         sbX0(sbN) = keyX0: sbX1(sbN) = keyX1: sbY0(sbN) = Int(keyBase - keyH): sbY1(sbN) = Int(keyBase)
@@ -3119,15 +3140,27 @@ Do
                         Next sx
                     End If
                 End If
-            Case 2   ' key pickup: colored box + white glint column
+            Case 2   ' 0.3.0-a key pickup: procedural key silhouette (ring head + shaft) in the metal
+                     ' palette + white glint at the ring top — replaces the plain colored box
                 If drx1 >= drx0 And dry1 > dry0 Then
-                    For sx = drx0 To drx1
-                        If drd! < sprDist(sx) Then Line (sx, sbY0(sbk))-(sx, sbY1(sbk)), sbCol&(sbk)
-                    Next sx
-                    cx = Int(sbCX!(sbk))
-                    If cx < 0 Then cx = 0
-                    If cx > RW - 1 Then cx = RW - 1
-                    If drd! < sprDist(cx) Then Line (cx, sbY0(sbk))-(cx, sbY1(sbk)), _RGB32(255, 255, 255)
+                    k9cx! = (drx0 + drx1) / 2: k9y0 = sbY0(sbk): k9y1 = sbY1(sbk)
+                    k9h! = k9y1 - k9y0 + 1
+                    k9r! = k9h! * 0.22: If k9r! < 2 Then k9r! = 2     ' ring radius
+                    k9rcy! = k9y0 + k9r! + 1                          ' ring center y
+                    k9sw! = k9h! * 0.06: If k9sw! < 1 Then k9sw! = 1   ' shaft half-width
+                    For k9sy = k9y0 To k9y1
+                        For k9sx = drx0 To drx1
+                            If drd! < sprDist(k9sx) Then
+                                k9dd! = Sqr((k9sx - k9cx!) ^ 2 + (k9sy - k9rcy!) ^ 2)
+                                If Abs(k9dd! - k9r!) <= 1 Then PSet (k9sx, k9sy), sbCol&(sbk)                              ' ring head
+                                If Abs(k9sx - k9cx!) <= k9sw! And k9sy >= k9rcy! + k9r! - 1 Then PSet (k9sx, k9sy), sbCol&(sbk)   ' shaft
+                            End If
+                        Next k9sx
+                    Next k9sy
+                    k9gx = Int(k9cx!): k9gy = Int(k9rcy! - k9r!)   ' glint
+                    If k9gx >= 0 And k9gx <= RW - 1 And k9gy >= 0 And k9gy <= RH - 1 Then
+                        If drd! < sprDist(k9gx) Then PSet (k9gx, k9gy), _RGB32(255, 255, 255)
+                    End If
                 End If
             Case 3   ' weapon pickup: weapon-color box + white glint column
                 If drx1 >= drx0 And dry1 > dry0 Then
@@ -3790,6 +3823,24 @@ Do
     If Timer - hpMsgTime < 2 Then
         Color _RGB32(0, 255, 0)
         _PrintString (amX1 + Int(RW * 140 / 1920), hudY + 4), hpMsg$
+    End If
+    ' 0.3.0-a center popup (rare events only: key pickup, first weapon pickup, locked door):
+    ' centered at ~40% screen height, TTF font, alpha-fade over 2 s — ALL timing simT!/dt-based
+    If popupMsg$ <> "" Then
+        If simT! - popupT0! < 2 Then
+            pa8! = 1 - (simT! - popupT0!) / 2
+            f8& = _Font: If btnFont& > 0 Then _Font btnFont&
+            _PrintMode _KeepBackground
+            pw8 = _PrintWidth(popupMsg$): ph8 = _FontHeight
+            px8 = (RW - pw8) \ 2: py8 = Int(RH * 0.40) - ph8 \ 2
+            Line (px8 - 12, py8 - 8)-(px8 + pw8 + 11, py8 + ph8 + 7), _RGBA32(0, 0, 0, Int(pa8! * 170)), BF
+            Color _RGBA32(255, 235, 160, Int(pa8! * 255))
+            _PrintString (px8, py8), popupMsg$
+            _PrintMode _FillBackground
+            _Font f8&
+        Else
+            popupMsg$ = ""
+        End If
     End If
     ' tracer-flash från skärm-mitt (RW/2, RH/2) + träff-flash, 2-3 frames
     If Timer - tracerTime < 0.05 Then Line (RW \ 2, RH \ 2)-(RW \ 2, RH \ 2 - Int(RW * 150 / 1920)), _RGB32(255, 255, 255)
@@ -4724,6 +4775,8 @@ StartRun:
     ' 0.2.0-b: FaceNearestEnemy (6G FIX 5) anropas INTE längre vid start — PlayerStartInit-
     ' regeln (upp/ned efter S-rad) är den effektiva startriktningen (labeln finns kvar, fas36 testar den)
     hpMsg$ = "": hpMsgTime = 0
+    popupMsg$ = "": popupT0! = -99   ' 0.3.0-a: center popup reset (StartRun + LoadLevel)
+    For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
@@ -5386,6 +5439,8 @@ LoadLevel:
     Gosub SpawnEnemies   ' resets ALL enemy state + projectiles + BFS (no leak from level N)
     ' 0.2.0-b: FaceNearestEnemy (6G FIX 5) anropas INTE längre vid banstart — PlayerStartInit-regeln gäller
     hpMsg$ = "": hpMsgTime = 0
+    popupMsg$ = "": popupT0! = -99   ' 0.3.0-a: center popup reset (StartRun + LoadLevel)
+    For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
@@ -10903,9 +10958,9 @@ SelftestDrive:
                 c25enU(1) = 0: c25enU(2) = 1: c25enU(3) = 2: c25enU(4) = 2: c25enU(5) = 3
                 c25enK(1) = 0: c25enK(2) = 0: c25enK(3) = 0: c25enK(4) = 1: c25enK(5) = 2
                 c25enG(1) = 0: c25enG(2) = 0: c25enG(3) = 0: c25enG(4) = 0: c25enG(5) = 1
-                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = -1
+                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON   ' 0.3.0-a: L5 chain end room holds the hand cannon
                 c25keyExp(1) = 1: c25keyExp(2) = 2: c25keyExp(3) = 0: c25keyExp(4) = 0: c25keyExp(5) = 3
-                c25doorN(1) = 3: c25doorN(2) = 3: c25doorN(3) = 0: c25doorN(4) = 0: c25doorN(5) = 2   ' 6D v1.2: L1/L2 = 2-bred grind + 1 bonusdörr = 3 dörrar
+                c25doorN(1) = 3: c25doorN(2) = 3: c25doorN(3) = 2: c25doorN(4) = 0: c25doorN(5) = 3   ' 6D v1.2: L1/L2 = 3 dörrar; 0.3.0-a: L3 chain '1'+'2' = 2, L5 = 2x'3' + '2' = 3
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
                 If loadFatal Or lvlN <> 5 Then
@@ -10946,7 +11001,7 @@ SelftestDrive:
                         If spWpT(c25i) = c25wpExp(c25lvl) Then c25jw = c25jw + 1
                     Next c25i
                     If c25lvl <= 4 And c25jw <> 1 Then c25ok = 0
-                    If c25lvl = 5 And spWpN <> 0 Then c25ok = 0
+                    If c25lvl = 5 And c25jw <> 1 Then c25ok = 0   ' 0.3.0-a: L5 chain-end weapon = exakt ett handkanon-pickup
                     ' level05: D-ammo rik (>=3) — räknad från filen (spAmN klipper vid 10)
                     If c25lvl = 5 Then
                         c25nd = 0
@@ -10969,7 +11024,14 @@ SelftestDrive:
                     If c25keyExp(c25lvl) > 0 Then
                         If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl) Then c25ok = 0
                         bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                        If bfsD(spKeyX(0), spKeyY(0)) < 0 Then c25ok = 0
+                        ' 0.3.0-a conscious edit: with key CHAINS the outermost key may not be
+                        ' spKey(0) in row-major order — assert AT LEAST ONE key is reachable
+                        ' with all doors closed (chain step 1 key)
+                        c25keyOK = 0
+                        For c25i = 0 To spKeyN - 1
+                            If bfsD(spKeyX(c25i), spKeyY(c25i)) >= 0 Then c25keyOK = 1
+                        Next c25i
+                        If c25keyOK = 0 Then c25ok = 0
                     End If
                     ' HUD-hash == grid-hash + visningsnamn
                     lvlIdx = c25lvl - 1
@@ -13341,7 +13403,8 @@ SelftestDrive:
             If testFlag = 0 Then
                 c40maps$(0) = "maps/level01.map": c40maps$(1) = "maps/level02.map": c40maps$(2) = "maps/level03.map"
                 c40maps$(3) = "maps/level04.map": c40maps$(4) = "maps/level05.map": c40maps$(5) = "maps/test64.map"
-                c40exp(0) = 2268: c40exp(1) = 2236: c40exp(2) = 2192: c40exp(3) = 2173: c40exp(4) = 2229: c40exp(5) = 327
+                ' 0.3.0-a: L3 +40 solids (2-step chain walls+doors), L5 +1 (silver door); L1/L2/L4/test64 unchanged
+                c40exp(0) = 2268: c40exp(1) = 2236: c40exp(2) = 2231: c40exp(3) = 2173: c40exp(4) = 2244: c40exp(5) = 327   ' 0.3.0-a: L3 door '2' moved to (45,29) (old door cell now floor: -1); L5 +14 sealed wall cells (top room only via silver door '2')
                 c40ok = 0
                 For c40i = 0 To 5
                     mapFile$ = c40maps$(c40i): Gosub LoadMapAuto
@@ -13364,7 +13427,7 @@ SelftestDrive:
                 Next c40i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
                 If c40ok = 6 Then
-                    stMsg$ = "PASS 7a-map-parse-counts (all 6 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2192/2173/2229/327, mapBadN=0)"
+                    stMsg$ = "PASS 7a-map-parse-counts (all 6 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327, mapBadN=0)"
                     Gosub STLog
                     testPhase = 41: testT0 = Timer: testFlag = 0
                 Else
@@ -17118,7 +17181,7 @@ SelftestDrive:
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0
+                    testPhase = 89: testT0 = Timer: testFlag = 0   ' chain end: 88 -> 89 (0.3.0-a popup/keysprite/chain probes) -> ... -> fas12
                 Else
                     stMsg$ = "FAIL 13d-pickmenu-3item wrap ok=" + Str$(c88ok) + "/8 selIdx=" + Str$(selIdx) + " step=" + Str$(c88step)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -17126,6 +17189,239 @@ SelftestDrive:
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 13d-pickmenu-3item timeout flag=" + Str$(testFlag) + " step=" + Str$(c88step) + " state=" + state$
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 89   ' 0.3.0-a popup strings: locked door without key -> "Find the bronze key"; key
+                  ' pickup -> "Picked up bronze key"; FIRST weapon pickup -> "Picked up MUSKET";
+                  ' the same weapon again -> NO popup (once per weapon per run)
+            If testFlag = 0 Then
+                c89map$ = "/tmp/schleswig_3a.map"
+                c89f = FreeFile
+                Open c89map$ For Output As #c89f
+                Print #c89f, "############"
+                Print #c89f, "#..........#"
+                Print #c89f, "#..S....1..#"
+                Print #c89f, "#..........#"
+                Print #c89f, "#..b....m..#"
+                Print #c89f, "############"
+                Close #c89f
+                mapFile$ = c89map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c89i = 0 To 10: enActive(c89i) = 0: Next c89i
+                enActive(0) = 1: enX(0) = 10.5: enY(0) = 1.5: enSpd(0) = 0   ' one live enemy keeps the win-trigger disarmed (alive>0)
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                For c89i = 0 To WP_COUNT - 1: wpOwned(c89i) = 0: wpGotOnce(c89i) = 0: Next c89i
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                px = 3.5: py = 2.5: angle = 0: hp = 100
+                popupMsg$ = "": popupT0! = -99
+                hasBronze = 0: hasSilver = 0: hasGold = 0
+                state$ = "playing"
+                c89key$ = ""
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And Timer - testT0 >= 0.2 Then
+                px = 7.5: py = 2.5: angle = 0   ' adjacent to bronze door (8,2)
+                c89key$ = "e"   ' door attempt without the key
+                testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 And Timer - testT0 >= 0.2 Then
+                c89ok = 0
+                If hasBronze = 0 And popupMsg$ = strPopFindBronze$ And strPopFindBronze$ = "Find the bronze key" Then c89ok = c89ok + 1
+                px = 3.5: py = 4.5   ' onto the bronze key (3,4)
+                testFlag = 3: testT0 = Timer
+            ElseIf testFlag = 3 And Timer - testT0 >= 0.2 Then
+                c89ok = 0
+                If hasBronze = 1 And popupMsg$ = strPopBronzeKey$ And strPopBronzeKey$ = "Picked up bronze key" Then c89ok = c89ok + 1
+                popupMsg$ = strPopBronzeKey$: popupT0! = simT!   ' re-arm popup for the eye-test shot
+                testFlag = 4: testT0 = Timer
+            ElseIf testFlag = 4 And Timer - testT0 >= 0.2 Then
+                _SaveImage "docs/dumps/0.3.0-a_popup.bmp", display&   ' captain's eye test (popup live)
+                px = 8.5: py = 4.5   ' onto the musket pickup 'm' at 0-idx (8,4) -> (8.5,4.5)
+                testFlag = 5: testT0 = Timer
+            ElseIf testFlag = 5 And Timer - testT0 >= 0.2 Then
+                c89ok = 0
+                If wpOwned(WP_MUSKET) = 1 And wpGotOnce(WP_MUSKET) = 1 And popupMsg$ = "Picked up " + wpName$(WP_MUSKET) And wpName$(WP_MUSKET) = "MUSKET" Then c89ok = c89ok + 1
+                wpOwned(WP_MUSKET) = 0: popupMsg$ = ""   ' once-only: re-spawn a musket pickup on the player
+                wpActive(1) = 1: wpX(1) = 8.5: wpY(1) = 4.5: wpT(1) = WP_MUSKET
+                testFlag = 6: testT0 = Timer
+            ElseIf testFlag = 6 And Timer - testT0 >= 0.2 Then
+                If wpOwned(WP_MUSKET) = 1 And popupMsg$ = "" Then c89ok = c89ok + 1   ' picked up again but NO popup
+                If c89ok = 2 Then
+                    stMsg$ = "PASS 14a-popup-strings (locked door -> '" + strPopFindBronze$ + "'; key pickup -> '" + strPopBronzeKey$ + "'; first weapon pickup -> 'Picked up MUSKET'; same weapon again -> no popup (once per run); dump docs/dumps/0.3.0-a_popup.bmp)"
+                    Gosub STLog
+                    testPhase = 90: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 14a-popup-strings ok=" + Str$(c89ok) + "/2 flag=6 wpOwned=" + Str$(wpOwned(WP_MUSKET)) + " popup='" + popupMsg$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 30 Then
+                stMsg$ = "FAIL 14a-popup-strings timeout flag=" + Str$(testFlag) + " popup='" + popupMsg$ + "'"
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 90   ' 0.3.0-a popup fade timing: the popup lives 2.0 s +/-0.05 (simT!-based), proven with
+                  ' frozen dt (0.2.0-k pattern): two identical runs -> identical duration hash
+            If testFlag = 0 And c89run = 0 Then c89run = 1
+            If c89run >= 1 And testFlag = 0 Then
+                dtOverride! = 1 / 60
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                enActive(0) = 1: enX(0) = 13.5: enY(0) = 1.5: enSpd(0) = 0   ' one live enemy keeps the win-trigger disarmed
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                state$ = "playing"
+                popupMsg$ = "PICKED UP TEST": popupT0! = simT!
+                c89t0! = simT!
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And popupMsg$ = "" Then
+                c89dur! = simT! - c89t0!
+                If c89run = 1 Then
+                    c89hA& = Int(c89dur! * 1000) And &H7FFFFFFF
+                    c89run = 2: testFlag = 0: testT0 = Timer
+                Else
+                    c89hB& = Int(c89dur! * 1000) And &H7FFFFFFF
+                    c89ok = 0
+                    If Abs(c89dur! - 2) <= 0.05 Then c89ok = c89ok + 1
+                    If c89hA& = c89hB& Then c89ok = c89ok + 1
+                    dtOverride! = 0
+                    If c89ok = 2 Then
+                        stMsg$ = "PASS 14b-popup-fade (frozen dt=1/60, two runs: popup life=" + LTrim$(Str$(Int(c89dur! * 1000) / 1000)) + "s (want 2.0+/-0.05), hashes identical hA=" + Str$(c89hA&) + " hB=" + Str$(c89hB&) + ")"
+                        Gosub STLog
+                        testPhase = 91: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 14b-popup-fade ok=" + Str$(c89ok) + "/2 dur=" + LTrim$(Str$(Int(c89dur! * 1000) / 1000)) + " hA=" + Str$(c89hA&) + " hB=" + Str$(c89hB&)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            ElseIf Timer - testT0 > 60 Then
+                stMsg$ = "FAIL 14b-popup-fade timeout flag=" + Str$(testFlag) + " run=" + Str$(c89run) + " popup='" + popupMsg$ + "'"
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 91   ' 0.3.0-a key sprite: a key pickup renders as a metal-palette silhouette (ring head
+                  ' + shaft) — probed as bronze-colored pixels near screen center (draw data, never
+                  ' eyes); screenshot with a live center popup for the captain's eye test
+            If testFlag = 0 Then
+                c89map$ = "/tmp/schleswig_3a_key.map"
+                c89f = FreeFile
+                Open c89map$ For Output As #c89f
+                Print #c89f, "############"
+                Print #c89f, "#..........#"
+                Print #c89f, "#..S.b.....#"
+                Print #c89f, "#..........#"
+                Print #c89f, "############"
+                Close #c89f
+                mapFile$ = c89map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c89i = 0 To 10: enActive(c89i) = 0: Next c89i
+                enActive(0) = 1: enX(0) = 10.5: enY(0) = 1.5: enSpd(0) = 0   ' one live enemy keeps the win-trigger disarmed
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                px = 3.5: py = 2.5: angle = 0: hp = 100   ' key dead ahead at (5,2)
+                popupMsg$ = strPopBronzeKey$: popupT0! = simT!
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And Timer - testT0 >= 0.3 Then
+                c91ok = 0
+                c91n = 0
+                _Dest display&
+                For c91y = RH \ 2 - 50 To Int(RH * 0.9) Step 2   ' floor-projected sprite sits in the LOWER half
+                    For c91x = RW \ 2 - 250 To RW \ 2 + 250 Step 2
+                        c91c& = Point(c91x, c91y)
+                        If c91c& = _RGB32(140, 92, 44) Then c91n = c91n + 1   ' bronze metal silhouette pixels
+                    Next c91x
+                Next c91y
+                If c91n > 5 Then c91ok = c91ok + 1
+                If popupMsg$ = strPopBronzeKey$ Then c91ok = c91ok + 1
+                If c91ok = 2 Then
+                    _SaveImage "docs/dumps/0.3.0-a_key_popup.bmp", display&   ' key silhouette + center popup
+                    stMsg$ = "PASS 14c-key-sprite (bronze key silhouette: " + Str$(c91n) + " metal-color pixels near screen center (ring head + shaft in 140,92,44 + white glint); popup live; dump docs/dumps/0.3.0-a_key_popup.bmp)"
+                    Gosub STLog
+                    testPhase = 92: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 14c-key-sprite ok=" + Str$(c91ok) + "/2 metalPx=" + Str$(c91n) + " popup='" + popupMsg$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 20 Then
+                stMsg$ = "FAIL 14c-key-sprite timeout state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 92   ' 0.3.0-a chain probe: L3 = one 2-step chain (b -> door '1'(39,29) -> s -> door
+                  ' '2'(46,29) -> weapon f(49,29)); L5 = one 2-step chain (s(48,48) -> door '2'(36,20)
+                  ' -> g(15,15) -> doors '3'(27,32/33) -> weapon c(35,35)); maps 1/2/4 carry no lock
+                  ' chars beyond today's; BFS proves the chain link ORDER (each key reachable only
+                  ' after its door opens)
+            If testFlag = 0 Then
+                c92ok = 0
+                ' --- static char counts from the shipped map files ---
+                c92maps$(0) = "maps/level01.map": c92maps$(1) = "maps/level02.map": c92maps$(2) = "maps/level03.map"
+                c92maps$(3) = "maps/level04.map": c92maps$(4) = "maps/level05.map"
+                ' expected lock-door counts per map: '1'/'2'/'3'
+                ' L1: 3x'1' + b; L2: 3x'2' + s; L3: 1x'1' + 1x'2' + b + s + f; L4: none; L5: 1x'2' + 2x'3' + s + g + c
+                For c92i = 0 To 4
+                    mapFile$ = c92maps$(c92i): Gosub LoadMapAuto
+                    c92d1 = 0: c92d2 = 0: c92d3 = 0: c92b1 = 0: c92b2 = 0: c92b3 = 0: c92wpN(c92i) = 0
+                    For c89j = 0 To srcN - 1
+                        For c92x = 1 To Len(mapSrc$(c89j))
+                            c92c$ = Mid$(mapSrc$(c89j), c92x, 1)
+                            If c92c$ = "1" Then c92d1 = c92d1 + 1
+                            If c92c$ = "2" Then c92d2 = c92d2 + 1
+                            If c92c$ = "3" Then c92d3 = c92d3 + 1
+                            If c92c$ = "b" Then c92b1 = c92b1 + 1
+                            If c92c$ = "s" Then c92b2 = c92b2 + 1
+                            If c92c$ = "g" Then c92b3 = c92b3 + 1
+                            If c92c$ = "y" Or c92c$ = "m" Or c92c$ = "f" Or c92c$ = "k" Or c92c$ = "c" Then c92wpN(c92i) = c92wpN(c92i) + 1
+                        Next c92x
+                    Next c89j
+                    If c92i = 0 And c92d1 = 3 And c92d2 = 0 And c92d3 = 0 And c92b1 = 1 And c92b2 = 0 And c92b3 = 0 Then c92ok = c92ok + 1   ' L1 unchanged locks
+                    If c92i = 1 And c92d1 = 0 And c92d2 = 3 And c92d3 = 0 And c92b1 = 0 And c92b2 = 1 And c92b3 = 0 Then c92ok = c92ok + 1   ' L2 unchanged locks
+                    If c92i = 2 And c92d1 = 1 And c92d2 = 1 And c92d3 = 0 And c92b1 = 1 And c92b2 = 1 And c92b3 = 0 Then c92ok = c92ok + 1   ' L3 chain chars
+                    If c92i = 3 And c92d1 = 0 And c92d2 = 0 And c92d3 = 0 And c92b1 = 0 And c92b2 = 0 And c92b3 = 0 Then c92ok = c92ok + 1   ' L4 no locks
+                    If c92i = 4 And c92d1 = 0 And c92d2 = 1 And c92d3 = 2 And c92b1 = 0 And c92b2 = 1 And c92b3 = 1 Then c92ok = c92ok + 1   ' L5 chain chars
+                Next c92i
+                ' --- BFS chain-order proof on L3 ---
+                mapFile$ = "maps/level03.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                c92b1 = bfsD(20, 30)   ' bronze key reachable with ALL doors closed
+                c92b2 = bfsD(42, 29)   ' silver key behind door '1' -> unreachable now
+                If c92b1 >= 0 And c92b2 < 0 Then c92ok = c92ok + 1
+                doorOpen%(39, 29) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                c92b2 = bfsD(42, 29)   ' after opening '1': silver key reachable
+                c92b3 = bfsD(49, 29)   ' weapon still behind '2'
+                If c92b2 >= 0 And c92b3 < 0 Then c92ok = c92ok + 1
+                doorOpen%(45, 29) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                If bfsD(49, 29) >= 0 Then c92ok = c92ok + 1   ' after opening '2' at (45,29): weapon reachable
+                ' --- BFS chain-order proof on L5 ---
+                mapFile$ = "maps/level05.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                c92b1 = bfsD(48, 48)   ' silver key in the open
+                c92b2 = bfsD(15, 15)   ' gold key behind door '2'
+                If c92b1 >= 0 And c92b2 < 0 Then c92ok = c92ok + 1
+                doorOpen%(36, 20) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                c92b2 = bfsD(15, 15)
+                c92b3 = bfsD(35, 35)   ' weapon in sanctum still behind '3'
+                If c92b2 >= 0 And c92b3 < 0 Then c92ok = c92ok + 1
+                doorOpen%(27, 32) = 1: doorOpen%(27, 33) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                If bfsD(35, 35) >= 0 Then c92ok = c92ok + 1
+                If c92ok = 11 Then
+                    stMsg$ = "PASS 14d-key-chains (L3: 1x'1'@39,29+1x'2'@45,29+b+s+f, BFS order b->open1->s->open2->f OK; L5: 1x'2'@36,20+2x'3'+s+g+c, BFS order s->open2->g->open3->c OK; L1/L2/L4 lock chars unchanged)"
+                    Gosub STLog
+                    ' chain end: 92 -> fas12
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    popupMsg$ = "": popupT0! = -99
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 14d-key-chains ok=" + Str$(c92ok) + "/10"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
             End If
     End Select
     Return

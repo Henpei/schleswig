@@ -4,9 +4,10 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: v0.2.0-beta RELEASED (tag v0.2.0-beta, zip
-madness-of-uraniborg-v0.2.0-beta-linux.zip, docs/release-notes-v0.2.0-beta.md).
-Repo stays PRIVATE — no public flip. Next: post-beta playtests + balance.
+Working on: 0.3.0-a KARTDATA+BALANS (center popups for keys/weapons/locked
+doors, key-silhouette sprites, ammo placement per consumption curve on
+campaign maps 1-5, one 2-step key chain each on maps 3 and 5).
+Next: daughter's playtest tuning patch, then beta sequence continues.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
