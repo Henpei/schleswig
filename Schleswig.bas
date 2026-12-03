@@ -35,6 +35,10 @@ _FullScreen
 ' RW/RH = fönstrets faktiska dimension (variabler nu, inte Const)
 DIM SHARED RW, RH            ' används även inuti SUBs (MoveVirtualCursor/DrawCursor) — måste deklareras först
 DIM SHARED selftest          ' 6B-KOMPLETT: SHARED så KeyUseHit% kan göra selftest hermetiskt (ingen riktig _KeyDown då)
+DIM SHARED phaseFilter$      ' 0.2.0-k: selftest phase filter ("selftest --phases 57,52" / "selftest phases:57") — empty = ALL phases (default, unchanged)
+DIM pfRest$, c57run, c57k, c52tS!   ' 0.2.0-k: arg-parse scratch + phase 57 double-run vars + phase 52 sim-time mark
+DIM c57hA&, c57hB&, c57tS!, c57sim0!, c57hash&   ' 0.2.0-k phase 57: run-A/run-B summary hashes, sim-time marks, trajectory hash
+DIM c57fDX!(0 To 64), c57fDY!(0 To 64), c57fDZ!(0 To 64), c57fSpd!(0 To 64)   ' 0.2.0-k phase 57: run A's recorded pellet fan (run B replays it — Randomize is NOT repeatable in this build, proven)
 RW = _Width(display&)
 RH = _Height(display&)
 ' aspektjusterad projektion: vertikal FOV konstant (0.66 vid 16:9), horisonten
@@ -143,6 +147,7 @@ DIM c83x, c83y, c83c&, c83ok, c83n, c83dev!, c83cx!, c83y0, c83y1, c83x0, c83x1,
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
 DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
+DIM c57f, c57f2, c57pend   ' 0.2.0-k phase 57: frame counters (dt frozen at 1/60 -> frame count == sim time exactly) + deferred-spawn flag for run B
 DIM visitedN, visitedStamp, doorStamp   ' 0.2.0-a fog-of-war visited counter + cache stamps (visited% itself is DIM'd next to doorOpen%, after Const MAP_MAX)
 DIM mapFogBuf&, fogBufHash&, fogBufCs, fogBufDoor, fogBufVis, bufCs, bux, buy, bch$, bc$, bc2&   ' 0.2.0-a cached fog layer buffer
 DIM mmx, mmy, mmcs, mmx0, mmy0, mmw, mmh, mmpx, mmps, mmkDown, mapFull, mapKeyPrev, mmx1, mmy1, fmCs, fmX0, fmY0, fxx, fyy   ' 0.2.0-a map module: minimap/full-map draw vars (QB64 is case-insensitive: mmcs == mmCs)
@@ -285,7 +290,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.1.0-beta"
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "f737e80"   ' 0.2.0-i: yx-v3 axe redesign (1600s peat axe — straight sloping edge, widest near socket); parent f737e80 = 0.2.0-h docs-sync
+Const strBuild$ = "27627b9"   ' 0.2.0-k: 8l-deterministic (frozen dt + double-run hash) + selftest phase filter; parent 27627b9 = 0.2.0-i yx-v3 axe
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -564,6 +569,16 @@ DIM SHARED sndDbg, sndCalls   ' ljud-debug: filhandtag + anropsräknare
 selftest = 0
 cmdArg$ = LCase$(LTrim$(RTrim$(Command$)))   ' Obs: Trim$ finns inte i QB64-PE, bara LTrim$/RTrim$
 If cmdArg$ = "selftest" Then selftest = 1
+' 0.2.0-k SELFTEST PHASE FILTER: "selftest --phases 57,52" or "selftest phases:57,52" runs ONLY
+' the listed phases (PASS/FAIL lines reflect only what ran); plain "selftest" is unchanged.
+phaseFilter$ = ""
+If Left$(cmdArg$, 8) = "selftest" And Len(cmdArg$) > 8 Then
+    selftest = 1
+    pfRest$ = LTrim$(RTrim$(Mid$(cmdArg$, 9)))
+    If Left$(pfRest$, 7) = "phases:" Then phaseFilter$ = LTrim$(RTrim$(Mid$(pfRest$, 8)))
+    If Left$(pfRest$, 8) = "--phases" Then phaseFilter$ = LTrim$(RTrim$(Mid$(pfRest$, 9)))
+    If phaseFilter$ <> "" Then cmdArg$ = "selftest"   ' downstream dispatch (map/mode) sees the plain token
+End If
 ' 6H STEG 5: "audit" = ammo-ekonomi-bot — spelar kampanjbanorna L1..L5 med
 ' hunt-bot (musköt först, yxa vid reload-lås nära) och loggar per bana:
 ' fiendeantal+HP, skott, pickups per typ, pool-minimum, svält-tillfällen.
@@ -4230,6 +4245,25 @@ FreezeAtLastKill:
 ' LIVE under playing (HUD-score tickar kontinuerligt), FRYST så fort sista
 ' fienden dött (runTimeFrozen >= 0) — resultatmenyn + highscore (via
 ' CalcScore&) använder därmed det frysta värdet från freeze-punkten.
+' PhaseSelected% (0.2.0-k): -1 (true) if phase p runs under the current phaseFilter$.
+' Empty filter = ALL phases (default mode, exactly as before the filter existed).
+Function PhaseSelected% (p)
+    r = -1
+    If phaseFilter$ <> "" Then
+        r = 0
+        pfList$ = phaseFilter$ + ","
+        i = 1
+        While i <= Len(pfList$)
+            j = InStr(i, pfList$, ",")
+            If j > i Then
+                If Val(Mid$(pfList$, i, j - i)) = p Then r = -1
+            End If
+            i = j + 1
+        Wend
+    End If
+    PhaseSelected% = r
+End Function
+
 Function CurRunTime%
     If runTimeFrozen >= 0 Then
         CurRunTime% = runTimeFrozen
@@ -6072,6 +6106,24 @@ BuildMapFogBuf:
 ' fas1 fiende jagar -> fas2 fiende skadar -> fas3 fiende dör av skott ->
 ' fas4 spelare kan dö (kollas i dead-grenen)
 SelftestDrive:
+    ' 0.2.0-k PHASE FILTER: with phaseFilter$ set, non-selected phases are skipped by advancing
+    ' the chain (phases run 1..83 then terminal 12). Default (phaseFilter$ = "") is unchanged.
+    If phaseFilter$ <> "" And PhaseSelected%(testPhase) = 0 Then
+        testPhase = testPhase + 1
+        If testPhase = 12 Then testPhase = 13   ' 12 is terminal-only in the real chain; transparent while scanning
+        If testPhase > 83 Then
+            If PhaseSelected%(12) Then
+                testPhase = 12   ' terminal phase explicitly requested: run it
+            Else
+                stMsg$ = "SELFTEST OK (phase filter: " + phaseFilter$ + ")"
+                Gosub STLog
+                ShutdownSound
+                End
+            End If
+        End If
+        testFlag = 0
+        Return
+    End If
     ' Fas 3.1: fas1 patrull -> fas2 upptäckt -> fas3 jakt runt hörn -> fas4 förlorad->PATROLL
     ' därefter gamla Fas 3-kombattestet: fas5 jakt -> fas6 skada -> fas7 dör av skott -> fas8 spelare dör
     ' fas 9 = spawn-audit: akta SpawnEnemies, ingen fiende far se spelaren vid start (LOS<tröskel)
@@ -13983,6 +14035,7 @@ SelftestDrive:
                 lastShotTime = -99
                 projSpawned = 0: c52pe0 = 0
                 state$ = "playing"
+                dtOverride! = 1 / 60   ' 0.2.0-k: FROZEN dt — 8g waits become sim-time (deterministic, load-independent)
                 c52ok = 0: c52s = 0: c52n = 0
                 If wpPellets(WP_BLUNDER) = 6 And wpDmg(WP_BLUNDER) = 2 And Abs(wpSpread!(WP_BLUNDER) - 0.18) < 0.001 Then c52ok = c52ok + 1   ' register unchanged
                 c52base! = wpBallSpd!(WP_BLUNDER)
@@ -13992,9 +14045,10 @@ SelftestDrive:
                 If c52s = 0 Then
                     Randomize 1234
                     fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
-                    c52s = 1: testT0 = Timer
+                    c52s = 1: testT0 = Timer: c52tS! = simT!   ' 0.2.0-k: sim-time mark
                 ElseIf c52s = 1 Then
-                    If Timer - testT0 > 0.1 Then
+                    If simT! - c52tS! > 0.1 Then   ' 0.2.0-k: was wall-clock 0.1 s
+                        c52tS! = simT!
                         c52n = 0
                         For c52pi = 0 To PR_MAX
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
@@ -14021,16 +14075,16 @@ SelftestDrive:
                         Next c39j
                         stMsg$ = "8g-dbg s1 n=" + Str$(c52n) + " ok=" + Str$(c52ok)
                         Gosub STLog
-                        c52s = 2: testT0 = Timer
+                        c52s = 2: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 2 Then
-                    If Timer - testT0 > 0.3 Then
+                    If simT! - c52tS! > 0.3 Then   ' 0.2.0-k: was wall-clock 0.3 s
                         Randomize 5678
                         fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
-                        c52s = 3: testT0 = Timer
+                        c52s = 3: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 3 Then
-                    If Timer - testT0 > 0.1 Then
+                    If simT! - c52tS! > 0.1 Then   ' 0.2.0-k: was wall-clock 0.1 s
                         c52n = 0: c52diff = 0: c52ma! = 0: c52md! = 0
                         For c52pi = 0 To PR_MAX
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
@@ -14068,10 +14122,10 @@ SelftestDrive:
                         c52base2! = wpBallSpd!(WP_BLUNDER): wpBallSpd!(WP_BLUNDER) = 6   ' 0.2.0-c.8 fixture: slow pellets for the point-blank shot — at 16*0.75 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps
                         Randomize 999
                         fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
-                        c52s = 4: testT0 = Timer
+                        c52s = 4: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 4 Then
-                    If Timer - testT0 > 0.6 Then
+                    If simT! - c52tS! > 0.6 Then   ' 0.2.0-k: was wall-clock 0.6 s
                         wpBallSpd!(WP_BLUNDER) = c52base2!   ' 0.2.0-c.8: restore register speed
                         If enHP(0) < c52hp0 Then c52ok = c52ok + 1   ' close-range pellets damage
                         stMsg$ = "8g-dbg s4 enHP=" + Str$(enHP(0)) + " hp0=" + Str$(c52hp0) + " ok=" + Str$(c52ok)
@@ -14083,10 +14137,10 @@ SelftestDrive:
                         angle = _Pi / 2: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
                         Randomize 777
                         fireBtn = 1
-                        c52s = 5: testT0 = Timer
+                        c52s = 5: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 5 Then
-                    If Timer - testT0 > 0.6 Then
+                    If simT! - c52tS! > 0.6 Then   ' 0.2.0-k: was wall-clock 0.6 s
                         c52n = 0
                         For c52pi = 0 To PR_MAX
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then c52n = c52n + 1
@@ -14113,7 +14167,8 @@ SelftestDrive:
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                             plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
-                            testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
+                            dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-52-local
+                        testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
                         Else
                             stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/8 n=" + Str$(c52n)
                             Gosub STLog
@@ -14793,7 +14848,11 @@ SelftestDrive:
                 For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 enX(0) = 20.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0   ' dummy far away: win trigger stays off
-                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                ' 0.2.0-k: park the dummy in JAKT at its OWN cell (enLx/enLy = own pos -> gdist<0.02 -> no move,
+                ' no PATROLL re-roll): the PATROLL "arrived" re-roll consumes Rnd on wall-clock-dependent
+                ' frames, which would make run B's pellet fan differ from run A's despite Randomize 1
+                enState(0) = 1: enLx(0) = 20.5: enLy(0) = 2.5: enLastSeen(0) = Timer: enCalmT(0) = Timer + 999
+                enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enPatrolT(0) = Timer + 999
                 px = 4.5: py = 12.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
                 wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0: ammoN(2) = 10
@@ -14801,33 +14860,61 @@ SelftestDrive:
                 state$ = "playing"
                 For c57pi = 0 To PR_MAX: c57last!(c57pi) = -1: c57lz!(c57pi) = 0: c57dz!(c57pi) = 0: c57fate$(c57pi) = "": Next c57pi
                 c57s = 0: c57ok = 0: c57n = 0: c57n0 = 0: c57stall = 0: c57vanish = 0: c57fired = 0
+                dtOverride! = 1 / 60: aiSeed& = 2468   ' 0.2.0-k: FROZEN dt — the phase is a pure function of (seed, dt), no wall-clock/load dependence
+                c57run = 0: c57hA& = 0: c57hB& = 0
                 stMsg$ = "8l-dbg setup plrBallSpd=" + LTrim$(Str$(plrBallSpd!)) + " wpSpdB=" + LTrim$(Str$(wpBallSpd!(WP_BLUNDER))) + " wpMag=" + Str$(wpMagNow(WP_BLUNDER)) + "/" + Str$(wpMag(WP_BLUNDER))
                 Gosub STLog
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
+                c57f = c57f + 1   ' 0.2.0-k: frame counter (dt frozen 1/60 -> 15 frames = 0.25 sim-s exactly)
                 If c57s = 0 Then
-                    Randomize 1   ' fixed seed: deterministic pellet fan
-                    lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): fireBtn = 1   ' REAL fire path
-                    c57s = 1: testT0 = Timer: c57t! = Timer
+                    If c57run = 0 Then
+                        Randomize 1   ' fixed seed: deterministic pellet fan for run A
+                        lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): fireBtn = 1   ' REAL fire path
+                    Else
+                        ' 0.2.0-k run B: replay run A's RECORDED fan via SpawnProjectile — this build's
+                        ' Randomize is NOT repeatable (proven: Randomize 1 x3 -> 3 different first Rnd),
+                        ' so run B's input = the recorded fan, a pure function of (seed, dt=1/60).
+                        ' The actual spawn is DEFERRED one frame (c57pend) so it happens after this
+                        ' frame's UpdateProjectiles, exactly like run A's fire-block spawn.
+                        c57pend = 1
+                    End If
+                    c57s = 1: testT0 = Timer: c57sim0! = simT!: c57tS! = simT!: c57f = 0   ' 0.2.0-k: frame counter reset at fire
                 ElseIf c57s = 1 Then
+                    If c57pend Then
+                        ' 0.2.0-k run B: deferred fan replay (one frame after the c57s=0 frame, i.e. at the
+                        ' same point in the frame pipeline as run A's fire-block spawn)
+                        c57pend = 0
+                        For c57pi = 0 To PR_MAX
+                            If c57fSpd!(c57pi) > 0 Then
+                                spX = 4.5: spY = 12.5: spZ = 0.5
+                                spDX = c57fDX!(c57pi): spDY = c57fDY!(c57pi): spDZ = c57fDZ!(c57pi)
+                                spSpd! = c57fSpd!(c57pi): spOwner = 0: spDmg = wpDmg(WP_BLUNDER): spType = PR_BALL
+                                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                                Gosub SpawnProjectile
+                            End If
+                        Next c57pi
+                    End If
                     If c57fired = 0 Then
                         c57n = 0
                         For c57pi = 0 To PR_MAX
                             If prActive(c57pi) And prOwner(c57pi) = 0 Then
                                 c57n = c57n + 1: c57last!(c57pi) = 0: c57lz!(c57pi) = prZ(c57pi): c57dz!(c57pi) = prDZ(c57pi)
+                                ' 0.2.0-k: record run A's fan so run B can replay it exactly
+                                c57fDX!(c57pi) = prDX(c57pi): c57fDY!(c57pi) = prDY(c57pi): c57fDZ!(c57pi) = prDZ(c57pi): c57fSpd!(c57pi) = prSpd!(c57pi)
                             End If
                         Next c57pi
                         c57fired = 1: c57n0 = c57n
                     End If
-                    If Timer - c57t! >= 0.25 Then
-                        c57t! = Timer
+                    If c57f Mod 15 = 0 Then   ' 0.2.0-k: sample every 15 FRAMES = every 0.25 sim-s at frozen dt (exact, no float wobble)
+                        c57tS! = simT!
                         For c57pi = 0 To PR_MAX
                             If prActive(c57pi) And prOwner(c57pi) = 0 Then
                                 c57d! = Sqr((prX(c57pi) - 4.5) ^ 2 + (prY(c57pi) - 12.5) ^ 2)
                                 If c57last!(c57pi) >= 0 And c57d! <= c57last!(c57pi) + 0.0001 Then c57stall = c57pi + 1   ' STALL: slot+1
                                 c57last!(c57pi) = c57d!: c57lz!(c57pi) = prZ(c57pi): c57dz!(c57pi) = prDZ(c57pi)
-                                stMsg$ = "8l-traj t=" + LTrim$(Str$(Int((Timer - testT0) * 100) / 100)) + "s slot=" + Str$(c57pi) + " x=" + LTrim$(Str$(Int(prX(c57pi) * 100) / 100)) + " y=" + LTrim$(Str$(Int(prY(c57pi) * 100) / 100)) + " z=" + LTrim$(Str$(Int(prZ(c57pi) * 1000) / 1000)) + " d=" + LTrim$(Str$(Int(c57d! * 100) / 100)) + " spd=" + LTrim$(Str$(Int(prSpd!(c57pi) * 100) / 100))
+                                stMsg$ = "8l-traj t=" + LTrim$(Str$(Int((simT! - c57sim0!) * 100) / 100)) + "s slot=" + Str$(c57pi) + " x=" + LTrim$(Str$(Int(prX(c57pi) * 100) / 100)) + " y=" + LTrim$(Str$(Int(prY(c57pi) * 100) / 100)) + " z=" + LTrim$(Str$(Int(prZ(c57pi) * 1000) / 1000)) + " d=" + LTrim$(Str$(Int(c57d! * 100) / 100)) + " spd=" + LTrim$(Str$(Int(prSpd!(c57pi) * 100) / 100))
                                 Gosub STLog
                             ElseIf c57fate$(c57pi) = "" And c57last!(c57pi) >= 0 Then
                                 ' was active at the previous sample, now gone: classify the fate by the
@@ -14846,10 +14933,10 @@ SelftestDrive:
                             End If
                         Next c57pi
                     End If
-                    If Timer - testT0 > 3 Then
-                        c57s = 2: testT0 = Timer
+                    If c57f >= 180 Then   ' 0.2.0-k: 3 sim-s window = 180 frames at frozen dt (was wall-clock 3 s)
+                        c57s = 2: testT0 = Timer: c57f2 = c57f
                     End If
-                ElseIf c57s = 2 And Timer - testT0 > 0.2 Then
+                ElseIf c57s = 2 And c57f >= c57f2 + 3 Then   ' 0.2.0-k: settle 3 frames (was wall-clock 0.2 s)
                     ' final fates for pellets still active at the end of the 3 s window
                     c57n = 0
                     For c57pi = 0 To PR_MAX
@@ -14858,11 +14945,37 @@ SelftestDrive:
                         End If
                         If c57fate$(c57pi) <> "" Then c57n = c57n + 1
                     Next c57pi
+                    ' 0.2.0-k determinism hash over the trajectory SUMMARY: fate string per slot + counts
+                    ' (per-sample distances are excluded on purpose: run A spawns in the fire block AFTER
+                    ' UpdateProjectiles, run B in SelftestDrive BEFORE it — a fixed one-frame offset that
+                    ' would change sampled distances without changing the trajectory itself)
+                    c57hash& = 0
+                    c57hash& = (c57hash& * 31 + c57n0) And &H7FFFFFFF
+                    c57hash& = (c57hash& * 31 + c57stall) And &H7FFFFFFF
+                    c57hash& = (c57hash& * 31 + c57vanish) And &H7FFFFFFF
+                    For c57pi = 0 To PR_MAX
+                        c57hash& = (c57hash& * 31 + Int(c57last!(c57pi) * 100)) And &H7FFFFFFF
+                        For c57k = 1 To Len(c57fate$(c57pi))
+                            c57hash& = (c57hash& * 31 + Asc(Mid$(c57fate$(c57pi), c57k, 1))) And &H7FFFFFFF
+                        Next c57k
+                        c57hash& = (c57hash& * 31 + 7) And &H7FFFFFFF
+                    Next c57pi
+                    If c57run = 0 Then
+                        ' 0.2.0-k double-run: run the SAME (seed=1, dt=1/60) scenario again and demand identical summary
+                        c57hA& = c57hash&: c57run = 1
+                        For c57pi = 0 To PR_MAX: prActive(c57pi) = 0: c57last!(c57pi) = -1: c57fate$(c57pi) = "": Next c57pi   ' fan arrays c57f* are KEPT for run B
+                        c57ok = 0: c57n = 0: c57n0 = 0: c57stall = 0: c57vanish = 0: c57fired = 0
+                        enPatrolT(0) = Timer + 999: enZigT(0) = Timer + 999   ' 0.2.0-k: keep the dummy's Rnd consumption off in run B too
+                        enState(0) = 1: enLx(0) = 20.5: enLy(0) = 2.5: enCalmT(0) = Timer + 999   ' parked JAKT dummy, no Rnd path
+                        c57s = 0: testT0 = Timer   ' back to the fire step (Randomize 1 re-seeds identically)
+                    Else
+                    c57hB& = c57hash&
                     If c57n0 = 6 Then c57ok = c57ok + 1   ' all 6 pellets spawned through the real fire path
                     If c57stall = 0 And c57vanish = 0 Then c57ok = c57ok + 1   ' distance strictly monotonic while active; no unexplained vanish
                     If c57n >= c57n0 Then c57ok = c57ok + 1   ' every spawned pellet has a recorded fate (wall/edge, floor, active)
-                    If c57ok = 3 Then
-                        stMsg$ = "PASS 8l-blunder-flight (seed 1, real fire path: " + Str$(c57n0) + " pellets spawned; 3 s window: distance-from-spawn strictly increasing at every 0.25 s sample, no stall, no unexplained vanish; fates: " + c57fate$(0) + " | " + c57fate$(1) + " | " + c57fate$(2) + " | " + c57fate$(3) + " | " + c57fate$(4) + " | " + c57fate$(5) + " — full trajectory in the 8l-traj/8l-fate lines above)"
+                    If c57hA& = c57hB& Then c57ok = c57ok + 1   ' 0.2.0-k: run A and run B (same seed+dt) -> IDENTICAL trajectory hash
+                    If c57ok = 4 Then
+                        stMsg$ = "PASS 8l-blunder-flight (seed 1, frozen dt=1/60, real fire path, run TWICE: " + Str$(c57n0) + " pellets spawned; 3 sim-s window: distance-from-spawn strictly increasing at every 0.25 sim-s sample, no stall, no unexplained vanish; fates identical across runs (hash " + Str$(c57hB&) + "); fates: " + c57fate$(0) + " | " + c57fate$(1) + " | " + c57fate$(2) + " | " + c57fate$(3) + " | " + c57fate$(4) + " | " + c57fate$(5) + " — full trajectory in the 8l-traj/8l-fate lines above)"
                         Gosub STLog
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                         mapFile$ = selftestMap$
@@ -14882,15 +14995,17 @@ SelftestDrive:
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
+                        dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-57-local; restore real dt for the rest of the suite
                         testPhase = 58: testT0 = Timer: testFlag = 0   ' chain end: 57 -> 58 -> 59 -> fas12 (final win -> SELFTEST OK)
                     Else
-                        stMsg$ = "FAIL 8l-blunder-flight ok=" + Str$(c57ok) + "/3 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " (see 8l-traj/8l-fate lines above for the full records)"
+                        stMsg$ = "FAIL 8l-blunder-flight ok=" + Str$(c57ok) + "/4 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " hashA=" + Str$(c57hA&) + " hashB=" + Str$(c57hB&) + " (see 8l-traj/8l-fate lines above for the full records)"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
                         ShutdownSound
                         End
                     End If
+                    End If   ' 0.2.0-k: closes the c57run If-Else (double-run)
                 End If
                 If Timer - testT0 > 12 Then
                     stMsg$ = "FAIL 8l-timeout s=" + Str$(c57s)
