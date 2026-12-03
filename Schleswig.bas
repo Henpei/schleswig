@@ -145,9 +145,11 @@ DIM g80n, g80hit, g80ok, g80maxd!, c77ok, g77Ash   ' 0.2.0-g phase 80 tunneling 
 DIM c82x, c82y, c82c&, c82ok, c82heelX, c82heelY, c82toeX, c82toeY, c82minY, c82maxY, c82maxW, c82maxWY, c82w, c82L!, c82D!, c82ang!, c82n   ' 0.2.0-i phase 82 axe_asymmetry probe vars
 DIM c83x, c83y, c83c&, c83ok, c83n, c83dev!, c83cx!, c83y0, c83y1, c83x0, c83x1, c83solid, c83steel   ' 0.2.0-i phase 83 axe_silhouette probe vars
 DIM c84ok, c84sx0, c84sx1, c84sy0, c84sy1, c84ov, c84magSave   ' 0.2.0-l phase 84 HUD layout + ammo N/M probe vars
-DIM c85ok, c85n, c85x, c85y, c85w   ' 0.2.0-m phase 85 title_string probe vars
+DIM c85ok, c85n, c85x, c85y, c85w, c85n2   ' 0.2.0-m phase 85 title_string probe vars (+ 0.2.0-o subtitle-absent strip count)
 DIM c86ok, c86ov1, c86ov2, c86h, c86n, c86c&   ' 0.2.0-m phase 86 fire_disjoint probe vars
 DIM c87run, c87ok, c87t0!, c87t1!, c87t2!, c87load!, c87fade!, c87hA&, c87hB&   ' 0.2.0-m phase 87 load_timing frozen-dt double-run vars
+DIM p3X0, p3Y0, p3X1, p3Y1, p3BtnTop, w4   ' 0.2.0-o: pick-menu third row (QUIT) geometry + label-width scratch
+DIM c88ok, c88n, c88x, c88y, c88key$, c88step, c88bg&, c88mr0, c88border   ' 0.2.0-o phase 88 pick-menu 3-item probe vars
 DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
 DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
 DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
@@ -299,7 +301,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "37d3ba8"   ' 0.2.0-m: title + release name (MADNESS OF URANIBORG pixel title, DOOM-fire, menu blink/blips, GET PSYCHED load screen, phases 85-87); parent 37d3ba8 = 0.2.0-l
+Const strBuild$ = "add1fc8"   ' 0.2.0-o: title-trim (subtitle + help row removed, QUIT as third pick-menu item, phase 88); parent add1fc8 = 0.2.0-m
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -362,7 +364,8 @@ Const strNextLvl$ = "NEXT:"                        ' 5C: result screen next-leve
 ' 5D start menu (no-arg / IDE F5): mode pick rows
 Const strPickCamp$ = "1  CAMPAIGN"                  ' 6B FIX E: pick menu row 1 = CAMPAIGN (default highlight, maps/levels.lst level 1)
 Const strPickArena$ = "2  TEST ARENA"               ' pick menu row 2 (default.map)
-Const strPickHint$ = "1/2 OR ARROWS+ENTER, ESC/Q QUIT"   ' pick menu hint line
+Const strPickQuit$ = "3  QUIT"                      ' 0.2.0-o JOB 3: pick menu row 3 = QUIT (existing quit path, no confirmation)
+Const strPickHint$ = "1/2 OR ARROWS+ENTER, ESC/Q QUIT"   ' 0.2.0-o JOB 2: help row no longer rendered on the title screen (const kept for reference)
 ' (strLockHint$ borttagen 2026-11-23: Wayland-låset ska bara SKE vid klick — ingen hint-text)
 ' ============================================================================
 
@@ -871,6 +874,7 @@ Do
     If selftest And testPhase = 54 And c54key$ <> "" Then k$ = c54key$: c54key$ = ""
     If selftest And testPhase = 66 And c66key$ <> "" Then k$ = c66key$: c66key$ = ""   ' 0.2.0-d.3: F7 (Chr$(0)+"A") QTD trigger injection
     If selftest And testPhase = 76 And c76key$ <> "" Then k$ = c76key$: c76key$ = ""   ' 0.2.0-f: menu CONTINUE key injection (E)
+    If selftest And testPhase = 88 And c88key$ <> "" Then k$ = c88key$: c88key$ = ""   ' 0.2.0-o: pick-menu wrap-test key injection
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -960,20 +964,25 @@ Do
             If selftest And testPhase = 20 And testFlag = 1 And inj20a = 0 Then k$ = "1": inj20a = 1
             If selftest And testPhase = 20 And testFlag = 3 And inj20c = 0 Then k$ = "2": inj20c = 1
             If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then
-                selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
+                selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3   ' 0.2.0-o: wrap over all three rows
                 PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: menu move blip
             End If
             If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then
-                selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+                selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1   ' 0.2.0-o: wrap over all three rows
                 PlaySound SND_BLIP_MOVE
             End If
             pickAct = 0
             If k$ = "1" Then pickAct = 1
             If k$ = "2" Then pickAct = 2
+            If k$ = "3" Then pickAct = 3   ' 0.2.0-o JOB 3: direct-select QUIT
             If k$ = Chr$(13) Or KeyUseHit%(k$) Then pickAct = selIdx
             If pickAct > 0 And state$ = "menu" Then
                 PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: confirm blip
-                Gosub PickAction
+                If pickAct = 3 Then
+                    Gosub QuitGame   ' 0.2.0-o: QUIT row exits via the existing quit path, no confirmation
+                Else
+                    Gosub PickAction
+                End If
             End If
         End If
         ' KEY-nav (always active, even after the lock): W/S or up/down arrows
@@ -1002,11 +1011,12 @@ Do
         ' (START GAME / QUIT GAME, eller 5D pick-raderna 1 TEST ARENA / 2 CAMPAIGN) + 2*padX
         padX = Int(btnFontSize * 0.9): If padX < 12 Then padX = 12
         If menuPick Then
-            BtnTextW strPickArena$, w1: BtnTextW strPickCamp$, w2
+            BtnTextW strPickArena$, w1: BtnTextW strPickCamp$, w2: BtnTextW strPickQuit$, w4   ' 0.2.0-o: pick rows 1 CAMPAIGN / 2 TEST ARENA / 3 QUIT
         Else
             BtnTextW strStartBtn$, w1: BtnTextW strQuitBtn$, w2: BtnTextW strContBtn$, w3   ' 0.2.0-f: 3 rows, CONTINUE width incl. level number
         End If
         If w2 > w1 Then w1 = w2
+        If menuPick And w4 > w1 Then w1 = w4
         If menuPick = 0 And w3 > w1 Then w1 = w3
         menuBtnW = w1 + padX * 2
         menuBtnTop = RH \ 2 + Int(RH * 40 / 1080)
@@ -1015,6 +1025,8 @@ Do
             BtnGeom menuBtnW, RW \ 2, menuBtnTop, btnX0, btnY0, btnX1, btnY1          ' row 1: CAMPAIGN
             quitBtnTop = btnY1 + Int(RH * 16 / 1080)
             BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 2: TEST ARENA
+            p3BtnTop = quitY1 + Int(RH * 16 / 1080)
+            BtnGeom menuBtnW, RW \ 2, p3BtnTop, p3X0, p3Y0, p3X1, p3Y1                ' 0.2.0-o row 3: QUIT
             mnuX0 = btnX0: mnuY0 = btnY0   ' 0.2.0-m: menu-block rect for the fire_disjoint probe
         Else
             BtnGeom menuBtnW, RW \ 2, menuBtnTop, contX0, contY0, contX1, contY1      ' 0.2.0-f row 1: CONTINUE
@@ -1024,8 +1036,12 @@ Do
             BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 3: QUIT GAME
             mnuX0 = contX0: mnuY0 = contY0   ' 0.2.0-m: menu-block rect for the fire_disjoint probe
         End If
-        mnuX1 = quitX1: mnuY1 = quitY1
-        menuPanelHalf = (quitY1 + Int(RH * 30 / 1080)) - RH \ 2   ' panel rymmer alla rader
+        mnuX1 = quitX1: If menuPick Then mnuY1 = p3Y1 Else mnuY1 = quitY1   ' 0.2.0-o: pick menu block spans all three rows
+        If menuPick Then
+            menuPanelHalf = (p3Y1 + Int(RH * 30 / 1080)) - RH \ 2   ' 0.2.0-o: panel rymmer alla tre pick-rader
+        Else
+            menuPanelHalf = (quitY1 + Int(RH * 30 / 1080)) - RH \ 2   ' panel rymmer alla rader
+        End If
         ' MUS-driven meny FÖRE första låset (lockEngaged=0): riktig Wayland-pekare
         ' (default, syns automatiskt — INGEN _MOUSESHOW). Hover via ButtonHit,
         ' klick väljer. Efter låset (lockEngaged=1) är pekaren borta — då gäller
@@ -1035,6 +1051,7 @@ Do
             If menuPick = 0 And ButtonHit%(mx, my, contX0, contY0, contX1, contY1) Then hover = 1   ' 0.2.0-f: CONTINUE row (main menu only)
             If ButtonHit%(mx, my, btnX0, btnY0, btnX1, btnY1) Then hover = 2 - menuPick   ' main: NEW GAME=2; pick: CAMPAIGN=1
             If ButtonHit%(mx, my, quitX0, quitY0, quitX1, quitY1) Then hover = 3 - menuPick   ' main: QUIT=3; pick: ARENA=2
+            If menuPick And ButtonHit%(mx, my, p3X0, p3Y0, p3X1, p3Y1) Then hover = 3   ' 0.2.0-o: pick row 3 = QUIT
             If hover <> prevHover Then
                 prevHover = hover
                 If hover > 0 Then PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: hover/move blip via the sound register
@@ -1043,7 +1060,8 @@ Do
             If (selftest = 0 And _MouseButton(1)) And hover > 0 And state$ = "menu" Then   ' 6B-KOMPLETT: ingen riktig mus under selftest
                 PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: click-confirm blip
                 If menuPick Then
-                    pickAct = hover: Gosub PickAction   ' 5D pick menu: click row 1/2
+                    pickAct = hover
+                    If pickAct = 3 Then Gosub QuitGame Else Gosub PickAction   ' 0.2.0-o: click row 3 = QUIT (existing quit path)
                 ElseIf hover = 1 Then
                     Gosub ContinueAction   ' 0.2.0-f: CONTINUE row (click)
                 ElseIf hover = 2 Then
@@ -1068,16 +1086,16 @@ Do
         Gosub FireTick: Gosub FireDraw   ' 0.2.0-m: DOOM-fire bottom band FIRST — never over title/menu text
         Line (RW \ 2 - 860, RH \ 2 - menuPanelHalf)-(RW \ 2 + 859, RH \ 2 + menuPanelHalf - 1), _RGB32(255, 200, 0), B
         Gosub DrawBigTitle   ' 0.2.0-m JOB 1: release title "MADNESS OF URANIBORG" in the pixel font (sets ttl* rect)
-        Color _RGB32(150, 110, 60)
-        _PrintString ((RW - Len(strTitle$) * 8) \ 2, ttlY1 + 8), strTitle$   ' working name kept as small subtitle
+        ' 0.2.0-o JOB 1: the SCHLESWIG subtitle under the big title is REMOVED from the render
+        ' (working name stays in the window title + code/docs)
         ' två knappar via samma DrawButton-widget (samma bredd); markerad rad är
         ' amber (selIdx). 6B pick-läge: rad 1 = "1 CAMPAIGN" (default), rad 2 =
         ' "2 TEST ARENA" + hint-rad. INGEN pekare ritas i menyn.
         If menuPick Then
             DrawButton btnX0, btnY0, btnX1, btnY1, strPickCamp$, (selIdx = 1)
             DrawButton quitX0, quitY0, quitX1, quitY1, strPickArena$, (selIdx = 2)
-            Color _RGB32(150, 150, 150)
-            _PrintString ((RW - Len(strPickHint$) * 8) \ 2, quitY1 + Int(RH * 18 / 1080)), strPickHint$
+            DrawButton p3X0, p3Y0, p3X1, p3Y1, strPickQuit$, (selIdx = 3)   ' 0.2.0-o JOB 3: QUIT row, same treatment
+            ' 0.2.0-o JOB 2: the hint/help row under the pick buttons is REMOVED
         Else
             ' 0.2.0-f row 1: CONTINUE — enabled with the saved level number, GRAYED OUT (visible,
             ' disabled) when no readable save exists; never hidden, never shifts the layout
@@ -16909,13 +16927,22 @@ SelftestDrive:
                     Next c85x
                 Next c85y
                 If c85n > 500 Then c85ok = c85ok + 1   ' carved fill really rendered in the rect
-                If c85ok = 4 Then
+                ' 0.2.0-o JOB 1: subtitle removed — the strip below the title rect must be pure
+                ' background (scan starts past the title's drop-shadow overhang, ttlY1+sh)
+                c85n2 = 0
+                For c85y = ttlY1 + 4 To ttlY1 + 24
+                    For c85x = ttlX0 To ttlX1
+                        If Point(c85x, c85y) <> _RGB32(8, 8, 24) Then c85n2 = c85n2 + 1
+                    Next c85x
+                Next c85y
+                If c85n2 = 0 Then c85ok = c85ok + 1
+                If c85ok = 5 Then
                     _SaveImage "docs/dumps/0.2.0-m_title.bmp", display&   ' captain's eye-test screenshot
-                    stMsg$ = "PASS 13a-title_string (titleStr$='" + titleStr$ + "' rect (" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + "px = " + LTrim$(Str$(Int(c85w * 100 / RW))) + "%RW block=" + Str$(ttlS) + "px fillPx=" + Str$(c85n) + "; dump docs/dumps/0.2.0-m_title.bmp)"
+                    stMsg$ = "PASS 13a-title_string (titleStr$='" + titleStr$ + "' rect (" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + "px = " + LTrim$(Str$(Int(c85w * 100 / RW))) + "%RW block=" + Str$(ttlS) + "px fillPx=" + Str$(c85n) + " subtitleStripPx=" + Str$(c85n2) + " (0 = subtitle removed); dump docs/dumps/0.2.0-m_title.bmp)"
                     Gosub STLog
                     testPhase = 86: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 13a-title_string ok=" + Str$(c85ok) + "/4 titleStr='" + titleStr$ + "' rect=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + " fillPx=" + Str$(c85n)
+                    stMsg$ = "FAIL 13a-title_string ok=" + Str$(c85ok) + "/5 titleStr='" + titleStr$ + "' rect=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + " fillPx=" + Str$(c85n) + " subtitleStripPx=" + Str$(c85n2)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             ElseIf Timer - testT0 > 20 Then
@@ -16986,7 +17013,7 @@ SelftestDrive:
                         dtOverride! = 0
                         stMsg$ = "PASS 13c-load_timing (frozen dt=1/60, two runs: load=" + LTrim$(Str$(Int(c87load! * 1000) / 1000)) + "s (want 1.2+/-0.05), fade=" + LTrim$(Str$(Int(c87fade! * 1000) / 1000)) + "s (want 0.3+/-0.05), duration hashes identical hA=" + Str$(c87hA&) + " hB=" + Str$(c87hB&) + ")"
                         Gosub STLog
-                        ' chain end: 87 -> fas12 (final win -> SELFTEST OK)
+                        ' chain end: 87 -> 88 (0.2.0-o pick-menu probes) -> fas12 (final win -> SELFTEST OK)
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                         mapFile$ = selftestMap$
                         Gosub LoadMapAuto
@@ -17006,7 +17033,7 @@ SelftestDrive:
                         plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0
+                        testPhase = 88: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 13c-load_timing ok=" + Str$(c87ok) + "/3 load=" + LTrim$(Str$(Int(c87load! * 1000) / 1000)) + " fade=" + LTrim$(Str$(Int(c87fade! * 1000) / 1000)) + " hA=" + Str$(c87hA&) + " hB=" + Str$(c87hB&)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -17014,6 +17041,90 @@ SelftestDrive:
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 13c-load_timing timeout flag=" + Str$(testFlag) + " run=" + Str$(c87run) + " state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 88   ' 0.2.0-o: pick menu has THREE items — "3  QUIT" renders inside the menu-block rect,
+                  ' the help row under the buttons is gone (pure background strip), and the
+                  ' arrow/W-S wrap covers all three rows (1->2->3->1 and 1->3 via W).
+            If testFlag = 0 Then
+                gameMode$ = "arena": menuPick = 1: autoCamp = 0: pendingNext = 0: pendingStart = 0
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                saveChecked = 1: saveOK = 0: saveMsg$ = ""
+                state$ = "menu": selIdx = 1
+                c88mr0 = menuRenderN
+                testFlag = 1: testT0 = Timer   ' let pick-menu frames render (title + fire + 3 rows)
+            ElseIf testFlag = 1 And menuRenderN >= c88mr0 + 2 And Timer - testT0 >= 0.3 Then
+                c88ok = 0
+                If strPickQuit$ = "3  QUIT" Then c88ok = c88ok + 1
+                If p3X0 >= mnuX0 And p3X1 <= mnuX1 And p3Y0 >= mnuY0 And p3Y1 <= mnuY1 And p3Y0 > quitY1 Then c88ok = c88ok + 1   ' third row inside menu block, below TEST ARENA
+                c88border = 0
+                _Dest display&
+                For c88y = p3Y0 To p3Y1
+                    For c88x = p3X0 To p3X1
+                        c88bg& = Point(c88x, c88y)
+                        If c88bg& <> _RGB32(8, 8, 24) Then c88border = c88border + 1   ' any non-bg pixel = row rendered (dim fill covers the rect)
+                    Next c88x
+                Next c88y
+                If c88border > 500 Then c88ok = c88ok + 1   ' QUIT row really rendered
+                c88n = 0
+                For c88y = mnuY1 + 2 To mnuY1 + 20
+                    For c88x = mnuX0 To mnuX1
+                        c88bg& = Point(c88x, c88y)   ' assign Point() to a var before comparing (QB64 trap)
+                        If c88bg& <> _RGB32(8, 8, 24) Then c88n = c88n + 1   ' help row must be gone
+                    Next c88x
+                Next c88y
+                If c88n = 0 Then c88ok = c88ok + 1
+                If c88ok = 4 Then
+                    _SaveImage "docs/dumps/0.2.0-o_title.bmp", display&   ' captain's eye-test screenshot (trimmed title)
+                    stMsg$ = "PASS 13d-pickmenu-3item part1 (strPickQuit$='" + strPickQuit$ + "' row3 rect inside menu block (" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + "), border px=" + Str$(c88border) + ", help-row strip clean; dump docs/dumps/0.2.0-o_title.bmp) — wrap test follows"
+                    Gosub STLog
+                    c88step = 0: c88key$ = "s"
+                    testFlag = 2: testT0 = Timer
+                Else
+                    c88bg& = Point(mnuX0 + 10, mnuY1 + 5)
+                    stMsg$ = "FAIL 13d-pickmenu-3item part1 ok=" + Str$(c88ok) + "/4 label='" + strPickQuit$ + "' p3=(" + Str$(p3X0) + "," + Str$(p3Y0) + ")-(" + Str$(p3X1) + "," + Str$(p3Y1) + ") mnu=(" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + ") quitY1=" + Str$(quitY1) + " borderN=" + Str$(c88border) + " stripN=" + Str$(c88n) + " px@strip=0x" + Hex$(c88bg&) + " menuRenderN=" + Str$(menuRenderN)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 2 And c88step < 4 And Timer - testT0 >= 0.1 Then
+                ' one injected key per step; selIdx was updated by the menu input after SelftestDrive
+                If c88step = 0 And selIdx = 2 Then c88ok = c88ok + 1
+                If c88step = 1 And selIdx = 3 Then c88ok = c88ok + 1
+                If c88step = 2 And selIdx = 1 Then c88ok = c88ok + 1   ' wrap 3->1 (s)
+                If c88step = 3 And selIdx = 3 Then c88ok = c88ok + 1   ' wrap 1->3 (w)
+                c88step = c88step + 1
+                testT0 = Timer
+                If c88step < 3 Then c88key$ = "s" Else c88key$ = "w"
+            ElseIf testFlag = 2 And c88step = 4 Then
+                If c88ok = 8 Then
+                    stMsg$ = "PASS 13d-pickmenu-3item wrap (s,s,s,w: selIdx 1->2->3->1->3 — three-item wrap; QUIT selectable as row 3 via digit/E/click; ESC/Q unchanged)"
+                    Gosub STLog
+                    ' chain end: 88 -> fas12 (final win -> SELFTEST OK)
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 13d-pickmenu-3item wrap ok=" + Str$(c88ok) + "/8 selIdx=" + Str$(selIdx) + " step=" + Str$(c88step)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 30 Then
+                stMsg$ = "FAIL 13d-pickmenu-3item timeout flag=" + Str$(testFlag) + " step=" + Str$(c88step) + " state=" + state$
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
     End Select
