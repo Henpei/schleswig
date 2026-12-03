@@ -145,6 +145,14 @@ DIM g80n, g80hit, g80ok, g80maxd!, c77ok, g77Ash   ' 0.2.0-g phase 80 tunneling 
 DIM c82x, c82y, c82c&, c82ok, c82heelX, c82heelY, c82toeX, c82toeY, c82minY, c82maxY, c82maxW, c82maxWY, c82w, c82L!, c82D!, c82ang!, c82n   ' 0.2.0-i phase 82 axe_asymmetry probe vars
 DIM c83x, c83y, c83c&, c83ok, c83n, c83dev!, c83cx!, c83y0, c83y1, c83x0, c83x1, c83solid, c83steel   ' 0.2.0-i phase 83 axe_silhouette probe vars
 DIM c84ok, c84sx0, c84sx1, c84sy0, c84sy1, c84ov, c84magSave   ' 0.2.0-l phase 84 HUD layout + ammo N/M probe vars
+DIM c85ok, c85n, c85x, c85y, c85w   ' 0.2.0-m phase 85 title_string probe vars
+DIM c86ok, c86ov1, c86ov2, c86h, c86n, c86c&   ' 0.2.0-m phase 86 fire_disjoint probe vars
+DIM c87run, c87ok, c87t0!, c87t1!, c87t2!, c87load!, c87fade!, c87hA&, c87hB&   ' 0.2.0-m phase 87 load_timing frozen-dt double-run vars
+DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
+DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
+DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
+DIM mnuX0, mnuY0, mnuX1, mnuY1   ' 0.2.0-m menu button-block rect (fire_disjoint probe reads it)
+DIM SHARED loadT0!, loadMode$, fadeOutT0!, fadeDur!   ' 0.2.0-m JOB 5 load screen (simT!-based) + fade duration (s)
 DIM c55s, c55ok, c55wheel, c55wp0   ' Fas 55 (0.2.0-c.7 8j mouse-wheel weapon cycle) vars
 DIM c56s, c56ok, c56map$, c56f, c56tx, c56ty, c56pi, c56lt!, c56mx, c56my, c56exp, c56hp0   ' Fas 56 (0.2.0-c.7 8k cannon pitch lob) vars
 DIM c57s, c57ok, c57n, c57pi, c57t!, c57last!(0 To 31), c57lz!(0 To 31), c57dz!(0 To 31), c57d!, c57stall, c57slot, c57fired, c57hp0, c57seed&, c57fate$(0 To 31), c57n0, c57vanish   ' Fas 57 (0.2.0-c.8 8l blunderbuss flight diagnostic) vars — 31 = PR_MAX literal (Const defined later)
@@ -288,10 +296,10 @@ Const CANNON_LOB_MIN = 0   ' 0.2.0-c.8 v2: 3->0 — full-down aims the shell at 
 Const CANNON_LOB_MAX = 12
 ' Version (semver-light): MINOR = stor fas, PATCH = fix, 1.0.0 = fullständig spelarkrets.
 ' Placering: git-tagg (v0.1.0-beta) + denna rad + titelskärm-hörn + _Title.
-Const ver$ = "v0.1.0-beta"
+Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "9d498d2"   ' 0.2.0-l: small items (ammo HUD "N/M", HUD overlap probe phase 84; HAND CANNON rename already landed in 0.2.0-c.9); parent 9d498d2 = 0.2.0-k
+Const strBuild$ = "37d3ba8"   ' 0.2.0-m: title + release name (MADNESS OF URANIBORG pixel title, DOOM-fire, menu blink/blips, GET PSYCHED load screen, phases 85-87); parent 37d3ba8 = 0.2.0-l
 
 ' KeyUse = the universal interaction key (E). Menus select/confirm with it now;
 ' doors etc. phase 5+ — reuse this exact check (KeyUseHit%).
@@ -547,7 +555,9 @@ Const SND_ALERT_G = 10        ' 6E FIX H: generals egna upptäcktsljud — ännu
 Const SND_DODGE = 11          ' 0.2.0-c: spelar-dodge — brus-whoosh (sidstepp)
 Const SND_CLICK = 12          ' 0.2.0-c: fiende-vindup trigger-click (kort fyrkantsblip)
 Const SND_ROAR = 13           ' 0.2.0-d.2: roar-aggro — lågt skrik när en Dane väcks till JAKT via skada/sikt
-Const SND_COUNT = 13
+Const SND_BLIP_MOVE = 14      ' 0.2.0-m: menu move blip (~60 ms square)
+Const SND_BLIP_OK = 15        ' 0.2.0-m: menu confirm blip (~60 ms square)
+Const SND_COUNT = 15
 ' OBS: DIM SHARED är NÖDVÄNDIGT här — variabler som bara används inuti SUBs
 ' (InitSounds/GenSample#/PlaySoundVol) blir annars sub-lokala i QB64-PE och
 ' sndPipe& läser alltid 0 där -> alla ljud tysta no-op (ljud-debug 2026-11-23).
@@ -640,7 +650,7 @@ End If
 If auditMode And Not loadFatal Then
     auLvl = 0: auStarted = 0   ' auLogF öppnas inte längre — AuLog append:ar per rad (flush direkt)
 End If
-If selftest Then Randomize 987654: dodgeSeed& = 987654: aiSeed& = 13579   ' Fas 4A/4B: seeded RNG in selftest -> deterministic zigzag/dodge/spread tests
+If selftest Then Randomize 987654: dodgeSeed& = 987654: aiSeed& = 13579: fireSeed& = 24680   ' Fas 4A/4B: seeded RNG in selftest -> deterministic zigzag/dodge/spread tests (+ 0.2.0-m fire)
 ' 6G FIX 1/2: replay-mode init — load script /tmp/schleswig_replay.scr ("<frame> <token>" per
 ' line; token "x" = k$-tap one frame, "X+"/"X-" = keySim% hold/release, "SH+"/"SH-" = Shift)
 ' and open the telemetry log. Gated on replayMode only — normal play and selftest never touch this.
@@ -672,7 +682,10 @@ If replayMode Then
     Close #replayLogF
 End If
 testPhase = 0: testT0 = Timer: stMsg$ = "": testDbg = 0: testHb = Timer: testFlag = 0
+fadeDur! = 0.4: fadeOutT0! = simT!: loadT0! = -99: loadMode$ = ""   ' 0.2.0-m JOB 5: fade duration (s) + load-screen clock (simT!-based)
 Gosub InitSounds   ' Fas 4: ljud-register + raw-pipe (säker även headless)
+Gosub TtlFontInit   ' 0.2.0-m: big pixel-title glyph table
+Gosub FireInit      ' 0.2.0-m: DOOM-fire buffer + ramp + rect vars
 ' Highscore: nollställ counters, ladda bästa score från lokal fil (.schleswig_scores.txt)
 shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore = 0: lvlT0 = Timer: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0   ' 6E FIX G: sprint-state reset vid StartRun
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
@@ -755,6 +768,7 @@ Else
     Randomize Timer
     dodgeSeed& = Int(Timer * 1000000) And &H7FFFFFFF: If dodgeSeed& <= 0 Then dodgeSeed& = 1   ' Fas 4A: random dodge stream in real play
     aiSeed& = Int(Timer * 7777777) And &H7FFFFFFF: If aiSeed& <= 0 Then aiSeed& = 1         ' Fas 4B: random AI stream in real play
+    fireSeed& = Int(Timer * 3333333) And &H7FFFFFFF: If fireSeed& <= 0 Then fireSeed& = 1     ' 0.2.0-m: random fire stream in real play
 End If
 
 frames = 0
@@ -905,8 +919,8 @@ Do
     End If
 
     ' ======== STATE-MACHINE: menu <-> playing (SPACE startar, ESC avslutar) ========
-    If selftest And (state$ = "menu" Or state$ = "result" Or state$ = "paused" Or state$ = "victory") Then Gosub SelftestDrive   ' fas12/13 kör även utanför playing (5C: även victory)
-    If state$ = "menu" Or state$ = "fadeout" Then
+    If selftest And (state$ = "menu" Or state$ = "result" Or state$ = "paused" Or state$ = "victory" Or state$ = "loadscr" Or state$ = "fadeout") Then Gosub SelftestDrive   ' fas12/13 kör även utanför playing (5C: även victory); 0.2.0-m: även loadscr/fadeout (phase 87 pollar där)
+    If state$ = "menu" Or state$ = "fadeout" Or state$ = "loadscr" Then
         ' pendingStart (VIDARE från result): gå EXAKT samma START-väg som när
         ' användaren klickar START — före någon render denna frame. Ingen egen
         ' VIDARE-övergångskod finns; menyn renderar aldrig denna frame, användaren
@@ -945,20 +959,36 @@ Do
             ' selftest 5D fas20: inject the pick keys
             If selftest And testPhase = 20 And testFlag = 1 And inj20a = 0 Then k$ = "1": inj20a = 1
             If selftest And testPhase = 20 And testFlag = 3 And inj20c = 0 Then k$ = "2": inj20c = 1
-            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
-            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then
+                selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
+                PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: menu move blip
+            End If
+            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then
+                selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+                PlaySound SND_BLIP_MOVE
+            End If
             pickAct = 0
             If k$ = "1" Then pickAct = 1
             If k$ = "2" Then pickAct = 2
             If k$ = Chr$(13) Or KeyUseHit%(k$) Then pickAct = selIdx
-            If pickAct > 0 And state$ = "menu" Then Gosub PickAction
+            If pickAct > 0 And state$ = "menu" Then
+                PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: confirm blip
+                Gosub PickAction
+            End If
         End If
         ' KEY-nav (always active, even after the lock): W/S or up/down arrows
         ' move the selection; E (KeyUse) selects. SPACE is NOT a menu selector.
         ' 0.2.0-f: main menu has 3 rows — 1 CONTINUE (checkpoint, grayed when no save), 2 NEW GAME, 3 QUIT GAME
-        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432)) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
-        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480)) Then selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
+        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432)) Then
+            selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
+            PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: menu move blip
+        End If
+        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480)) Then
+            selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
+            PlaySound SND_BLIP_MOVE
+        End If
         If state$ = "menu" And menuPick = 0 And KeyUseHit%(k$) Then   ' E (KeyUse) selects the highlighted row
+            PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: confirm blip
             If selIdx = 1 Then
                 Gosub ContinueAction   ' 0.2.0-f: CONTINUE loads the checkpoint; loud-fails to a fresh start if INCOMPATIBLE
             ElseIf selIdx = 2 Then
@@ -985,13 +1015,16 @@ Do
             BtnGeom menuBtnW, RW \ 2, menuBtnTop, btnX0, btnY0, btnX1, btnY1          ' row 1: CAMPAIGN
             quitBtnTop = btnY1 + Int(RH * 16 / 1080)
             BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 2: TEST ARENA
+            mnuX0 = btnX0: mnuY0 = btnY0   ' 0.2.0-m: menu-block rect for the fire_disjoint probe
         Else
             BtnGeom menuBtnW, RW \ 2, menuBtnTop, contX0, contY0, contX1, contY1      ' 0.2.0-f row 1: CONTINUE
             newTop = contY1 + Int(RH * 16 / 1080)
             BtnGeom menuBtnW, RW \ 2, newTop, btnX0, btnY0, btnX1, btnY1              ' row 2: NEW GAME
             quitBtnTop = btnY1 + Int(RH * 16 / 1080)
             BtnGeom menuBtnW, RW \ 2, quitBtnTop, quitX0, quitY0, quitX1, quitY1      ' row 3: QUIT GAME
+            mnuX0 = contX0: mnuY0 = contY0   ' 0.2.0-m: menu-block rect for the fire_disjoint probe
         End If
+        mnuX1 = quitX1: mnuY1 = quitY1
         menuPanelHalf = (quitY1 + Int(RH * 30 / 1080)) - RH \ 2   ' panel rymmer alla rader
         ' MUS-driven meny FÖRE första låset (lockEngaged=0): riktig Wayland-pekare
         ' (default, syns automatiskt — INGEN _MOUSESHOW). Hover via ButtonHit,
@@ -1004,10 +1037,11 @@ Do
             If ButtonHit%(mx, my, quitX0, quitY0, quitX1, quitY1) Then hover = 3 - menuPick   ' main: QUIT=3; pick: ARENA=2
             If hover <> prevHover Then
                 prevHover = hover
-                If hover > 0 Then SOUND 1500, 1   ' hover-tick
+                If hover > 0 Then PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: hover/move blip via the sound register
             End If
             If hover > 0 Then selIdx = hover   ' håll tangent-markering synkad
             If (selftest = 0 And _MouseButton(1)) And hover > 0 And state$ = "menu" Then   ' 6B-KOMPLETT: ingen riktig mus under selftest
+                PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: click-confirm blip
                 If menuPick Then
                     pickAct = hover: Gosub PickAction   ' 5D pick menu: click row 1/2
                 ElseIf hover = 1 Then
@@ -1031,15 +1065,11 @@ Do
             menuRenderN = menuRenderN + 1
         _Dest display&
         Line (0, 0)-(RW - 1, RH - 1), _RGB32(8, 8, 24), BF
+        Gosub FireTick: Gosub FireDraw   ' 0.2.0-m: DOOM-fire bottom band FIRST — never over title/menu text
         Line (RW \ 2 - 860, RH \ 2 - menuPanelHalf)-(RW \ 2 + 859, RH \ 2 + menuPanelHalf - 1), _RGB32(255, 200, 0), B
-        Color _RGB32(255, 200, 0)
-        ttx = (RW - Len(strTitle$) * 8) \ 2
-        tty = RH \ 2 - 40
-        Color _RGB32(120, 60, 0)
-        _PrintString (ttx + 3, tty + 3), strTitle$
-        _PrintString (ttx - 2, tty), strTitle$
-        Color _RGB32(255, 200, 0)
-        _PrintString (ttx, tty), strTitle$
+        Gosub DrawBigTitle   ' 0.2.0-m JOB 1: release title "MADNESS OF URANIBORG" in the pixel font (sets ttl* rect)
+        Color _RGB32(150, 110, 60)
+        _PrintString ((RW - Len(strTitle$) * 8) \ 2, ttlY1 + 8), strTitle$   ' working name kept as small subtitle
         ' två knappar via samma DrawButton-widget (samma bredd); markerad rad är
         ' amber (selIdx). 6B pick-läge: rad 1 = "1 CAMPAIGN" (default), rad 2 =
         ' "2 TEST ARENA" + hint-rad. INGEN pekare ritas i menyn.
@@ -1075,10 +1105,33 @@ Do
         Color _RGB32(110, 110, 140)
         _PrintString (RW - Len(ver$ + " " + strBuild$) * 8 - 16, RH - 24), ver$ + " " + strBuild$
         End If   ' 6B: slut på meny-render (state$="menu" vid render-tid)
-        ' fade-through-black: titel fade:ar ut (0.4 s), sedan spelet fade:ar in
+        ' 0.2.0-m JOB 5: GET PSYCHED load screen — mode name + version + fire band for 1.2 s
+        ' (simT!-based, dt-driven per TIME DOCTRINE), then a 0.3 s fade into the game
+        If state$ = "loadscr" Then
+            If simT! - loadT0! >= 1.2 Then
+                state$ = "fadeout": fadeOutT0! = simT!
+            Else
+                _Dest display&
+                Line (0, 0)-(RW - 1, RH - 1), _RGB32(8, 8, 24), BF
+                Gosub FireTick: Gosub FireDraw
+                f9& = _Font: If btnFont& > 0 Then _Font btnFont&
+                _PrintMode _KeepBackground
+                t1$ = "GET PSYCHED"
+                Color _RGB32(235, 180, 90)
+                _PrintString ((RW - _PrintWidth(t1$)) \ 2, Int(RH * 0.30)), t1$
+                Color _RGB32(255, 255, 255)
+                _PrintString ((RW - _PrintWidth(loadMode$)) \ 2, Int(RH * 0.42)), loadMode$
+                Color _RGB32(150, 150, 170)
+                t3$ = ver$ + " " + strBuild$
+                _PrintString ((RW - _PrintWidth(t3$)) \ 2, Int(RH * 0.52)), t3$
+                _PrintMode _FillBackground
+                _Font f9&
+            End If
+        End If
+        ' fade-through-black: titel fade:ar ut (fadeDur! s — 0.3 s after the load screen), sedan spelet fade:ar in
         If state$ = "fadeout" Then
             _Dest display&
-            fa = (Timer - fadeT0) / 0.4
+            fa = (simT! - fadeOutT0!) / fadeDur!
             If fa > 1 Then fa = 1
             Line (0, 0)-(RW - 1, RH - 1), _RGBA32(0, 0, 0, Int(fa * 255)), BF
             If fa >= 1 Then
@@ -1095,7 +1148,7 @@ Do
                     lockEngaged = 1
                 End If
                 lockHint = 1
-                fadeT0 = Timer
+                fadeOutT0! = simT!   ' 0.2.0-m: playing fade-in start (simT!-based, TIME DOCTRINE)
                 fading = 2
             End If
         End If
@@ -3758,7 +3811,7 @@ Do
     End If
     ' fade-in: svart overlay över spelet, FÖRE _Display (ritordningsregeln)
     If fading = 2 Then
-        fa = (Timer - fadeT0) / 0.4
+        fa = (simT! - fadeOutT0!) / 0.4   ' 0.2.0-m: playing fade-in also simT!-based (TIME DOCTRINE)
         If fa > 1 Then fa = 1
         Line (0, 0)-(RW - 1, RH - 1), _RGBA32(0, 0, 0, Int((1 - fa) * 255)), BF
         If fa >= 1 Then fading = 0
@@ -4268,6 +4321,24 @@ Function PhaseSelected% (p)
     PhaseSelected% = r
 End Function
 
+' PhaseAnyAbove% (0.2.0-m JOB 7): -1 if the phase filter lists any phase number ABOVE p —
+' drives the chain-driven scan end (no hardcoded boundary number).
+Function PhaseAnyAbove% (p)
+    r = 0
+    If phaseFilter$ <> "" Then
+        pfList$ = phaseFilter$ + ","
+        i = 1
+        While i <= Len(pfList$)
+            j = InStr(i, pfList$, ",")
+            If j > i Then
+                If Val(Mid$(pfList$, i, j - i)) > p Then r = -1
+            End If
+            i = j + 1
+        Wend
+    End If
+    PhaseAnyAbove% = r
+End Function
+
 Function CurRunTime%
     If runTimeFrozen >= 0 Then
         CurRunTime% = runTimeFrozen
@@ -4420,6 +4491,9 @@ InitSounds:
     sndWave(SND_CLICK) = 2: sndF0!(SND_CLICK) = 880: sndF1!(SND_CLICK) = 520: sndDur!(SND_CLICK) = 0.05: sndVol!(SND_CLICK) = 0.2
     ' 0.2.0-d.2: ROAR — lågt skrik (fyrkant svep 140->90 Hz, fallande): "någon väcktes här"
     sndWave(SND_ROAR) = 2: sndF0!(SND_ROAR) = 140: sndF1!(SND_ROAR) = 90: sndDur!(SND_ROAR) = 0.4: sndVol!(SND_ROAR) = 0.4
+    ' 0.2.0-m JOB 4: menu blips — PC-speaker-style ~60 ms square blips, no new assets
+    sndWave(SND_BLIP_MOVE) = 2: sndF0!(SND_BLIP_MOVE) = 660: sndF1!(SND_BLIP_MOVE) = 660: sndDur!(SND_BLIP_MOVE) = 0.06: sndVol!(SND_BLIP_MOVE) = 0.15
+    sndWave(SND_BLIP_OK) = 2: sndF0!(SND_BLIP_OK) = 990: sndF1!(SND_BLIP_OK) = 1320: sndDur!(SND_BLIP_OK) = 0.06: sndVol!(SND_BLIP_OK) = 0.18
     stepAcc = 0
     For i = 0 To 10: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
     Return
@@ -4644,8 +4718,12 @@ StartRun:
     ' (INKEY$/_KEYHIT) så inga key-repeats från föregående skärm överlever.
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0
     _KeyClear
-    state$ = "fadeout"
-    fadeT0 = Timer
+    ' 0.2.0-m JOB 5: every mode select goes through the GET PSYCHED load screen (1.2 s,
+    ' simT!-based) and then a 0.3 s fade into the game
+    If gameMode$ = "campaign" Then loadMode$ = "CAMPAIGN - " + lvlName$(lvlIdx) Else loadMode$ = UCase$(gameMode$) + " - " + mapFile$
+    state$ = "loadscr"
+    loadT0! = simT!
+    fadeDur! = 0.3
     Return
 
 ' PickAction (5D/6B start menu, no-arg): 6B order — pickAct 1 = CAMPAIGN
@@ -4725,15 +4803,22 @@ End Sub
 ' fontBuf (bild-skalning kraschade "Invalid expression" i denna QB64-PE-version).
 ' _FONT och _PRINTMODE återställs ALLTID innan Sub avslutas — inget spill.
 Sub DrawButton (bx0, by0, bx1, by1, label$, hovered)
+    ' 0.2.0-m JOB 3: active row = gold outline 235,180,90 (blinks at 1 Hz, dt-driven via simT!)
+    ' + brightened text; inactive rows dimmed. Input model untouched.
     bw = bx1 - bx0: bh = by1 - by0
     If hovered Then
-        Line (bx0, by0)-(bx1, by1), _RGB32(255, 200, 0), BF
-        tc& = _RGB32(0, 0, 0)
+        Line (bx0, by0)-(bx1, by1), _RGB32(40, 40, 80), BF
+        If Int(simT! * 2) Mod 2 = 0 Then   ' 1 Hz blink, on 0.5 s / off 0.5 s
+            Line (bx0 - 2, by0 - 2)-(bx1 + 2, by1 + 2), _RGB32(235, 180, 90), B
+            Line (bx0 - 3, by0 - 3)-(bx1 + 3, by1 + 3), _RGB32(235, 180, 90), B
+        End If
+        Line (bx0, by0)-(bx1, by1), _RGB32(255, 255, 255), B
+        tc& = _RGB32(255, 230, 140)   ' brightened text
     Else
-        Line (bx0, by0)-(bx1, by1), _RGB32(30, 30, 70), BF
-        tc& = _RGB32(255, 255, 255)
+        Line (bx0, by0)-(bx1, by1), _RGB32(22, 22, 50), BF   ' dimmed
+        Line (bx0, by0)-(bx1, by1), _RGB32(110, 110, 130), B
+        tc& = _RGB32(150, 150, 170)   ' dimmed text
     End If
-    Line (bx0, by0)-(bx1, by1), _RGB32(255, 255, 255), B
     f& = _Font              ' spara nuvarande font (aldrig tömd, alltid återställd)
     If btnFont& > 0 Then _Font btnFont&   ' stor TTF-text; 0 = fallback inbyggd font
     _PrintMode _KeepBackground   ' transparent text-bakgrund (ingen ruta bakom label)
@@ -4750,6 +4835,119 @@ Sub DrawButton (bx0, by0, bx1, by1, label$, hovered)
     _PrintMode _FillBackground   ' återställ default-läge
     _Font f&                     ' återställ föregående font — inget _FONT-spill
 End Sub
+
+' ======== 0.2.0-m: TITLE + RELEASE NAME (code-drawn, no image assets) ========
+' FireRnd#: dedicated seeded LCG for the DOOM-fire (same pattern as AiRnd#/DodgeRnd#)
+Function FireRnd#
+    fireSeed& = (fireSeed& * 1103515245 + 12345) And &H7FFFFFFF
+    FireRnd# = fireSeed& / 2147483647#
+End Function
+
+' TtlFontInit: 5x7 blocky slab glyphs, one 35-char string per letter (7 rows x 5 cols,
+' '1' = set pixel). Only the letters of the release title are defined.
+TtlFontInit:
+    ttlG$(0) = "01110100011000111111100011000110001"   ' A
+    ttlG$(1) = "11110100011000111110100011000111110"   ' B
+    ttlG$(3) = "11110100011000110001100011000111110"   ' D
+    ttlG$(4) = "11111100001000011110100001000011111"   ' E
+    ttlG$(5) = "11111100001000011110100001000010000"   ' F
+    ttlG$(6) = "01110100011000010111100011000101111"   ' G
+    ttlG$(8) = "11111001000010000100001000010011111"   ' I
+    ttlG$(12) = "10001110111010110101100011000110001"   ' M
+    ttlG$(13) = "10001110011010110011100011000110001"   ' N
+    ttlG$(14) = "01110100011000110001100011000101110"   ' O
+    ttlG$(17) = "11110100011000111110101001001010001"   ' R
+    ttlG$(18) = "01111100001000001110000010000111110"   ' S
+    ttlG$(20) = "10001100011000110001100011000101110"   ' U
+    Return
+
+' DrawBigTitle: the release title in the carved-woodcut pixel font. Blocks are multiples
+' of 4 px; fill 178,122,62, contour+drop-shadow 96,60,28, 1 px top/left highlight 210,150,60.
+' Sets titleStr$ + the title rect (ttlX0..ttlY1) for the selftest probes.
+DrawBigTitle:
+    titleStr$ = "MADNESS OF URANIBORG"   ' 0.2.0-m release title (working name SCHLESWIG stays in the repo)
+    ttlS = 4 * Int((RW * 0.40 / (Len(titleStr$) * 6 - 1)) / 4 + 0.5): If ttlS < 4 Then ttlS = 4   ' block px, multiple of 4, ~40% width
+    ttlW = (Len(titleStr$) * 6 - 1) * ttlS: ttlH = 7 * ttlS
+    ttlX0 = (RW - ttlW) \ 2: ttlY0 = Int(RH * 0.12)
+    ttlX1 = ttlX0 + ttlW - 1: ttlY1 = ttlY0 + ttlH - 1
+    sh = ttlS \ 4: If sh < 1 Then sh = 1
+    cx = ttlX0
+    For ci = 1 To Len(titleStr$)
+        ch9$ = Mid$(titleStr$, ci, 1)
+        If ch9$ = " " Then
+            g$ = "00000000000000000000000000000000000"
+        Else
+            g$ = ttlG$(Asc(UCase$(ch9$)) - 65)
+        End If
+        For ry = 0 To 6
+            row$ = Mid$(g$, ry * 5 + 1, 5)
+            For rx = 0 To 4
+                If Mid$(row$, rx + 1, 1) = "1" Then
+                    bx = cx + rx * ttlS: by = ttlY0 + ry * ttlS
+                    Line (bx + sh, by + sh)-(bx + ttlS - 1 + sh, by + ttlS - 1 + sh), _RGB32(96, 60, 28), BF   ' drop shadow + contour
+                    Line (bx, by)-(bx + ttlS - 1, by + ttlS - 1), _RGB32(178, 122, 62), BF                     ' carved fill
+                    Line (bx, by)-(bx + ttlS - 1, by), _RGB32(210, 150, 60)                                      ' top highlight
+                    Line (bx, by)-(bx, by + ttlS - 1), _RGB32(210, 150, 60)                                      ' left highlight
+                End If
+            Next rx
+        Next ry
+        cx = cx + 6 * ttlS
+    Next ci
+    Return
+
+' FireInit: DOOM-fire buffer + palette ramp + screen rect (bottom band ~20% of RH, 8x8 cells)
+FireInit:
+    fireCols = RW \ 8: fireRows = Int(RH * 0.2 / 8): If fireRows < 4 Then fireRows = 4
+    fireH = fireRows * 8: fireY0 = RH - fireH
+    REDIM fireP%(fireCols, fireRows)
+    For fy = 0 To fireRows: For fx = 0 To fireCols: fireP%(fx, fy) = 0: Next fx: Next fy
+    fireBuf& = _NewImage(RW, fireH, 32)
+    fireRamp&(0) = _RGB32(96, 60, 28)
+    fireRamp&(1) = _RGB32(178, 122, 62)
+    fireRamp&(2) = _RGB32(210, 150, 60)
+    fireRamp&(3) = _RGB32(235, 180, 90)
+    fireRamp&(4) = _RGB32(250, 220, 160)
+    fireX0 = 0: fireX1 = RW - 1: fireY1 = RH - 1
+    fireAcc! = 0
+    Return
+
+' FireTick: dt-based driver — one propagation step per 1/30 s of accumulated dt (TIME DOCTRINE)
+FireTick:
+    fireAcc! = fireAcc! + dt
+    While fireAcc! >= 1 / 30
+        fireAcc! = fireAcc! - 1 / 30
+        Gosub FireStep
+    Wend
+    Return
+
+' FireStep: one classic Paeth-style propagation step (seeded FireRnd#, deterministic in selftest)
+FireStep:
+    For fy = fireRows - 1 To 1 Step -1
+        For fx = 0 To fireCols - 1
+            v = fireP%(fx, fy)
+            s = Int(FireRnd# * 3)   ' 0..2 decay
+            d = v - s: If d < 0 Then d = 0
+            dx = fx - s + 1: If dx < 0 Then dx = 0: If dx > fireCols - 1 Then dx = fireCols - 1
+            fireP%(dx, fy - 1) = d
+        Next fx
+    Next fy
+    For fx = 0 To fireCols - 1   ' bottom row re-ignites (hottest)
+        If FireRnd# < 0.6 Then fireP%(fx, fireRows - 1) = 4 Else fireP%(fx, fireRows - 1) = 3 + Int(FireRnd# * 2)
+    Next fx
+    Return
+
+' FireDraw: render the fire band into fireBuf& and blit it at the bottom of display&.
+' Call BEFORE any title/menu text so the fire never renders over text.
+FireDraw:
+    _Dest fireBuf&
+    For fy = 0 To fireRows - 1
+        For fx = 0 To fireCols - 1
+            Line (fx * 8, fy * 8)-(fx * 8 + 7, fy * 8 + 7), fireRamp&(fireP%(fx, fy)), BF
+        Next fx
+    Next fy
+    _Dest display&
+    _PutImage (0, fireY0), fireBuf&
+    Return
 
 ' ======== Fas 5A: .MAP LOADER + CELL HELPERS ========
 ' .map format (documented in AGENTS.md): rows = map rows, char = cell.
@@ -5178,8 +5376,8 @@ LoadLevel:
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
     For i = 1 To AMMO_N: segAmmoN(i) = ammoN(i): Next i   ' 6A: ammo-snapshot per bana-segment (RESTART LEVEL)
     lvlT0 = Timer: lvlTime(lvlIdx) = 0
-    state$ = "fadeout"
-    fadeT0 = Timer
+    state$ = "fadeout"   ' LoadLevel (CONTINUE/RESTART) — not a mode select: direct 0.4 s fade, no load screen
+    fadeOutT0! = simT!: fadeDur! = 0.4
     Return
 
 ' SaveNumOK% (0.2.0-f): strict integer check for save fields (digits, optional leading minus)
@@ -6111,20 +6309,20 @@ BuildMapFogBuf:
 ' fas4 spelare kan dö (kollas i dead-grenen)
 SelftestDrive:
     ' 0.2.0-k PHASE FILTER: with phaseFilter$ set, non-selected phases are skipped by advancing
-    ' the chain (phases run 1..84 then terminal 12; 0.2.0-l added phase 84). Default (phaseFilter$ = "") is unchanged.
+    ' the chain. Default (phaseFilter$ = "") is unchanged.
+    ' 0.2.0-m JOB 7: the scan end is CHAIN-DRIVEN, not a hardcoded number — the scan terminates
+    ' at the chain's terminal marker (phase 12): reached either via a body chaining to 12, or
+    ' when no selected phase remains above the current one (PhaseAnyAbove%).
     If phaseFilter$ <> "" And PhaseSelected%(testPhase) = 0 Then
-        testPhase = testPhase + 1
-        If testPhase = 12 Then testPhase = 13   ' 12 is terminal-only in the real chain; transparent while scanning
-        If testPhase > 84 Then
-            If PhaseSelected%(12) Then
-                testPhase = 12   ' terminal phase explicitly requested: run it
-            Else
-                stMsg$ = "SELFTEST OK (phase filter: " + phaseFilter$ + ")"
-                Gosub STLog
-                ShutdownSound
-                End
-            End If
+        If testPhase = 12 Then
+            stMsg$ = "SELFTEST OK (phase filter: " + phaseFilter$ + ")"
+            Gosub STLog
+            ShutdownSound
+            End
         End If
+        testPhase = testPhase + 1
+        If testPhase = 12 Then testPhase = 13   ' 12 is terminal-only in the real chain; transparent while scanning up
+        If Not PhaseAnyAbove%(testPhase) Then testPhase = 12   ' nothing selected left above -> terminal marker
         testFlag = 0
         Return
     End If
@@ -16678,17 +16876,144 @@ SelftestDrive:
                     plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
-                    ' 0.2.0-l: in FILTER mode chain to 85 (the scan then exits via the >84
-                    ' boundary) — chaining to 12 would rescan 13..84 and re-run selected phases
-                    ' forever; unfiltered the normal terminal is 12.
-                    If phaseFilter$ <> "" Then testPhase = 85 Else testPhase = 12
-                    testT0 = Timer: testFlag = 0
+                    testPhase = 85: testT0 = Timer: testFlag = 0   ' chain end: 84 -> 85 (0.2.0-m title/fire/load probes) -> 86 -> 87 -> fas12
                 Else
                     stMsg$ = "FAIL 12c-hud-layout flag3 restore wpHud='" + wpHud$ + "' hudAmmoStr='" + hudAmmoStr$ + "'"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 12c-hud-layout timeout flag=" + Str$(testFlag) + " state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 85   ' 0.2.0-m title_string: the big title renders exactly "MADNESS OF URANIBORG" in the
+                  ' code-drawn pixel-font region — string var + rect sanity + fill-color pixel count
+                  ' inside the title rect (draw data, never eyes). SelftestDrive runs BEFORE the
+                  ' render, so on entry the vars hold the previous frame's rendered values.
+            If testFlag = 0 Then
+                gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                saveChecked = 1: saveOK = 0: saveMsg$ = ""   ' grayed CONTINUE row is fine here
+                state$ = "menu": selIdx = 2
+                testFlag = 1: testT0 = Timer   ' let menu frames render (fire + title + buttons)
+            ElseIf testFlag = 1 And Timer - testT0 >= 0.3 Then
+                c85ok = 0
+                If titleStr$ = "MADNESS OF URANIBORG" Then c85ok = c85ok + 1
+                If ttlX0 >= 0 And ttlX1 < RW And ttlY0 >= 0 And ttlY1 < RH Then c85ok = c85ok + 1
+                c85w = ttlX1 - ttlX0 + 1
+                If c85w >= RW * 0.25 And c85w <= RW * 0.6 Then c85ok = c85ok + 1   ' ~40% of screen width
+                c85n = 0
+                _Dest display&
+                For c85y = ttlY0 To ttlY1
+                    For c85x = ttlX0 To ttlX1
+                        If Point(c85x, c85y) = _RGB32(178, 122, 62) Then c85n = c85n + 1
+                    Next c85x
+                Next c85y
+                If c85n > 500 Then c85ok = c85ok + 1   ' carved fill really rendered in the rect
+                If c85ok = 4 Then
+                    _SaveImage "docs/dumps/0.2.0-m_title.bmp", display&   ' captain's eye-test screenshot
+                    stMsg$ = "PASS 13a-title_string (titleStr$='" + titleStr$ + "' rect (" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + "px = " + LTrim$(Str$(Int(c85w * 100 / RW))) + "%RW block=" + Str$(ttlS) + "px fillPx=" + Str$(c85n) + "; dump docs/dumps/0.2.0-m_title.bmp)"
+                    Gosub STLog
+                    testPhase = 86: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 13a-title_string ok=" + Str$(c85ok) + "/4 titleStr='" + titleStr$ + "' rect=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + " fillPx=" + Str$(c85n)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 20 Then
+                stMsg$ = "FAIL 13a-title_string timeout flag=" + Str$(testFlag) + " state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 86   ' 0.2.0-m fire_disjoint: the DOOM-fire rect (fireX0..fireY1) does NOT intersect the
+                  ' title rect (ttl*) or the menu-block rect (mnu*) — asserted from draw-data vars;
+                  ' band height ~20% of RH; fire pixels actually rendered in the band.
+            If testFlag = 0 Then
+                testFlag = 1: testT0 = Timer   ' still state=menu from phase 85
+            ElseIf testFlag = 1 And Timer - testT0 >= 0.3 Then
+                c86ok = 0
+                c86ov1 = (fireX0 < ttlX1) And (fireX1 > ttlX0) And (fireY0 < ttlY1) And (fireY1 > ttlY0)
+                c86ov2 = (fireX0 < mnuX1) And (fireX1 > mnuX0) And (fireY0 < mnuY1) And (fireY1 > mnuY0)
+                If c86ov1 = 0 And c86ov2 = 0 Then c86ok = c86ok + 1
+                c86h = fireY1 - fireY0 + 1
+                If c86h >= RH * 0.15 And c86h <= RH * 0.25 Then c86ok = c86ok + 1   ' ~20% band
+                If fireX0 = 0 And fireX1 = RW - 1 And fireY1 = RH - 1 Then c86ok = c86ok + 1   ' full-width bottom band
+                c86n = 0
+                _Dest display&
+                For c86x = 0 To RW - 1 Step 7
+                    c86c& = Point(c86x, fireY1 - 4)
+                    If c86c& = fireRamp&(3) Or c86c& = fireRamp&(4) Then c86n = c86n + 1
+                Next c86x
+                If c86n > 10 Then c86ok = c86ok + 1   ' hot bottom row really rendered
+                If c86ok = 4 Then
+                    stMsg$ = "PASS 13b-fire_disjoint (fire rect (" + Str$(fireX0) + "," + Str$(fireY0) + ")-(" + Str$(fireX1) + "," + Str$(fireY1) + ") h=" + Str$(c86h) + "px disjoint from title rect and menu rect (" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + "); hot-row pixels=" + Str$(c86n) + ")"
+                    Gosub STLog
+                    testPhase = 87: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 13b-fire_disjoint ok=" + Str$(c86ok) + "/4 ovTitle=" + Str$(c86ov1) + " ovMenu=" + Str$(c86ov2) + " fire=(" + Str$(fireX0) + "," + Str$(fireY0) + ")-(" + Str$(fireX1) + "," + Str$(fireY1) + ") title=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") menu=(" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + ") hot=" + Str$(c86n)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 20 Then
+                stMsg$ = "FAIL 13b-fire_disjoint timeout flag=" + Str$(testFlag) + " state=" + state$
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 87   ' 0.2.0-m load_timing: GET PSYCHED load screen lasts 1.2 s +/-0.05, the fade into
+                  ' the game 0.3 s +/-0.05 — proven with the 0.2.0-k frozen-dt pattern (dtOverride!
+                  ' = 1/60): two identical runs must give identical duration hashes.
+            If testFlag = 0 And c87run = 0 Then c87run = 1   ' init once (globals start at 0)
+            If c87run >= 1 And testFlag = 0 Then
+                dtOverride! = 1 / 60   ' frozen dt — simT! advances exactly 1/60 per frame
+                gameMode$ = "arena": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                state$ = "menu"
+                Gosub StartRun   ' -> state=loadscr, loadT0! = simT!, fadeDur! = 0.3
+                c87t1! = simT!
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And state$ = "fadeout" Then
+                c87load! = simT! - c87t1!
+                c87t2! = simT!
+                testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 And state$ = "playing" Then
+                c87fade! = simT! - c87t2!
+                If c87run = 1 Then
+                    c87hA& = (Int(c87load! * 1000) * 31 + Int(c87fade! * 1000)) And &H7FFFFFFF
+                    c87run = 2
+                    testFlag = 0: testT0 = Timer   ' run B: identical input (same frozen dt)
+                Else
+                    c87hB& = (Int(c87load! * 1000) * 31 + Int(c87fade! * 1000)) And &H7FFFFFFF
+                    c87ok = 0
+                    If Abs(c87load! - 1.2) <= 0.05 Then c87ok = c87ok + 1
+                    If Abs(c87fade! - 0.3) <= 0.05 Then c87ok = c87ok + 1
+                    If c87hA& = c87hB& Then c87ok = c87ok + 1   ' determinism: same input -> same duration hash
+                    If c87ok = 3 Then
+                        dtOverride! = 0
+                        stMsg$ = "PASS 13c-load_timing (frozen dt=1/60, two runs: load=" + LTrim$(Str$(Int(c87load! * 1000) / 1000)) + "s (want 1.2+/-0.05), fade=" + LTrim$(Str$(Int(c87fade! * 1000) / 1000)) + "s (want 0.3+/-0.05), duration hashes identical hA=" + Str$(c87hA&) + " hB=" + Str$(c87hB&) + ")"
+                        Gosub STLog
+                        ' chain end: 87 -> fas12 (final win -> SELFTEST OK)
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                        For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        saveChecked = 0: saveMsg$ = ""
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 13c-load_timing ok=" + Str$(c87ok) + "/3 load=" + LTrim$(Str$(Int(c87load! * 1000) / 1000)) + " fade=" + LTrim$(Str$(Int(c87fade! * 1000) / 1000)) + " hA=" + Str$(c87hA&) + " hB=" + Str$(c87hB&)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            ElseIf Timer - testT0 > 60 Then
+                stMsg$ = "FAIL 13c-load_timing timeout flag=" + Str$(testFlag) + " run=" + Str$(c87run) + " state=" + state$
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
     End Select
