@@ -4,10 +4,10 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-a KARTDATA+BALANS (center popups for keys/weapons/locked
-doors, key-silhouette sprites, ammo placement per consumption curve on
-campaign maps 1-5, one 2-step key chain each on maps 3 and 5).
-Next: daughter's playtest tuning patch, then beta sequence continues.
+Working on: 0.3.0-b LIGHT-ENGINE (moonlight lightmap + flicker + area
+lighting profiles DANISH/FOREST; map chars 'p' fire pool / 'w' lit window;
+selftest phases 93-97). Next: 0.3.0-c FOREST-ENEMIES per
+docs/AREA-BRIEF-SKOGEN.md.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
@@ -219,6 +219,10 @@ enemies, lowercase = keys:
   'M' medkit   'A' ammo pickup TYPE 1 (musköt)
   'd' wood door (E always opens)   '1' bronze  '2' silver  '3' gold door (E + key)
   'b' bronze key   's' silver key   'g' gold key
+0.3.0-b LIGHT CHARS (same normalize-to-'.' rule; recorded in the light list
+spLX/spLY/spLT, lightmap built once in ParseMap via BuildLightmap):
+  'p' FIRE POOL (warm point light RGB(255,140,40), radius 6, flicker ±15% ~7 Hz)
+  'w' LIT WINDOW (amber point light RGB(255,190,90), radius 4, steady)
 6A WEAPON/AMMO CHARS (6A — same normalize-to-'.' rule, no collisions with the
 chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' HANDKANON
@@ -235,7 +239,7 @@ Row length = width, row count = height. Historical maps: at least 64x64
 (shipped test map: schleswig/maps/test64.map; MAP_MAX=128 is only the input
 read cap — the committed arrays are REDIM'd to the real map size in ParseMap).
 5E CHAR SEMANTICS (single source): ParseMap NORMALIZES every spawn/item char
-(S/F/O/U/K/G/M/A/b/s/g) to '.' at commit, so a parsed grid only ever contains
+(S/F/O/U/K/G/M/A/b/s/g/p/w) to '.' at commit, so a parsed grid only ever contains
 '#', '.', ' ' (OOB=wall) and door chars. WallChar%/DoorChar% own the meaning of
 a char; Solid% (built on them) is the ONLY collision/render query — render
 DDA, LOS, projectiles, BFS and movement all go through it, so render and

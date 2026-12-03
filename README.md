@@ -62,7 +62,7 @@ can tell them apart at a distance:
 - Ammo `C` (machine musket): **light blue** box, vertical bar mark
 - Ammo `D` (hand cannon): **magenta** box, cross mark
 - Medkit `M`: red square box with a white cross
-- Keys `b`/`s`/`g`: bronze / silver / gold
+- Keys `b`/`s`/`g`: key silhouettes in bronze / silver / gold
 - Weapon pickups: their own weapon color with a glint
 
 ## Credits (fully transparent)
