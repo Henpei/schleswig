@@ -4,11 +4,15 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-c FOREST-ENEMIES (wolf/bear/patrol register rows +
-procedural sprites, pack-yip via the shared roar channel, bear windup
-lunge, death-anim frames + persistent corpse decals cap 20; map chars
-'W' wolf / 'R' bear / 'P' patrol; selftest phases 101-106). Next:
-0.3.0-d FOREST-WEAPON (jaktarmborst crossbow) per docs/AREA-BRIEF-SKOGEN.md.
+Working on: 0.3.0-d FOREST-WEAPON (jaktarmborst / hunting crossbow:
+WP_CROSSBOW register row — silent fire (no SoundWake/roar on shot OR
+bolt hit), PR_BOLT projectile (slower/straighter than musket ball, own
+shaft+head sprite, FOREST lightmap shading), ammo type 5 bolts with
+map chars 'x' (weapon) / 'q' (bolt pickup — the card's 'b' collides
+with the bronze KEY char, 'q' = quarrel was shipped instead), weapon
+key 6, HUD ammo panel extended, default.map carries one of each;
+selftest phases 107-112). Next: 0.3.0-e FOREST-MAPS (the five forest
+maps + jagarstuga + levels.lst -> 10) per docs/AREA-BRIEF-SKOGEN.md.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.

@@ -62,13 +62,14 @@ DIM SHARED vCurX, vCurY      ' PARKED: mouse experiment aa26eee — virtuell pek
 ' walk-cycle phase; turnDelta/anglePrev = per-frame turn (rad) for sway.
 ' (DIM/Const BEFORE first use: the sprite buffer is drawn in init below.)
 ' 6A: vapenregister-consts (måste deklareras före gunBuf&(WP_COUNT)-DIM).
-Const WP_COUNT = 5
+Const WP_COUNT = 6
 Const WP_AXE = 0
 Const WP_MUSKET = 1
 Const WP_BLUNDER = 2
 Const WP_MG = 3
 Const WP_CANNON = 4
-Const AMMO_N = 4
+Const WP_CROSSBOW = 5   ' 0.3.0-d FOREST-WEAPON: jaktarmborst (hunting crossbow) — silent fire, bolts = ammo type 5
+Const AMMO_N = 5        ' 0.3.0-d: ammo type 5 = bolts (quarrels) for the crossbow
 Const wpSwitchDur! = 0.15    ' byte-animation (weapon-lowering) i sekunder
 Const qtdDur! = 60           ' QTD easter egg: quantum-mode i sekunder
 Const gunBobAmp = 6          ' walk bob amplitude (px) — spec 4-8
@@ -85,7 +86,7 @@ Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of c
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
 DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
-DIM wpScanPrev(0 To 6)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..6 = keys 1..5)
+DIM wpScanPrev(0 To 7)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..7 = keys 1..6; 0.3.0-d: crossbow = key 6)
 DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
 DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
 DIM trCalm, trShiftDown   ' 0.2.0-d.3 JOB 4: trCalm=1 -> calm PATROLL spawn; trShiftDown = SHIFT held (plain key = calm, SHIFT+key = old JAKT spawn)
@@ -165,6 +166,8 @@ DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c
 DIM c101ok, c101i, c101j, c101wolf, c101out, c101t0!, c101armed, c101moved!, c101firstMove!, c101seen&, c102ok, c102moved!, c102firstMove!, c102at!, c102scan, c102x0!, c102y0!   ' 0.3.0-c phases 101/102 pack-yip + bear-windup probe vars
 DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c104n, c104i, c104scan, c104at!, c104t60!, c104dark!, c104lit!, c104shx, c104shy, c104px, c104py, c104frame, c104c&, c104x, c104y, c104rx0, c104rx1, c104ry0, c104ry1, c104rset, c104eyes, c104lumLit!, c104lumDark!, c104p&, c104img&, c104bkt, c105ok, c105eyes, c105scan, c105at!, c105rset, c105rx0, c105rx1, c105ry0, c105ry1, c105c&, c105x, c105y, c106ok, c106w, c106r, c106p   ' 0.3.0-c phases 103-106 probe vars
 DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
+DIM c107ok, c107i, c107sw0, c107roar0, c107shots0, c107t!, c107fired, c107dump, c107a5, c108ok, c108maxX!, c108saw, c108died, c108slot, c108dump, c108ms!, c108act, c108inwall, c108prev, c109ok, c109killed, c109corp0, c109slot0, c110ok, c110shots, c110t!, c110second!, c110fired, c110shots0, c111ok, c111a1, c111a2, c111a3, c111a4, c111a5, c111f1, c111f2, c111f3, c111f4, c111f5, c111q, c111i, c112ok, c112x, c112q, c112i   ' 0.3.0-d phases 107-112 (17a-17f) crossbow probe vars
+DIM c107map$, c108map$, c111map$   ' 0.3.0-d phase fixture maps
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
 ' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
@@ -287,8 +290,8 @@ DIM SHARED restarts, pendingNext                       ' HUD restart counter / C
 Const SAVE_VERSION = 1   ' 0.2.0-f JOB 1: checkpoint format version ("schleswig.sav")
 DIM SHARED saveFile$, saveOK, saveChecked, saveMsg$    ' 0.2.0-f: single-slot checkpoint state (menu CONTINUE row)
 DIM SHARED svLvl, svHp, svDone&, svShots, svDmg, svSegShots, svSegDmg, svRunEl, svSegEl, svWpMask, svWpCur   ' 0.2.0-f: validated save fields
-DIM SHARED slv$(1 To 20)                               ' 0.2.0-f: save line buffer for LoadSave
-DIM SHARED svMag(0 To 4), svAmmo(1 To 4)               ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save
+DIM SHARED slv$(1 To 11 + WP_COUNT + AMMO_N)           ' 0.2.0-f: save line buffer for LoadSave (0.3.0-d: field count follows WP_COUNT/AMMO_N)
+DIM SHARED svMag(0 To WP_COUNT - 1), svAmmo(1 To AMMO_N)   ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save (0.3.0-d: sized by register)
 DIM SHARED lvResetHp                                    ' 0.2.0-f JOB 3: LoadLevel resets hp=100 only when lvResetHp=1 (VIDARE/CONTINUE keep hp)
 saveFile$ = "schleswig.sav": lvResetHp = 1   ' 0.2.0-f: single-slot checkpoint in the game working dir; hp-reset default for LoadLevel
 DIM SHARED menuPick, autoCamp                          ' 5D/6B: menuPick=1 -> no-arg pick menu (1 CAMPAIGN / 2 TEST ARENA); autoCamp=1 -> campaign arg starts straight in
@@ -323,7 +326,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "1d8eb74"   ' 0.3.0-c: FOREST-ENEMIES — wolf/bear/patrol register rows + procedural sprites, pack-yip via the shared roar channel, bear windup lunge, death anim + persistent corpses (phases 101-106); parent 1d8eb74 = 0.3.0-b.1
+Const strBuild$ = "6d36917"   ' 0.3.0-d: FOREST-WEAPON — WP_CROSSBOW (jaktarmborst) register row, silent fire (no SoundWake/roar), PR_BOLT projectile, ammo type 5 (bolts, pickup 'q', weapon pickup 'x') (phases 107-112); parent 6d36917 = 0.3.0-c
 ' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-SKOGEN.md section 3).
 ' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
 ' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
@@ -581,6 +584,7 @@ DIM SHARED aiSeed&                                      ' Fas 4B: dedicated seed
 ' target cell + land time. Cleared on every wave start (SpawnEnemies).
 Const PR_BALL = 1
 Const PR_MORTAR = 2
+Const PR_BOLT = 3    ' 0.3.0-d: crossbow bolt — own flight (slower, straighter than a musket ball), own sprite
 Const PR_MAX = 31
 Const plrBallSpd! = 16    ' 6D FIX D: player balls ~2x (was 6); 0.2.0-c.8: 12->16 (feel-test: near-instant at room range, still visible, not hitscan) — still visible projectiles, not hitscan
 Const plrBallDmg = 1      ' same damage per hit as the old hitscan (balance unchanged)
@@ -600,7 +604,7 @@ DIM prZ(PR_MAX), prDZ(PR_MAX)                                 ' 6F FIX B: projek
 DIM prSpd!(PR_MAX), prOwner(PR_MAX), prDmg(PR_MAX), prType(PR_MAX), prSrcType(PR_MAX)
 DIM prTX(PR_MAX), prTY(PR_MAX), prLandT(PR_MAX)
 DIM prBornT(PR_MAX)                                       ' 6A: födelsetid per projektil (fiende-kulor självdör vid livslängd)
-DIM projSpawned, projEnemySpawned, roarCount              ' diagnostics/selftest counters (enemy-owned projectiles; 0.2.0-d.2 roar count)
+DIM projSpawned, projEnemySpawned, roarCount, swCount     ' diagnostics/selftest counters (enemy-owned projectiles; 0.2.0-d.2 roar count; 0.3.0-d swCount = SoundWake calls — probe 107 asserts it stays 0 on a silent crossbow shot)
 DIM SHARED prLastDX!, prLastDY!, prLastDZ!, prLastSpd!, prLastOwner, prLastType   ' 6D 6d-a + 6F 6f-e: senast spawnade projektilens riktning (oberoende av livslängd)
 DIM pvx, pvy                                              ' player velocity (cells/s) — mortar lead
 DIM aimPitch!                                             ' 6F FIX B: siktets pitch-vinkel (rad) — EN källa: tan(aimPitch!) = pitch/RH
@@ -611,7 +615,7 @@ DIM wheelAcc, wheelRaw, wcycN, wk0, wci                   ' 0.2.0-c.7 JOB 1: mou
 ' SpawnProjectile caller params (globals, gosub-style):
 DIM spX, spY, spDX, spDY, spSpd!, spOwner, spDmg, spType, spSrcType, spTX, spTY, spLandT, spSlot, spZ, spDZ   ' 6F FIX B: spZ/spDZ = projektilens z-start + vertikal riktning
 spZ = 0.5: spDZ = 0   ' 6F FIX B: default projektil-z (spel-öga 0.5, plant) — alla spawn-ställen utom spelarens kulor lämnar dessa
-DIM hitE, hitDmg                                          ' EnemyTakeHit params
+DIM hitE, hitDmg, hitSilent                               ' EnemyTakeHit params (0.3.0-d: hitSilent=1 = crossbow bolt hit — suppresses the damage-roar, never wakes the pack)
 ' ======== LJUD (Fas 4): procedurell PCM via _SNDOPENRAW/_SNDRAWBATCH =========
 ' Data-drivet register: id -> vågform/frekvenssvep/längd/volym (InitSounds).
 ' Nya ljud (vapen/fiendetyper) kopplas via registret + GenSample#, INTE via
@@ -768,7 +772,7 @@ shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
 lockEngaged = 0: lockEngages = 0: lockDestroys = 0   ' låset engageras vid FÖRSTA fade-slutet (StartRun-vägen), INTE vid init
 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: anglePrev = 0: gunSway = 0: gunRendered = 0   ' Fas 4C viewmodel init
-plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
 vCurX = RW \ 2: vCurY = RH \ 2   ' PARKED: mouse experiment aa26eee (obrukbar)
 If _FileExists(".schleswig_scores.txt") Then
     f = FreeFile
@@ -1356,7 +1360,7 @@ Do
             hpMsg$ = "": hpMsgTime = 0
             lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
             mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
-            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
             pendingStart = 0
             fading = 0: deathTime = 0
             hover = 0: prevHover = 0
@@ -1801,10 +1805,12 @@ Do
         If dkey$ = "#" Then dkey$ = "3"
         If dkey$ = "$" Then dkey$ = "4"
         If dkey$ = "%" Then dkey$ = "5"
+        If dkey$ = "^" Then dkey$ = "6"         ' US layout: Shift+6 = ^ (0.3.0-d: crossbow = key 6)
+        If dkey$ = "&" Then dkey$ = "6"         ' Swedish layout: Shift+6 = &
         If dkey$ = Chr$(34) Then dkey$ = "2"    ' Swedish layout: Shift+2 = "
         If dkey$ = Chr$(164) Then dkey$ = "4"   ' Swedish layout: Shift+4 = ¤ (CP437 164)
-        If dkey$ >= "1" And dkey$ <= "5" Then wk = Val(dkey$) - 1
-        For wsc = 2 To 6   ' scancodes 2..6 = digit keys 1..5
+        If dkey$ >= "1" And dkey$ <= "6" Then wk = Val(dkey$) - 1   ' 0.3.0-d: digits 1..6 (WP_COUNT)
+        For wsc = 2 To 7   ' scancodes 2..7 = digit keys 1..6 (0.3.0-d: +scancode 7 = key 6)
             wscD = _KeyDown(wsc)
             If selftest And testPhase = 50 Then
                 If c50scan = wsc Or c50scan2 = wsc Then wscD = 1   ' selftest injection
@@ -2570,7 +2576,7 @@ Do
             wpSwingT = WP_SWING_DUR!   ' 0.2.0-g: was 3 frames, now 3/60 s
             pitch = pitch + 3
             PlaySoundVol SND_HIT, 0.7
-            hitMelee = 1
+            hitMelee = 1: hitSilent = 0   ' 0.3.0-d: melee hits are never silent-bolt hits
             For i = 0 To 10
                 If enActive(i) Then
                     mdx2 = enX(i) - px: mdy2 = enY(i) - py
@@ -2586,7 +2592,7 @@ Do
                     End If
                 End If
             Next i
-            hitMelee = 0
+            hitMelee = 0: hitSilent = 0
             recoil = wpRecoil!(wpn): shakeT = wpShake!(wpn) / 60   ' 0.2.0-g: shake frames -> seconds
         Else
             wat = wpAmmoT(wpn)
@@ -2649,6 +2655,7 @@ Do
                             spSpd! = wpBallSpd!(wpn)
                         End If
                         spOwner = 0: spDmg = wpDmg(wpn): spType = PR_BALL
+                        If wpn = WP_CROSSBOW Then spType = PR_BOLT   ' 0.3.0-d: crossbow fires a bolt (own type: slower, straighter, own sprite)
                         spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
                         Gosub SpawnProjectile
                     Next pel
@@ -3118,7 +3125,7 @@ Do
     ' and MORTAR shells (dark red arc) — projected into the unified list too.
     For i = 0 To PR_MAX
         If prActive(i) And sbN < 99 Then
-            If prType(i) = PR_BALL Then
+            If prType(i) = PR_BALL Or prType(i) = PR_BOLT Then   ' 0.3.0-d: bolts project through the same billboard path
                 bdx2 = prX(i) - px: bdy2 = prY(i) - py
                 bdist = Sqr(bdx2 * bdx2 + bdy2 * bdy2)
                 If bdist > 0.05 Then
@@ -3131,7 +3138,12 @@ Do
                         ' Light distance scale with hard clamp: ballPx = clamp(RW/bdist*ballScale!, min, max)
                         ' 6F FIX C: enemy ball (prOwner=1) >= 1.5x the old 2-3 px — clamp 5..9 px;
                         ' player ball unchanged 7..12 px.
-                        If prOwner(i) = 1 Then
+                        ' 0.3.0-d PR_BOLT: a bolt is a slim shaft — clamp 5..10 px (own size class).
+                        If prType(i) = PR_BOLT Then
+                            ballPx = Int(RW / bdist * ballScale! * 0.8)
+                            If ballPx < 5 Then ballPx = 5
+                            If ballPx > 10 Then ballPx = 10
+                        ElseIf prOwner(i) = 1 Then
                             ballPx = Int(RW / bdist * ballScale! * enBallScale!)
                             If ballPx < enBallPxMin Then ballPx = enBallPxMin
                             If ballPx > enBallPxMax Then ballPx = enBallPxMax
@@ -3152,7 +3164,22 @@ Do
                         If by1 > by0 And bx1 >= bx0 Then
                             ' player ball = plain white; enemy ball = hot orange glow (6F FIX C)
                             If prOwner(i) = 0 Then bcol& = _RGB32(255, 255, 255) Else bcol& = enBallGlow&
-                            sbK(sbN) = 5: sbI(sbN) = i: sbD!(sbN) = bdistP: sbT(sbN) = prOwner(i)
+                            If prType(i) = PR_BOLT Then
+                                ' 0.3.0-d bolt: shaft color = wood, shaded by the lightmap in FOREST
+                                ' profile like every other sprite (DANISH: plain wood). sbT=2 marks
+                                ' a bolt in the draw pass (Case 5).
+                                bcol& = _RGB32(140, 92, 44)
+                                If areaProfile = PROFILE_FOREST Then
+                                    bfl! = light!(Int(prX(i)), Int(prY(i)))
+                                    If bfl! < FOREST_FLOOR_L! Then bfl! = FOREST_FLOOR_L!
+                                    If bfl! > 1 Then bfl! = 1
+                                    bcol& = _RGB32(Int(140 * bfl!), Int(92 * bfl!), Int(44 * bfl!))
+                                End If
+                                sbT(sbN) = 2
+                            Else
+                                sbT(sbN) = prOwner(i)
+                            End If
+                            sbK(sbN) = 5: sbI(sbN) = i: sbD!(sbN) = bdistP
                             sbX0(sbN) = bx0: sbX1(sbN) = bx1: sbY0(sbN) = by0: sbY1(sbN) = by1
                             sbCX!(sbN) = bcx2: sbBase!(sbN) = 0: sbH!(sbN) = ballPx: sbW!(sbN) = ballPx
                             sbCol&(sbN) = bcol&
@@ -3320,6 +3347,14 @@ Do
                         py0 = pmid - pmt: py1 = pmid + pmt
                         For sx = drx0 To drx1
                             If drd! < sprDist(sx) Then Line (sx, py0)-(sx, py1), _RGB32(255, 255, 255)
+                        Next sx
+                    End If
+                    If amTi = 5 Then
+                        ' 0.3.0-d: bolt/quarrel mark (q) — diagonal slash across the box
+                        For sx = drx0 To drx1
+                            sy5 = sbY1(sbk) - Int((sx - drx0) * (sbY1(sbk) - sbY0(sbk)) / (drx1 - drx0 + 1))
+                            If sy5 < sbY0(sbk) Then sy5 = sbY0(sbk)
+                            If drd! < sprDist(sx) Then Line (sx, sy5)-(sx, sy5 + 1), _RGB32(255, 255, 255)
                         Next sx
                     End If
                 End If
@@ -3526,8 +3561,18 @@ Do
                         Next sx
                     End If
                 End If
-            Case 5   ' projectile ball: cheap 1px dark rim + body (+ white-hot core for enemy balls, 6F FIX C)
-                If drx1 >= drx0 And dry1 > dry0 Then
+            Case 5   ' projectile ball (sbT 0/1) or crossbow bolt (sbT=2, 0.3.0-d: 1px shaft + steel head)
+                If sbT(sbk) = 2 Then
+                    ' 0.3.0-d PR_BOLT: shaft = the middle 2 rows in the (FOREST-shaded) wood color,
+                    ' head = a bright steel tip at the leading screen column. No rim, no fill.
+                    If drx1 >= drx0 And dry1 > dry0 Then
+                        bmy5 = (dry0 + dry1) \ 2
+                        For sx = drx0 To drx1
+                            If drd! < sprDist(sx) Then Line (sx, bmy5)-(sx, bmy5 + 1), sbCol&(sbk)
+                        Next sx
+                        If drd! < sprDist(drx1) Then Line (drx1, bmy5 - 1)-(drx1, bmy5 + 2), _RGB32(222, 225, 232)
+                    End If
+                ElseIf drx1 >= drx0 And dry1 > dry0 Then
                     obx0 = drx0 - 1: obx1 = drx1 + 1: oby0 = dry0 - 1: oby1 = dry1 + 1
                     If obx0 < 0 Then obx0 = 0
                     If obx1 > RW - 1 Then obx1 = RW - 1
@@ -4617,18 +4662,25 @@ InitWeapons:
     wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd! * 0.75: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd; 0.2.0-c.8: coupling kept, scaled 0.75 (lands on 12 = the feel-tested speed; pellets decelerate faster than a musket ball)
     wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 20:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 0.2.0-c.8: 16->20 (MG > musket contract: 20 > 16); 6H: magasin 8 + reload 2.5 s
     wpName$(WP_CANNON) = "HAND CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s; 0.2.0-c.9: rename MINI CANNON -> HAND CANNON (period-correct hand cannon)
+    ' 0.3.0-d FOREST-WEAPON: jaktarmborst (hunting crossbow). SILENT FIRE (locked ruling): wpSoundR! stays 0
+    ' (the fire block only calls SoundWake when wpSoundR! > 0) AND bolt hits set hitSilent in EnemyTakeHit
+    ' (no damage-roar) — a crossbow shot NEVER wakes a pack. Bolt dmg 4 >= ET_WOLF HP 3 = one-shot kill;
+    ' cooldown 1.75 s (brief CANDIDATE); bolt speed 9 cells/s = slower AND straighter (spread 0, 1 pellet)
+    ' than the musket ball (16); pool weapon (no magazine, no reload) on ammo type 5 (bolts).
+    wpName$(WP_CROSSBOW) = "JAKTARMBORST": wpDmg(WP_CROSSBOW) = 4: wpCool!(WP_CROSSBOW) = 1.75: wpRecoil!(WP_CROSSBOW) = 25: wpShake!(WP_CROSSBOW) = 3: wpSpread!(WP_CROSSBOW) = 0: wpPellets(WP_CROSSBOW) = 1: wpAmmoT(WP_CROSSBOW) = 5: wpMag(WP_CROSSBOW) = 0: wpReload!(WP_CROSSBOW) = 0: wpMelee(WP_CROSSBOW) = 0: wpArc(WP_CROSSBOW) = 0: wpBallSpd!(WP_CROSSBOW) = 9: wpCol&(WP_CROSSBOW) = _RGB32(188, 140, 76): wpSplashR!(WP_CROSSBOW) = 0: wpSplashDmg(WP_CROSSBOW) = 0
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
-    capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12 (per-engagemangs-ekonomi med magasin)
+    capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12: capAmmo(5) = 20   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12; 0.3.0-d: typ5 (pil/bolt) cap 20
     ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
-    amPickup(1) = 10: amPickup(2) = 4: amPickup(3) = 12: amPickup(4) = 2
-    ' 6D FIX C: ammo-pickup FÄRGER — fyra tydligt olika, EN per typ (legend i README):
-    ' A=typ1 gul, B=typ2 orange, C=typ3 LJUSBLÅ (6G eye-dom: var cyan — kontrast mot orange B + mörk värld), D=typ4 magenta (+ formdiff i render)
+    amPickup(1) = 10: amPickup(2) = 4: amPickup(3) = 12: amPickup(4) = 2: amPickup(5) = 6   ' 0.3.0-d: 'q' bolt-pickup = +6
+    ' 6D FIX C: ammo-pickup FÄRGER — tydligt olika, EN per typ (legend i README):
+    ' A=typ1 gul, B=typ2 orange, C=typ3 LJUSBLÅ, D=typ4 magenta, 0.3.0-d: typ5 pil = stålgrå (bolt-skaft)
     amCol&(1) = _RGB32(255, 220, 0)
     amCol&(2) = _RGB32(255, 120, 0)
     amCol&(3) = _RGB32(110, 170, 255)
     amCol&(4) = _RGB32(255, 0, 200)
+    amCol&(5) = _RGB32(170, 175, 190)
     ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker lugna fiender inom radien.
-    ' HAND CANNON = 12 celler (kanon-boom); alla andra 0 (tills vidare — extension point).
+    ' HAND CANNON = 12 celler (kanon-boom); alla andra 0 — INKLUSIVE jaktarmborsten (0.3.0-d: tyst vapen, avsiktligt).
     For i = 0 To WP_COUNT - 1: wpSoundR!(i) = 0: Next i
     wpSoundR!(WP_CANNON) = 12
     Return
@@ -4753,6 +4805,37 @@ DrawWeaponSprite:
             If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
             Line (gsx0, gy16)-(gsx1, gy16), _RGB32(110, 74, 36), BF
         Next gy16
+    ElseIf wpDraw = WP_CROSSBOW Then
+        ' 0.3.0-d jaktarmborst viewmodel: wooden stock down, crosswise PROD (bow limbs) at the
+        ' top with string, bolt groove along the stock + a loaded bolt with steel head.
+        ' Wood 140,92,44 + 96,60,28 + grain 178,122,62; prod steel 90,95,105; string 210,210,215.
+        cwHW = Int(gunBW * 0.055) + 1   ' stock half-width at the prod
+        For gy16 = Int(gunBH * 0.30) To gunBH - 1   ' stock: narrow at top, swell toward the butt
+            cwU! = (gy16 - gunBH * 0.30) / (gunBH * 0.70): If cwU! > 1 Then cwU! = 1
+            cwW = cwHW + Int(gunBW * 0.10 * Sin(3.1415926 * cwU!))
+            If gy16 > Int(gunBH * 0.92) Then cwW = cwW + 2   ' flared butt
+            gsx0 = vmCX - cwW: gsx1 = vmCX + cwW
+            If gsx0 < 0 Then gsx0 = 0
+            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
+            gmid = gsx0 + cwW \ 2
+            Line (gsx0, gy16)-(gmid, gy16), _RGB32(96, 60, 28), BF          ' shadow wood
+            If gmid + 1 <= gsx1 - 1 Then Line (gmid + 1, gy16)-(gsx1 - 1, gy16), _RGB32(140, 92, 44), BF   ' base wood
+            If gsx1 > gsx0 Then Line (gsx1, gy16)-(gsx1, gy16), _RGB32(178, 122, 62)   ' grain highlight
+        Next gy16
+        ' prod (bow limbs): horizontal steel bar across the top, tapered tip highlights
+        prY16 = Int(gunBH * 0.16): prH = Int(gunBH * 0.07) + 1
+        prX0 = vmCX - Int(gunBW * 0.42): prX1 = vmCX + Int(gunBW * 0.42)
+        If prX0 < 0 Then prX0 = 0
+        If prX1 > gunBW - 1 Then prX1 = gunBW - 1
+        Line (prX0, prY16)-(prX1, prY16 + prH), _RGB32(90, 95, 105), BF   ' prod limbs
+        Line (prX0, prY16)-(prX0 + 2, prY16 + prH), _RGB32(150, 155, 165), BF   ' left tip
+        Line (prX1 - 2, prY16)-(prX1, prY16 + prH), _RGB32(150, 155, 165), BF   ' right tip
+        ' string: 1px line between the prod tips, just below the limb bar
+        Line (prX0 + 1, prY16 + prH + 2)-(prX1 - 1, prY16 + prH + 2), _RGB32(210, 210, 215)
+        ' bolt groove + loaded bolt along the stock top: wood shaft + steel head pointing up
+        Line (vmCX - 1, Int(gunBH * 0.02))-(vmCX + 1, prY16 + prH), _RGB32(120, 80, 40), BF   ' groove
+        Line (vmCX - 1, 0)-(vmCX + 1, Int(gunBH * 0.20)), _RGB32(170, 120, 70), BF   ' bolt shaft
+        Line (vmCX - 1, 0)-(vmCX + 1, 2), _RGB32(222, 225, 232), BF   ' steel bolt head
     End If
     Return
 
@@ -4939,7 +5022,13 @@ End Function
 ' via wpAmmoT, namn via wpName$). ALLTID alla fyra typer (nollor syns). Anropas från HUD
 ' (playing) OCH från result/victory/dead. SHARED ammoHud$ låter selftest 6d-b/6g-d asserta.
 BuildAmmoHud:
-    ammoHud$ = "AMMO  " + wpName$(WP_MUSKET) + ":" + LTrim$(Str$(ammoN(1))) + "  " + wpName$(WP_BLUNDER) + ":" + LTrim$(Str$(ammoN(2))) + "  " + wpName$(WP_MG) + ":" + LTrim$(Str$(ammoN(3))) + "  " + wpName$(WP_CANNON) + ":" + LTrim$(Str$(ammoN(4)))
+    ' 0.3.0-d: generic over AMMO_N — every ammo type with its weapon name (AmmoTypeName$), so the
+    ' bolt pool (type 5, JAKTARMBORST) shows too: "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6"
+    ammoHud$ = "AMMO  "
+    For ati = 1 To AMMO_N
+        ammoHud$ = ammoHud$ + AmmoTypeName$(ati) + ":" + LTrim$(Str$(ammoN(ati)))
+        If ati < AMMO_N Then ammoHud$ = ammoHud$ + "  "
+    Next ati
     Return
 
 ' CountAmmoTicks% (6A: två arg — aktuell ammo + cap för aktuell ammo-typ/vapen,
@@ -5272,7 +5361,7 @@ StartRun:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     deathTime = 0: hover = 0: prevHover = 0: winPending = 0: runTimeFrozen = -1   ' VIDARE: reset tid 0 (ej fryst)
     runT0 = Timer: shotsFired = 0: dmgTaken = 0
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer: lvlT0 = Timer: lvlTime(lvlIdx) = 0   ' 5C: per-level-segment score snapshot
@@ -5714,20 +5803,23 @@ ParseMap:
                     prow$ = prow$ + "."
                     If spPkN < 10 Then spPkX(spPkN) = px2: spPkY(spPkN) = py2: spPkN = spPkN + 1
                     good = 1
-                Case "A", "B", "C", "D"
+                Case "A", "B", "C", "D", "q"
                     ' 6A: ammo-pickups per TYP: A=1 (musköt), B=2 (blunderbuss),
-                    ' C=3 (maskingevär), D=4 (handkanon)
+                    ' C=3 (maskingevär), D=4 (handkanon); 0.3.0-d: q=5 (pil/bolt — 'q' = quarrel;
+                    ' the card's 'b' is impossible: 'b' is already the bronze KEY char)
                     prow$ = prow$ + "."
                     If spAmN < 10 Then
                         If ch$ = "A" Then spAmT(spAmN) = 1
                         If ch$ = "B" Then spAmT(spAmN) = 2
                         If ch$ = "C" Then spAmT(spAmN) = 3
                         If ch$ = "D" Then spAmT(spAmN) = 4
+                        If ch$ = "q" Then spAmT(spAmN) = 5
                         spAmX(spAmN) = px2: spAmY(spAmN) = py2: spAmN = spAmN + 1
                     End If
                     good = 1
-                Case "y", "m", "f", "k", "c"
+                Case "y", "m", "f", "k", "c", "x"
                     ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=HANDKANON
+                    ' 0.3.0-d: x=JAKTARMBORST (crossbow)
                     prow$ = prow$ + "."
                     If spWpN < 10 Then
                         If ch$ = "y" Then spWpT(spWpN) = WP_AXE
@@ -5735,6 +5827,7 @@ ParseMap:
                         If ch$ = "f" Then spWpT(spWpN) = WP_BLUNDER
                         If ch$ = "k" Then spWpT(spWpN) = WP_MG
                         If ch$ = "c" Then spWpT(spWpN) = WP_CANNON
+                        If ch$ = "x" Then spWpT(spWpN) = WP_CROSSBOW
                         spWpX(spWpN) = px2: spWpY(spWpN) = py2: spWpN = spWpN + 1
                     End If
                     good = 1
@@ -6014,7 +6107,7 @@ LoadLevel:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     winPending = 0: runTimeFrozen = -1: deathTime = 0
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
@@ -6042,7 +6135,10 @@ End Function
 ' SaveGame (0.2.0-f JOB 1): writes the single-slot checkpoint saveFile$ as text lines.
 ' Called EXACTLY once per level-clear advance (the pendingNext branch). Fields:
 ' magic, version, lvlIdx, hp, doneScore&, shotsFired, dmgTaken, runElapsed, segShots,
-' segDmg, segElapsed, wpOwned-mask, wpCur, wpMagNow(0..4), ammoN(1..4). All integers.
+' segDmg, segElapsed, wpOwned-mask, wpCur, wpMagNow(0..WP_COUNT-1), ammoN(1..AMMO_N).
+' All integers. 0.3.0-d: the field count follows the register (WP_COUNT=6, AMMO_N=5 ->
+' 22 payload lines); older SAVE_VERSION 1 files with 20 lines fail validation loudly
+' (EOF/trailing-garbage rule) and take the INCOMPATIBLE path — by design.
 SaveGame:
     svf = FreeFile
     Open saveFile$ For Output As #svf
@@ -6082,13 +6178,13 @@ LoadSave:
     If Eof(svf) Then Close #svf: Return
     If LTrim$(RTrim$(sl1$)) <> "SCHLESWIG-SAVE" Then Close #svf: Return
     If SaveNumOK%(sl2$) = 0 Or Val(sl2$) <> SAVE_VERSION Then Close #svf: Return
-    For sli = 1 To 20
+    For sli = 1 To 11 + WP_COUNT + AMMO_N   ' 0.3.0-d: payload line count follows the weapon/ammo register
         If Eof(svf) Then Close #svf: Return
         Line Input #svf, slv$(sli)
     Next sli
     If Not Eof(svf) Then Close #svf: Return   ' trailing garbage = incompatible
     Close #svf
-    For sli = 1 To 20
+    For sli = 1 To 11 + WP_COUNT + AMMO_N
         If SaveNumOK%(slv$(sli)) = 0 Then Return
     Next sli
     svLvl = Val(slv$(1)): svHp = Val(slv$(2)): svDone& = Val(slv$(3))
@@ -6103,7 +6199,7 @@ LoadSave:
     If svDone& < 0 Or svShots < 0 Or svDmg < 0 Then Return
     If svRunEl < 0 Or svRunEl > 86400 Or svSegEl < 0 Or svSegEl > 86400 Then Return
     If svSegShots < 0 Or svSegDmg < 0 Then Return
-    If svWpMask < 0 Or svWpMask > 31 Or svWpCur < 0 Or svWpCur > WP_COUNT - 1 Then Return
+    If svWpMask < 0 Or svWpMask > 2 ^ WP_COUNT - 1 Or svWpCur < 0 Or svWpCur > WP_COUNT - 1 Then Return   ' 0.3.0-d: mask bound follows WP_COUNT (was hardcoded 31 = 5 weapons)
     For sli = 0 To WP_COUNT - 1
         If svMag(sli) < 0 Or svMag(sli) > wpMag(sli) Then Return
     Next sli
@@ -6477,6 +6573,7 @@ End Function
 ' swSkip = shouter index to exclude (or -1). Dedicated loop vars (swi*) per the
 ' GOSUB shared-scope rule.
 SoundWake:
+    swCount = swCount + 1   ' 0.3.0-d: call counter — probe 107 proves a silent crossbow shot never reaches here
     For swi = 0 To 10
         If swi <> swSkip And enActive(swi) And enState(swi) = 0 Then
             swdx = enX(swi) - swX: swdy = enY(swi) - swY
@@ -6559,7 +6656,12 @@ EnemyTakeHit:
         If enState(hitE) = 0 Then
             enState(hitE) = 1
             enFireT(hitE) = Timer + 1   ' 0.2.0-c: aggro-on-hit arms the fire timer too (~1 s)
-            roarE = hitE: Gosub EnemyRoar   ' 0.2.0-d.2: damage-wake emits ONE roar (shouter already state 1 -> not re-woken)
+            ' 0.2.0-d.2: damage-wake emits ONE roar (shouter already state 1 -> not re-woken).
+            ' 0.3.0-d SILENT FIRE: a crossbow bolt hit (hitSilent=1) NEVER emits the roar — the
+            ' silence rule covers target hits too, so the pack is never woken by a bolt.
+            If hitSilent = 0 Then
+                roarE = hitE: Gosub EnemyRoar
+            End If
         End If
         enLx(hitE) = px: enLy(hitE) = py: enLastSeen(hitE) = Timer
         If Timer - enAlertT(hitE) >= 0.5 Then
@@ -6734,7 +6836,7 @@ CannonAim:
 UpdateProjectiles:
     For pi = 0 To PR_MAX
         If prActive(pi) Then
-            If prType(pi) = PR_BALL Then
+            If prType(pi) = PR_BALL Or prType(pi) = PR_BOLT Then   ' 0.3.0-d: bolts fly the SAME substepped wall/hit path (no tunneling), just slower/straighter
                 ' 6A FIX E: fiende-kulor (musketeer) har kort livslängd (~2.5 s)
                 If prOwner(pi) = 1 And Timer - prBornT(pi) > 2.5 Then prActive(pi) = 0
                 move! = prSpd!(pi) * dt
@@ -6765,6 +6867,7 @@ UpdateProjectiles:
                             If enActive(j) And prActive(pi) Then
                                 If Sqr((enX(j) - prX(pi)) ^ 2 + (enY(j) - prY(pi)) ^ 2) < 0.35 And Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then   ' 6F FIX B: träff även i höjdled
                                     hitE = j: hitDmg = prDmg(pi)
+                                    hitSilent = 0: If prType(pi) = PR_BOLT Then hitSilent = 1   ' 0.3.0-d: a crossbow bolt hit is SILENT — no damage-roar, the pack never wakes
                                     Gosub EnemyTakeHit
                                     prActive(pi) = 0
                                 End If
@@ -6822,7 +6925,7 @@ MortarLand:
             PlaySound SND_HURT
         End If
     End If
-    hitMelee = 0   ' 6E FIX D: splash är ALDRIG melee — annars kan stale hitMelee=1 trigga melee-dodge på granat-träff
+    hitMelee = 0: hitSilent = 0   ' 6E FIX D: splash är ALDRIG melee — annars kan stale hitMelee=1 trigga melee-dodge på granat-träff; 0.3.0-d: splash är aldrig heller en tyst bult
     For j = 0 To 10
         If enActive(j) Then
             ed = Sqr((enX(j) - cx) ^ 2 + (enY(j) - cy) ^ 2)
@@ -10643,21 +10746,23 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 10 Then
-                ' --- 6a-j: ARENA test-kök — alla pickups finns, 1-5 växlar ---
+                ' --- 6a-j: ARENA test-kök — alla pickups finns, 1..WP_COUNT växlar ---
+                ' 0.3.0-d conscious edit: register-driven counts (WP_COUNT=6 weapons incl 'x'
+                ' crossbow, AMMO_N=5 ammo types incl 'q' bolts on default.map)
                 If c23i = 0 Then
                     mapFile$ = "maps/default.map"
                     Gosub LoadMapAuto
                     c23i = 1
-                    If loadFatal = 0 And mapValid = 1 And spWpN = 5 And spAmN >= 4 Then
+                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT And spAmN >= AMMO_N Then
                         c23w = 0
-                        For c23j = 0 To 4
+                        For c23j = 0 To WP_COUNT - 1
                             c23ok = 0
                             For c23k = 0 To spWpN - 1
                                 If spWpT(c23k) = c23j Then c23ok = 1
                             Next c23k
                             If c23ok = 0 Then c23w = c23w + 1
                         Next c23j
-                        For c23j = 1 To 4
+                        For c23j = 1 To AMMO_N
                             c23ok = 0
                             For c23k = 0 To spAmN - 1
                                 If spAmT(c23k) = c23j Then c23ok = 1
@@ -10686,7 +10791,7 @@ SelftestDrive:
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
                     c23i = 2: c23j = 0: c23t = Timer
-                ElseIf c23i >= 2 And c23i <= 6 And state$ = "playing" Then
+                ElseIf c23i >= 2 And c23i <= 1 + WP_COUNT And state$ = "playing" Then   ' 0.3.0-d: walk over ALL WP_COUNT weapon pickups
                     c23k = c23i - 2
                     If Timer - c23t < 0.25 Then
                         px = wpX(c23k): py = wpY(c23k): hp = 100
@@ -10694,9 +10799,9 @@ SelftestDrive:
                         If wpOwned(wpT(c23k)) = 1 Then c23wpOk = c23wpOk + 1
                         c23i = c23i + 1: c23t = Timer
                     End If
-                ElseIf c23i = 7 Then
-                    ' växla 1..5 via siffertangenter
-                    If c23j < 5 Then
+                ElseIf c23i = 2 + WP_COUNT Then
+                    ' växla 1..WP_COUNT via siffertangenter
+                    If c23j < WP_COUNT Then
                         c23key$ = LTrim$(Str$(c23j + 1))
                         If Timer - c23t >= 0.3 Then
                             If wpCur = c23j Then c23swOk = c23swOk + 1
@@ -10704,11 +10809,11 @@ SelftestDrive:
                         End If
                     Else
                         c23key$ = ""
-                        If c23wpOk = 5 And c23swOk = 5 Then
-                            stMsg$ = "PASS 6a-j2-arena-switch (alla 5 vapen plockbara i ARENA, siffertangent 1-5 växlar genom hela registret)"
+                        If c23wpOk = WP_COUNT And c23swOk = WP_COUNT Then
+                            stMsg$ = "PASS 6a-j2-arena-switch (alla " + Str$(WP_COUNT) + " vapen plockbara i ARENA, siffertangent 1-" + LTrim$(Str$(WP_COUNT)) + " växlar genom hela registret)"
                             Gosub STLog
                         Else
-                            stMsg$ = "FAIL 6a-j2 wpOk=" + Str$(c23wpOk) + "/5 swOk=" + Str$(c23swOk) + "/5"
+                            stMsg$ = "FAIL 6a-j2 wpOk=" + Str$(c23wpOk) + "/" + Str$(WP_COUNT) + " swOk=" + Str$(c23swOk) + "/" + Str$(WP_COUNT)
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -11060,14 +11165,14 @@ SelftestDrive:
                     For c2Xj = 0 To WP_COUNT - 1: wpMagNow(c2Xj) = wpMag(c2Xj): wpRlT!(c2Xj) = 0: Next c2Xj   ' 6H: fullt magasin i selftest-setup
                     For c23j = 0 To WP_COUNT - 1: wpMagNow(c23j) = wpMag(c23j): wpRlT!(c23j) = 0: Next c23j   ' 6H: fullt magasin i setup
                     wpCur = WP_MUSKET
-                    ammoN(1) = 12: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 4
+                    ammoN(1) = 12: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 4: ammoN(5) = 6   ' 0.3.0-d: bolt pool pinned for the exact-string asserts
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
                     c23i = 1: c23t = Timer: c23rl = 0   ' 6M: reset reload-armed flag
                 ElseIf c23i = 1 Then
                     If Timer - c23t >= 0.3 Then
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: vapenrad visar magasin n/m för magasin-vapen
+                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d: panel also lists the bolt pool   ' 6H: vapenrad visar magasin n/m för magasin-vapen
                         lastShotTime = -1
                         c23i = 2: c23t = Timer
                         fireBtn = 1
@@ -11076,7 +11181,7 @@ SelftestDrive:
                     fireBtn = 0
                     If Timer - c23t >= 0.15 Then
                         Gosub BuildAmmoHud
-                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 6H: fire drar mag 1->0, pool kvar 12
+                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: fire drar mag 1->0, pool kvar 12
                         c23i = 21: c23t = Timer
                     End If
                 ElseIf c23i = 21 Then
@@ -11090,7 +11195,7 @@ SelftestDrive:
                     End If
                     If wpRlT!(WP_MUSKET) = 0 And Timer - c23t >= 0.2 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 6H: reload från pool: A 12->11, mag 1
+                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: reload från pool: A 12->11, mag 1
                         For c23j = 0 To 10: amActive(c23j) = 0: Next c23j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         c23i = 3: c23t = Timer
@@ -11105,8 +11210,8 @@ SelftestDrive:
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then
-                            stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' alltid alla fyra pooler; 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21 (cap 40))"
+                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then   ' 0.3.0-d
+                            stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' alltid alla fem pooler (0.3.0-d: +bolts); 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21 (cap 40))"
                             Gosub STLog
                             testFlag = 16: testT0 = Timer: c23i = 0: c23t = Timer: c23ok = 0
                         Else
@@ -11316,7 +11421,7 @@ SelftestDrive:
                     mapFile$ = "maps/default.map"
                     Gosub LoadMapAuto
                     c24ok = 0: c24wx = -1: c24bad = 0
-                    If loadFatal = 0 And mapValid = 1 And spWpN = 5 Then
+                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT Then   ' 6b-c2-arena (0.3.0-d: 6 weapon spawns on default.map incl 'x' crossbow)
                         For c24i = 0 To spWpN - 1
                             If spWpT(c24i) = WP_MG Then c24wx = c24i: c24ok = 1
                         Next c24i
@@ -13236,7 +13341,7 @@ SelftestDrive:
                 Open "/tmp/schleswig_6ff.map" For Output As #c30f
                 Print #c30f, "################"
                 For c30j = 1 To 11: Print #c30f, "#..............#": Next c30j
-                Print #c30f, "#S.ABCD........#"
+                Print #c30f, "#S.ABCDq.......#"   ' 0.3.0-d: +q bolt pickup on the walk line (S=(1,12), A=(3,12) B=(4,12) C=(5,12) D=(6,12) q=(7,12))
                 Print #c30f, "#..............#"
                 Print #c30f, "#..............#"
                 Print #c30f, "################"
@@ -13271,7 +13376,7 @@ SelftestDrive:
                         Next c30j
                         ' (b) HUD-uppdatering: ammoHud$ ska visa aktuella värden (6H per-typ: A:10 B:4 C:12 D:2)
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2" Then c30ok = c30ok + 1
+                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2  JAKTARMBORST:6" Then c30ok = c30ok + 1   ' 0.3.0-d: +bolt pool
                         c30i = 2: c30t = Timer
                     End If
                 ElseIf c30i = 2 Then
@@ -13315,12 +13420,12 @@ SelftestDrive:
                         c30i = 6
                     End If
                 ElseIf c30i = 6 Then
-                    If c30ok = 9 Then
-                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D ger +amPickup per typ (6H: 10/4/12/2), capad 40/16/48/12: A 0->10, B 0->4, C 0->12, D 0->2; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
+                    If c30ok = AMMO_N + 5 Then   ' 0.3.0-d: per-typ walk checks now cover AMMO_N types (incl 'q' bolts) -> AMMO_N + 5
+                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D/q ger +amPickup per typ (6H: 10/4/12/2 + 0.3.0-d q:6), capad 40/16/48/12/20: A 0->10, B 0->4, C 0->12, D 0->2, q 0->6; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2 JAKTARMBORST:6; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
                         Gosub STLog
                         testFlag = 2: testT0 = Timer
                     Else
-                        stMsg$ = "FAIL 6f-f ok=" + Str$(c30ok) + "/9 msg=" + c30msg$
+                        stMsg$ = "FAIL 6f-f ok=" + Str$(c30ok) + "/" + Str$(AMMO_N + 5) + " msg=" + c30msg$
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -13709,11 +13814,11 @@ SelftestDrive:
             End If
         Case 35  ' 6G FIX 4 6g-d: ammo-panelen visar VAPENNAMN per pool (MUSKET/BLUNDERBUSS/...), INTE A/B/C/D
             If testFlag = 0 Then
-                ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8
+                ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8: ammoN(5) = 6   ' 0.3.0-d: pin bolt pool for the exact-string assert
                 Gosub BuildAmmoHud
                 c35ok = 0
-                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8" Then c35ok = c35ok + 1
-                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 Then c35ok = c35ok + 1
+                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8  JAKTARMBORST:6" Then c35ok = c35ok + 1   ' 0.3.0-d: +bolt pool
+                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 And InStr(ammoHud$, "JAKTARMBORST:6") > 0 Then c35ok = c35ok + 1   ' 0.3.0-d
                 If InStr(ammoHud$, " A:") = 0 And InStr(ammoHud$, " B:") = 0 And InStr(ammoHud$, " C:") = 0 And InStr(ammoHud$, " D:") = 0 Then c35ok = c35ok + 1   ' inga nakna pickup-bokstäver
                 If c35ok = 3 Then
                     stMsg$ = "PASS 6g-d-ammo-hud-names (ammoHud$='" + ammoHud$ + "' — vapennamn per ammo-pool, alla fyra alltid synliga, inga A/B/C/D-bokstäver)"
@@ -14676,7 +14781,7 @@ SelftestDrive:
                 For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -14836,7 +14941,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0: c50key$ = ""
                         state$ = "playing"
                         testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
@@ -15056,7 +15161,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-52-local
                         testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
@@ -15504,7 +15609,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             testPhase = 55: testT0 = Timer: testFlag = 0   ' chain end: 54 -> 55 -> 56 -> fas12 (final win -> SELFTEST OK)
                         Else
@@ -15555,10 +15660,10 @@ SelftestDrive:
                     c55wheel = -2: c55s = 1: testT0 = Timer   ' 2 detents DOWN (wheelAcc<0 = down): AXE -> MUSKET -> BLUNDER
                 ElseIf c55s = 1 And Timer - testT0 > 0.15 Then
                     If wpCur = WP_BLUNDER Then c55ok = c55ok + 1
-                    c55wheel = -3: c55s = 2: testT0 = Timer   ' 3 down with wrap: BLUNDER -> MG -> CANNON -> AXE
+                    c55wheel = -3: c55s = 2: testT0 = Timer   ' 3 down (0.3.0-d: over 6 owned): BLUNDER -> MG -> CANNON -> CROSSBOW
                 ElseIf c55s = 2 And Timer - testT0 > 0.15 Then
-                    If wpCur = WP_AXE Then c55ok = c55ok + 1
-                    c55wheel = 2: c55s = 3: testT0 = Timer    ' 2 UP (wheelAcc>0 = up) with wrap: AXE -> CANNON -> MG
+                    If wpCur = WP_CROSSBOW Then c55ok = c55ok + 1   ' 0.3.0-d: 6 weapons owned now — 3 down: BLUNDER -> MG -> CANNON -> CROSSBOW (was wrap to AXE at 5)
+                    c55wheel = 2: c55s = 3: testT0 = Timer    ' 2 UP (wheelAcc>0 = up) with wrap: CROSSBOW -> CANNON -> MG
                 ElseIf c55s = 3 And Timer - testT0 > 0.15 Then
                     If wpCur = WP_MG Then c55ok = c55ok + 1
                     ' only AXE+MUSKET owned now
@@ -15703,7 +15808,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 57: testT0 = Timer: testFlag = 0   ' chain end: 56 -> 57 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -15884,7 +15989,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-57-local; restore real dt for the rest of the suite
                         testPhase = 58: testT0 = Timer: testFlag = 0   ' chain end: 57 -> 58 -> 59 -> fas12 (final win -> SELFTEST OK)
@@ -16043,7 +16148,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 60: testT0 = Timer: testFlag = 0   ' chain end: 59 -> 60 -> 61 -> 62 -> 63 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -16392,7 +16497,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 64: testT0 = Timer: testFlag = 0   ' chain end: 63 -> 64 -> 65 -> 66 -> 67 -> 68 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -16704,7 +16809,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 69: testT0 = Timer: testFlag = 0   ' chain: 68 -> 69 (0.2.0-e 9l) -> 70 (9m) -> fas12
                 Else
@@ -16874,7 +16979,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 71: testT0 = Timer: testFlag = 0   ' chain: 70 -> 71 (0.2.0-e.2 9n hat audit) -> fas12
                 Else
@@ -16956,7 +17061,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 72: testT0 = Timer: testFlag = 0   ' chain: 71 -> 72 (0.2.0-f save system) -> ... -> 76 -> fas12
                 Else
@@ -17150,7 +17255,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 77: testT0 = Timer: testFlag = 0   ' chain end: 76 -> 77 (0.2.0-g dt-audit probes) -> ... -> fas12
@@ -17346,7 +17451,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 82: testT0 = Timer: testFlag = 0   ' chain: 81 -> 82 (0.2.0-i yx-v3 axe probes) -> 83 -> fas12
@@ -17488,7 +17593,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 84: testT0 = Timer: testFlag = 0   ' chain end: 83 -> 84 (0.2.0-l HUD probes) -> fas12
@@ -17562,7 +17667,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 85: testT0 = Timer: testFlag = 0   ' chain end: 84 -> 85 (0.2.0-m title/fire/load probes) -> 86 -> 87 -> fas12
@@ -17701,7 +17806,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 88: testT0 = Timer: testFlag = 0
@@ -17786,7 +17891,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 89: testT0 = Timer: testFlag = 0   ' chain end: 88 -> 89 (0.3.0-a popup/keysprite/chain probes) -> ... -> fas12
@@ -18021,7 +18126,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     state$ = "playing"
@@ -18226,7 +18331,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         popupMsg$ = "": popupT0! = -99
                         areaProfile = AREA_PROFILE_DEFAULT
@@ -18397,7 +18502,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -18689,7 +18794,7 @@ SelftestDrive:
                 If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 8 Then
                     stMsg$ = "PASS 16f-default-map-forest-spawns (default.map: W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + ", ET_COUNT=" + Str$(ET_COUNT) + ")"
                     Gosub STLog
-                    ' chain end: 106 -> fas12
+                    ' chain end: 106 -> 107 (0.3.0-d probes 107-112 follow, 112 -> fas12)
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                     mapFile$ = selftestMap$
                     Gosub LoadMapAuto
@@ -18706,14 +18811,359 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0
+                    testPhase = 107: testT0 = Timer: testFlag = 0   ' 0.3.0-d: chain 106 -> 107 -> ... -> 112 -> fas12
                 Else
                     stMsg$ = "FAIL 16f-default-map-forest-spawns W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + " ET_COUNT=" + Str$(ET_COUNT)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 107  ' 0.3.0-d 17a-silent-fire: a crossbow bolt fired at an UNDETECTED wolf (dist 8 > 6,
+                  ' LOS but PATROLL) with a second wolf inside the roar radius: SoundWake is NEVER
+                  ' called (swCount unchanged), no roar (roarCount unchanged), wolf 2 stays PATROLL
+                  ' (enState=0, enWakeP=0) — and the bolt still one-shots wolf 1 (dmg 4 >= HP 3).
+            If testFlag = 0 Then
+                c107map$ = "/tmp/schleswig_30d107.map"
+                c101f = FreeFile
+                Open c107map$ For Output As #c101f
+                Print #c101f, String$(16, "#")
+                For c107i = 1 To 13: Print #c101f, "#" + String$(14, ".") + "#": Next c107i
+                Print #c101f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c101f, String$(16, "#")
+                Close #c101f
+                mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 777
+                enX(0) = 10.5: enY(0) = 8.5   ' target wolf: dist 8 > detect 6 -> stays PATROLL
+                enX(1) = 12.5: enY(1) = 8.5   ' pack wolf: 2 cells from w0 (<= etRoarR! 8) — would wake on any roar
+                For c107i = 0 To 1
+                    enActive(c107i) = 1: enType(c107i) = ET_WOLF
+                    enHP(c107i) = etHP(ET_WOLF): enDmg(c107i) = etDmg(ET_WOLF): enSpd(c107i) = 0
+                    enState(c107i) = 0: enSeen(c107i) = 0: enFireT(c107i) = Timer + 99: enZigT(c107i) = Timer + 99
+                    enPatrolT(c107i) = Timer + 999: enCalmT(c107i) = Timer + 999
+                    enLx(c107i) = enX(c107i): enLy(c107i) = enY(c107i): enRoared(c107i) = 0
+                    enWindOn(c107i) = 0: enWakeP(c107i) = 0: enChargeT!(c107i) = 0: enZ(c107i) = 0
+                Next c107i
+                For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
+                wpOwned(WP_AXE) = 1: wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW
+                wpMagNow(WP_CROSSBOW) = wpMag(WP_CROSSBOW): wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_DANISH
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c107sw0 = swCount: c107roar0 = roarCount: c107shots0 = projSpawned: c107a5 = ammoN(5)
+                c107fired = 0: c107dump = 0
+                lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c107fired = 0 Then
+                    fireBtn = 1   ' REAL fire path, one frame (wpCool! gates repeat)
+                    c107fired = 1
+                End If
+                If c107dump = 0 And projSpawned > c107shots0 Then
+                    c107dump = 1
+                    _SaveImage "docs/dumps/0.3.0-d_crossbow.bmp", display&   ' captain's eye test: crossbow firing frame (viewmodel + muzzle + bolt)
+                End If
+                If Timer - testT0 > 2.5 Then
+                    c107ok = 0
+                    If projSpawned - c107shots0 = 1 And prLastType = PR_BOLT Then c107ok = c107ok + 1   ' exactly one PR_BOLT spawned
+                    If swCount - c107sw0 = 0 Then c107ok = c107ok + 1   ' SoundWake NEVER called — silent fire
+                    If roarCount - c107roar0 = 0 Then c107ok = c107ok + 1   ' no roar on the kill either (hitSilent)
+                    If enActive(0) = 0 Then c107ok = c107ok + 1   ' the bolt one-shot the wolf
+                    If enState(1) = 0 And enWakeP(1) = 0 Then c107ok = c107ok + 1   ' pack wolf inside roar radius stays calm
+                    If ammoN(5) = c107a5 - 1 Then c107ok = c107ok + 1   ' bolt pool decremented exactly once
+                    dtOverride! = 0
+                    If c107ok = 6 Then
+                        stMsg$ = "PASS 17a-silent-fire (1 PR_BOLT spawned; swCount delta=0; roarCount delta=0; undetected wolf one-shot dead; pack wolf calm state=0 wakeP=0; ammoN(5) " + Str$(c107a5) + "->" + Str$(ammoN(5)) + "; dump docs/dumps/0.3.0-d_crossbow.bmp)"
+                        Gosub STLog
+                        testPhase = 108: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 17a-silent-fire ok=" + Str$(c107ok) + "/6 bolts=" + Str$(projSpawned - c107shots0) + " lastType=" + Str$(prLastType) + " swD=" + Str$(swCount - c107sw0) + " roarD=" + Str$(roarCount - c107roar0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " a5=" + Str$(ammoN(5))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 108  ' 0.3.0-d 17b-bolt-flight: the bolt flies straight down a corridor and DIES on the wall
+                  ' cell — never inside it, never past it (substepped collision, same path as balls);
+                  ' max advance per collision check <= 0.3 cells (probe-80 rule). FOREST profile + a
+                  ' fire-pool light on the lane for the mid-flight dump.
+            If testFlag = 0 Then
+                c108map$ = "/tmp/schleswig_30d108.map"
+                c101f = FreeFile
+                Open c108map$ For Output As #c101f
+                Print #c101f, String$(16, "#")
+                For c107i = 1 To 13
+                    If c107i = 8 Then
+                        Print #c101f, "#" + String$(5, ".") + "p" + String$(5, ".") + "#" + String$(2, ".") + "#"   ' 'p' at (6,8), WALL pillar at (12,8)
+                    Else
+                        Print #c101f, "#" + String$(14, ".") + "#"
+                    End If
+                Next c107i
+                Print #c101f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"
+                Print #c101f, String$(16, "#")
+                Close #c101f
+                mapFile$ = c108map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
+                wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c108saw = 0: c108died = 0: c108inwall = 0: c108prev = 0: c108act = 0: c108maxX! = 0: c108dump = 0
+                c107shots0 = projSpawned
+                prMaxStep! = 0
+                lastShotTime = -99
+                c107fired = 0
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c107fired = 0 Then
+                    fireBtn = 1
+                    c107fired = 1
+                End If
+                c108act = 0
+                For c108slot = 0 To PR_MAX
+                    If prActive(c108slot) And prType(c108slot) = PR_BOLT Then
+                        c108saw = 1: c108act = 1
+                        If prX(c108slot) > c108maxX! Then c108maxX! = prX(c108slot)
+                        If Solid%(Int(prX(c108slot)), Int(prY(c108slot))) Then c108inwall = 1
+                    End If
+                Next c108slot
+                If c108prev = 1 And c108act = 0 Then c108died = 1
+                c108prev = c108act
+                If c108dump = 0 And c108saw = 1 And Timer - testT0 > 0.3 Then
+                    c108dump = 1
+                    _SaveImage "docs/dumps/0.3.0-d_bolt.bmp", display&   ' captain's eye test: bolt mid-flight, FOREST profile
+                End If
+                If Timer - testT0 > 2 Then
+                    c108ok = 0
+                    If c108saw = 1 And projSpawned - c107shots0 = 1 Then c108ok = c108ok + 1   ' exactly one bolt spawned
+                    If c108died = 1 Then c108ok = c108ok + 1   ' the bolt died (on the wall)
+                    If c108maxX! < 12 And c108inwall = 0 Then c108ok = c108ok + 1   ' never inside/past wall cell x=12
+                    If prMaxStep! > 0 And prMaxStep! <= 0.3 Then c108ok = c108ok + 1   ' substep rule held (probe-80 bound)
+                    If c108act = 0 Then c108ok = c108ok + 1   ' no bolt left active
+                    dtOverride! = 0
+                    If c108ok = 5 Then
+                        stMsg$ = "PASS 17b-bolt-flight (1 bolt; died on wall; maxX=" + LTrim$(Str$(Int(c108maxX! * 100) / 100)) + " < 12; inWall=0; prMaxStep=" + LTrim$(Str$(Int(prMaxStep! * 1000) / 1000)) + " <= 0.3; dump docs/dumps/0.3.0-d_bolt.bmp)"
+                        Gosub STLog
+                        testPhase = 109: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 17b-bolt-flight ok=" + Str$(c108ok) + "/5 saw=" + Str$(c108saw) + " died=" + Str$(c108died) + " maxX=" + LTrim$(Str$(c108maxX!)) + " inWall=" + Str$(c108inwall) + " maxStep=" + LTrim$(Str$(prMaxStep!)) + " act=" + Str$(c108act)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 109  ' 0.3.0-d 17c-one-shot: bolt dmg >= ET_WOLF HP 3 — one bolt kills a wolf (and the corpse registers)
+            If testFlag = 0 Then
+                mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 555
+                enX(0) = 6.5: enY(0) = 8.5   ' wolf at dist 4 < 6, LOS -> sight-woken (roar is fine HERE — not the silence probe)
+                enActive(0) = 1: enType(0) = ET_WOLF
+                enHP(0) = etHP(ET_WOLF): enDmg(0) = etDmg(ET_WOLF): enSpd(0) = 0
+                enState(0) = 0: enSeen(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                enPatrolT(0) = Timer + 999: enCalmT(0) = Timer + 999
+                enLx(0) = enX(0): enLy(0) = enY(0): enRoared(0) = 0
+                enWindOn(0) = 0: enWakeP(0) = 0: enChargeT!(0) = 0: enZ(0) = 0
+                For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
+                wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_DANISH
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c109corp0 = corpN: c109slot0 = corpSlot: c109killed = 0: c107fired = 0: c107shots0 = projSpawned   ' 0.3.0-d: corpSlot delta is cap-proof (corpN saturates at CORPSE_MAX in a full chain)
+                lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c107fired = 0 Then
+                    fireBtn = 1
+                    c107fired = 1
+                End If
+                If enActive(0) = 0 Then c109killed = 1
+                If Timer - testT0 > 1.5 Then
+                    c109ok = 0
+                    If wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) Then c109ok = c109ok + 1   ' register: bolt dmg >= wolf HP
+                    If c109killed = 1 And enHP(0) <= 0 Then c109ok = c109ok + 1   ' one bolt killed the wolf
+                    If corpN > c109corp0 Or (corpSlot - c109slot0 + CORPSE_MAX) Mod CORPSE_MAX = 1 Then c109ok = c109ok + 1   ' corpse decal registered at the death cell (corpSlot delta works even at the CORPSE_MAX cap)
+                    dtOverride! = 0
+                    If c109ok = 3 Then
+                        stMsg$ = "PASS 17c-one-shot (wpDmg=" + Str$(wpDmg(WP_CROSSBOW)) + " >= ET_WOLF HP " + Str$(etHP(ET_WOLF)) + "; wolf dead after 1 bolt (enHP=" + Str$(enHP(0)) + "); corpse slot " + Str$(c109slot0) + "->" + Str$(corpSlot) + " (corpN " + Str$(c109corp0) + "->" + Str$(corpN) + "))"
+                        Gosub STLog
+                        testPhase = 110: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 17c-one-shot ok=" + Str$(c109ok) + "/3 dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " hp=" + Str$(etHP(ET_WOLF)) + " killed=" + Str$(c109killed) + " enHP=" + Str$(enHP(0)) + " corpD=" + Str$(corpN - c109corp0) + " slotD=" + Str$((corpSlot - c109slot0 + CORPSE_MAX) Mod CORPSE_MAX)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 110  ' 0.3.0-d 17d-cooldown: fire held — the second bolt is blocked until wpCool!(WP_CROSSBOW)
+                  ' = 1.75 s has elapsed (fire input during cooldown is ignored), then fires.
+            If testFlag = 0 Then
+                mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
+                wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 10
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_DANISH
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c110shots0 = projSpawned: c110shots = 0: c110t! = -1: c110second! = -1: c110fired = 0
+                lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                fireBtn = 1   ' HELD — the cooldown must gate, not the input
+                If projSpawned > c110shots0 + c110shots Then
+                    c110shots = c110shots + 1
+                    If c110shots = 1 Then c110t! = Timer - testT0
+                    If c110shots = 2 Then c110second! = Timer - testT0
+                End If
+                If Timer - testT0 >= 1.2 And c110shots = 1 Then c110fired = 1   ' still exactly 1 shot at 1.2 s = blocked
+                If Timer - testT0 > 2.4 Then
+                    c110ok = 0
+                    If c110t! >= 0 And c110t! < 0.2 Then c110ok = c110ok + 1   ' first shot on the first frame
+                    If c110fired = 1 Then c110ok = c110ok + 1   ' no second shot during the 1.75 s cooldown
+                    If c110shots = 2 And c110second! >= 1.7 And c110second! <= 2.1 Then c110ok = c110ok + 1   ' second shot right after cooldown
+                    dtOverride! = 0
+                    If c110ok = 3 Then
+                        stMsg$ = "PASS 17d-cooldown (held fire: shot 1 at " + LTrim$(Str$(Int(c110t! * 100) / 100)) + " s; still 1 shot at 1.2 s; shot 2 at " + LTrim$(Str$(Int(c110second! * 100) / 100)) + " s >= 1.7 (wpCool!=1.75))"
+                        Gosub STLog
+                        testPhase = 111: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 17d-cooldown ok=" + Str$(c110ok) + "/3 shots=" + Str$(c110shots) + " t1=" + LTrim$(Str$(c110t!)) + " t2=" + LTrim$(Str$(c110second!)) + " blocked=" + Str$(c110fired)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 111  ' 0.3.0-d 17e-ammo-type5: firing decrements ONLY ammoN(5) (other pools untouched);
+                  ' a 'q' map pickup (bolt box) adds ONLY bolts.
+            If testFlag = 0 Then
+                c111map$ = "/tmp/schleswig_30d111.map"
+                c101f = FreeFile
+                Open c111map$ For Output As #c101f
+                Print #c101f, String$(16, "#")
+                For c107i = 1 To 13: Print #c101f, "#" + String$(14, ".") + "#": Next c107i
+                Print #c101f, "#" + String$(7, ".") + "S" + "q" + String$(5, ".") + "#"   ' S at (8,14), 'q' bolt pickup at (9,14)
+                Print #c101f, String$(16, "#")
+                Close #c101f
+                mapFile$ = c111map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                c111q = -1
+                For c111i = 0 To spAmN - 1
+                    If spAmT(c111i) = 5 Then c111q = c111i
+                Next c111i
+                ammoN(1) = 11: ammoN(2) = 7: ammoN(3) = 13: ammoN(4) = 5: ammoN(5) = 8
+                c111a1 = ammoN(1): c111a2 = ammoN(2): c111a3 = ammoN(3): c111a4 = ammoN(4): c111a5 = ammoN(5)
+                For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
+                wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_DANISH
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c107shots0 = projSpawned: c107fired = 0: c111i = -1
+                lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c107fired = 0 Then
+                    fireBtn = 1
+                    c107fired = 1
+                End If
+                If projSpawned > c107shots0 Then
+                    ' shot fired — snapshot the pools NOW (before the pickup walk-over)
+                    c111f1 = ammoN(1): c111f2 = ammoN(2): c111f3 = ammoN(3): c111f4 = ammoN(4): c111f5 = ammoN(5)
+                    testFlag = 2: testT0 = Timer
+                End If
+            ElseIf testFlag = 2 Then
+                ' walk onto the 'q' pickup (live slot with amT=5)
+                If c111i < 0 Then
+                    For c107i = 0 To 10
+                        If amActive(c107i) And amT(c107i) = 5 Then c111i = c107i
+                    Next c107i
+                End If
+                If c111i >= 0 Then
+                    px = amX(c111i): py = amY(c111i)
+                End If
+                If Timer - testT0 > 1.5 Then
+                    c111ok = 0
+                    If c111q >= 0 Then c111ok = c111ok + 1   ' 'q' parsed as ammo type 5 in map data
+                    If c111f5 = c111a5 - 1 And c111f1 = c111a1 And c111f2 = c111a2 And c111f3 = c111a3 And c111f4 = c111a4 Then c111ok = c111ok + 1   ' fire touched ONLY pool 5 (post-fire snapshot)
+                    If c111i >= 0 And amActive(c111i) = 0 Then c111ok = c111ok + 1   ' pickup collected on walk-over
+                    If ammoN(5) = c111f5 + amPickup(5) And ammoN(5) <= capAmmo(5) And ammoN(1) = c111f1 And ammoN(2) = c111f2 And ammoN(3) = c111f3 And ammoN(4) = c111f4 Then c111ok = c111ok + 1   ' pickup added ONLY bolts (+amPickup(5), capped; other pools still post-fire values)
+                    dtOverride! = 0
+                    If c111ok = 4 Then
+                        stMsg$ = "PASS 17e-ammo-type5 ('q' -> ammo type 5; fire: only ammoN(5) " + Str$(c111a5) + "->" + Str$(c111a5 - 1) + ", pools 1-4 untouched; pickup: +" + Str$(amPickup(5)) + " bolts -> " + Str$(ammoN(5)) + " (cap " + Str$(capAmmo(5)) + "), pools 1-4 untouched)"
+                        Gosub STLog
+                        testPhase = 112: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 17e-ammo-type5 ok=" + Str$(c111ok) + "/4 q=" + Str$(c111q) + " slot=" + Str$(c111i) + " pre5=" + Str$(c111a5) + " postFire5=" + Str$(c111f5) + " a5=" + Str$(ammoN(5)) + " a1..4=" + Str$(ammoN(1)) + "," + Str$(ammoN(2)) + "," + Str$(ammoN(3)) + "," + Str$(ammoN(4))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 112  ' 0.3.0-d 17f-crossbow-spawns-hud: default.map carries >= 1 'x' (crossbow weapon) and
+                  ' >= 1 'q' (bolt ammo); the register row is hard-locked (name/dmg/cooldown/speed/
+                  ' silence/ammo type — balance edits force conscious probe edits); BuildAmmoHud
+                  ' lists the bolt pool.
+            If testFlag = 0 Then
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                c112x = 0: c112q = 0
+                For c112i = 0 To spWpN - 1
+                    If spWpT(c112i) = WP_CROSSBOW Then c112x = c112x + 1
+                Next c112i
+                For c112i = 0 To spAmN - 1
+                    If spAmT(c112i) = 5 Then c112q = c112q + 1
+                Next c112i
+                Gosub BuildAmmoHud
+                c112ok = 0
+                If c112x >= 1 And c112q >= 1 Then c112ok = c112ok + 1   ' default.map: >= 1 crossbow + >= 1 bolt pickup
+                If WP_COUNT = 6 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "JAKTARMBORST" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
+                If InStr(ammoHud$, wpName$(WP_CROSSBOW) + ":") > 0 Then c112ok = c112ok + 1   ' HUD ammo panel shows the bolt pool
+                If c112ok = 3 Then
+                    stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW=6th row locked: JAKTARMBORST dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
+                    Gosub STLog
+                    ' chain end: 112 -> fas12
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    popupMsg$ = "": popupT0! = -99
+                    areaProfile = AREA_PROFILE_DEFAULT
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-d: chain 106 -> 107 -> ... -> 112 -> fas12
+                Else
+                    stMsg$ = "FAIL 17f-crossbow-spawns-hud ok=" + Str$(c112ok) + "/3 x=" + Str$(c112x) + " q=" + Str$(c112q) + " ammoHud='" + ammoHud$ + "'"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
