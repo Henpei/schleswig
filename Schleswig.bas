@@ -104,7 +104,7 @@ DIM c23key$, c23map$, c23i, c23j, c23w, c23ok, c23h&, c23gx, c23gy, c23am0, c23p
 DIM c23f$, c23ln$, c23ch$, c23msg$, c23txt$, c23a, c23b, c23c, c23d, c23m, c23mx, c23my, c23dd, c23ok2, c23dx, c23dy, c23sp   ' 6B-KOMPLETT/6D fas23: 6b-b kanonmål, 6b-f ammo-distribution, 6d-a aim, 6d-c readme
 DIM c24key$, c24map$, c24i, c24j, c24t, c24m, c24ok, c24f, c24wx, c24wy, c24bad, c24x, c24y, dfx, dfy, dfx2, dfy2   ' Fas 24 (6B char-pairs + menu-blink) selftest vars
 DIM c25lvl, c25j, c25k, c25t, c25ok, c25bad, c25n, c25f, c25m, c25jw, c25nd, c25c$, c25hud$, c25alive, c25bi, c25bd, c25d, c25what, c25door, c25dx, c25dy, c25cx, c25cy, c25best, c25bnx, c25bny, c25nx2, c25ny2, c25y, c25kills0, c25assist, c25bot, c25hash&, c25doorX, c25doorY, c25gx, c25gy, c25msave, c25sh0, c25canFire, c25enF(5), c25enO(5), c25enU(5), c25enK(5), c25enG(5), c25wpExp(5), c25keyExp(5), c25doorN(5), c25i, c25x, c25north, c25north2, c25keyOK, c25seg, c25sum, c25ln$, c25f$, c25h&   ' Fas 25 (6C äkta kampanjbanor + 6D 6d-e/6d-f) selftest vars
-DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h&, c26txt$, c26x, c26y, c26c&, c26zone, c26found, c26ehF!, c26ehG!, c26ewF!, c26ewG!, c26px0, c26distW!, c26distS!, c26hp0, c26pr0, c26ang, c26f0, c26f1, c26p0, c26p1, c26blue, c26red, c26d, c26rockOK, c26redOK, c26goldOK, c26featherOK, c26spdMax!, c26lockSawBad, c26unlockSt, c26walkSprint, c26lockT   ' Fas 26 (6E) selftest vars
+DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h&, c26txt$, c26x, c26y, c26c&, c26zone, c26found, c26ehF!, c26ehG!, c26ewF!, c26ewG!, c26px0, c26distW!, c26distS!, c26hp0, c26pr0, c26ang, c26f0, c26f1, c26p0, c26p1, c26blue, c26red, c26d, c26rockOK, c26redOK, c26goldOK, c26featherOK, c26spdMax!, c26lockSawBad, c26unlockSt, c26walkSprint, c26lockT, c26coat&, c26dbgZ$, c26dbgC$   ' Fas 26 (6E) selftest vars
 DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars
 DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, c28moved!, c28mvF, c28mvB, c28mvL, c28mvR, c28dx!, c28dy!, c28fwd!, c28j, c28t   ' Fas 28 (6F-FULL 6f-d) input-pipeline selftest vars
 DIM c28msg$   ' 6f-d: per-tangent diagnostiksträng
@@ -162,6 +162,9 @@ DIM c97ok, c97run, c97h&, c97h0&, c97h0b&, c97h1&, c97c&, c97x, c97y, c97at!, c9
 DIM c98ok   ' 0.3.0-b.1 phase 98 default-profile probe var
 DIM c99ok, c99i, c99scan, c99rset, c99eyes, c99x, c99y, c99zx, c99zy, c99at!, c99c&, c99rx0, c99rx1, c99ry0, c99ry1, c99l1!, c99lumLit!, c99lumDark!, c99px, c99py, c99p&, c99img&   ' 0.3.0-b.1 phase 99 FOREST sprite-shade probe vars
 DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c100img&, c100ref&   ' 0.3.0-b.1 phase 100 DANISH bmp-compare probe vars
+DIM c101ok, c101i, c101j, c101wolf, c101out, c101t0!, c101armed, c101moved!, c101firstMove!, c101seen&, c102ok, c102moved!, c102firstMove!, c102at!, c102scan, c102x0!, c102y0!   ' 0.3.0-c phases 101/102 pack-yip + bear-windup probe vars
+DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c104n, c104i, c104scan, c104at!, c104t60!, c104dark!, c104lit!, c104shx, c104shy, c104px, c104py, c104frame, c104c&, c104x, c104y, c104rx0, c104rx1, c104ry0, c104ry1, c104rset, c104eyes, c104lumLit!, c104lumDark!, c104p&, c104img&, c104bkt, c105ok, c105eyes, c105scan, c105at!, c105rset, c105rx0, c105rx1, c105ry0, c105ry1, c105c&, c105x, c105y, c106ok, c106w, c106r, c106p   ' 0.3.0-c phases 103-106 probe vars
+DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
 ' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
@@ -320,7 +323,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "db7cac8"   ' 0.3.0-b.1: LIGHT-ENGINE HOTFIX — DANISH default profile, FOREST lightmap sprite shading, 1px eye dots (phases 98-100); parent db7cac8 = 0.3.0-b
+Const strBuild$ = "1d8eb74"   ' 0.3.0-c: FOREST-ENEMIES — wolf/bear/patrol register rows + procedural sprites, pack-yip via the shared roar channel, bear windup lunge, death anim + persistent corpses (phases 101-106); parent 1d8eb74 = 0.3.0-b.1
 ' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-SKOGEN.md section 3).
 ' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
 ' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
@@ -505,7 +508,10 @@ Const ET_OFFICER = 1
 Const ET_MUSKETEER = 2
 Const ET_CAPTAIN = 3
 Const ET_GENERAL = 4
-Const ET_COUNT = 5
+Const ET_WOLF = 5               ' 0.3.0-c FOREST-ENEMIES: pack animal (melee lunge, yip via the shared roar channel)
+Const ET_BEAR = 6               ' 0.3.0-c: miniboss, telegraphed lunge (windup >= 0.8 s then charge)
+Const ET_PATROL = 7             ' 0.3.0-c: Danish forest patrol (musket; obeys the 6M FIX 2 fire gate + windup)
+Const ET_COUNT = 8
 Const ET_BOSS_STEP = 5          ' general spawns on waves 5, 10, 15, ... (max 1 per wave)
 DIM etHP(ET_COUNT), etDmg(ET_COUNT), etZigAmp(ET_COUNT), etShoot(ET_COUNT), etSpr(ET_COUNT)
 DIM etSpd!(ET_COUNT), etDodge!(ET_COUNT), etHold!(ET_COUNT), etCol&(ET_COUNT), etName$(ET_COUNT)
@@ -518,12 +524,20 @@ DIM etAspect!(ET_COUNT)                                                       ' 
 DIM etRoarR!(ET_COUNT)                                                         ' 0.2.0-d.2: roarRadius per typ — hur långt ett rop väcker (6 celler)
 DIM enAnimF(10), enAnimT!(10), enLastAX(10), enLastAY(10)                                                 ' 6E FIX A: gång-animationsframe per fiende (4 Hz toggle vid rörelse)
 DIM enShadeBkt(10)                        ' 0.3.0-b.1: last lightmap shade bucket used per enemy slot (FOREST profile; probe 99 reads it)
-' 6E FIX A: fiende-sprite-buffer per typ x 2 gång-frames (procedur-ritade, zoner A-D enligt docs/SPRITE-BRIEF.md)
+DIM lastCorpseBkt, lastCorpseFrame        ' 0.3.0-c: last corpse shade bucket / fall frame (FOREST profile; probe 104 reads them)
+DIM c104corpZi, c104enZi, c104blood       ' 0.3.0-c probe 104 z-order + blood-scan vars
+DIM enWakeP(10), enWakeT!(10)             ' 0.3.0-c: delayed reaction for roar-woken FOREST animals (0.3-0.5 s, seeded) — Danes wake instantly as before
+DIM enChargeT!(10)                        ' 0.3.0-c: bear lunge-charge end time (0 = not charging)
+' 0.3.0-c corpses: persistent floor decals at death cells (Wolf3D style), ring cap CORPSE_MAX (oldest despawn)
+Const CORPSE_MAX = 20
+Const CORPSE_FALL_T! = 0.3                ' fall animation (frames 2->3) duration in sim seconds; after that the corpse persists as frame 3
+DIM corpN, corpSlot, corpX(CORPSE_MAX), corpY(CORPSE_MAX), corpT(CORPSE_MAX), corpT0!(CORPSE_MAX)
+' 6E FIX A: fiende-sprite-buffer per typ x 4 frames (0/1 gång-frames, 2/3 fall/death frames — 0.3.0-c)
 Const ESW = 48
 Const ESH = 72
 Const SHADE_BUCKETS = 16                  ' 0.3.0-b.1: quantized lightmap shade levels for enemy sprites (FOREST profile only)
-DIM enBuf&(ET_COUNT, 1)
-DIM shcBuf&(ET_COUNT, 1, SHADE_BUCKETS - 1)   ' 0.3.0-b.1: lazily built lightmap-shaded enemy sprite variants (0 = not built yet)
+DIM enBuf&(ET_COUNT, 3)
+DIM shcBuf&(ET_COUNT, 3, SHADE_BUCKETS - 1)   ' 0.3.0-b.1: lazily built lightmap-shaded enemy sprite variants (0 = not built yet)
 DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer opacity map (built by the selftest)
 ' 6E FIX A: färgpalett enligt SPRITE-BRIEF.md §3 (EN källa; selftest 6e-s1 speglar mot briefens _RGB32-värden).
 ' Kan INTE vara Const (RGB32() är funktionsanrop) -> DIM SHARED + InitEnemyPalette.
@@ -532,6 +546,7 @@ DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type un
 DIM SHARED spCrossWhite&, spGoldYellow&, spFaceSkin&, spBootBlack&, spMusketBrown&, spFeatherWhite&
 DIM SHARED spEyeDark&, spEyeAlertRed&
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
+DIM SHARED spWolfFur&, spWolfDark&, spBearHide&, spBearDark&, spPatrolCoat&, spPatrolHat&, spBlood&   ' 0.3.0-c forest palette — MUST be DIM SHARED: DrawEnemySprite is a SUB and reads them (undimmed vars read as local 0 = transparent inside SUBs)
 ' 6E FIX C: z-order-probe (ritordning per frame) + 6E FIX B: senast renderade sprite-storlek (selftest-prober)
 DIM visI(10), visDist(10), visCX(10), visEW(10), visEH(10), visEX0(10), visEX1(10), visEY0(10), visEY1(10), visBase(10), visOrd(10), visN, zi, zj, zt
 DIM SHARED zProbeX, zProbeY, zProbeC&, zProbeB, zProbeR, zpdx, zpdy, zpx, zpy   ' 6E 6e-s5: pixel-probe läst INUTI render efter buf->display (före _Display)
@@ -2202,6 +2217,14 @@ Do
             edx = px - enX(i)
             edy = py - enY(i)
             edist = Sqr(edx * edx + edy * edy)
+            ' 0.3.0-c: delayed roar-wake activation for FOREST animals (SoundWake armed enWakeP)
+            If enWakeP(i) And enState(i) = 0 And Timer >= enWakeT!(i) Then
+                enWakeP(i) = 0
+                enState(i) = 1
+                enLastSeen(i) = Timer - 2
+                enFireT(i) = Timer + 1
+                enCalmT(i) = 0
+            End If
             oex = enX(i): oey = enY(i)   ' före rörelse, för fotstegs-ackumulatorn
             ' 6A: dodge-glidning — interpolera mot målcell i ≤0.3-cellssteg med
             ' kollisionscheck (monoton rörelse, aldrig inuti vägg, aldrig teleport)
@@ -2282,6 +2305,36 @@ Do
                         If OpenCell%(Int(enX(i)), Int(ney + Sgn(ney - enY(i)) * 0.2)) Then enY(i) = ney
                     End If
                 Case 1   ' JAKT: följ BFS-fältet nedströms (4-riktning, inga diagonaler)
+                    ' 0.3.0-c BEAR telegraphed lunge: at range the bear FIRST winds up >= 0.8 s
+                    ' (rears up — enZ raised, no movement), THEN charges at 3x speed straight
+                    ' at the player. The charge can never start before the windup elapsed.
+                    bearGo = 0
+                    If enType(i) = ET_BEAR And edist > 1.2 Then
+                        bearGo = 1
+                        If enWindOn(i) = 0 Then
+                            enWindOn(i) = 1: enWindT!(i) = Timer + 0.8   ' windup armed, >= 0.8 s
+                            enZ(i) = 0.18   ' rears up (visible in render via the enZ projection offset)
+                        End If
+                        If Timer < enWindT!(i) Then
+                            ' holding the windup — deliberately NO movement this frame
+                        Else
+                            If enChargeT!(i) <= 0 Then enChargeT!(i) = Timer + 0.6: enZ(i) = 0
+                            bgdx = px - enX(i): bgdy = py - enY(i)
+                            bgd = Sqr(bgdx * bgdx + bgdy * bgdy)
+                            If bgd > 0.02 Then
+                                bnex = enX(i) + bgdx / bgd * enSpd(i) * 3 * dt
+                                bney = enY(i) + bgdy / bgd * enSpd(i) * 3 * dt
+                                If OpenCell%(Int(bnex + Sgn(bnex - enX(i)) * 0.2), Int(enY(i))) Then enX(i) = bnex
+                                If OpenCell%(Int(enX(i)), Int(bney + Sgn(bney - enY(i)) * 0.2)) Then enY(i) = bney
+                            End If
+                        End If
+                        If enChargeT!(i) > 0 And Timer >= enChargeT!(i) Then
+                            enChargeT!(i) = 0: enWindOn(i) = 0: enZ(i) = 0   ' charge spent -> re-windup on the next approach
+                        End If
+                    Else
+                        If enType(i) = ET_BEAR Then enWindOn(i) = 0: enChargeT!(i) = 0: enZ(i) = 0
+                    End If
+                    If bearGo = 0 Then
                     bcx = Int(enX(i)): bcy = Int(enY(i))
                     ' Fas 4A zigzag bias: per-enemy personal target-cell offset,
                     ' re-rolled every 0.5-1 s (random timing = own rhythm per enemy,
@@ -2408,6 +2461,7 @@ Do
                             enCalmT(i) = 0
                         End If
                     End If
+                    End If   ' bearGo = 0 (0.3.0-c: bear uses the windup/charge branch above instead of BFS)
                 Case 2   ' ANFALL: står kvar och slår (själva skadan kommer nedan)
                     If edist > 1.2 Then enState(i) = 1
             End Select
@@ -3023,6 +3077,43 @@ Do
         End If
     Next i
 
+    ' 0.3.0-c corpses: persistent floor decals at death cells, projected into the SAME
+    ' unified list (sbK=7) — the painter sort then puts a nearer living sprite OVER a
+    ' corpse (drawn under living sprites). Corpses never block movement/LOS (not in grid).
+    For kci = 0 To corpN - 1
+        If sbN < 99 Then
+            kcdx = corpX(kci) - px
+            kcdy = corpY(kci) - py
+            kcdist = Sqr(kcdx * kcdx + kcdy * kcdy)
+            If kcdist > 0.05 Then
+                kcang = _ATan2(kcdy, kcdx) - angle
+                While kcang > 3.14159265: kcang = kcang - 6.2831853: Wend
+                While kcang < -3.14159265: kcang = kcang + 6.2831853: Wend
+                If Abs(kcang) < fovCut Then
+                    kcdistP = kcdist * Cos(kcang)
+                    kccx = RW / 2 * (1 + Tan(kcang) / planeDist)
+                    kct = corpT(kci)
+                    kch = RH / kcdist * 0.9 * etScale!(kct) * 0.35   ' lying flat: 35% of standing height
+                    kcw = RW / kcdist * 0.9 * etAspect!(kct) * etScale!(kct)
+                    kcbase = midY + RH / (2 * kcdist) + pitch
+                    kcy0 = kcbase - kch: kcy1 = kcbase
+                    If kcy0 < 0 Then kcy0 = 0
+                    If kcy1 > RH - 1 Then kcy1 = RH - 1
+                    kcx0 = Int(kccx - kcw / 2): kcx1 = Int(kccx + kcw / 2)
+                    If kcx0 < 0 Then kcx0 = 0
+                    If kcx1 > RW - 1 Then kcx1 = RW - 1
+                    If kcx1 >= kcx0 And kcy1 > kcy0 Then
+                        sbK(sbN) = 7: sbI(sbN) = kci: sbD!(sbN) = kcdistP: sbT(sbN) = kct
+                        sbX0(sbN) = kcx0: sbX1(sbN) = kcx1: sbY0(sbN) = Int(kcy0): sbY1(sbN) = Int(kcy1)
+                        sbCX!(sbN) = kccx: sbBase!(sbN) = kcbase: sbH!(sbN) = kch: sbW!(sbN) = kcw
+                        sbCol&(sbN) = 0
+                        sbN = sbN + 1
+                    End If
+                End If
+            End If
+        End If
+    Next kci
+
     ' Fas 4B: flying BALLs (small dot; white = player's, hot orange = enemy's)
     ' and MORTAR shells (dark red arc) — projected into the unified list too.
     For i = 0 To PR_MAX
@@ -3268,6 +3359,7 @@ Do
                 i = sbI(sbk)
                 et2 = enType(i)
                 zDrawOrder$ = zDrawOrder$ + LTrim$(Str$(i))   ' 6E 6e-s5 probe: draw order
+                If selftest And testPhase = 104 Then c104enZi = zi   ' 0.3.0-c z-order probe: living-enemy draw position
                 ' distance shade like the walls (min 20% brightness) — alpha overlay per column
                 eshade = 255 - drd! * 15
                 If eshade < 51 Then eshade = 51
@@ -3286,6 +3378,7 @@ Do
                     If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
                     enShadeBkt(i) = shcBkt
                     If selftest And testPhase = 99 Then c99rx0 = drx0: c99rx1 = drx1: c99ry0 = dry0: c99ry1 = dry1: c99rset = 1
+                    If selftest And testPhase = 105 Then c105rx0 = drx0: c105rx1 = drx1: c105ry0 = dry0: c105ry1 = dry1: c105rset = 1
                     If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                     ebf& = shcBuf&(shcEt, shcFr, shcBkt)
                 End If
@@ -3368,7 +3461,7 @@ Do
                     ' handzonen (62% höjd) till sikteshöjd (34%) under windup-ens 0.5 s
                     ' (bottom-up) — spriten är alltid en billboard mot spelaren, så den
                     ' läser som "han siktar". SND_CLICK ligger kvar i slutet av windup.
-                    If enWindOn(i) Then
+                    If enWindOn(i) And enType(i) <> ET_BEAR Then   ' 0.3.0-c: bear windup rears the sprite (enZ) instead of a weapon-lift
                         wprog! = (Timer - (enWindT!(i) - 0.5)) / 0.5
                         If wprog! < 0 Then wprog! = 0
                         If wprog! > 1 Then wprog! = 1
@@ -3392,6 +3485,45 @@ Do
                                 Next wdx
                             Next wdy
                         End If
+                    End If
+                End If
+            Case 7   ' 0.3.0-c corpse floor decal: fall frame 2 while young (< CORPSE_FALL_T! s),
+                     ' frame 3 after; FOREST-profile shaded like other sprites; NO eyes, no windup
+                ci7 = sbI(sbk)
+                ct7 = sbT(sbk)
+                cfr7 = 3: If simT! - corpT0!(ci7) < CORPSE_FALL_T! Then cfr7 = 2
+                lastCorpseFrame = cfr7   ' probe 104 reads this
+                cbf& = enBuf&(ct7, cfr7)
+                If areaProfile = PROFILE_FOREST Then
+                    shcEt = ct7: shcFr = cfr7
+                    shcF! = light!(Int(corpX(ci7)), Int(corpY(ci7)))
+                    If shcF! < FOREST_FLOOR_L! Then shcF! = FOREST_FLOOR_L!
+                    If shcF! > 1 Then shcF! = 1
+                    shcBkt = Int((shcF! - FOREST_FLOOR_L!) / (1 - FOREST_FLOOR_L!) * (SHADE_BUCKETS - 1) + 0.5)
+                    If shcBkt < 0 Then shcBkt = 0
+                    If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
+                    lastCorpseBkt = shcBkt   ' probe 104 reads this
+                    If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
+                    cbf& = shcBuf&(shcEt, shcFr, shcBkt)
+                End If
+                If selftest And testPhase = 104 Then c104corpZi = zi   ' z-order probe: corpse draw position
+                If selftest And testPhase = 104 Then c104rx0 = drx0: c104rx1 = drx1: c104ry0 = dry0: c104ry1 = dry1: c104rset = 1   ' rect for the blood scan hook
+                If cbf& <> 0 And drx1 >= drx0 And dry1 > dry0 Then
+                    wmin! = sprDist(drx0)
+                    For sx = drx0 + 1 To drx1
+                        If sprDist(sx) < wmin! Then wmin! = sprDist(sx)
+                    Next sx
+                    If drd! < wmin! Then
+                        _PutImage (drx0, dry0)-(drx1, dry1), cbf&, buf&, (0, 0)-(ESW - 1, ESH - 1)
+                    Else
+                        For sx = drx0 To drx1
+                            If drd! < sprDist(sx) Then
+                                srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * ESW)
+                                If srcX < 0 Then srcX = 0
+                                If srcX > ESW - 1 Then srcX = ESW - 1
+                                _PutImage (sx, dry0)-(sx, dry1), cbf&, buf&, (srcX, 0)-(srcX, ESH - 1)
+                            End If
+                        Next sx
                     End If
                 End If
             Case 5   ' projectile ball: cheap 1px dark rim + body (+ white-hot core for enemy balls, 6F FIX C)
@@ -3591,6 +3723,34 @@ Do
         Next c99y
         _Source display&
         _SaveImage "docs/dumps/0.3.0-b1_forest_sprites.bmp", buf&   ' captain's eye test (FOREST profile, default.map, enemy at the fire pool)
+    End If
+    ' 0.3.0-c probe 105 hook: count exact eye-dot pixels in the last drawn FOREST enemy rect (wolf)
+    If selftest And testPhase = 105 And c105scan = 0 And c105rset = 1 And simT! >= c105at! Then
+        c105scan = 1
+        c105eyes = 0
+        _Source buf&
+        For c105y = c105ry0 To c105ry1
+            For c105x = c105rx0 To c105rx1
+                c105c& = Point(c105x, c105y)   ' assign first
+                If c105c& = _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B) Then c105eyes = c105eyes + 1
+            Next c105x
+        Next c105y
+        _Source display&
+    End If
+    ' 0.3.0-c probe 104 hook: count red-dominant (blood) pixels in the corpse rect. FOREST shading
+    ' scales all channels down, so the test is RELATIVE dominance (R > G+1, R > B+1, R >= 2):
+    ' shaded blood (88,14,14)*0.1 -> ~(6,1,1) passes; shaded gray fur -> ~(7,7,7) fails.
+    If selftest And testPhase = 104 And c104scan = 0 And c104rset = 1 And simT! >= c104at! Then
+        c104scan = 1
+        c104blood = 0
+        _Source buf&
+        For c104y = c104ry0 To c104ry1
+            For c104x = c104rx0 To c104rx1
+                c104c& = Point(c104x, c104y)   ' assign first
+                If _Red32(c104c&) > _Green32(c104c&) + 1 And _Red32(c104c&) > _Blue32(c104c&) + 1 And _Red32(c104c&) >= 2 Then c104blood = c104blood + 1
+            Next c104x
+        Next c104y
+        _Source display&
     End If
     ' 0.3.0-b.1 probe 100 hook: DANISH profile start pose — stepped hash of buf& at simT! >= c100at!,
     ' then save the frame bmp and hash the RELOADED bmp (bmp-level compare vs C100_HASH_BASE&).
@@ -4176,6 +4336,13 @@ InitEnemyTypes:
     etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(18, 42, 26):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
     etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
     etName$(ET_GENERAL) = "GENERAL":    etHP(ET_GENERAL) = 25: etDmg(ET_GENERAL) = 10: etSpd!(ET_GENERAL) = 0.2:  etZigAmp(ET_GENERAL) = 0: etDodge!(ET_GENERAL) = 0: etDodgeMelee!(ET_GENERAL) = 0:    etShoot(ET_GENERAL) = 2: etHold!(ET_GENERAL) = 0:   etCol&(ET_GENERAL) = _RGB32(30, 90, 40):   etSpr(ET_GENERAL) = 0: etScale!(ET_GENERAL) = 1.4: etMinWave(ET_GENERAL) = ET_BOSS_STEP: etFireT!(ET_GENERAL) = 2: etProjSpd!(ET_GENERAL) = 0:   etProjDmg(ET_GENERAL) = 0: etMortarT!(ET_GENERAL) = 1.8: etSplashR!(ET_GENERAL) = 1.5: etSplashDmg(ET_GENERAL) = 25   ' 6F FIX D: G mörser-kadens 3->2 s (mest aggressiv)
+    ' 0.3.0-c FOREST-ENEMIES (docs/AREA-BRIEF-SKOGEN.md section 2; wolf HP 3 / bear HP 40 are the brief's CANDIDATE values adopted for this pass):
+    ' WOLF = pack animal — fast melee lunge, HIGH dodge vs projectiles; yips via the SHARED roar channel (etRoarR! 8 wakes the pack)
+    etName$(ET_WOLF) = "WOLF":          etHP(ET_WOLF) = 3:   etDmg(ET_WOLF) = 6:  etSpd!(ET_WOLF) = 1.2:  etZigAmp(ET_WOLF) = 1: etDodge!(ET_WOLF) = 0.7: etDodgeMelee!(ET_WOLF) = 0.3:    etShoot(ET_WOLF) = 0: etHold!(ET_WOLF) = 0:   etCol&(ET_WOLF) = _RGB32(96, 86, 74):     etSpr(ET_WOLF) = 0: etScale!(ET_WOLF) = 0.8:  etMinWave(ET_WOLF) = 99: etFireT!(ET_WOLF) = 0: etProjSpd!(ET_WOLF) = 0: etProjDmg(ET_WOLF) = 0: etMortarT!(ET_WOLF) = 0: etSplashR!(ET_WOLF) = 0: etSplashDmg(ET_WOLF) = 0
+    ' BEAR = telegraphed miniboss — slow, huge HP, windup >= 0.8 s (rears up) before each lunge charge (AI in pass 2, Case 1)
+    etName$(ET_BEAR) = "BEAR":          etHP(ET_BEAR) = 40:  etDmg(ET_BEAR) = 18: etSpd!(ET_BEAR) = 0.3:  etZigAmp(ET_BEAR) = 0: etDodge!(ET_BEAR) = 0: etDodgeMelee!(ET_BEAR) = 0:      etShoot(ET_BEAR) = 0: etHold!(ET_BEAR) = 0:   etCol&(ET_BEAR) = _RGB32(72, 52, 36):     etSpr(ET_BEAR) = 0: etScale!(ET_BEAR) = 1.6:  etMinWave(ET_BEAR) = 99: etFireT!(ET_BEAR) = 0: etProjSpd!(ET_BEAR) = 0: etProjDmg(ET_BEAR) = 0: etMortarT!(ET_BEAR) = 0: etSplashR!(ET_BEAR) = 0: etSplashDmg(ET_BEAR) = 0
+    ' DANISH FOREST PATROL = musketeer, kept LOW in count by map data; ranged musket ball, obeys the 6M FIX 2 fire gate + 0.2.0-c windup like U/O/K
+    etName$(ET_PATROL) = "FOREST PATROL": etHP(ET_PATROL) = 5: etDmg(ET_PATROL) = 10: etSpd!(ET_PATROL) = 0.45: etZigAmp(ET_PATROL) = 1: etDodge!(ET_PATROL) = 0.4: etDodgeMelee!(ET_PATROL) = 0.15: etShoot(ET_PATROL) = 1: etHold!(ET_PATROL) = 4:   etCol&(ET_PATROL) = _RGB32(60, 70, 95):    etSpr(ET_PATROL) = 0: etScale!(ET_PATROL) = 1:    etMinWave(ET_PATROL) = 99: etFireT!(ET_PATROL) = 1.5: etProjSpd!(ET_PATROL) = 7: etProjDmg(ET_PATROL) = 10: etMortarT!(ET_PATROL) = 0: etSplashR!(ET_PATROL) = 0: etSplashDmg(ET_PATROL) = 0
     ' 6F FIX D: räckvidd per fiendetyp — kula: etMinR!..etRange!, mörser: <= etRange!
     ' 0.2.0-c: räckvidden HÖJD så kulskyttar når riktiga avstånd (detektionen är
     ' fortfarande 6 celler, men när fienden väl är JAKT kan spelaren inte backa
@@ -4185,11 +4352,20 @@ InitEnemyTypes:
     etMinR!(ET_MUSKETEER) = 3: etRange!(ET_MUSKETEER) = 9   ' 0.2.0-c: 5.5 -> 9 (stannar och skjuter, etHold 4)
     etMinR!(ET_CAPTAIN) = 2.5: etRange!(ET_CAPTAIN) = 11     ' 0.2.0-c: 7 -> 11
     etMinR!(ET_GENERAL) = 0:   etRange!(ET_GENERAL) = 12    ' mörser oförändrad
+    ' 0.3.0-c forest types: melee wolf/bear have no fire band; patrol mirrors the musketeer band
+    etMinR!(ET_WOLF) = 0:     etRange!(ET_WOLF) = 0
+    etMinR!(ET_BEAR) = 0:     etRange!(ET_BEAR) = 0
+    etMinR!(ET_PATROL) = 3:   etRange!(ET_PATROL) = 9
     ' 6E FIX B: kroppsaspekt per typ (bredd/höjd i sprite-render): alla 0.667 (=0.6/0.9 som före), G 0.8 (bred general)
     For i = 0 To ET_COUNT - 1: etAspect!(i) = 0.667: Next i
     etAspect!(ET_GENERAL) = 0.8
+    etAspect!(ET_WOLF) = 1.3    ' 0.3.0-c: quadruped — long body, wider than tall
+    etAspect!(ET_BEAR) = 0.9    ' 0.3.0-c: bulky bear
     ' 0.2.0-d.2: roarRadius per typ — ett rop väcker lugna fiender inom 6 celler (datafält, kan justeras per typ)
     For i = 0 To ET_COUNT - 1: etRoarR!(i) = 6: Next i
+    ' 0.3.0-c: the wolf YIP carries far (wakes the whole pack), the bear roar farther still; patrol shouts like a Dane
+    etRoarR!(ET_WOLF) = 8
+    etRoarR!(ET_BEAR) = 10
     Return
 
 ' InitEnemyPalette (6E FIX A): färgpaletten från docs/SPRITE-BRIEF.md §3 — EN
@@ -4221,6 +4397,14 @@ InitEnemyPalette:
     ' the shared 1px outline below); player ball stays plain white -> distinct color
     enBallGlow& = _RGB32(255, 110, 0)
     enBallCore& = _RGB32(255, 240, 180)
+    ' 0.3.0-c FOREST-ENEMIES palette: wolf fur, bear hide, patrol uniform, corpse blood pool
+    spWolfFur& = _RGB32(96, 86, 74)
+    spWolfDark& = _RGB32(58, 50, 42)
+    spBearHide& = _RGB32(72, 52, 36)
+    spBearDark& = _RGB32(44, 30, 20)
+    spPatrolCoat& = _RGB32(60, 70, 95)
+    spPatrolHat& = _RGB32(34, 40, 58)
+    spBlood& = _RGB32(88, 14, 14)
     Return
 
 ' EnemyEyeColor& (6E FIX A, 6e-s7): ögonfärg = EN funktion av fiendens
@@ -4267,6 +4451,25 @@ InitEnemySprites:
             Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF   ' transparent
             DrawEnemySprite t, fr
         Next fr
+        ' 0.3.0-c death-anim frames 2/3: the standing frame-0 sprite squashed toward the
+        ' floor (fr2 = 55% height "falling", fr3 = 30% "down") + a blood pool at the base.
+        ' Built by squashing frame 0 — one source of truth for the body shape per type.
+        For fr = 2 To 3
+            If enBuf&(t, fr) <> 0 Then _FreeImage enBuf&(t, fr)
+            enBuf&(t, fr) = _NewImage(ESW, ESH, 32)
+            fallTmp& = _NewImage(ESW, ESH, 32)
+            _Dest fallTmp&
+            Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF
+            _PutImage (0, 0)-(ESW - 1, ESH - 1), enBuf&(t, 0), fallTmp&
+            fb& = enBuf&(t, fr)   ' temp handle — _PutImage DEST must be a plain var, not an array element
+            _Dest fb&
+            Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF
+            squash! = 0.55 - 0.25 * (fr - 2)   ' fr2 -> 0.55, fr3 -> 0.30
+            fdh = Int(ESH * squash!): If fdh < 1 Then fdh = 1
+            _PutImage (0, ESH - fdh)-(ESW - 1, ESH - 1), fallTmp&, fb&, (0, 0)-(ESW - 1, ESH - 1)
+            _FreeImage fallTmp&
+            Line (ESW \ 2 - 11, ESH - 4)-(ESW \ 2 + 11, ESH - 1), spBlood&, BF   ' blood pool under the fallen body
+        Next fr
     Next t
     _Dest display&
     Return
@@ -4307,9 +4510,28 @@ Sub DrawEnemySprite (t%, fr%)
                 Line (bx0, ay1 - 1)-(bx1, ay1 - 1), spHatBrim&       ' G: hattkant
                 For fy = 0 To 5: Line (ESW \ 2, fy)-(ESW \ 2, fy), spFeatherWhite&: Next fy   ' G: fjäder (vit pixel-rad)
             End If
+        Case ET_WOLF   ' 0.3.0-c: wolf ears — two dark triangles (front-facing head; eyes land in ZONE B via render)
+            Line (bx0 + 10, ay1 - 1)-(bx0 + 14, 2), spWolfDark&
+            Line (bx0 + 11, ay1 - 1)-(bx0 + 15, 3), spWolfDark&
+            Line (bx1 - 14, 2)-(bx1 - 10, ay1 - 1), spWolfDark&
+            Line (bx1 - 15, 3)-(bx1 - 11, ay1 - 1), spWolfDark&
+            Line (bx0 + 12, ay1 - 2)-(bx1 - 12, ay1 - 1), spWolfFur&, BF   ' fur cap between the ears
+        Case ET_BEAR   ' 0.3.0-c: bear — small round dark ears on a big fur head
+            Line (bx0 + 8, ay1 - 3)-(bx0 + 14, ay1 - 6), spBearDark&, BF
+            Line (bx1 - 14, ay1 - 6)-(bx1 - 8, ay1 - 3), spBearDark&, BF
+            Line (bx0 + 6, 4)-(bx1 - 6, ay1 - 1), spBearHide&, BF
+        Case ET_PATROL   ' 0.3.0-c: patrol hood (dark blue-gray) — distinct from F's tricorne and U's hat
+            Line (bx0 + 6, 3)-(bx1 - 6, ay1 - 1), spPatrolHat&, BF
+            Line (bx0 + 4, ay1 - 1)-(bx1 - 4, ay1 - 1), spPatrolHat&
     End Select
     ' --- ZONE B: ansikte ---
-    Line (bx0 + 8, ay1)-(bx1 - 8, by1 - 1), spFaceSkin&, BF   ' ögon ritas vid render (tillståndsberoende)
+    faceC& = spFaceSkin&
+    If t% = ET_WOLF Then faceC& = spWolfFur&
+    If t% = ET_BEAR Then faceC& = spBearHide&
+    If t% = ET_PATROL Then faceC& = spFaceSkin&
+    Line (bx0 + 8, ay1)-(bx1 - 8, by1 - 1), faceC&, BF   ' ögon ritas vid render (tillståndsberoende)
+    If t% = ET_WOLF Then Line (ESW \ 2 - 4, by1 - 6)-(ESW \ 2 + 4, by1 - 1), spWolfDark&, BF   ' wolf snout below the eyes
+    If t% = ET_BEAR Then Line (ESW \ 2 - 5, by1 - 7)-(ESW \ 2 + 5, by1 - 1), spBearDark&, BF   ' bear muzzle below the eyes
     ' --- ZONE C: rock + rem + vapen ---
     ' 0.2.0-e.4: coat per type — F neutral gray / O off-white / U deep forest green (O<->U swapped) / K old blue (kept) / G red (kept)
     rock& = spUniformBlue&
@@ -4317,11 +4539,18 @@ Sub DrawEnemySprite (t%, fr%)
     If t% = ET_OFFICER Then rock& = spOfficerBlue&
     If t% = ET_CAPTAIN Then rock& = spCaptainBlue&
     If t% = ET_GENERAL Then rock& = spGeneralRed&
+    If t% = ET_WOLF Then rock& = spWolfFur&
+    If t% = ET_BEAR Then rock& = spBearHide&
+    If t% = ET_PATROL Then rock& = spPatrolCoat&
     Line (bx0 + sw, by1)-(bx1 + sw, cy1 - 1), rock&, BF
-    ' vit diagonal korsrem
-    For k = 0 To bw - 1
-        Line (bx0 + k + sw, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw))-(bx0 + k + sw + 1, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw) + 1), spCrossWhite&
-    Next k
+    ' vit diagonal korsrem (uniformstyper only — animals carry no cross-strap)
+    If t% <> ET_WOLF And t% <> ET_BEAR Then
+        For k = 0 To bw - 1
+            Line (bx0 + k + sw, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw))-(bx0 + k + sw + 1, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw) + 1), spCrossWhite&
+        Next k
+    End If
+    If t% = ET_WOLF Then Line (bx0 - 2, by1 + 6)-(bx0 + 2, cy1 - 6), spWolfDark&   ' wolf tail, left side
+    If t% = ET_BEAR Then Line (bx0 + 4, by1)-(bx1 - 4, by1 + 3), spBearDark&, BF   ' bear shoulder hump shade
     If t% = ET_MUSKETEER Then Line (bx0, by1 + Int((cy1 - by1) / 2))-(bx1, by1 + Int((cy1 - by1) / 2) + 2), spHatBlack&, BF   ' U: svart bandolär
     If t% = ET_CAPTAIN Or t% = ET_GENERAL Then
         Line (bx0 + 6, by1 + 4)-(bx0 + 7, by1 + 5), spGoldYellow&, BF   ' guldknappar
@@ -4349,13 +4578,29 @@ Sub DrawEnemySprite (t%, fr%)
             Line (bx0 + 4 + sw, cy1 - 4)-(bx1 - 4 + sw, by1 + 8), spHatBlack&
             Line (bx0 + 5 + sw, cy1 - 4)-(bx1 - 3 + sw, by1 + 8), spHatBlack&
             Line (bx0 + 6 + sw, cy1 - 4)-(bx1 - 2 + sw, by1 + 8), spHatBlack&
+        Case ET_PATROL   ' patrol: musket lutad (same carriage as FOOT — they carry the musket pickups)
+            Line (bx1 - 3, cy1 - 2)-(bx1 - 9, by1 + 6), spMusketBrown&
+            Line (bx1 - 2, cy1 - 2)-(bx1 - 8, by1 + 6), spMusketBrown&
+        ' WOLF/BEAR: no weapon in hands (melee lunge)
     End Select
     ' --- ZONE D: ben + stövlar (benskift mellan frames) ---
     lshift = fr% * 3
-    Line (bx0 + 3 + lshift, cy1)-(bx0 + 12 + lshift, ESH - 3), spHatBlack&, BF
-    Line (bx1 - 12 - lshift, cy1)-(bx1 - 3 - lshift, ESH - 3), spHatBlack&, BF
-    Line (bx0 + 3 + lshift, ESH - 3)-(bx0 + 12 + lshift, ESH - 1), spBootBlack&, BF   ' stövlar
-    Line (bx1 - 12 - lshift, ESH - 3)-(bx1 - 3 - lshift, ESH - 1), spBootBlack&, BF
+    If t% = ET_WOLF Then
+        ' 0.3.0-c wolf: four legs (two pairs, shifting with the walk frame)
+        Line (bx0 + 2 + lshift, cy1)-(bx0 + 8 + lshift, ESH - 2), spWolfDark&, BF
+        Line (bx0 + 12 - lshift, cy1)-(bx0 + 18 - lshift, ESH - 2), spWolfDark&, BF
+        Line (bx1 - 18 + lshift, cy1)-(bx1 - 12 + lshift, ESH - 2), spWolfDark&, BF
+        Line (bx1 - 8 - lshift, cy1)-(bx1 - 2 - lshift, ESH - 2), spWolfDark&, BF
+    ElseIf t% = ET_BEAR Then
+        ' 0.3.0-c bear: thick column legs
+        Line (bx0 + 4, cy1)-(bx0 + 14, ESH - 2), spBearDark&, BF
+        Line (bx1 - 14, cy1)-(bx1 - 4, ESH - 2), spBearDark&, BF
+    Else
+        Line (bx0 + 3 + lshift, cy1)-(bx0 + 12 + lshift, ESH - 3), spHatBlack&, BF
+        Line (bx1 - 12 - lshift, cy1)-(bx1 - 3 - lshift, ESH - 3), spHatBlack&, BF
+        Line (bx0 + 3 + lshift, ESH - 3)-(bx0 + 12 + lshift, ESH - 1), spBootBlack&, BF   ' stövlar
+        Line (bx1 - 12 - lshift, ESH - 3)-(bx1 - 3 - lshift, ESH - 1), spBootBlack&, BF
+    End If
 End Sub
 
 ' InitWeapons (6A): fyller det data-drivna VAPEN-registret (samma mönster som
@@ -4536,7 +4781,10 @@ SpawnEnemies:
         enAnimF(i) = 0: enAnimT!(i) = -99: enLastAX(i) = 0: enLastAY(i) = 0   ' 6E FIX A: gång-animationsframe
         enZ(i) = 0       ' 6F FIX B: fiende på golvet
         enRoared(i) = 0  ' 0.2.0-d.2: roar-latch nollställd vid spawn
+        enWakeP(i) = 0: enWakeT!(i) = 0   ' 0.3.0-c: delayed roar-wake reset
+        enChargeT!(i) = 0                  ' 0.3.0-c: bear charge reset
     Next i
+    corpN = 0: corpSlot = 0   ' 0.3.0-c: corpse register reset on wave/level reset
     For i = 0 To PR_MAX: prActive(i) = 0: Next i   ' Fas 4B: clear projectile pool on wave start
     bfsForX = -1: bfsForY = -1
     ' Spawn-balans (2026-11-23): en0/en3 flyttade bort från startspawn (8.5,4.5) -
@@ -5448,7 +5696,7 @@ ParseMap:
                     prow$ = prow$ + ch$: good = 1
                 Case "S"
                     prow$ = prow$ + ".": nStartS = nStartS + 1: tStartX = px2: tStartY = py2: good = 1
-                Case "F", "O", "U", "K", "G"
+                Case "F", "O", "U", "K", "G", "W", "R", "P"
                     prow$ = prow$ + "."
                     If spEnN < 10 Then
                         If ch$ = "F" Then spEnT(spEnN) = ET_FOOT
@@ -5456,6 +5704,9 @@ ParseMap:
                         If ch$ = "U" Then spEnT(spEnN) = ET_MUSKETEER
                         If ch$ = "K" Then spEnT(spEnN) = ET_CAPTAIN
                         If ch$ = "G" Then spEnT(spEnN) = ET_GENERAL
+                        If ch$ = "W" Then spEnT(spEnN) = ET_WOLF       ' 0.3.0-c forest enemies
+                        If ch$ = "R" Then spEnT(spEnN) = ET_BEAR
+                        If ch$ = "P" Then spEnT(spEnN) = ET_PATROL
                         spEnX(spEnN) = px2: spEnY(spEnN) = py2: spEnN = spEnN + 1
                     End If
                     good = 1
@@ -5550,7 +5801,7 @@ ParseMap:
     visitedN = 0: visitedStamp = visitedStamp + 1
     plStartX = tStartX: plStartY = tStartY
     mapWarn$ = ""
-    If spEnN = 0 Then mapWarn$ = "map has no enemy spawns (F/O/U/K/G) — wave fill only"
+    If spEnN = 0 Then mapWarn$ = "map has no enemy spawns (F/O/U/K/G/W/R/P) — wave fill only"
     Gosub BuildLightmap   ' 0.3.0-b: static lightmap from the p/w light list (LOS-checked radial falloff)
     pmOK = 1
     mapValid = 1
@@ -6230,13 +6481,23 @@ SoundWake:
         If swi <> swSkip And enActive(swi) And enState(swi) = 0 Then
             swdx = enX(swi) - swX: swdy = enY(swi) - swY
             If Sqr(swdx * swdx + swdy * swdy) <= swR Then
-                enState(swi) = 1
-                enLx(swi) = swX: enLy(swi) = swY
-                ' 0.2.0-d.3 JOB 3a: stamp last-seen 2 s in the PAST — the prowl search is
-                ' armed at ARRIVAL at the sound origin (no 2 s freeze standing there first)
-                enLastSeen(swi) = Timer - 2
-                enFireT(swi) = Timer + 1
-                enCalmT(swi) = 0
+                If enType(swi) >= ET_WOLF Then
+                    ' 0.3.0-c FOREST animals (wolf yip / bear roar / patrol shout): reaction
+                    ' delay 0.3-0.5 s (seeded) before switching to JAKT — they converge on the
+                    ' SHOUT position (enLx/enLy = swX/swY), never the player's live position.
+                    ' Danish types keep the instant wake (zero behavioral change for them).
+                    enWakeP(swi) = 1
+                    enWakeT!(swi) = Timer + 0.3 + AiRnd# * 0.2
+                    enLx(swi) = swX: enLy(swi) = swY
+                Else
+                    enState(swi) = 1
+                    enLx(swi) = swX: enLy(swi) = swY
+                    ' 0.2.0-d.3 JOB 3a: stamp last-seen 2 s in the PAST — the prowl search is
+                    ' armed at ARRIVAL at the sound origin (no 2 s freeze standing there first)
+                    enLastSeen(swi) = Timer - 2
+                    enFireT(swi) = Timer + 1
+                    enCalmT(swi) = 0
+                End If
             End If
         End If
     Next swi
@@ -6264,6 +6525,10 @@ EnemyRoar:
 EnemyTakeHit:
     enHP(hitE) = enHP(hitE) - hitDmg
     If enHP(hitE) <= 0 Then
+        ' 0.3.0-c: death anim + persistent corpse — the enemy deactivates now (as before),
+        ' and a corpse floor decal spawns at the death cell; it plays the 2-frame fall
+        ' (enBuf frame 2 -> 3 over CORPSE_FALL_T! s) at render, then persists (cap CORPSE_MAX)
+        Gosub AddCorpse
         enActive(hitE) = 0
         killsTotal = killsTotal + 1   ' Fas 4A: total kills gate the captain spawn
         hpMsg$ = "ENEMY DOWN"
@@ -6312,6 +6577,16 @@ EnemyTakeHit:
         If qtdOn Then dth! = 0.9
         If DodgeRnd# < dth! Then bestE = hitE: Gosub EnemyDodge
     End If
+    Return
+
+' AddCorpse (0.3.0-c): register a persistent corpse floor decal at the dead enemy's cell.
+' Ring buffer of CORPSE_MAX — writing past the cap overwrites the OLDEST corpse (despawn).
+' Caller sets hitE. Corpses never block movement or LOS (they are not in the map grid).
+AddCorpse:
+    corpX(corpSlot) = enX(hitE): corpY(corpSlot) = enY(hitE)
+    corpT(corpSlot) = enType(hitE): corpT0!(corpSlot) = simT!
+    corpSlot = corpSlot + 1: If corpSlot >= CORPSE_MAX Then corpSlot = 0
+    If corpN < CORPSE_MAX Then corpN = corpN + 1
     Return
 
 ' TestRangeSpawn (0.2.0-c.4, ARENA only): manual enemy spawn — caller sets trT (type)
@@ -11942,29 +12217,38 @@ SelftestDrive:
                 ' --- 6e-s4: zon-scan per typ i enBuf&(t,0): A hatt, B ansikte, C rock, D stövlar ---
                 ' + G ensam röd rock + guld EJ i F/O/U-buffrar + fjäder bara hos G
                 ' 0.2.0-e JOB 2: utökad till alla fem typer — varje typ måste ha SIN beslutade rockfärg i zon C
-                c26ok = 0: c26bad = 0
+                c26ok = 0: c26bad = 0: c26dbgZ$ = "": c26dbgC$ = ""
+                c26h& = enBuf&(5, 0)
+                c26dbgZ$ = "h5=" + Str$(c26h&) + "w" + Str$(_Width(c26h&)) + "x" + Str$(_Height(c26h&)) + " "
                 For c26j = 0 To ET_COUNT - 1
-                    ' Point() läser bara skärmen i denna QB64-build -> blitta bufferten till display& först
+                    ' Point() läser bara skärmen i denna QB64-build -> blitta bufferten till display& först.
+                    ' 0.3.0-c FIX: clear the 48x72 corner FIRST — transparent sprite margins otherwise
+                    ' read the previous frame's leftover pixels (after phase 25 that is the rendered HUD,
+                    ' incl. the red HP bar, which poisoned zone C with spGeneralRed& for the forest types)
                     _Dest display&
+                    Line (0, 0)-(ESW - 1, ESH - 1), _RGB32(0, 0, 0), BF
                     _PutImage (0, 0), enBuf&(c26j, 0), display&
                     c26zone = 0   ' bit0 A-hatt, bit1 B-ansikte, bit2 C-rock, bit3 D-stövlar
                     c26rockOK = 0: c26redOK = 0: c26goldOK = 0: c26featherOK = 0: c26coat& = 0
                     For c26y = 0 To ESH - 1
                         For c26x = 0 To ESW - 1
                             c26c& = Point(c26x, c26y)
-                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite& Or c26c& = spFootHat& Or c26c& = spMuskHat& Or c26c& = spCaptainBlue& Or c26c& = spGoldYellow&) Then c26zone = c26zone Or 1   ' 0.2.0-e.3: O/G hattar svarta igen, K hatt blå (retint)
-                            If c26y >= Int(ESH * 0.2) And c26y < Int(ESH * 0.45) And c26c& = spFaceSkin& Then c26zone = c26zone Or 2
+                            ' 0.3.0-c conscious extension: forest palette colors count too (W ears/fur, R ears/hide, P hood) — Danish sprites never use them, so the bits stay Danish-clean
+                            If c26y < Int(ESH * 0.2) And (c26c& = spHatBlack& Or c26c& = spHatBrim& Or c26c& = spFeatherWhite& Or c26c& = spFootHat& Or c26c& = spMuskHat& Or c26c& = spCaptainBlue& Or c26c& = spGoldYellow& Or c26c& = spWolfDark& Or c26c& = spWolfFur& Or c26c& = spBearDark& Or c26c& = spBearHide& Or c26c& = spPatrolHat&) Then c26zone = c26zone Or 1   ' 0.2.0-e.3: O/G hattar svarta igen, K hatt blå (retint)
+                            If c26y >= Int(ESH * 0.2) And c26y < Int(ESH * 0.45) And (c26c& = spFaceSkin& Or c26c& = spWolfFur& Or c26c& = spBearHide&) Then c26zone = c26zone Or 2   ' 0.3.0-c: wolf/bear faces are fur/hide, not skin
                             If c26y >= Int(ESH * 0.45) And c26y < Int(ESH * 0.85) Then
-                                If c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spGeneralRed& Or c26c& = spCaptainBlue& Then c26zone = c26zone Or 4
-                                If c26coat& = 0 And (c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spCaptainBlue& Or c26c& = spGeneralRed&) Then c26coat& = c26c&   ' 0.2.0-e: första rockfärg = typens rock
+                                If c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spGeneralRed& Or c26c& = spCaptainBlue& Or c26c& = spWolfFur& Or c26c& = spBearHide& Or c26c& = spPatrolCoat& Then c26zone = c26zone Or 4
+                                If c26coat& = 0 And (c26c& = spUniformBlue& Or c26c& = spUniformDeep& Or c26c& = spOfficerBlue& Or c26c& = spCaptainBlue& Or c26c& = spGeneralRed& Or c26c& = spWolfFur& Or c26c& = spBearHide& Or c26c& = spPatrolCoat&) Then c26coat& = c26c&   ' 0.2.0-e: första rockfärg = typens rock
                                 If c26c& = spGeneralRed& Then c26redOK = 1
                                 If c26c& = spGoldYellow& Then c26goldOK = 1
                             End If
-                            If c26y >= Int(ESH * 0.85) And c26c& = spBootBlack& Then c26zone = c26zone Or 8
+                            If c26y >= Int(ESH * 0.85) And (c26c& = spBootBlack& Or c26c& = spWolfDark& Or c26c& = spBearDark&) Then c26zone = c26zone Or 8   ' 0.3.0-c: wolf/bear legs are fur/hide-dark, not boots
                             If c26y < Int(ESH * 0.2) And c26c& = spFeatherWhite& Then c26featherOK = 1
                         Next c26x
                     Next c26y
                     _Dest display&
+                    c26dbgZ$ = c26dbgZ$ + LTrim$(Str$(c26j)) + ":" + LTrim$(Str$(c26zone)) + " "
+                    c26dbgC$ = c26dbgC$ + LTrim$(Str$(c26j)) + ":0x" + Hex$(c26coat&) + " "
                     If c26zone = 15 Then c26ok = c26ok + 1
                     If c26j = ET_GENERAL And c26redOK = 1 And c26featherOK = 1 Then c26ok = c26ok + 1
                     ' 0.2.0-e: per-typ rockfärg — F blå / U vitaktig / O marinblå / K gamla blå / G röd
@@ -11973,16 +12257,20 @@ SelftestDrive:
                     If c26j = ET_OFFICER And c26coat& = spOfficerBlue& Then c26ok = c26ok + 1
                     If c26j = ET_CAPTAIN And c26coat& = spCaptainBlue& Then c26ok = c26ok + 1
                     If c26j = ET_GENERAL And c26coat& = spGeneralRed& Then c26ok = c26ok + 1
+                    ' 0.3.0-c conscious edit: forest types carry their own body color in zone C
+                    If c26j = ET_WOLF And c26coat& = spWolfFur& Then c26ok = c26ok + 1
+                    If c26j = ET_BEAR And c26coat& = spBearHide& Then c26ok = c26ok + 1
+                    If c26j = ET_PATROL And c26coat& = spPatrolCoat& Then c26ok = c26ok + 1
                     If c26j <> ET_GENERAL And c26j <> ET_CAPTAIN And c26goldOK = 1 Then c26bad = 1   ' guld bara K+G
                     If c26j <> ET_GENERAL And c26redOK = 1 Then c26bad = 1   ' röd rock bara G
                     If c26j <> ET_GENERAL And c26featherOK = 1 Then c26bad = 1
                 Next c26j
-                If c26ok = 11 And c26bad = 0 Then
-                    stMsg$ = "PASS 6e-s4-zones (alla 5 typer: zon A hatt + B ansikte + C rock + D stövlar; VARJE typ sin beslutade rockfärg (0.2.0-e.4: F grå/U grön/O vit/K blå/G röd); G ensam röd+fjäder; guld bara K/G)"
+                If c26ok = 17 And c26bad = 0 Then   ' 0.3.0-c: 11 Danish + 3 forest zones + 3 forest coats
+                    stMsg$ = "PASS 6e-s4-zones (alla 8 typer: zon A hatt/öron + B ansikte + C rock/päls + D ben/stövlar; VARJE typ sin beslutade kroppsfärg (F grå/U grön/O vit/K blå/G röd/W päls/R huda/P blå uniform); G ensam röd+fjäder; guld bara K/G)"
                     Gosub STLog
                     testFlag = 3: testT0 = Timer: c26i = 0
                 Else
-                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/11 bad=" + Str$(c26bad)
+                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/17 bad=" + Str$(c26bad) + " zones=" + c26dbgZ$ + " coats=" + c26dbgC$
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -12604,12 +12892,12 @@ SelftestDrive:
                         c27i = 2
                     End If
                 ElseIf c27i = 2 Then
-                    If c27ok = 6 Then   ' 5 types patrol + 1 ALERT pass
-                        stMsg$ = "PASS 6f-b-eyes-in-zoneB (all 5 types incl G 1.4x + ALERT red: both eyes found, every eye pixel maps back into ZONE B face span of the sprite buffer, 0 outside — shared EnemyEyeRect placement)"
+                    If c27ok = ET_COUNT + 1 Then   ' 0.3.0-c: all 8 types patrol + 1 ALERT pass
+                        stMsg$ = "PASS 6f-b-eyes-in-zoneB (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: both eyes found, every eye pixel maps back into ZONE B face span of the sprite buffer, 0 outside — shared EnemyEyeRect placement)"
                         Gosub STLog
                         testFlag = 3: testT0 = Timer: c27i = 0
                     Else
-                        stMsg$ = "FAIL 6f-b ok=" + Str$(c27ok) + "/6 type=" + Str$(c27j) + " eyeN=" + Str$(c27eyeN) + " bad=" + Str$(c27eyeBad) + " L=" + Str$(c27eyeL) + " R=" + Str$(c27eyeR) + " eyeType=" + Str$(c27eyeType)
+                        stMsg$ = "FAIL 6f-b ok=" + Str$(c27ok) + "/" + Str$(ET_COUNT + 1) + " type=" + Str$(c27j) + " eyeN=" + Str$(c27eyeN) + " bad=" + Str$(c27eyeBad) + " L=" + Str$(c27eyeL) + " R=" + Str$(c27eyeR) + " eyeType=" + Str$(c27eyeType)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -18114,7 +18402,7 @@ SelftestDrive:
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0
+                    testPhase = 101: testT0 = Timer: testFlag = 0   ' 0.3.0-c: chain 100 -> 101 -> ... -> 106 -> fas12
                 Else
                     stMsg$ = "FAIL 15h-danish-pixel-identity ok=" + Str$(c100ok) + "/2 h=" + Str$(c100h&) + " bh=" + Str$(c100bh&) + " rh=" + Str$(c100rh&) + " ref=" + Str$(c100ref& <> 0)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -18122,6 +18410,312 @@ SelftestDrive:
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15h-danish-pixel-identity timeout done=" + Str$(c100done) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 101  ' 0.3.0-c pack-yip propagation: one wolf spots the player -> ONE roar via the SHARED
+                  ' roar channel wakes the wolves within etRoarR!(WOLF); they switch PATROLL->JAKT
+                  ' after a 0.3-0.5 s seeded reaction delay and converge on the SHOUT origin
+                  ' (never the player's live position); a wolf outside the radius stays calm.
+            If testFlag = 0 Then
+                c101map$ = "/tmp/schleswig_30c101.map"
+                c101f = FreeFile
+                Open c101map$ For Output As #c101f
+                Print #c101f, String$(16, "#")
+                For c101i = 1 To 13: Print #c101f, "#" + String$(14, ".") + "#": Next c101i
+                Print #c101f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c101f, String$(16, "#")
+                Close #c101f
+                mapFile$ = c101map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
+                px = 8.5: py = 11.5: angle = -_Pi / 2: pitch = 0: hp = 100
+                aiSeed& = 4242   ' seeded AiRnd# for the wake delays
+                enX(0) = 8.5: enY(0) = 8.5     ' spotter: dist 3 to player, LOS -> sight-wake + roar
+                enX(1) = 8.5: enY(1) = 2.5     ' dist to player 9 (no sight), to w0 6 <= roarR 8 -> yip-woken
+                enX(2) = 14.5: enY(2) = 8.5    ' dist to player 6.7 (no sight), to w0 6 -> yip-woken
+                enX(3) = 1.5: enY(3) = 1.5     ' dist to w0 9.9 > 8 -> stays PATROLL
+                For c101i = 0 To 3
+                    enActive(c101i) = 1: enType(c101i) = ET_WOLF
+                    enHP(c101i) = etHP(ET_WOLF): enDmg(c101i) = etDmg(ET_WOLF): enSpd(c101i) = 0
+                    enState(c101i) = 0: enSeen(c101i) = 0: enFireT(c101i) = Timer + 99: enZigT(c101i) = Timer + 99
+                    enLx(c101i) = enX(c101i): enLy(c101i) = enY(c101i): enRoared(c101i) = 0
+                    enWindOn(c101i) = 0: enWakeP(c101i) = 0: enChargeT!(c101i) = 0: enZ(c101i) = 0
+                Next c101i
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c101roar0 = roarCount
+                c101armed = 0: c101seen& = 0: c101moveT! = -1
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If enWakeP(1) = 1 And enState(1) = 0 And c101armed = 0 Then
+                    c101armed = 1: c101armT! = Timer - testT0
+                End If
+                If enState(1) = 1 And c101seen& = 0 Then c101seen& = 1: c101moveT! = Timer - testT0
+                If Timer - testT0 > 2 Then
+                    c101ok = 0
+                    If enState(0) = 1 Then c101ok = c101ok + 1   ' spotter sight-woken to JAKT
+                    If enState(1) = 1 And enState(2) = 1 Then c101ok = c101ok + 1   ' pack yip-woken to JAKT
+                    If enState(3) = 0 Then c101ok = c101ok + 1   ' outside roar radius stays calm
+                    If Abs(enLx(1) - 8.5) < 0.01 And Abs(enLy(1) - 8.5) < 0.01 Then c101ok = c101ok + 1   ' converge on the SHOUT origin, not the player
+                    If roarCount - c101roar0 = 1 Then c101ok = c101ok + 1   ' exactly ONE roar (shared channel, no cascade)
+                    If c101armed = 1 And c101moveT! >= 0.25 And c101moveT! <= 0.9 Then c101ok = c101ok + 1   ' reaction delay 0.3-0.5 s
+                    dtOverride! = 0
+                    If c101ok = 6 Then
+                        _SaveImage "docs/dumps/0.3.0-c_wolf.bmp", display&   ' captain's eye test (FOREST, wolf pack)
+                        stMsg$ = "PASS 16a-pack-yip (spotter JAKT; pack woken to JAKT after " + LTrim$(Str$(Int(c101moveT! * 100) / 100)) + " s (0.3-0.5 s delay); out-of-radius wolf calm; enLx/enLy = shout origin (8.5,8.5); roarCount delta = 1 exactly; dump docs/dumps/0.3.0-c_wolf.bmp)"
+                        Gosub STLog
+                        testPhase = 102: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 16a-pack-yip ok=" + Str$(c101ok) + "/6 s0=" + Str$(enState(0)) + " s1=" + Str$(enState(1)) + " s2=" + Str$(enState(2)) + " s3=" + Str$(enState(3)) + " lx=" + LTrim$(Str$(enLx(1))) + " ly=" + LTrim$(Str$(enLy(1))) + " roarD=" + Str$(roarCount - c101roar0) + " moveT=" + LTrim$(Str$(c101moveT!)) + " armed=" + Str$(c101armed)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 102  ' 0.3.0-c bear windup gate: a JAKT bear at range FIRST winds up >= 0.8 s (rears up:
+                  ' enZ > 0, NO movement) — the lunge charge can only start after the windup elapsed
+            If testFlag = 0 Then
+                mapFile$ = "/tmp/schleswig_30c101.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
+                px = 8.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100
+                enX(0) = 8.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_BEAR   ' dist 4 < 6, LOS -> JAKT
+                enHP(0) = etHP(ET_BEAR): enDmg(0) = etDmg(ET_BEAR): enSpd(0) = etSpd!(ET_BEAR)
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                enWindOn(0) = 0: enChargeT!(0) = 0: enZ(0) = 0: enWakeP(0) = 0
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c102x0! = 8.5: c102y0! = 10.5: c102firstMove! = -1: c102moved! = 0
+                c102wind = 0: c102scan = 0: c102dump = 0: c102midMoved! = -1: c102z! = 0
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                c102moved! = Sqr((enX(0) - c102x0!) ^ 2 + (enY(0) - c102y0!) ^ 2)
+                If c102firstMove! < 0 And c102moved! > 0.05 Then c102firstMove! = Timer - testT0
+                If enWindOn(0) = 1 Then c102wind = 1
+                If Timer - testT0 >= 0.4 And c102dump = 0 And enWindOn(0) = 1 Then
+                    c102dump = 1: c102scan = 1
+                    c102midMoved! = c102moved!: c102z! = enZ(0)
+                    _SaveImage "docs/dumps/0.3.0-c_bear_windup.bmp", display&   ' captain's eye test (bear rearing, enZ raised)
+                End If
+                If Timer - testT0 > 1.8 Then
+                    c102ok = 0
+                    If c102wind = 1 Then c102ok = c102ok + 1   ' windup state observed
+                    If c102scan = 1 And c102midMoved! <= 0.05 And c102z! > 0 Then c102ok = c102ok + 1   ' at 0.4 s: rearing (enZ>0), still unmoved
+                    If c102firstMove! >= 0.7 And c102firstMove! <= 1.6 Then c102ok = c102ok + 1   ' lunge starts only after the >= 0.8 s windup
+                    If c102moved! > 0.3 Then c102ok = c102ok + 1   ' the charge actually moved the bear
+                    dtOverride! = 0
+                    If c102ok = 4 Then
+                        stMsg$ = "PASS 16b-bear-windup (windup observed; at 0.4 s unmoved + rearing enZ=" + LTrim$(Str$(c102z!)) + "; first move at " + LTrim$(Str$(Int(c102firstMove! * 100) / 100)) + " s >= 0.8 windup; total moved " + LTrim$(Str$(Int(c102moved! * 100) / 100)) + " cells; dump docs/dumps/0.3.0-c_bear_windup.bmp)"
+                        Gosub STLog
+                        testPhase = 103: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 16b-bear-windup ok=" + Str$(c102ok) + "/4 wind=" + Str$(c102wind) + " midMoved=" + LTrim$(Str$(c102midMoved!)) + " z=" + LTrim$(Str$(c102z!)) + " firstMove=" + LTrim$(Str$(c102firstMove!)) + " moved=" + LTrim$(Str$(c102moved!))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 103  ' 0.3.0-c patrol fire gate: an UNDETECTED patrol (LOS but dist > 6, still PATROLL)
+                  ' fires ZERO shots over 2 s (6M FIX 2 applies to the new type); after promotion
+                  ' to JAKT the first ball lands only after arm 1.0 s + windup 0.5 s, windup observed
+            If testFlag = 0 Then
+                mapFile$ = "/tmp/schleswig_30c101.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 8.5: enActive(0) = 1: enType(0) = ET_PATROL   ' dist 8: in fire band 3-9, beyond detect 6
+                enHP(0) = etHP(ET_PATROL): enDmg(0) = etDmg(ET_PATROL): enSpd(0) = 0
+                enState(0) = 0: enSeen(0) = 0: enFireT(0) = 0: enZigT(0) = Timer + 99: enWindOn(0) = 0: enZ(0) = 0
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c103shots = 0: c103shots0 = projEnemySpawned: c103wind = 0: c103firstShot! = -1
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If projEnemySpawned > c103shots0 Then c103shots = c103shots + 1   ' any shot while PATROLL = violation
+                If Timer - testT0 > 2 Then
+                    testFlag = 2: testT0 = Timer
+                    enState(0) = 1: enSeen(0) = 1: enFireT(0) = Timer + 1   ' promote exactly as pass 1 would
+                    c103shots0 = projEnemySpawned
+                End If
+            ElseIf testFlag = 2 Then
+                If enWindOn(0) = 1 Then c103wind = 1
+                If c103firstShot! < 0 And projEnemySpawned > c103shots0 Then c103firstShot! = Timer - testT0
+                If Timer - testT0 > 3 Then
+                    c103ok = 0
+                    If c103shots = 0 Then c103ok = c103ok + 1   ' undetected patrol never fired
+                    If c103wind = 1 Then c103ok = c103ok + 1   ' aim/windup frame observed before the shot
+                    If c103firstShot! >= 1.4 And c103firstShot! <= 2.6 Then c103ok = c103ok + 1   ' first ball only after arm 1.0 s + windup 0.5 s
+                    dtOverride! = 0
+                    If c103ok = 3 Then
+                        stMsg$ = "PASS 16c-patrol-fire-gate (PATROLL with LOS at dist 8: 0 shots in 2 s; after JAKT promotion: windup observed, first ball at " + LTrim$(Str$(Int(c103firstShot! * 100) / 100)) + " s >= 1.4)"
+                        Gosub STLog
+                        testPhase = 104: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 16c-patrol-fire-gate ok=" + Str$(c103ok) + "/3 shots=" + Str$(c103shots) + " wind=" + Str$(c103wind) + " firstShot=" + LTrim$(Str$(c103firstShot!))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 104  ' 0.3.0-c death anim + corpses: kill a wolf -> corpse decal at the death cell next
+                  ' frame; fall frame 2 -> 3 after CORPSE_FALL_T! s; blood pixels render; persists
+                  ' 60 s sim; cap CORPSE_MAX; a nearer living sprite draws OVER the corpse
+                  ' (z-order); FOREST profile shades the corpse by light!(cell)
+            If testFlag = 0 Then
+                c101map$ = "/tmp/schleswig_30c104.map"
+                c101f = FreeFile
+                Open c101map$ For Output As #c101f
+                Print #c101f, String$(16, "#")
+                For c101i = 1 To 13
+                    If c101i = 3 Then Print #c101f, "#..p...........#" Else Print #c101f, "#" + String$(14, ".") + "#"
+                Next c101i
+                Print #c101f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"
+                Print #c101f, String$(16, "#")
+                Close #c101f
+                mapFile$ = c101map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
+                px = 8.5: py = 13.5: angle = -_Pi / 2: pitch = 0: hp = 100
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                enX(0) = 8.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_WOLF   ' kill target, dark cell (8,10)
+                enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                enX(1) = 8.5: enY(1) = 12.5: enActive(1) = 1: enType(1) = ET_FOOT   ' living decoy, NEARER, same ray
+                enHP(1) = etHP(ET_FOOT): enSpd(1) = 0: enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
+                hitE = 0: hitDmg = 99: hitMelee = 0: Gosub EnemyTakeHit   ' kill the wolf -> AddCorpse
+                c104at! = 30 / 60: c104scan = 0: c104rset = 0: c104enZi = -1: c104corpZi = -1: c104blood = 0
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And c104scan = 1 Then
+                c104ok = 0
+                If corpN = 1 And Abs(corpX(0) - 8.5) < 0.01 And Abs(corpY(0) - 10.5) < 0.01 And enActive(0) = 0 Then c104ok = c104ok + 1   ' corpse at death cell, enemy gone
+                If lastCorpseFrame = 3 Then c104ok = c104ok + 1   ' fall anim (0.3 s) done -> persistent frame 3
+                If c104blood > 5 Then c104ok = c104ok + 1   ' corpse decal rendered (red-dominant blood px)
+                If lastCorpseBkt = 0 Then c104ok = c104ok + 1   ' dark cell -> floor shade bucket (FOREST shading active)
+                If c104corpZi >= 0 And c104enZi > c104corpZi Then c104ok = c104ok + 1   ' nearer living sprite drawn AFTER = OVER the corpse
+                ' lit-cell cache proof: light!(3,3)=1 (the 'p'), bucket-15 cache clearly brighter than bucket-0
+                c104dark! = light!(8, 10): c104lit! = light!(3, 3)
+                shcEt = ET_WOLF: shcFr = 3: shcBkt = 0
+                If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
+                c104lumLit! = -1: c104lumDark! = -1: c104px = -1: c104py = -1
+                c104img& = shcBuf&(ET_WOLF, 3, SHADE_BUCKETS - 1)
+                If c104img& = 0 Then shcBkt = SHADE_BUCKETS - 1: shcEt = ET_WOLF: shcFr = 3: Gosub BuildShadedSprite: c104img& = shcBuf&(ET_WOLF, 3, SHADE_BUCKETS - 1)
+                _Source c104img&
+                For c104y = 0 To ESH - 1
+                    For c104x = 0 To ESW - 1
+                        c104p& = Point(c104x, c104y)
+                        If c104p& <> 0 And c104lumLit! < 0 Then
+                            c104lumLit! = _Red32(c104p&) + _Green32(c104p&) + _Blue32(c104p&)
+                            c104px = c104x: c104py = c104y
+                        End If
+                    Next c104x
+                Next c104y
+                c104img& = shcBuf&(ET_WOLF, 3, 0)
+                _Source c104img&
+                c104p& = Point(c104px, c104py)
+                c104lumDark! = _Red32(c104p&) + _Green32(c104p&) + _Blue32(c104p&)
+                _Source display&
+                If c104lit! > 0.99 And c104dark! = 0 And c104lumLit! > 0 And c104lumLit! > c104lumDark! * 2 Then c104ok = c104ok + 1   ' FOREST shades corpse frames by light!(cell)
+                If c104ok = 6 Then
+                    testFlag = 2: c104t60! = simT! + 60   ' persist 60 s sim, then cap check
+                Else
+                    stMsg$ = "FAIL 16d-corpse ok=" + Str$(c104ok) + "/6 corpN=" + Str$(corpN) + " frame=" + Str$(lastCorpseFrame) + " blood=" + Str$(c104blood) + " bkt=" + Str$(lastCorpseBkt) + " enZi=" + Str$(c104enZi) + " corpZi=" + Str$(c104corpZi) + " lit=" + LTrim$(Str$(c104lit!)) + " lum=" + Str$(Int(c104lumLit!)) + "/" + Str$(Int(c104lumDark!))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 2 And simT! >= c104t60! Then
+                c104ok = 0
+                If corpN = 1 Then c104ok = c104ok + 1   ' corpse still there after 60 s sim
+                For c104i = 0 To 24   ' cap: 25 more corpses -> corpN caps at CORPSE_MAX (oldest despawn)
+                    enX(0) = 2.5 + (c104i Mod 5): enY(0) = 2.5 + (c104i \ 5): enType(0) = ET_FOOT
+                    hitE = 0: Gosub AddCorpse
+                Next c104i
+                If corpN = CORPSE_MAX Then c104ok = c104ok + 1
+                dtOverride! = 0
+                If c104ok = 2 Then
+                    _SaveImage "docs/dumps/0.3.0-c_corpse.bmp", display&   ' captain's eye test (corpse decal)
+                    stMsg$ = "PASS 16d-corpse (corpse at death cell, enemy deactivated; fall frame->3; blood px rendered; persists 60 s sim; cap 20 enforced; nearer living sprite drawn OVER it (enZi>corpZi); FOREST-shaded by light! (dark cell bucket 0, lit cell bucket 15 cache brighter); dump docs/dumps/0.3.0-c_corpse.bmp)"
+                    Gosub STLog
+                    testPhase = 105: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 16d-corpse-persist ok=" + Str$(c104ok) + "/2 corpN=" + Str$(corpN) + " want=" + Str$(CORPSE_MAX)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 120 Then
+                stMsg$ = "FAIL 16d-corpse timeout flag=" + Str$(testFlag) + " scan=" + Str$(c104scan) + " simT=" + LTrim$(Str$(simT!))
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two 1px RGB(255,220,60) pixels
+                  ' in the sprite rect, no halo ring (FOREST profile, default.map, fire cell)
+            If testFlag = 0 Then
+                dtOverride! = 1 / 60
+                simT! = 0
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
+                px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100
+                enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_WOLF
+                enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0
+                enFireT(0) = Timer + 999: enZigT(0) = Timer + 999
+                areaProfile = PROFILE_FOREST
+                c105at! = 120 / 60: c105scan = 0: c105rset = 0: c105eyes = -1
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And c105scan = 1 Then
+                dtOverride! = 0
+                If c105eyes = 2 Then
+                    stMsg$ = "PASS 16e-wolf-eye-dots (FOREST wolf sprite rect: exactly 2 px of RGB(255,220,60) = two 1px eye dots, no halo ring)"
+                    Gosub STLog
+                    testPhase = 106: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 16e-wolf-eye-dots eyes=" + Str$(c105eyes) + " (want 2)"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf Timer - testT0 > 60 Then
+                stMsg$ = "FAIL 16e-wolf-eye-dots timeout scan=" + Str$(c105scan) + " rset=" + Str$(c105rset) + " simT=" + LTrim$(Str$(simT!))
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 106  ' 0.3.0-c default.map carries >= 1 spawn marker of EACH new forest type (AGENTS.md rule)
+            If testFlag = 0 Then
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                c106w = 0: c106r = 0: c106p = 0
+                For c104i = 0 To spEnN - 1
+                    If spEnT(c104i) = ET_WOLF Then c106w = c106w + 1
+                    If spEnT(c104i) = ET_BEAR Then c106r = c106r + 1
+                    If spEnT(c104i) = ET_PATROL Then c106p = c106p + 1
+                Next c104i
+                If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 8 Then
+                    stMsg$ = "PASS 16f-default-map-forest-spawns (default.map: W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + ", ET_COUNT=" + Str$(ET_COUNT) + ")"
+                    Gosub STLog
+                    ' chain end: 106 -> fas12
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
+                    For c83x = 0 To WP_COUNT - 1: wpOwned(c83x) = 0: Next c83x
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 6: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    popupMsg$ = "": popupT0! = -99
+                    areaProfile = AREA_PROFILE_DEFAULT
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 16f-default-map-forest-spawns W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + " ET_COUNT=" + Str$(ET_COUNT)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
             End If
     End Select
     Return

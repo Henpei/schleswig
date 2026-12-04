@@ -4,10 +4,11 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-b.1 LIGHT-ENGINE HOTFIX (AREA_PROFILE_DEFAULT =
-PROFILE_DANISH — campaign maps have no p/w lights; FOREST-profile lightmap
-shading of enemy sprites; 1px eye dots, halo removed; selftest phases
-98-100). Next: 0.3.0-c FOREST-ENEMIES per docs/AREA-BRIEF-SKOGEN.md.
+Working on: 0.3.0-c FOREST-ENEMIES (wolf/bear/patrol register rows +
+procedural sprites, pack-yip via the shared roar channel, bear windup
+lunge, death-anim frames + persistent corpse decals cap 20; map chars
+'W' wolf / 'R' bear / 'P' patrol; selftest phases 101-106). Next:
+0.3.0-d FOREST-WEAPON (jaktarmborst crossbow) per docs/AREA-BRIEF-SKOGEN.md.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
@@ -216,6 +217,7 @@ enemies, lowercase = keys:
   '#' wall    '.' floor    ' ' out-of-bounds (wall in BFS/render)
   'S' player start
   'F' FOOT  'O' OFFICER  'U' MUSKETEER  'K' CAPTAIN  'G' GENERAL (enemy spawns)
+  'W' WOLF  'R' BEAR  'P' FOREST PATROL (0.3.0-c forest enemies)
   'M' medkit   'A' ammo pickup TYPE 1 (musköt)
   'd' wood door (E always opens)   '1' bronze  '2' silver  '3' gold door (E + key)
   'b' bronze key   's' silver key   'g' gold key
@@ -239,7 +241,7 @@ Row length = width, row count = height. Historical maps: at least 64x64
 (shipped test map: schleswig/maps/test64.map; MAP_MAX=128 is only the input
 read cap — the committed arrays are REDIM'd to the real map size in ParseMap).
 5E CHAR SEMANTICS (single source): ParseMap NORMALIZES every spawn/item char
-(S/F/O/U/K/G/M/A/b/s/g/p/w) to '.' at commit, so a parsed grid only ever contains
+(S/F/O/U/K/G/W/R/P/M/A/b/s/g/p/w/y/m/f/k/c/B/C/D) to '.' at commit, so a parsed grid only ever contains
 '#', '.', ' ' (OOB=wall) and door chars. WallChar%/DoorChar% own the meaning of
 a char; Solid% (built on them) is the ONLY collision/render query — render
 DDA, LOS, projectiles, BFS and movement all go through it, so render and
