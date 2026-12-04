@@ -4,15 +4,18 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-d FOREST-WEAPON (jaktarmborst / hunting crossbow:
-WP_CROSSBOW register row — silent fire (no SoundWake/roar on shot OR
-bolt hit), PR_BOLT projectile (slower/straighter than musket ball, own
-shaft+head sprite, FOREST lightmap shading), ammo type 5 bolts with
-map chars 'x' (weapon) / 'q' (bolt pickup — the card's 'b' collides
-with the bronze KEY char, 'q' = quarrel was shipped instead), weapon
-key 6, HUD ammo panel extended, default.map carries one of each;
-selftest phases 107-112). Next: 0.3.0-e FOREST-MAPS (the five forest
-maps + jagarstuga + levels.lst -> 10) per docs/AREA-BRIEF-SKOGEN.md.
+Working on: 0.3.0-e FOREST CONTENT (DONE in this pass): maps/forest01..05.map
+(the five forest maps, 64x64, locked-halves chain stand-ins 'b'+'1'),
+maps/levels.lst -> 10 lines with a 3rd profile field (FOREST x5, DANISH x5,
+cap LVL_MAX=30), per-level light profile applied in LoadMapAuto before
+ParseMap/BuildLightmap, the FOREST spawn invariant (only map-declared W/R/P
+may ever exist on a FOREST-profile level; lvlProf gates SpawnEnemies), the
+entity pool raised to EN_MAX=16 (forest05 declares 13 enemies), the crossbow
+HUD name locked to English "HUNTING CROSSBOW", selftest phases 113-118.
+Next: 0.3.0-f — exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY register
+types, exit-door machinery) + the score rework, per docs/AREA-BRIEF-FOREST.md
+section 4. Briefs: docs/AREA-BRIEF-FOREST.md (v2.1, renamed from
+AREA-BRIEF-SKOGEN.md), docs/GRAPHICS-BRIEF.md v2, docs/MUSIC-BRIEF.md v2.1.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
@@ -207,7 +210,7 @@ Never mentioned in README.
 Load a map: `./schleswig path/to/map.map`. NO arg = `maps/default.map`
 — the shipped 64x64 TEST ARENA (sealed border, 20x20 center room with a mid
 wall row, an L-corridor block, an 8-cell straight street; S=(32,37); every
-register enemy type F/O/U/K/G placed at least once; no keys/doors). Purpose:
+register enemy type F/O/U/K/G/W/R/P placed at least once; no keys/doors). Purpose:
 combat-logic testing (mortar/grenade arcs, projectile flight, dodge in tight
 corridors, musket sightlines) — NOT story. WHEN A NEW ENEMY TYPE IS ADDED TO
 THE REGISTER: UPDATE maps/default.map with at least one spawn of it.
@@ -232,8 +235,14 @@ spLX/spLY/spLT, lightmap built once in ParseMap via BuildLightmap):
 6A WEAPON/AMMO CHARS (6A — same normalize-to-'.' rule, no collisions with the
 chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' HANDKANON
+  'x' HUNTING CROSSBOW (0.3.0-d, weapon key 6)
   'B' ammo type 2 (blunderbuss)   'C' ammo type 3 (maskingevär)   'D' ammo type 4 (handkanon)
+  'q' ammo type 5 (bolts / quarrels, +6 capped at 20 — 0.3.0-d; 'b' was
+  impossible: it is already the bronze KEY char)
   ('A' stays ammo type 1 = musköt.)
+Forest maps additionally use W/R/P (enemies), p/w (lights), b/'1' (chain
+stand-ins) — see the campaign-maps section; the full forest char whitelist
+for forest01-05 is enforced by selftest 18a.
 6B CASE-SENSITIVITY (empirically verified — do NOT "fix"): QB64-PE string
 comparisons (=) and Select Case are CASE-SENSITIVE (test program: 'k' matches
 Case "k", not Case "K"; "d" = "D" is FALSE). So the pairs 'k' (weapon) vs 'K'
@@ -294,12 +303,35 @@ LoadMapAuto always runs before the first render frame.
 broken levels.lst is the SAME loud fatal as maps: "LEVELS FILE NOT FOUND: ..."
 / "INVALID LEVELS LIST line <r>: <why>" + state$ = "fatal" (Q/ESC quits).
 
-## Campaign / levels.lst (Fas 5C)
-File: maps/levels.lst — ONE level per line, format `<file.map>|<display name
-(English)>`, blank lines skipped, file order = play order. DECISION: the
-LAST line of the list = the end of the campaign — clearing it shows the
-victory screen (never a CONTINUE). Map paths resolve like map args (as-is,
-then "schleswig/" prefix). Max 20 levels.
+## Campaign / levels.lst (Fas 5C + 0.3.0-e)
+File: maps/levels.lst — ONE level per line, format
+`<file.map>|<display name (English)>|<profile>` where profile is one of
+DANISH / FOREST / CITADEL (case-insensitive). The profile field is OPTIONAL:
+a 2-field line defaults to DANISH (backward compatible); an unknown profile
+string is the SAME loud fatal as an invalid line ("INVALID LEVELS LIST line
+<r>: unknown profile '<p>' (want DANISH|FOREST|CITADEL)"). Blank lines
+skipped, file order = play order. DECISION: the LAST line of the list = the
+end of the campaign — clearing it shows the victory screen (never a
+CONTINUE). Map paths resolve like map args (as-is, then "schleswig/" prefix).
+Max LVL_MAX = 30 levels (was 20 in 5C; every level array — lvlFile$/lvlName$/
+lvlProfile/lvlTime/lvlScore& — is sized by the Const, the save's svLvl range
+follows it; SAVE_VERSION stays 1, field semantics unchanged). A 30-line list
+parses, a 31-line list fails loudly (selftest 18d).
+PER-LEVEL LIGHT PROFILE (0.3.0-e): LoadMapAuto applies the campaign level's
+profile (lvlProfile(lvlIdx) -> lvlProf + areaProfile) BEFORE ParseMap /
+BuildLightmap, so the lightmap and render use the level's profile. FOREST =
+moonlight profile (ambient RGB(26,32,52), hard floor 0.10, ceiling
+RGB(8,12,24), fog RGB(40,52,80), 'p' fire pool RGB(255,140,40) r6 flicker
+±15% ~7 Hz, 'w' lit window RGB(255,190,90) r4 steady, 1px yellow eyes
+RGB(255,220,60)); DANISH = the exact pre-0.3.0-b look; CITADEL is an
+accepted token that renders as DANISH until the citadel rework ships its
+profile. Single-map and ARENA modes always keep the DANISH default.
+FOREST SPAWN INVARIANT (0.3.0-e): on a FOREST-profile level the ONLY enemy
+types that may ever exist are the map-declared W/R/P. Mechanism: SpawnEnemies
+gates on lvlProf — a declared-less forest level spawns nothing from the
+Danish legacy/mix fill (nSlots=0), and any fill pick < ET_WOLF is converted
+to ET_WOLF, so F/O/U/K/G can never materialize on a forest level (selftest
+18c samples waves + playing frames).
 Flow: MAP CLEARED on a non-final level -> result screen shows
 "NEXT: LVL <n+1>/<total> <name>" + CONTINUE (click/E) -> pendingNext ->
 LoadLevel: new ParseMap via LoadMapAuto + enemy/wave register reset via the
@@ -316,11 +348,48 @@ HUD mode line (HudLevelTag$): campaign "LVL <n>/<total> <name>  MAP <file>
 #<gridhash>  RESTARTS <r>", single "SINGLE <file> #<hash>", arena
 "ARENA <file> #<hash>".
 
-## Campaign maps (6C v1.0 / 6D v1.2 — REAL, Vibe-designed 64x64)
-maps/level01..05.map are the REAL campaign maps (Vibe-designed, machine-
-validated; design doc: maps/SCHLESWIG-CAMPAIGN-MAPS-README.md). All 64x64,
-sealed border, exactly one S, ONLY existing chars (# . S F O U K G M A B C D
-y m f k c b s g 1 2 3). levels.lst:
+## Campaign maps (0.3.0-e: FOREST five at lst positions 1-5, Danish five at 6-10)
+maps/forest01..05.map are the FOREST act maps (Act 1, brief
+docs/AREA-BRIEF-FOREST.md; Vibe-designed, machine-validated). All 64x64,
+sealed border, exactly one S at (32,59) (southern third -> start faces up),
+ONLY these chars: # . S W R P M A b 1 d p w x q m — no Danish enemy chars,
+no silver/gold keys. Common skeleton = the level01/02 locked-halves chain
+stand-in: gate row y=33 all '#' with a 2-wide bronze gate '1' at
+(31,33)+(32,33); the locked zone = everything north of y=33 (BFS with all
+doors closed: key 'b' reachable, ZERO zone cells reachable; gate open: the
+whole zone reachable — selftest 18b). The rusty-iron/exit key machinery is
+pass 0.3.0-f; this pass uses the EXISTING bronze 'b'/'1' as stand-ins.
+  forest01.map|The Forest Path        W x3 (one pack in the arena), R0 P0,
+                                     'x' crossbow on the main path near S
+                                     (reachable with doors closed), q x2,
+                                     M x1, p x1 (burned-farm beacon), b + '1'.
+  forest02.map|The Burned Farms       W x7 (packs 3+4), R x1 (arena holder),
+                                     P x1, q x3, M x2, p x2, b + '1'.
+  forest03.map|The Wolf Dens         W x9 (packs 4+5; the 5-pack holds the
+                                     arena), P x1, R0, q x3, M x2, p x1, b + '1'.
+  forest04.map|The Patrol Road        W x8 (packs 4+4), R x1 (arena), P x2,
+                                     q x3, M x2, p x1, b + '1'.
+  forest05.map|The Hunter's Cabin     W x9 (packs 4+5), R x2 (BOTH bears in
+                                     the arena), P x2. The cabin: tarred-
+                                     timber rectangle with ONE 'w' amber
+                                     window in its south wall (also the entry);
+                                     'm' musket + A x2 INSIDE the cabin (inside
+                                     the locked zone — unreachable with doors
+                                     closed, reachable after the gate). q x4,
+                                     M x3, p x1, 'b' at the fallen hunter's
+                                     spot just south of the gate + '1'.
+Weapon timeline on the forest maps (locked): maps 1-4 = axe + crossbow ONLY
+(no 'm', no 'A'); map 5 = + musket from the cabin. Ammo principle: maps 1-4
+carry bolts 'q' only, map 5 carries 'q' + 'A' (per-map ammo char count <= 10
+— the spawn-pool cap). Enemy spawn invariant: only the declared W/R/P ever
+spawn (see the levels.lst section). Win condition UNCHANGED: level clear =
+all enemies dead.
+maps/level01..05.map are the DANISH maps (6C v1.0 / 6D v1.2 — REAL,
+Vibe-designed, machine-validated; design doc:
+maps/SCHLESWIG-CAMPAIGN-MAPS-README.md), now at lst positions 6-10, profile
+DANISH. All 64x64, sealed border, exactly one S, ONLY existing chars
+(# . S F O U K G M A B C D y m f k c b s g 1 2 3). levels.lst (positions
+6-10):
   level01.map|The Outskirts          v1.2 (6D): LOCKED HALVES — wall row y=33 with a
                                      2-wide bronze gate '1' at (31,33)+(32,33) (+ bonus
                                      shed door '1' at (40,44)); S=(32,59), bronze key

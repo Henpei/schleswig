@@ -1,6 +1,7 @@
 # MADNESS OF URANIBORG — BACKSTORY.md
 
-**The canon reference. Locked the night of 2026-11-28.**
+**The canon reference. Locked the night of 2026-11-28; campaign
+ladder revised 2026-12-04 (v3.3) to the locked 27-map structure.**
 *(Released to the world as SCHLESWING v0.1.0-beta; renamed MADNESS OF
 URANIBORG at the captain's decision the same weekend. The hero is and
 remains the Snapphanen; the old title retired with honors.)*
@@ -30,8 +31,8 @@ and history left the term loose enough to mean anything from guerrilla to
 armed peasant — this reality picks it up). In this world the Snapphanen
 bows to no crown: not Stockholm's, not Copenhagen's. His loyalty is the
 land itself. When Denmark comes to take the fortress and the water begins
-to silver, he is the only one who sees the real enemy — not the war on
-the surface, but the alchemist above it.
+to silver, he is the only one who sees the real enemy — not the war on the
+surface, but the alchemist above it.
 
 His mission, from the first minute: climb through the war and end Tycho.
 The Danish war is the obstacle. The tower is the destination. Every level
@@ -53,8 +54,8 @@ experiment.
 ## The one law: closer to the source, the madder
 
 The whole world sits on one dose-response curve, and it works spatially
-AND biologically — the closer anything is to the mercury's origin, and the
-more of it anything has accumulated, the madder it is.
+AND biologically — the closer anything is to the mercury's origin, and
+the more of it anything has accumulated, the madder it is.
 
 **He poured it down the drain.** That is the creation myth, in five words.
 Seventy-five years of failed experiments, night after night, poured into
@@ -68,8 +69,8 @@ the fortress's drains — the slop that ran down did not listen, it waited.
    the house's genius.
 2. **The forest (outside the walls):** the outflow feeds the stream, and
    the stream feeds the wild. The animals are AFFECTED, not mutated —
-   they ate the rats that came out of the sewers and drank a little of
-   the water. Secondhand exposure, mild erethism: they look almost
+   they ate the rats that came out of the sewers and drank a little of the
+   water. Secondhand exposure, mild erethism: they look almost
    normal but behave wrong — do not flee, twitch, attack without threat.
    Mercury bioaccumulates up the food chain (real ecology), so the
    forest's apex predator is the most affected animal of all.
@@ -79,14 +80,17 @@ the fortress's drains — the slop that ran down did not listen, it waited.
    sense against a lone defender. (Studio note: the first documented
    symptom in this project's history was a soldier who dodged into a
    wall. He had eaten bear.)
-4. **The hattery (a new level in fortress Lund):** period-exact —
-   the secret of mercury carroting of felt reached Northern Europe with
-   the Huguenots at the end of the 17th century; 1676 is timeline-exact.
-   The fortress hatter works the silver baths in bad air, and his men
-   are going quietly, shakily mad. The locked act order meets the SEWERS
-   before this level: the shimmering rats raise the question in act 2,
-   and the hattery answers it in act 4 — the clue arrives as a mystery,
-   leaves as an answer ("THAT is why the rats shimmer").
+4. **The hattery (its own map after the citadel — map 21, the pre-boss
+   into the laboratories):** period-exact — the secret of mercury
+   carroting of felt reached Northern Europe with the Huguenots at the
+   end of the 17th century; 1676 is timeline-exact. The fortress hatter
+   works the silver baths in bad air, and his men are going quietly,
+   shakily mad. The hatter himself is the mid-boss of his map; the
+   general remains the citadel's boss (map 20). The locked order meets
+   the SEWERS before this map: the shimmering rats raise the question
+   there (maps 6-10), and the hattery answers it after the citadel —
+   the clue arrives as a mystery, leaves as an answer ("THAT is why the
+   rats shimmer").
 
 ## The war on the surface
 
@@ -98,13 +102,11 @@ wizards**, and against them, someday, there will be silver bullets.
 
 ## Uraniborg and the ending
 
-The final climb is Tycho's own biography, floor by floor:
-
-- **The cistern room:** where the mercury lives — the foundation it all
-  ran from
-- **The laboratories:** the experiments
-- **The observatory:** the man himself, at the top, with his silver nose
-  and his star charts
+The final climb is Tycho's own biography, step by step. The laboratories
+beneath the castle are their own stretch of the campaign (maps 22-26, the
+experiments, the mercury's ground zero) — and then Uraniborg itself, one
+last map (27): **the observatory**, the man himself at the top, with his
+silver nose and his star charts.
 
 In the tower the player finds **KRUTAL** — Tycho's experimental weapon,
 his own creation, gunpowder alchemy. (Its name reads both ways — krut-
@@ -129,28 +131,30 @@ seconds, the Danish soldiers' dodges become teleports — a man who dodges
 at a wall does not stop at it, he goes THROUGH it. (The first documented
 symptom in this project's history was a soldier who dodged into a wall.
 He had eaten bear. QTD is the far end of that same curve.) It is
-triggered by typing Q-T-D (a move to the F7 key is queued for 0.2.0-d),
-and it is never documented in the README, the release notes, or any
-player-facing material.
+triggered by pressing F7 (typing Q-T-D also works), and it is never
+documented in the README, the release notes, or any player-facing
+material.
 
-## Campaign ladder (design view — act structure LOCKED)
+## Campaign ladder (design view — structure LOCKED, revised 2026-12-04)
 
-Five acts, five levels each (act 4 is the captain's explicit exception:
-six). The order below is the locked play order:
+27 maps in seven areas. The order below is the locked play order:
 
-| Act | Area | Its madness |
+| Maps | Area | Its madness |
 |---|---|---|
-| 1 | The Forest | the affected animals — secondhand madness |
-| 2 | The Sewers | the mutated rats + the Rat King |
-| 3 | The Labyrinth | (its brief will decide) |
-| 4 | Fortress Lund — SIX levels (the five released + the hattery) | the war on the surface + the mad tradesmen |
-| 5 | Uraniborg (the tower) | the mad genius, Tycho himself |
+| 1-5 | The Forest | the affected animals — secondhand madness |
+| 6-10 | The Sewers | the mutated rats + the Rat King |
+| 11-15 | The Labyrinth | (its brief will decide) |
+| 16-20 | Fortress Lund — the Citadel (the five released levels, rebalanced) | the war on the surface |
+| 21 | The Hattery — its OWN map (the hatter as mid-boss; the pre-boss into the laboratories) | the mad tradesmen — the silver baths |
+| 22-26 | The Laboratories | Tycho's experiments under the castle — the mercury's ground zero |
+| 27 | Uraniborg (the tower) | the mad genius, Tycho himself |
 
-(Build order per area is a separate content-pass decision — the acts are
+(Build order per area is a separate content-pass decision — the areas are
 locked, the version mapping is not.) The campaign walks the mercury's
 biography toward the source: symptom in the forest, mystery in the sewers,
-answer in the hattery, source in the tower — and the madness deepens with
-every step toward the drain that started it.
+answer in the hattery, source in the laboratories, and Tycho himself at the
+top of the tower — and the madness deepens with every step toward the
+drain that started it.
 
 ## Rules for future briefs
 

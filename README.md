@@ -5,9 +5,11 @@
 Skåne, autumn 1676 — in an alternative reality. The Danish army is at the
 walls. You have a musket, an axe, and a fortress to hold.
 
-This beta contains the five-level campaign from The Outskirts to The
-Citadel: the core loop — explore, fight, find the bronze, silver and gold
-keys, break the siege line.
+This beta opens with THE FOREST — five moonlit maps of wolves, a bear and
+Danish patrols, where you earn the hunting crossbow on the first path —
+followed by the five Danish siege maps from The Outskirts to The Citadel
+(10 levels total). The core loop: explore, fight, find the keys, break the
+siege line.
 
 ## Play it
 
@@ -34,9 +36,9 @@ folder and the font resolve.
 
 ## What's inside
 - Software raycaster written in modern QB64 BASIC (`Schleswig.bas`, single source file)
-- Five weapons: axe (melee), musket (magazine + reload cycle), blunderbuss,
-  machine musket, hand cannon (lobbed splash) — per-type ammo pools, caps
-  and an N/M HUD readout
+- Six weapons: axe (melee), hunting crossbow (silent bolts), musket
+  (magazine + reload cycle), blunderbuss, machine musket, hand cannon
+  (lobbed splash) — per-type ammo pools, caps and an N/M HUD readout
 - Smarter Danes: they hunt where your shot came from, a woken Dane roars
   and nearby Danes hunt the sound, and every attack is telegraphed — the
   windup is visible before the shot
@@ -61,6 +63,7 @@ can tell them apart at a distance:
 - Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** box, vertical bar mark
 - Ammo `D` (hand cannon): **magenta** box, cross mark
+- Ammo `q` (crossbow bolts): **steel gray** box
 - Medkit `M`: red square box with a white cross
 - Keys `b`/`s`/`g`: key silhouettes in bronze / silver / gold
 - Weapon pickups: their own weapon color with a glint

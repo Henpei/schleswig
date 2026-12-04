@@ -30,12 +30,18 @@ absolute machine paths are hardcoded here.
                                      # /tmp/schleswig_audit.log: enemies/HP, shots, ammo
                                      # pickups per type, pool minimum, starvation events
 
+Checkpoint saves (v0.2.0): CONTINUE / NEW GAME in the main menu. The save
+file's field count follows the current registers — saves from older
+builds are loudly rejected as INCOMPATIBLE (0.3.0-d). Dev note: a
+`schleswig.sav` left in the repo root sabotages the replay suites — keep
+it out during suite runs.
+
 ## Real-input integration test (6G)
 
     python3 tools/replay_test.py path/to/schleswig
 
-runs the normal binary headless (`replay` arg, SDL dummy drivers) through the
-real menu->playing path and asserts movement/sticky/sprint from the telemetry
+runs the normal binary headless (`replay` arg, SDL dummy drivers) through
+the real menu->playing path and asserts movement/sticky/sprint from the telemetry
 log. Keyboard tests must go through this real app path — the selftest's
 injected variables do NOT cover the real `_KeyDown` pipeline (6G regression).
 
@@ -70,8 +76,8 @@ death never advances to the next level. `schleswig --level N` starts the
 campaign at list position N (developer tool). A missing/broken levels.lst is
 a loud fatal like map errors: "LEVELS FILE NOT FOUND" /
 "INVALID LEVELS LIST line <r>: <why>". The shipped maps/level01..05.map are
-temporary 16x16 placeholders (2..8 enemies, difficulty scale in the map
-data) — see AGENTS.md.
+placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
+(clearing REQUIRES opening the gate) — see AGENTS.md.
 
 ## Controls
 
@@ -84,14 +90,17 @@ data) — see AGENTS.md.
 - Mouse: look around. NOTE (Wayland): pointer lock engages on the first mouse
   click in game (the protocol requires a user gesture)
 - Left mouse button: attack / shoot (per weapon)
-- Digit keys 1-5: select owned weapon (unowned = nothing happens); [ and ]: previous/next owned weapon.
+- Digit keys 1-6: select owned weapon (unowned = nothing happens); [ and ]: previous/next owned weapon.
   Switching weapons CANCELS an ongoing reload (magazine stays as it is).
 - R: manual reload (6H) — starts a reload if the current weapon's magazine isn't full
   and its ammo pool > 0. Firing with an empty magazine also auto-starts a reload.
   When the reload finishes the magazine is filled FROM the ammo pool.
 - Weapons (6H magazine system): start with the AXE (melee, no ammo). Pickups in the maps:
   `y` axe, `m` musket, `f` blunderbuss, `k` machine musket, `c` hand cannon
-  (arcing grenade, splash damage). A weapon pickup grants the weapon with a FULL magazine.
+  (arcing grenade, splash damage), `x` JAKTARMBORST (hunting crossbow, 0.3.0-d:
+  damage 4, cooldown 1.75 s, visible bolt projectile — slower and straighter
+  than a musket ball, SILENT: neither the shot nor a bolt hit triggers the
+  roar-aggro wake channel). A weapon pickup grants the weapon with a FULL magazine.
 
   | Weapon | Magazine | Reload | Pool cap |
   |---|---|---|---|
@@ -100,19 +109,22 @@ data) — see AGENTS.md.
   | BLUNDERBUSS (`f`) | 2 | 1.2 s | 16 |
   | MACHINE MUSKET (`k`) | 8 | 2.5 s | 48 |
   | HAND CANNON (`c`) | 1 | 2.2 s | 12 |
+  | JAKTARMBORST (`x`) | per the weapon register | per the weapon register | 20 |
 
+  (The crossbow's magazine/reload values follow the weapon register — see
+  AGENTS.md for the full table; its ammo is bolts, type 5.)
   Ammo pickups per type (6H per-type amounts): `A` musket **+10**, `B` blunderbuss **+4**,
-  `C` machine musket **+12**, `D` hand cannon **+2**
-  (HUD ammo panel shows the WEAPON NAMES with pools, and the weapon line shows
-  `NAME mag/magCap` for magazine weapons:
-  `AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  HAND CANNON:n`).
+  `C` machine musket **+12**, `D` hand cannon **+2**, `q` bolts **+6** (type 5, 0.3.0-d).
+  (The HUD ammo panel always shows every pool, zeros visible, and each owned
+  magazine weapon in the weapon list shows `mag/magCap`
+  (e.g. `2:MUSKET*1/1`). The exact panel string lives in AGENTS.md.)
   Weapons and ammo carry over between campaign levels (only a fresh round resets them;
   RESTART LEVEL keeps weapons and restores ammo to the level-segment start).
 - E: open door (keys needed for 1/2/3 doors)
 - R (on the death screen): restart (campaign: RESTART LEVEL = same level; arena/single: full restart to menu)
-- G: debug, -5 HP
+- G: debug, -5 HP (locked to move to F8 when the grenade pass ships — G becomes the grenade key)
 - ESC: pause/quit
-- Easter egg: type `qtd` while playing for 60 s of QUANTUM MODE (the Danes'
+- Easter egg: press F7 while playing (typing `qtd` also works) for 60 s of QUANTUM MODE (the Danes'
   uncertainty principle is YOURS) — see AGENTS.md
 
 ### Enemy types — who shoots (6F-FULL FIX D)
@@ -128,28 +140,47 @@ within range (same LOS check as detection). FOOT is a pure melee charge.
 | CAPTAIN (`K`) | 12 | yes | ball spd 9, dmg 12 | 0.8 s | 2.5–7 cells | run-and-shoot |
 | GENERAL (`G`) | 25 | yes | mortar, splash 1.5, dmg 25 | 2.0 s | ≤ 12 cells | stops, lobs over obstacles at predicted position |
 
-The GENERAL (boss) shoots most aggressively. Enemy balls are slower than the
-player's (dodgeable) and orange-hot with a white core; see the projectile
+The GENERAL (boss) shoots most aggressively. Enemy balls are slower than
+the player's (dodgeable) and orange-hot with a white core; see the projectile
 legend below.
+
+### Forest enemies (0.3.0-c)
+
+- WOLF (`W`): HP 3, fast pack animal (packs of 3-5), melee lunge. A wolf
+  that spots the player YIPS through the shared roar-aggro channel
+  (0.49 s delay) and every wolf in earshot hunts the cry.
+- BEAR (`R`): HP 40, slow and heavy, melee only; a visible 0.82 s windup
+  telegraphs the charge (three charge steps).
+- FOREST PATROL (`P`): musket-armed Danish FOOT variant; inherits the fire
+  gate + aim frame from 6M — an undetected patrol NEVER fires. The forest
+  act's first ranged threat.
+- Shared: 4-frame death animation; corpses persist as floor decals
+  (cap 20) under the sprites, FOREST-shaded; 1px dot eyes (the halo is gone).
 
 ## Status
 
-Early development, tagged v0.1.0 ("first playable build"): title menu,
-DDA raycast rendering, HP/ammo pickups, shooting with cooldown, enemy AI
-(patrol / hunt / attack state machine with LOS detection and a BFS flow
-field), procedural sound (shot/hit/enemy death/pickup/hurt/detect-alert/
-footsteps via a data-driven registry), death screen with highscore
-(score = 10000 - 10*s - 25*shots - 50*damage, best saved to
-.schleswig_scores.txt; score = 10000 - 5*s - 10*shots - 25*damage), live score
-in the HUD, a win screen on kill-all (click to continue — Wayland locks the
-mouse on that click)
-(result screen with time/shots/damage/score/best), and a 12-phase scripted
-self-test.
+In active development. **v0.2.0-beta released 2026-11-27**: the five
+Citadel levels + corner minimap + full map with fog-of-war, dodge,
+telegraphed enemies, checkpoint saves, the MADNESS OF URANIBORG title
+screen. The 0.3.0 forest act is being built on top: the light engine
+(static lightmap + flicker, FOREST moonlight profile), the forest
+enemies (wolf/bear/patrol) and the JAKTARMBORST crossbow are shipped at
+HEAD ca7c7d4; the scripted self-test suite reports **270 PASS / 0 FAIL**
+(log: /tmp/schleswig_selftest.log).
+Enemy AI: patrol / hunt / attack state machine with LOS detection and a
+BFS flow field; procedural sound (shot/hit/enemy death/pickup/hurt/
+detect-alert/footsteps via a data-driven registry); death screen with
+restart. Score model (6D FIX G): per-level score = 10000 - 5×s - 10×shots
+- 25×damage (min 0, computed from the level segment); the victory screen
+shows the per-level scores and the summed TOTAL; live score = running
+total + current segment; best scores saved to .schleswig_scores.txt.
+Result screen with time/shots/damage/score/best; win screen on kill-all
+(click to continue — Wayland locks the mouse on that click).
 
 ## License
 
-GPLv3 (planned). The license text will be attached as a LICENSE file at the
-1.0 public release; the choice is decided but the file is not added yet.
+- Code: GPL-3.0 (see LICENSE) — shipped since the v0.1.0-beta release.
+- Assets & music: CC BY 4.0 (see LICENSE-ASSETS).
 
 ## Maps (.map files, Fas 5A)
 
@@ -158,7 +189,8 @@ GPLv3 (planned). The license text will be attached as a LICENSE file at the
 
 `maps/default.map` is the shipped 64x64 TEST ARENA: sealed border, a 20x20
 center room with a mid wall row, an L-shaped corridor block, an 8-cell
-straight street, and at least one spawn of every enemy type (F/O/U/K/G).
+straight street, and at least one spawn of every enemy type (the Danish
+F/O/U/K/G and the forest W/R/P since 0.3.0-c).
 It exists for combat-logic testing (mortar arcs, projectile flight, dodge,
 sightlines), not for story. When a new enemy type is added to the register,
 add a spawn of it to this map.
@@ -166,10 +198,15 @@ add a spawn of it to this map.
 One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key):
 `#` wall, `.` floor, ` ` out-of-bounds, `S` player start,
 `F`/`O`/`U`/`K`/`G` = foot/officer/musketeer/captain/general spawn,
+`W`/`R`/`P` = wolf/bear/forest patrol spawn (0.3.0-c),
 `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
 door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
 `y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/hand cannon),
-`B`/`C`/`D` = ammo pickups types 2/3/4.
+`x` = crossbow pickup, `q` = bolt pickup (type 5) (0.3.0-d),
+`B`/`C`/`D` = ammo pickups types 2/3/4,
+`p` = fire pool (warm point light, flicker), `w` = lit window (amber point
+light, steady) (0.3.0-b light chars; both normalize to floor, recorded in
+the light list, lightmap built once in ParseMap).
 See AGENTS.md for the full table.
 
 ### Pickup color legend (6D)
@@ -181,13 +218,13 @@ can tell them apart at a distance:
 - Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** (RGB 110,170,255) box, vertical bar mark
 - Ammo `D` (hand cannon): **magenta** box, cross mark
+- Bolts `q` (crossbow, type 5): per the register — see AGENTS.md
 - Medkit `M`: red **square** box with a centered white cross (square = distinct
   from the rectangular ammo boxes)
 - Keys `b`/`s`/`g`: bronze / silver / gold colored keys
-- Weapon pickups `y`/`m`/`f`/`k`/`c`: keep their own weapon color with a glint
+- Weapon pickups `y`/`m`/`f`/`k`/`c`/`x`: keep their own weapon color with a glint
 
-The HUD ammo panel always shows all four pools by WEAPON NAME
-(`AMMO  MUSKET:n  BLUNDERBUSS:n  MACHINE MUSKET:n  HAND CANNON:n`, zeros visible),
+The HUD ammo panel always shows all pools by weapon name (zeros visible),
 and each owned magazine weapon in the weapon list shows `mag/magCap`
 (e.g. `2:MUSKET*1/1`). The same panel is printed on the result, victory and
 death screens.
@@ -200,3 +237,5 @@ death screens.
   from the player's white balls, visible at range
 - Mortar grenades: dark red in flight; blinking amber ring (enemy) / cyan ring
   (player hand cannon) at the landing cell
+- Crossbow bolts (PR_BOLT, 0.3.0-d): own shaft+head sprite, visible in
+  flight — slower and straighter than a musket ball, FOREST lightmap shaded

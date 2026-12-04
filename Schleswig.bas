@@ -100,7 +100,7 @@ DIM ej18, px18(20), py18(20), pch$(20), pm18, pj1&, pj2&, p18n, hash18&, row18sa
 DIM c19hash&, c19alive, c19seg, c19lvl, c19i, c19x, c19y, c19cnt(5), c19f, c19prAll, c19died, inj19d, inj19v, ok19, f19, r19$, c19ok, c19hud$, c19bfs   ' Fas 5C (level progression) selftest vars
 DIM inj20a, inj20c, c20hud$, c20hash&, c20alive   ' Fas 5D start-menu selftest vars
 DIM c21t0, c21shots, c21corner, c21edge, c21mortar, c21alive, c21i, c21j, c21x, c21y, c21f, c21r$, c21d, c21en, c21killed, c21edgeOK, c21cornerOK, c21mortOK   ' Fas 5D 64x64 runtime-regression selftest vars
-DIM c22m$(6), c22x, c22y, c22i, c22j, c22n, c22bad, c22open, c22bfs, c22f, c22min, c22lvl, c22alive, c22wp, c22wpN, c22wx(8), c22wy(8), c22wd(127, 127), c22dir, c22ok4, c22t, c22ok, c22exp, c22tx, c22ty, c22cx, c22cy, c22nx, c22ny, c22d, c22best, c22bnx, c22bny, c22shots, c22am, c22ammo0, c22bd, c22bi, c22msave, c22maxd, c22c$, c22key$, c22dbgT, ok22, c22hash&   ' Fas 5E selftest vars
+DIM c22m$(11), c22x, c22y, c22i, c22j, c22n, c22bad, c22open, c22bfs, c22f, c22min, c22lvl, c22alive, c22wp, c22wpN, c22wx(8), c22wy(8), c22wd(127, 127), c22dir, c22ok4, c22t, c22ok, c22exp, c22tx, c22ty, c22cx, c22cy, c22nx, c22ny, c22d, c22best, c22bnx, c22bny, c22shots, c22am, c22ammo0, c22bd, c22bi, c22msave, c22maxd, c22c$, c22key$, c22dbgT, ok22, c22hash&   ' Fas 5E selftest vars
 DIM c23key$, c23map$, c23i, c23j, c23w, c23ok, c23h&, c23gx, c23gy, c23am0, c23pe0, c23hop, c23maxhop, c23px, c23py, c23hp0, c23kills0, c23wpOk, c23amOk, c23swOk, c23swMax, c23perOk, c23meleeOk, c23canOk, c23qtdOk, c23dodOk, c23fireOk, c23arnOk, c23t, c23lvlSave, c23mode$, c23a2, c23w0, c23k, c23rl   ' Fas 23 (6A vapen) selftest vars (c23rl: 6M 6b-e reload-armed flag)
 DIM c23f$, c23ln$, c23ch$, c23msg$, c23txt$, c23a, c23b, c23c, c23d, c23m, c23mx, c23my, c23dd, c23ok2, c23dx, c23dy, c23sp   ' 6B-KOMPLETT/6D fas23: 6b-b kanonmål, 6b-f ammo-distribution, 6d-a aim, 6d-c readme
 DIM c24key$, c24map$, c24i, c24j, c24t, c24m, c24ok, c24f, c24wx, c24wy, c24bad, c24x, c24y, dfx, dfy, dfx2, dfy2   ' Fas 24 (6B char-pairs + menu-blink) selftest vars
@@ -124,12 +124,12 @@ DIM c36ok, c36s, c36j, c36exp!, c36got!   ' Fas 36 (6G 6g-e) FaceNearestEnemy se
 DIM c37okA, c37okB, c37okC, c37j, c37above&, c37in&, c37wall&, c37msg$   ' Fas 37 (6M 6m-a) unified-billboard z-order pixel-probe vars
 DIM c38j, c38pr0   ' Fas 38 (6M 6m-b) undetected-enemy-never-fires selftest vars
 DIM c39j, c39hit, c39ok   ' Fas 39 (6M 6m-c) aggro-on-hit selftest vars
-DIM c40i, c40x, c40y, c40sol, c40ok, c40maps$(6), c40exp(6)   ' Fas 40 (0.2.0-a 7a-map-parse) vars — 0.3.0-b: +default.map (7 maps)
-DIM c41i, c41s, c41ok, c41done, c41w&, c41p&, c41x0, c41x1, c41y0, c41y1, c41maps$(5)   ' Fas 41 (7b-minimap bounds+render, all maps) vars
+DIM c40i, c40x, c40y, c40sol, c40ok, c40maps$(11), c40exp(11)   ' Fas 40 (0.2.0-a 7a-map-parse) vars — 0.3.0-b: +default.map (7 maps); 0.3.0-e: +forest01-05 (12 maps)
+DIM c41i, c41s, c41ok, c41done, c41w&, c41p&, c41x0, c41x1, c41y0, c41y1, c41maps$(10)   ' Fas 41 (7b-minimap bounds+render, all maps) vars — 0.3.0-e: +forest01-05 (11 maps)
 DIM c42s, c42ok, c42done, c42w&, c42u&, c42v&, c42vN, c42vPrev, c42step   ' Fas 42 (7c-fog-of-war monotonic) vars
 DIM c43key$, c43s, c43ok, c43done, c43f&, c43m&, c43pr0, c43exp   ' Fas 43 (7d-M-toggle state machine) vars
 DIM c44j, c44s, c44bad, c44ok, c44seed&, c44losWall   ' Fas 44 (0.2.0 W1 wall-clip investigation) vars
-DIM c45i, c45s, c45ok, c45done, c45probe, c45t&, c45tx, c45ty, c45maps$(5), c45expA!, c45dir$   ' Fas 45 (0.2.0-b 7f start-angle rule) vars
+DIM c45i, c45s, c45ok, c45done, c45probe, c45t&, c45tx, c45ty, c45maps$(10), c45expA!, c45dir$   ' Fas 45 (0.2.0-b 7f start-angle rule) vars — 0.3.0-e: +forest01-05 (11 maps)
 DIM c46s, c46ok, c46pe0, c46seen, c46losA, c46losB   ' Fas 46 (0.2.0-c 8a LOS start-cell) vars
 DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind, c47amber   ' Fas 47 (0.2.0-c 8b fire discipline; 0.2.0-c.2: c47amber = no-amber-box probe) vars
 DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
@@ -168,6 +168,10 @@ DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c1
 DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
 DIM c107ok, c107i, c107sw0, c107roar0, c107shots0, c107t!, c107fired, c107dump, c107a5, c108ok, c108maxX!, c108saw, c108died, c108slot, c108dump, c108ms!, c108act, c108inwall, c108prev, c109ok, c109killed, c109corp0, c109slot0, c110ok, c110shots, c110t!, c110second!, c110fired, c110shots0, c111ok, c111a1, c111a2, c111a3, c111a4, c111a5, c111f1, c111f2, c111f3, c111f4, c111f5, c111q, c111i, c112ok, c112x, c112q, c112i   ' 0.3.0-d phases 107-112 (17a-17f) crossbow probe vars
 DIM c107map$, c108map$, c111map$   ' 0.3.0-d phase fixture maps
+DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4), c113eW(4), c113eR(4), c113eP(4), c113q(4), c113mN(4), c113pN(4), c113wN(4), c113aN(4), c113wpM(4), c113wpX(4), c113door(4), c113sol, c113zone, c113zone2, c113openN, c113amN, c113enN, c113alive, c113kills0, c113t, c113s, c113hud$, c113msg$, c113name$(9)   ' 0.3.0-e phases 113-115 (forest maps/chain/roster) vars
+DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e phase 116 render hook (forest lightmap dump + no-true-black scan) vars
+DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
+DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
 ' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
@@ -264,16 +268,17 @@ dummy = _MouseMovementX
 ' so a half-parsed grid can never reach the renderer. Load failure = loud fatal
 ' error screen (state$ = "fatal"), never a silent phantom map.
 Const MAP_MAX = 128
+Const EN_MAX = 16     ' 0.3.0-e FOREST CONTENT: entity-pool slots (was hardcoded 10 = 11 slots; forest05 declares 13 enemies W9+R2+P2, so the pool grows to 16; pickup spawn caps in ParseMap stay at 10)
 DIM SHARED mapRow$(MAP_MAX - 1)
 DIM SHARED mapW, mapH
 DIM SHARED doorOpen%(MAP_MAX - 1, MAP_MAX - 1)
 DIM visited%(MAP_MAX - 1, MAP_MAX - 1)   ' 0.2.0-a fog-of-war: visited cell set (monotonic, reset in ParseMap)
 DIM mapSrc$(MAP_MAX - 1), mapTmp$(MAP_MAX - 1)
-DIM spEnT(10), spEnX(10), spEnY(10), spEnN     ' Fas 5A: enemy spawns from map (F/O/U/K/G)
-DIM spPkX(10), spPkY(10), spPkN                 ' medkits (M)
-DIM spAmX(10), spAmY(10), spAmN                 ' ammo (A)
-DIM spKeyT(10), spKeyX(10), spKeyY(10), spKeyN  ' keys: 1=bronze 2=silver 3=gold (b/s/g)
-DIM keyX(10), keyY(10), keyType(10), keyActive(10)
+DIM spEnT(EN_MAX - 1), spEnX(EN_MAX - 1), spEnY(EN_MAX - 1), spEnN     ' Fas 5A: enemy spawns from map (F/O/U/K/G)
+DIM spPkX(EN_MAX - 1), spPkY(EN_MAX - 1), spPkN                 ' medkits (M)
+DIM spAmX(EN_MAX - 1), spAmY(EN_MAX - 1), spAmN                 ' ammo (A)
+DIM spKeyT(EN_MAX - 1), spKeyX(EN_MAX - 1), spKeyY(EN_MAX - 1), spKeyN  ' keys: 1=bronze 2=silver 3=gold (b/s/g)
+DIM keyX(EN_MAX - 1), keyY(EN_MAX - 1), keyType(EN_MAX - 1), keyActive(EN_MAX - 1)
 DIM hasBronze, hasSilver, hasGold               ' Fas 5A: owned keys
 DIM plStartX, plStartY                          ' player start cell ('S')
 DIM loadedMapFile$, lmPath$, lmOK, pmOK, srcN
@@ -283,8 +288,10 @@ DIM SHARED mapFile$          ' current map file (arg, default, or current campai
 DIM SHARED mapHash&          ' grid hash of the loaded map (HUD tag + selftest)
 DIM SHARED gameMode$         ' "arena" (no arg) / "single" (map arg) / "campaign" / "selftest"
 DIM SHARED lstFile$          ' levels list path (default "maps/levels.lst")
-DIM SHARED lvlFile$(20), lvlName$(20), lvlN, lvlIdx   ' campaign list; lvlIdx = 0-based current level
-DIM SHARED lvlT0, lvlTime(20)                          ' per-level start time / cleared time (s)
+Const LVL_MAX = 30          ' 0.3.0-e: campaign list cap 20 -> 30 (locked 27-map canon leaves headroom; every 20-level array follows this Const)
+DIM SHARED lvlFile$(LVL_MAX - 1), lvlName$(LVL_MAX - 1), lvlProfile(LVL_MAX - 1), lvlN, lvlIdx   ' campaign list; lvlIdx = 0-based current level; lvlProfile = per-level light profile (0.3.0-e)
+DIM SHARED lvlProf          ' 0.3.0-e: profile of the CURRENT level (spawn gate + lighting); set in LoadMapAuto; non-campaign modes = PROFILE_DANISH
+DIM SHARED lvlT0, lvlTime(LVL_MAX - 1)                 ' per-level start time / cleared time (s)
 DIM SHARED segShots, segDmg, segT0, segStartT          ' per-level-segment score snapshot (RESTART LEVEL restores it)
 DIM SHARED restarts, pendingNext                       ' HUD restart counter / CONTINUE->next-level flag
 Const SAVE_VERSION = 1   ' 0.2.0-f JOB 1: checkpoint format version ("schleswig.sav")
@@ -326,12 +333,13 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "6d36917"   ' 0.3.0-d: FOREST-WEAPON — WP_CROSSBOW (jaktarmborst) register row, silent fire (no SoundWake/roar), PR_BOLT projectile, ammo type 5 (bolts, pickup 'q', weapon pickup 'x') (phases 107-112); parent 6d36917 = 0.3.0-c
-' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-SKOGEN.md section 3).
+Const strBuild$ = "ca7c7d4"   ' 0.3.0-e: FOREST CONTENT — maps/forest01-05 + levels.lst 10 lines w/ profile field (cap 30), per-level light profile switch, FOREST spawn invariant, EN_MAX pool 16, crossbow HUD name HUNTING CROSSBOW (phases 113-119); parent ca7c7d4 = 0.3.0-d
+' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-FOREST.md section 3).
 ' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
 ' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
 Const PROFILE_DANISH = 0
 Const PROFILE_FOREST = 1
+Const PROFILE_CITADEL = 2   ' 0.3.0-e: accepted levels.lst profile token; renders as DANISH until the citadel rework pass ships the CITADEL profile + lantern sources (render only special-cases PROFILE_FOREST)
 Const AREA_PROFILE_DEFAULT = PROFILE_DANISH   ' 0.3.0-b.1: campaign maps level01-05 have no p/w lights -> DANISH default (playtest: FOREST default made the whole game dark); per-level FOREST switch lands with the forest maps (0.3.0-e)
 Const LT_MAX = 15                              ' max light sources per map
 Const LT_FIRE = 1                              ' 'p' fire pool: warm RGB(255,140,40), radius 6, flicker +/-15% ~7 Hz
@@ -437,7 +445,7 @@ floorCol& = _RGB32(70, 45, 25)
 DIM wallDist(RW)
 DIM sprDist(RW)   ' 6M FIX 1: per-column WALL depth buffer ONLY — init from wallDist after the wall loop; every sprite column clips against it, but sprites no longer WRITE their depth into it (inter-sprite order is now the unified painter-sorted billboard list sb* below)
 DIM sbK(99), sbI(99), sbT(99), sbD!(99), sbX0(99), sbX1(99), sbY0(99), sbY1(99), sbCX!(99), sbBase!(99), sbH!(99), sbW!(99), sbCol&(99), sbOrd(99), sbN   ' 6M FIX 1: ONE unified billboard list (0=medkit 1=ammo 2=key 3=weapon 4=enemy 5=ball 6=mortar shell), depth-sorted far->near and drawn in that order
-DIM pkX(10), pkY(10), pkActive(10)
+DIM pkX(EN_MAX - 1), pkY(EN_MAX - 1), pkActive(EN_MAX - 1)
 hp = 100
 hpMsg$ = ""
 hpMsgTime = 0
@@ -452,7 +460,7 @@ Const startAmmo = 15       ' 5E ammo-balans: start-ammo 5 -> 15 (~3x, André dog
 ' 6H: den gamla delade pickup-konstanten är borttagen — per-typ amPickup(AMMO_N) i InitWeapons (10/4/12/2)
 Const dbgCellScan = 0      ' 5E: 1 = HUD debug-rad med antal kvarblivna (icke-normaliserade) celltecken (mapBadN, ska vara 0)
 Const dbgEnemyBox = 0      ' 6F FIX A: 1 = DEBUG ONLY — semi-transparent overlay over the whole enemy sprite rect (the "ghost box"); OFF by default, all enemy debug drawing sits behind this flag
-DIM amX(10), amY(10), amActive(10), amT(10)   ' amT = ammoN(1)-typ per pickup (A=1,B=2,C=3,D=4)
+DIM amX(EN_MAX - 1), amY(EN_MAX - 1), amActive(EN_MAX - 1), amT(EN_MAX - 1)   ' amT = ammoN(1)-typ per pickup (A=1,B=2,C=3,D=4)
 ' 6A: ammo delas per AMMO-TYP (1=musköt, 2=blunderbuss, 3=maskingevär, 4=handkanon).
 ' ammoN(1) är samma pool som gamla 'ammo' (musköten). capAmmo per typ.
 ' (Const AMMO_N/WP_* ligger före gun-DIM-raden; se kommentar där.)
@@ -472,20 +480,20 @@ DIM SHARED dtOverride!, simT!, simRunBase!, prMaxStep!              ' 0.2.0-g: f
 Const WP_SWING_DUR! = 3 / 60                                        ' 0.2.0-g: axe swing = 3 frames at 60 fps, now SECONDS (dt-based)
 DIM SHARED chd!, chx, chy, chmx, chmy, chddx, chddy, chsx, chsy, chstepx, chstepy   ' 6B-KOMPLETT CrosshairDDA hjälpvariabler
 DIM SHARED catdx, catdy, catdist, caang, catdistP, catcx, catgy, catrp             ' 6B-KOMPLETT live kanon-markör (render)
-DIM wpX(10), wpY(10), wpT(10), wpActive(10)                     ' live vapen-pickups
+DIM wpX(EN_MAX - 1), wpY(EN_MAX - 1), wpT(EN_MAX - 1), wpActive(EN_MAX - 1)                     ' live vapen-pickups
 DIM wam$, amTi                                                  ' 6D: HUD ammo-sträng / pickup-typ i render
 DIM hudAmmoStr$                                                 ' 0.2.0-l: ammo readout text copy ("N/M") — selftest phase 84 asserts it
 DIM sg$, ls$                                                    ' 6D FIX G: score-rader på död/result-skärmarna
-DIM SHARED doneScore&, lvlScore&(20)   ' 6D FIX G: doneScore& = summa av klara banors lvlScore&; lvlScore&(n) = banans score vid dess slut
-DIM spWpT(10), spWpX(10), spWpY(10), spWpN                      ' vapen-spawns från kartan (y/m/f/k/c)
-DIM spAmT(10)                                                   ' ammoN(1)-typ per spawn (A/B/C/D)
+DIM SHARED doneScore&, lvlScore&(LVL_MAX - 1)   ' 6D FIX G: doneScore& = summa av klara banors lvlScore&; lvlScore&(n) = banans score vid dess slut (0.3.0-e: 20 -> LVL_MAX)
+DIM spWpT(EN_MAX - 1), spWpX(EN_MAX - 1), spWpY(EN_MAX - 1), spWpN                      ' vapen-spawns från kartan (y/m/f/k/c)
+DIM spAmT(EN_MAX - 1)                                                   ' ammoN(1)-typ per spawn (A/B/C/D)
 ' QTD easter egg (permanent feature, see AGENTS.md): skriv "qtd" under spel ->
 ' danskarna teleporterar högfrekvent i sidled i qtdDur! sekunder.
 DIM qtdBuf$, qtdT0, qtdLast$
 ' dodge-glide (6A FIX D): fienden GLIDER till sidled istället för teleport
-DIM enDodgeOn(10)
-DIM enDodgeSX!(10), enDodgeSY!(10), enDodgeTX!(10), enDodgeTY!(10), enDodgeT!(10), enDodgeDur!(10)
-DIM enQtdT!(10)   ' 0.2.0-e JOB 1: per-enemy next autonomous QTD teleport-hop time (0 = re-arm on first quantum frame)
+DIM enDodgeOn(EN_MAX - 1)
+DIM enDodgeSX!(EN_MAX - 1), enDodgeSY!(EN_MAX - 1), enDodgeTX!(EN_MAX - 1), enDodgeTY!(EN_MAX - 1), enDodgeT!(EN_MAX - 1), enDodgeDur!(EN_MAX - 1)
+DIM enQtdT!(EN_MAX - 1)   ' 0.2.0-e JOB 1: per-enemy next autonomous QTD teleport-hop time (0 = re-arm on first quantum frame)
 DIM hitMelee                                                    ' EnemyTakeHit: 1 = melee-hit (lägre dodge-tröskel)
 DIM splX, splY, splT0                                           ' splash-ring fx vid mörser-nedslag
 ammoN(1) = startAmmo
@@ -497,11 +505,11 @@ flashDist = 99
 ' Fas 3/3.1: fiende-pool (samma array-pool-mönster som pickups): pos, aktiv flagga,
 ' hp (3 träffar), skada, hastighet + AI-tillstånd. Startlägen i SpawnEnemies.
 ' enState: 0=PATROLL, 1=JAKT, 2=ANFALL. bfsD = BFS-avståndskarta (flödesfält).
-DIM enX(10), enY(10), enActive(10), enHP(10), enDmg(10), enSpd(10), enLastHit(10)
-DIM enZ(10)                                               ' 6F FIX B: fiendens höjd över golvet (0 = står på golvet; kulträff kräver |prZ-(enZ+0.5)|<0.5)
-DIM enState(10), enSeen(10), enTx(10), enTy(10), enPatrolT(10), enLastSeen(10)
-DIM enLx(10), enLy(10), enCalmT(10), bfsD(MAP_MAX - 1, MAP_MAX - 1), qx(MAP_MAX * MAP_MAX - 1), qy(MAP_MAX * MAP_MAX - 1)
-DIM enRoared(10)                                                              ' 0.2.0-d.2: roar-latch — en väckt Dane ropar EN gång per uppvaknande
+DIM enX(EN_MAX - 1), enY(EN_MAX - 1), enActive(EN_MAX - 1), enHP(EN_MAX - 1), enDmg(EN_MAX - 1), enSpd(EN_MAX - 1), enLastHit(EN_MAX - 1)
+DIM enZ(EN_MAX - 1)                                               ' 6F FIX B: fiendens höjd över golvet (0 = står på golvet; kulträff kräver |prZ-(enZ+0.5)|<0.5)
+DIM enState(EN_MAX - 1), enSeen(EN_MAX - 1), enTx(EN_MAX - 1), enTy(EN_MAX - 1), enPatrolT(EN_MAX - 1), enLastSeen(EN_MAX - 1)
+DIM enLx(EN_MAX - 1), enLy(EN_MAX - 1), enCalmT(EN_MAX - 1), bfsD(MAP_MAX - 1, MAP_MAX - 1), qx(MAP_MAX * MAP_MAX - 1), qy(MAP_MAX * MAP_MAX - 1)
+DIM enRoared(EN_MAX - 1)                                                              ' 0.2.0-d.2: roar-latch — en väckt Dane ropar EN gång per uppvaknande
 ' Fas 4A: data-driven enemy-type register ("the Danish regiment"). Per type:
 ' HP, melee dmg, speed, zigzag amplitude (cells), dodge chance, shoot ability
 ' (0 = melee only; ranged weapons arrive in 4B), hold distance (0 = none),
@@ -525,12 +533,12 @@ DIM etMortarT!(ET_COUNT), etSplashR!(ET_COUNT), etSplashDmg(ET_COUNT)       ' mo
 DIM etScale!(ET_COUNT), etMinWave(ET_COUNT)                                 ' sprite scale + spawn gating wave
 DIM etAspect!(ET_COUNT)                                                       ' 6E FIX B: kropp:bredd/höjd (F 0.667, G 0.8 — bred general)
 DIM etRoarR!(ET_COUNT)                                                         ' 0.2.0-d.2: roarRadius per typ — hur långt ett rop väcker (6 celler)
-DIM enAnimF(10), enAnimT!(10), enLastAX(10), enLastAY(10)                                                 ' 6E FIX A: gång-animationsframe per fiende (4 Hz toggle vid rörelse)
-DIM enShadeBkt(10)                        ' 0.3.0-b.1: last lightmap shade bucket used per enemy slot (FOREST profile; probe 99 reads it)
+DIM enAnimF(EN_MAX - 1), enAnimT!(EN_MAX - 1), enLastAX(EN_MAX - 1), enLastAY(EN_MAX - 1)                                                 ' 6E FIX A: gång-animationsframe per fiende (4 Hz toggle vid rörelse)
+DIM enShadeBkt(EN_MAX - 1)                        ' 0.3.0-b.1: last lightmap shade bucket used per enemy slot (FOREST profile; probe 99 reads it)
 DIM lastCorpseBkt, lastCorpseFrame        ' 0.3.0-c: last corpse shade bucket / fall frame (FOREST profile; probe 104 reads them)
 DIM c104corpZi, c104enZi, c104blood       ' 0.3.0-c probe 104 z-order + blood-scan vars
-DIM enWakeP(10), enWakeT!(10)             ' 0.3.0-c: delayed reaction for roar-woken FOREST animals (0.3-0.5 s, seeded) — Danes wake instantly as before
-DIM enChargeT!(10)                        ' 0.3.0-c: bear lunge-charge end time (0 = not charging)
+DIM enWakeP(EN_MAX - 1), enWakeT!(EN_MAX - 1)             ' 0.3.0-c: delayed reaction for roar-woken FOREST animals (0.3-0.5 s, seeded) — Danes wake instantly as before
+DIM enChargeT!(EN_MAX - 1)                        ' 0.3.0-c: bear lunge-charge end time (0 = not charging)
 ' 0.3.0-c corpses: persistent floor decals at death cells (Wolf3D style), ring cap CORPSE_MAX (oldest despawn)
 Const CORPSE_MAX = 20
 Const CORPSE_FALL_T! = 0.3                ' fall animation (frames 2->3) duration in sim seconds; after that the corpse persists as frame 3
@@ -551,7 +559,7 @@ DIM SHARED spEyeDark&, spEyeAlertRed&
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
 DIM SHARED spWolfFur&, spWolfDark&, spBearHide&, spBearDark&, spPatrolCoat&, spPatrolHat&, spBlood&   ' 0.3.0-c forest palette — MUST be DIM SHARED: DrawEnemySprite is a SUB and reads them (undimmed vars read as local 0 = transparent inside SUBs)
 ' 6E FIX C: z-order-probe (ritordning per frame) + 6E FIX B: senast renderade sprite-storlek (selftest-prober)
-DIM visI(10), visDist(10), visCX(10), visEW(10), visEH(10), visEX0(10), visEX1(10), visEY0(10), visEY1(10), visBase(10), visOrd(10), visN, zi, zj, zt
+DIM visI(EN_MAX - 1), visDist(EN_MAX - 1), visCX(EN_MAX - 1), visEW(EN_MAX - 1), visEH(EN_MAX - 1), visEX0(EN_MAX - 1), visEX1(EN_MAX - 1), visEY0(EN_MAX - 1), visEY1(EN_MAX - 1), visBase(EN_MAX - 1), visOrd(EN_MAX - 1), visN, zi, zj, zt
 DIM SHARED zProbeX, zProbeY, zProbeC&, zProbeB, zProbeR, zpdx, zpdy, zpx, zpy   ' 6E 6e-s5: pixel-probe läst INUTI render efter buf->display (före _Display)
 DIM SHARED zDrawOrder$
 DIM SHARED renEH!, renEW!, renType, wmin!
@@ -560,7 +568,7 @@ DIM SHARED stamina!, sprintLock, spdMul, sprintInj, sprintOn, stamPauseUntil!   
 DIM SHARED injMvF, injMvB, injMvL, injMvR, injTurnL, injTurnR   ' 6F FIX A: hermetisk rörelse-injektion för selftest (i riktigt spel läses rörelse ENBART via _KEYDOWN-polling)
 ' 6G FIX 1/2: replay-mode — simulerade OS-tangenter som matas in i SAMMA polling-pipeline som riktiga
 DIM SHARED replayMode, keySim%(0 To 127), keySimShift, keySimFire   ' keySim% indexeras med VERSAL ascii (65..90); keySimShift = båda Shift; keySimFire = avfyra (6H reload-test)
-DIM SHARED auditMode, auLogF, auMsg$, auLvl, auStarted, auT0, auEnN, auEnHP, auShots0, auShots, auStarveN, auStarveWas, auAlive, auBi, auBd, auD, auI, auJ, auT, auWat, auCx, auCy, auNx, auNy, auNx2, auNy2, auBest, auFire, auTx, auTy, auPd, auF2, auWpN, auWhy$, auFr, auUseE, auHasRanged, auCh$, auPk(0 To 4), auMin(0 To 4)   ' 6H STEG 5 audit-bot
+DIM SHARED auditMode, auLogF, auMsg$, auLvl, auStarted, auT0, auEnN, auEnHP, auShots0, auShots, auStarveN, auStarveWas, auAlive, auBi, auBd, auD, auI, auJ, auT, auWat, auCx, auCy, auNx, auNy, auNx2, auNy2, auBest, auFire, auTx, auTy, auPd, auF2, auWpN, auWhy$, auFr, auUseE, auHasRanged, auCh$, auPk(0 To AMMO_N), auMin(0 To AMMO_N)   ' 6H STEG 5 audit-bot (0.3.0-e: sized by AMMO_N — the bolt pool q=5 needs index 5)
 DIM SHARED keyEv%(0 To 255), keyLogOn, keyLogF, khi, khits$, klc, klLine$, keyLogLastSt$, keyLogAnom%(0 To 255), lifeFr&, kcn&, evc   ' 6I/6I-FU2/FU3: event-driven key-state overlay (1=down, -1=up, 0=unknown) + SCHLESWIG_KEYLOG capture
 DIM SHARED enAliveN, enHPTot   ' 6H audit: aktiva fiender + deras total-HP (replay-telemetry)
 DIM SHARED replayAt&(0 To 2000), replayTok$(0 To 2000), replayN, replayCnt, replayLogF, replayClk&, replayPlayFr&, replayDied   ' replayAt/replayTok = script /tmp/schleswig_replay.scr ("pN" = N frames efter state=playing); replayClk& = monoton frame-räknare (frames nollställs varje sekund för FPS); 0.2.0-d.3: replayDied = selftest hook for ReplayDeathAbort
@@ -572,9 +580,9 @@ Const stamSprintMult! = 1.5   ' 6F FIX E: sprint x1.5 (var x1.25)
 stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0   ' 6E FIX G + 6F FIX E: sprint-state init (efter Const — QB64 kräver Const före användning)
 ' 6E FIX H: ljud-probe (senast spelade ljudets id + f0)
 DIM SHARED sndLastId, sndLastF0!
-DIM enType(10), enZigX(10), enZigY(10), enZigT(10), enZigS(10)   ' per-enemy type + zigzag target cell / re-roll timer / side sign
-DIM enFireT(10)                                                   ' Fas 4B: next allowed fire time per enemy (ranged types)
-DIM enWindOn(10), enWindT!(10)                                    ' 0.2.0-c: ball-shooter windup (~0.5 s visible cue before the shot)
+DIM enType(EN_MAX - 1), enZigX(EN_MAX - 1), enZigY(EN_MAX - 1), enZigT(EN_MAX - 1), enZigS(EN_MAX - 1)   ' per-enemy type + zigzag target cell / re-roll timer / side sign
+DIM enFireT(EN_MAX - 1)                                                   ' Fas 4B: next allowed fire time per enemy (ranged types)
+DIM enWindOn(EN_MAX - 1), enWindT!(EN_MAX - 1)                                    ' 0.2.0-c: ball-shooter windup (~0.5 s visible cue before the shot)
 DIM waveNo, killsTotal                                  ' spawn-wave counter / total kills (captain gate)
 DIM SHARED dodgeSeed&                                   ' dedicated seedable LCG for dodge rolls (read inside Function DodgeRnd#)
 DIM SHARED aiSeed&                                      ' Fas 4B: dedicated seedable LCG for enemy AI spread (Function AiRnd#)
@@ -643,7 +651,7 @@ Const SND_COUNT = 15
 DIM SHARED sndWave(SND_COUNT), sndF0!(SND_COUNT), sndF1!(SND_COUNT), sndDur!(SND_COUNT), sndVol!(SND_COUNT)
 DIM SHARED sndBuf!(SND_RATE)  ' PCM-buffer, max 1 s per ljud
 DIM SHARED sndPipe&           ' raw pipe; <=0 = ingen ljudenhet (headless) -> tyst no-op
-DIM enAlertT(10), enStepAcc(10)   ' används även i huvudloopen -> globala
+DIM enAlertT(EN_MAX - 1), enStepAcc(EN_MAX - 1)   ' används även i huvudloopen -> globala
 ' Highscore: score = 10000 - 5*s - 10*skott - 25*skada (min 0; formel v2 2026-11-23).
 ' DIM SHARED: används även i CalcScore& (sub-lokala annars, se ljud-debuggen).
 DIM SHARED shotsFired, dmgTaken, runT0, bestScore, score, newRecord
@@ -762,7 +770,9 @@ If replayMode Then
 End If
 testPhase = 0: testT0 = Timer: stMsg$ = "": testDbg = 0: testHb = Timer: testFlag = 0
 fadeDur! = 0.4: fadeOutT0! = simT!: loadT0! = -99: loadMode$ = ""   ' 0.2.0-m JOB 5: fade duration (s) + load-screen clock (simT!-based)
-areaProfile = AREA_PROFILE_DEFAULT   ' 0.3.0-b: active lighting profile (Const-satt global; per-level switch kommer med 0.3.0-e)
+areaProfile = AREA_PROFILE_DEFAULT   ' 0.3.0-b: active lighting profile (Const-satt global)
+lvlProf = PROFILE_DANISH   ' 0.3.0-e: current-level profile default (non-campaign modes); LoadMapAuto applies the campaign level's profile
+If gameMode$ = "campaign" And lvlIdx >= 0 And lvlIdx < lvlN Then areaProfile = lvlProfile(lvlIdx): lvlProf = lvlProfile(lvlIdx)   ' 0.3.0-e: boot campaign arg — first level's profile already applied by LoadMapAuto; keep it here
 ambF! = (FOREST_AMB_R! + FOREST_AMB_G! + FOREST_AMB_B!) / 3 / 255   ' 0.3.0-b: FOREST ambient scalar (DANISH profile ignorerar ambF! — rendering tar exakt gamla vägen)
 Gosub InitSounds   ' Fas 4: ljud-register + raw-pipe (säker även headless)
 Gosub TtlFontInit   ' 0.2.0-m: big pixel-title glyph table
@@ -826,7 +836,7 @@ If selftest Then
     dtOverride! = 0   ' 0.2.0-g: frozen-dt injection OFF at selftest start (probes 77-81 set it per row)
     Gosub SpawnEnemies
     ' Fas 3.1-scenario: EN fiende i PATROLL utan LOS till spelaren (10.5,6.5)->(8.5,4.5)
-    For i = 1 To 10: enActive(i) = 0: Next i
+    For i = 1 To EN_MAX - 1: enActive(i) = 0: Next i
     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100: ammoN(1) = 5   ' Fas 5A: start from map 'S'
     For i = 0 To WP_COUNT - 1: wpOwned(i) = 0: wpMagNow(i) = 0: Next i: wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET   ' 6A selftest: startvapen YXA + musköt graderas för skjut-faser
     enX(0) = 10.5: enY(0) = 6.5: enActive(0) = 1
@@ -939,7 +949,7 @@ Do
     ' 6A fas23: key injection (vapenval 1-5, qtd-sekvens, r i dead) — same top-of-loop rule
     If selftest And testPhase = 23 And c23key$ <> "" Then k$ = c23key$
     ' 6B fas24: key injection (r i dead, e i victory)
-    If selftest And (testPhase = 24 Or testPhase = 25) And c24key$ <> "" Then k$ = c24key$
+    If selftest And (testPhase = 24 Or testPhase = 25 Or testPhase = 118) And c24key$ <> "" Then k$ = c24key$   ' 0.3.0-e: phase 118 also injects CONTINUE via c24key$
     ' 6E fas26: key injection (w för sprint-testet)
     If selftest And testPhase = 26 And c26key$ <> "" Then k$ = c26key$
     ' 0.2.0-a fas43: one-shot M-key injection for the full-map toggle (cleared on use)
@@ -1536,7 +1546,7 @@ Do
                 shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: liveScore& = CalcScore&
                 killsTotal = 0: restarts = 0: newRecord = 0
                 doneScore& = 0   ' 6D FIX G: PLAY AGAIN nollställer även totalen
-                For i = 0 To 19: lvlTime(i) = 0: lvlScore&(i) = 0: Next i
+                For i = 0 To LVL_MAX - 1: lvlTime(i) = 0: lvlScore&(i) = 0: Next i
                 Gosub LoadLevel
                 SOUND 300, 2: SOUND 150, 3
             Else
@@ -1889,7 +1899,7 @@ Do
             If trV And Not trPV Then trT = ET_CAPTAIN: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trB And Not trPB Then trT = ET_GENERAL: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trK And Not trPK Then
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 bfsForX = -1: bfsForY = -1
                 hpMsg$ = "CLEARED": hpMsgTime = Timer
             End If
@@ -2080,7 +2090,7 @@ Do
     aimPitch! = _ATan2(pitch, RH)
 
     ' pickup-kollision: avstånd < 0.5 tiles
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If pkActive(i) Then
             If Sqr((pkX(i) - px) ^ 2 + (pkY(i) - py) ^ 2) < 0.5 Then
                 pkActive(i) = 0
@@ -2094,7 +2104,7 @@ Do
     Next i
 
     ' ammo-pickups: avstånd < 0.5 tiles ger +amPickup(typ) ammo av pickupens TYP (6A: A/B/C/D; 6H: per-typ belopp 10/4/12/2)
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If amActive(i) Then
             If Sqr((amX(i) - px) ^ 2 + (amY(i) - py) ^ 2) < 0.5 Then
                 amActive(i) = 0
@@ -2122,7 +2132,7 @@ Do
     Next i
 
     ' 6A: vapen-pickups (y/m/f/k/c) — äger vapnet + liten start-ammo av dess typ
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If wpActive(i) Then
             If Sqr((wpX(i) - px) ^ 2 + (wpY(i) - py) ^ 2) < 0.5 Then
                 wpActive(i) = 0
@@ -2151,7 +2161,7 @@ Do
     Next i
 
     ' Fas 5A: key pickups (b/s/g in map) — same pickup radius as medkits
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If keyActive(i) Then
             If Sqr((keyX(i) - px) ^ 2 + (keyY(i) - py) ^ 2) < 0.5 Then
                 keyActive(i) = 0
@@ -2167,7 +2177,7 @@ Do
     ' ======== FIENDER (Fas 3.1): tillstånd PATROLL(0)/JAKT(1)/ANFALL(2) + LOS + BFS-fält ========
     ' pass 1: LOS (DDA fiende->spelare) + siktbokföring + tillståndsväxling
     anySee = 0
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If enActive(i) Then
             edx = px - enX(i)
             edy = py - enY(i)
@@ -2205,7 +2215,7 @@ Do
     If anySee Then
         bfsNewX = Int(px): bfsNewY = Int(py)
     Else
-        For i = 0 To 10
+        For i = 0 To EN_MAX - 1
             If enActive(i) And enState(i) >= 1 Then
                 bfsNewX = Int(enLx(i)): bfsNewY = Int(enLy(i))
                 Exit For
@@ -2218,7 +2228,7 @@ Do
         Gosub BFSCompute     ' EN avståndskarta, omräknas bara när målcell byts
     End If
     ' pass 2: rörelse per tillstånd + närstridsskada
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If enActive(i) Then
             edx = px - enX(i)
             edy = py - enY(i)
@@ -2577,7 +2587,7 @@ Do
             pitch = pitch + 3
             PlaySoundVol SND_HIT, 0.7
             hitMelee = 1: hitSilent = 0   ' 0.3.0-d: melee hits are never silent-bolt hits
-            For i = 0 To 10
+            For i = 0 To EN_MAX - 1
                 If enActive(i) Then
                     mdx2 = enX(i) - px: mdy2 = enY(i) - py
                     md2 = Sqr(mdx2 * mdx2 + mdy2 * mdy2)
@@ -2689,7 +2699,7 @@ Do
     ' (winPending nollställs direkt om någon fiende lever — annars triggar ett
     '  dödsfall precis innan ett respawn, t.ex. i selftestet)
     alive = 0
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If enActive(i) Then alive = alive + 1
     Next i
     ' 0.2.0-c.4: TESTRANGE (ARENA) — seger-triggern är ALLTID av (manuell spawn/K-clear
@@ -2908,7 +2918,7 @@ Do
 
     ' ======== SPRITES: projection into the unified billboard list (sb*) ========
     ' medkits: small red floor squares with a white cross (6G: square box)
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If pkActive(i) And sbN < 99 Then
             pdx = pkX(i) - px
             pdy = pkY(i) - py
@@ -2945,7 +2955,7 @@ Do
 
     ' ammo pickups (A/B/C/D): box in the TYPE's own color (amCol&) — drawn with
     ' the per-type white shape mark in the unified draw loop (6D FIX C)
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If amActive(i) And sbN < 99 Then
             pdx = amX(i) - px
             pdy = amY(i) - py
@@ -2979,7 +2989,7 @@ Do
 
     ' Fas 5A: key pickups — small colored dots on the floor (bronze/silver/gold)
     ' + white glint, same projection into the unified list
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If keyActive(i) And sbN < 99 Then
             keyDx = keyX(i) - px
             keyDy = keyY(i) - py
@@ -3015,7 +3025,7 @@ Do
 
     ' 6A: weapon pickups — small floor squares in the WEAPON's register color
     ' (wpCol&) + white glint, same projection into the unified list
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If wpActive(i) And sbN < 99 Then
             wpdx = wpX(i) - px
             wpdy = wpY(i) - py
@@ -3048,7 +3058,7 @@ Do
     ' 6E FIX A+C: enemy sprites — procedural sprite per type (enBuf&(typ, frame)),
     ' collected here (vis* keeps the 6e-s5/6f-b probe interface), then merged
     ' into the unified list; drawn in the sorted unified loop below.
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If enActive(i) And sbN < 99 Then
             edx = enX(i) - px
             edy = enY(i) - py
@@ -3839,6 +3849,26 @@ Do
         _Dest buf&
     End If
 
+    ' 0.3.0-e probe 116 hook: forest01 under the FOREST profile — count pure-black pixels in the
+    ' top-left sky band of the last rendered frame (moonlight ceiling RGB(8,12,24), floor clamp
+    ' 0.10 -> never true black) and save the evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
+    If selftest And testPhase = 116 And c116scan = 0 And simT! >= c116at! Then
+        c116scan = 1
+        _Source buf&   ' scan the WORLD buffer (display& would include HUD text glyphs)
+        c116black = 0
+        For c116y = 60 To 99 Step 4   ' pure sky band below the top-left HUD tag (minimap is top-right)
+            For c116x = 0 To RW \ 2 - 1 Step 8
+                c116c& = Point(c116x, c116y)   ' assign first (Point-in-comparison mis-evaluates in this build)
+                If _Red32(c116c&) = 0 And _Green32(c116c&) = 0 And _Blue32(c116c&) = 0 Then c116black = c116black + 1
+            Next c116x
+        Next c116y
+        _Source display&
+        If c116dump = 0 Then
+            c116dump = 1
+            _SaveImage "docs/dumps/0.3.0-e_forest_lightmap.bmp", buf&   ' evidence: a forest map under the FOREST profile
+        End If
+    End If
+
     ' 6M 6m-a: pixel-probe of the unified billboard z-order (POINT on buf&; _Dest is still buf& here).
     ' (a) ammo pickup in front of a far enemy occludes ONLY its own rect (fel.png case);
     ' (b) a pickup behind a wall corner stays clipped (wall clip unchanged).
@@ -4303,7 +4333,7 @@ Do
     ' 0.2.0-a map module: corner minimap (always in playing) / M full-map — over world+HUD, before fade/_Display
     Gosub DrawMapOverlay
     ' 0.2.0-a selftest pixel-probes: Point on display& AFTER the map, before _Display
-    If selftest And testPhase = 41 And testFlag >= 1 And testFlag <= 6 And c41s = 1 Then
+    If selftest And testPhase = 41 And testFlag >= 1 And testFlag <= 11 And c41s = 1 Then
         c41w& = Point(mmx0 + 1, mmy0 + 1)
         c41p& = Point(mmx0 + Int(px) * mmcs, mmy0 + Int(py) * mmcs + mmcs - 1)   ' dot corner, not center: the white facing tick crosses the center pixel
         c41x0 = mmx0: c41x1 = mmx1: c41y0 = mmy0: c41y1 = mmy1
@@ -4350,7 +4380,7 @@ Do
     ' asserar rörelse/sticky/sprint där); var 120:e frame en skärmdump för HUD-pixelkontroll
     If replayMode And Not selftest And frames Mod 1 = 0 Then   ' 6I: every frame (1-frame sticky asserts in combat replay test; was Mod 5)
         enAliveN = 0: enHPTot = 0
-        For i = 0 To 10
+        For i = 0 To EN_MAX - 1
             If enActive(i) Then enAliveN = enAliveN + 1: enHPTot = enHPTot + enHP(i)
         Next i
         replayLogF = FreeFile
@@ -4381,7 +4411,7 @@ InitEnemyTypes:
     etName$(ET_MUSKETEER) = "MUSKETEER": etHP(ET_MUSKETEER) = 5: etDmg(ET_MUSKETEER) = 10: etSpd!(ET_MUSKETEER) = 0.45: etZigAmp(ET_MUSKETEER) = 1: etDodge!(ET_MUSKETEER) = 0.4: etDodgeMelee!(ET_MUSKETEER) = 0.15: etShoot(ET_MUSKETEER) = 1: etHold!(ET_MUSKETEER) = 4: etCol&(ET_MUSKETEER) = _RGB32(18, 42, 26):  etSpr(ET_MUSKETEER) = 0: etScale!(ET_MUSKETEER) = 1: etMinWave(ET_MUSKETEER) = 4: etFireT!(ET_MUSKETEER) = 1.2: etProjSpd!(ET_MUSKETEER) = 7: etProjDmg(ET_MUSKETEER) = 10: etMortarT!(ET_MUSKETEER) = 0: etSplashR!(ET_MUSKETEER) = 0: etSplashDmg(ET_MUSKETEER) = 0   ' 6D FIX D: enemy ball 5->7 (still slower than player 12, fairness)
     etName$(ET_CAPTAIN) = "CAPTAIN":    etHP(ET_CAPTAIN) = 12: etDmg(ET_CAPTAIN) = 10: etSpd!(ET_CAPTAIN) = 0.3:  etZigAmp(ET_CAPTAIN) = 0: etDodge!(ET_CAPTAIN) = 0.5: etDodgeMelee!(ET_CAPTAIN) = 0.2:  etShoot(ET_CAPTAIN) = 1: etHold!(ET_CAPTAIN) = 0:   etCol&(ET_CAPTAIN) = _RGB32(230, 180, 40): etSpr(ET_CAPTAIN) = 0: etScale!(ET_CAPTAIN) = 1.25: etMinWave(ET_CAPTAIN) = 3: etFireT!(ET_CAPTAIN) = 0.8: etProjSpd!(ET_CAPTAIN) = 9: etProjDmg(ET_CAPTAIN) = 12: etMortarT!(ET_CAPTAIN) = 0: etSplashR!(ET_CAPTAIN) = 0: etSplashDmg(ET_CAPTAIN) = 0   ' 6F FIX D: kaptenen skjuter (kula spd 9 dmg 12, kadens 0.8 s, räckvidd 2.5-11)
     etName$(ET_GENERAL) = "GENERAL":    etHP(ET_GENERAL) = 25: etDmg(ET_GENERAL) = 10: etSpd!(ET_GENERAL) = 0.2:  etZigAmp(ET_GENERAL) = 0: etDodge!(ET_GENERAL) = 0: etDodgeMelee!(ET_GENERAL) = 0:    etShoot(ET_GENERAL) = 2: etHold!(ET_GENERAL) = 0:   etCol&(ET_GENERAL) = _RGB32(30, 90, 40):   etSpr(ET_GENERAL) = 0: etScale!(ET_GENERAL) = 1.4: etMinWave(ET_GENERAL) = ET_BOSS_STEP: etFireT!(ET_GENERAL) = 2: etProjSpd!(ET_GENERAL) = 0:   etProjDmg(ET_GENERAL) = 0: etMortarT!(ET_GENERAL) = 1.8: etSplashR!(ET_GENERAL) = 1.5: etSplashDmg(ET_GENERAL) = 25   ' 6F FIX D: G mörser-kadens 3->2 s (mest aggressiv)
-    ' 0.3.0-c FOREST-ENEMIES (docs/AREA-BRIEF-SKOGEN.md section 2; wolf HP 3 / bear HP 40 are the brief's CANDIDATE values adopted for this pass):
+    ' 0.3.0-c FOREST-ENEMIES (docs/AREA-BRIEF-FOREST.md section 2; wolf HP 3 / bear HP 40 are the brief's CANDIDATE values adopted for this pass):
     ' WOLF = pack animal — fast melee lunge, HIGH dodge vs projectiles; yips via the SHARED roar channel (etRoarR! 8 wakes the pack)
     etName$(ET_WOLF) = "WOLF":          etHP(ET_WOLF) = 3:   etDmg(ET_WOLF) = 6:  etSpd!(ET_WOLF) = 1.2:  etZigAmp(ET_WOLF) = 1: etDodge!(ET_WOLF) = 0.7: etDodgeMelee!(ET_WOLF) = 0.3:    etShoot(ET_WOLF) = 0: etHold!(ET_WOLF) = 0:   etCol&(ET_WOLF) = _RGB32(96, 86, 74):     etSpr(ET_WOLF) = 0: etScale!(ET_WOLF) = 0.8:  etMinWave(ET_WOLF) = 99: etFireT!(ET_WOLF) = 0: etProjSpd!(ET_WOLF) = 0: etProjDmg(ET_WOLF) = 0: etMortarT!(ET_WOLF) = 0: etSplashR!(ET_WOLF) = 0: etSplashDmg(ET_WOLF) = 0
     ' BEAR = telegraphed miniboss — slow, huge HP, windup >= 0.8 s (rears up) before each lunge charge (AI in pass 2, Case 1)
@@ -4667,7 +4697,7 @@ InitWeapons:
     ' (no damage-roar) — a crossbow shot NEVER wakes a pack. Bolt dmg 4 >= ET_WOLF HP 3 = one-shot kill;
     ' cooldown 1.75 s (brief CANDIDATE); bolt speed 9 cells/s = slower AND straighter (spread 0, 1 pellet)
     ' than the musket ball (16); pool weapon (no magazine, no reload) on ammo type 5 (bolts).
-    wpName$(WP_CROSSBOW) = "JAKTARMBORST": wpDmg(WP_CROSSBOW) = 4: wpCool!(WP_CROSSBOW) = 1.75: wpRecoil!(WP_CROSSBOW) = 25: wpShake!(WP_CROSSBOW) = 3: wpSpread!(WP_CROSSBOW) = 0: wpPellets(WP_CROSSBOW) = 1: wpAmmoT(WP_CROSSBOW) = 5: wpMag(WP_CROSSBOW) = 0: wpReload!(WP_CROSSBOW) = 0: wpMelee(WP_CROSSBOW) = 0: wpArc(WP_CROSSBOW) = 0: wpBallSpd!(WP_CROSSBOW) = 9: wpCol&(WP_CROSSBOW) = _RGB32(188, 140, 76): wpSplashR!(WP_CROSSBOW) = 0: wpSplashDmg(WP_CROSSBOW) = 0
+    wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW": wpDmg(WP_CROSSBOW) = 4: wpCool!(WP_CROSSBOW) = 1.75: wpRecoil!(WP_CROSSBOW) = 25: wpShake!(WP_CROSSBOW) = 3: wpSpread!(WP_CROSSBOW) = 0: wpPellets(WP_CROSSBOW) = 1: wpAmmoT(WP_CROSSBOW) = 5: wpMag(WP_CROSSBOW) = 0: wpReload!(WP_CROSSBOW) = 0: wpMelee(WP_CROSSBOW) = 0: wpArc(WP_CROSSBOW) = 0: wpBallSpd!(WP_CROSSBOW) = 9: wpCol&(WP_CROSSBOW) = _RGB32(188, 140, 76): wpSplashR!(WP_CROSSBOW) = 0: wpSplashDmg(WP_CROSSBOW) = 0
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
     capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12: capAmmo(5) = 20   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12; 0.3.0-d: typ5 (pil/bolt) cap 20
     ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
@@ -4844,7 +4874,7 @@ DrawWeaponSprite:
 SpawnEnemies:
     Gosub InitEnemyTypes
     waveNo = waveNo + 1
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         enActive(i) = 0
         enHP(i) = 3          ' default; overridden per type below
         enDmg(i) = 10        ' skada per närstridsslag
@@ -4879,11 +4909,13 @@ SpawnEnemies:
     ' dessa legacy-positioner — då är kartans innehåll som bestämmer rundet.
     nSlots = 4
     If spEnN > 0 Then
-        nSlots = spEnN: If nSlots > 10 Then nSlots = 10
+        nSlots = spEnN: If nSlots > EN_MAX Then nSlots = EN_MAX   ' 0.3.0-e: pool is EN_MAX slots
         For sl = 0 To nSlots - 1
             enX(sl) = spEnX(sl) + 0.5: enY(sl) = spEnY(sl) + 0.5: enActive(sl) = 1
             enLx(sl) = enX(sl): enLy(sl) = enY(sl): enTx(sl) = spEnX(sl): enTy(sl) = spEnY(sl)
         Next sl
+    ElseIf lvlProf = PROFILE_FOREST Then
+        nSlots = 0   ' 0.3.0-e FOREST spawn invariant: a FOREST-profile level NEVER uses the Danish legacy/mix fill — only map-declared W/R/P may exist
     Else
         enX(0) = 13.5: enY(0) = 9.5:  enActive(0) = 1
         enLx(0) = enX(0): enLy(0) = enY(0): enTx(0) = 13: enTy(0) = 9
@@ -4899,7 +4931,7 @@ SpawnEnemies:
     ' här igen; poolen nollställs alltid i reset-loopen högst upp
     If gameMode$ = "arena" Then
         nSlots = 0
-        For sl = 0 To 10: enActive(sl) = 0: Next sl
+        For sl = 0 To EN_MAX - 1: enActive(sl) = 0: Next sl
     End If
     ' Fas 4A/4B spawn-mix per wave (gated progression, data-driven via etMinWave):
     ' slots 0-2 always FOOT SOLDIER (majority). Slot 3 weighted officer/musketeer/
@@ -4926,6 +4958,7 @@ SpawnEnemies:
                 etPick = ET_OFFICER
             End If
         End If
+        If lvlProf = PROFILE_FOREST And etPick < ET_WOLF Then etPick = ET_WOLF   ' 0.3.0-e: belt-and-braces — a Danish type (F/O/U/K/G < ET_WOLF) can never materialize on a FOREST-profile level
         enType(sl) = etPick
         enHP(sl) = etHP(etPick): enDmg(sl) = etDmg(etPick): enSpd(sl) = etSpd!(etPick)
         enZigX(sl) = Int(enX(sl)): enZigY(sl) = Int(enY(sl)): enZigT(sl) = 0
@@ -5023,7 +5056,7 @@ End Function
 ' (playing) OCH från result/victory/dead. SHARED ammoHud$ låter selftest 6d-b/6g-d asserta.
 BuildAmmoHud:
     ' 0.3.0-d: generic over AMMO_N — every ammo type with its weapon name (AmmoTypeName$), so the
-    ' bolt pool (type 5, JAKTARMBORST) shows too: "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6"
+    ' bolt pool (type 5, HUNTING CROSSBOW) shows too: "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6"
     ammoHud$ = "AMMO  "
     For ati = 1 To AMMO_N
         ammoHud$ = ammoHud$ + AmmoTypeName$(ati) + ":" + LTrim$(Str$(ammoN(ati)))
@@ -5146,7 +5179,7 @@ InitSounds:
     sndWave(SND_BLIP_MOVE) = 2: sndF0!(SND_BLIP_MOVE) = 660: sndF1!(SND_BLIP_MOVE) = 660: sndDur!(SND_BLIP_MOVE) = 0.06: sndVol!(SND_BLIP_MOVE) = 0.15
     sndWave(SND_BLIP_OK) = 2: sndF0!(SND_BLIP_OK) = 990: sndF1!(SND_BLIP_OK) = 1320: sndDur!(SND_BLIP_OK) = 0.06: sndVol!(SND_BLIP_OK) = 0.18
     stepAcc = 0
-    For i = 0 To 10: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
+    For i = 0 To EN_MAX - 1: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
     Return
 
 ' GenSample#: vågform-generator. Registret (sndWave(id%)) styr vågformen;
@@ -5308,7 +5341,7 @@ End Sub
 ' labeln direkt). Egen loop-variabel (feI) enligt GOSUB/label-scoperegeln.
 FaceNearestEnemy:
     feD! = 1.0e+30: feA! = angle: feFound = 0
-    For feI = 0 To 10
+    For feI = 0 To EN_MAX - 1
         If enActive(feI) Then
             feDx! = enX(feI) - px: feDy! = enY(feI) - py
             feDD! = feDx! * feDx! + feDy! * feDy!
@@ -5336,7 +5369,7 @@ StartRun:
     hp = 100: ammoN(1) = startAmmo
     saveMsg$ = ""   ' 0.2.0-f: clear any SAVE INCOMPATIBLE line on a fresh run
     doneScore& = 0   ' 6D FIX G: ny runda nollställer löpande total + per-bana scores
-    For i = 0 To 19: lvlScore&(i) = 0: Next i
+    For i = 0 To LVL_MAX - 1: lvlScore&(i) = 0: Next i
     ' 6A: NY runda nollställer VAPEN (start = YXA + start-ammo typ 1).
     ' LoadLevel (CONTINUE/RESTART) rör INTE vapen-state — vapen behålls mellan banor.
     For i = 1 To AMMO_N: ammoN(i) = 0: segAmmoN(i) = 0: Next i
@@ -5787,7 +5820,7 @@ ParseMap:
                     prow$ = prow$ + ".": nStartS = nStartS + 1: tStartX = px2: tStartY = py2: good = 1
                 Case "F", "O", "U", "K", "G", "W", "R", "P"
                     prow$ = prow$ + "."
-                    If spEnN < 10 Then
+                    If spEnN < EN_MAX Then   ' 0.3.0-e: enemy spawn pool cap raised 10 -> EN_MAX (forest05 declares 13)
                         If ch$ = "F" Then spEnT(spEnN) = ET_FOOT
                         If ch$ = "O" Then spEnT(spEnN) = ET_OFFICER
                         If ch$ = "U" Then spEnT(spEnN) = ET_MUSKETEER
@@ -5819,7 +5852,7 @@ ParseMap:
                     good = 1
                 Case "y", "m", "f", "k", "c", "x"
                     ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=HANDKANON
-                    ' 0.3.0-d: x=JAKTARMBORST (crossbow)
+                    ' 0.3.0-d: x=HUNTING CROSSBOW (crossbow)
                     prow$ = prow$ + "."
                     If spWpN < 10 Then
                         If ch$ = "y" Then spWpT(spWpN) = WP_AXE
@@ -5976,6 +6009,18 @@ LoadMapAuto:
     loadedMapFile$ = ""
     loadFatal = 0: mapValid = 0: fatalMsg$ = "": errRow = 0: errCol = 0: mapWarn$ = ""
     mapFull = 0   ' 0.2.0-a: a map change always closes the full-map overlay (no stuck state)
+    ' 0.3.0-e: per-level light profile — a campaign level applies its levels.lst profile
+    ' BEFORE ParseMap/BuildLightmap, so the lightmap/render are built with the level's
+    ' profile. Single/arena/selftest modes keep the default (DANISH), unchanged behavior.
+    ' lvlProf is set on EVERY load (it also gates the FOREST spawn invariant in SpawnEnemies);
+    ' areaProfile is only switched in campaign mode, so selftest render probes that set it
+    ' manually (phases 93-100) are never clobbered by a non-campaign map load.
+    If gameMode$ = "campaign" And lvlIdx >= 0 And lvlIdx < lvlN Then
+        lvlProf = lvlProfile(lvlIdx)
+        areaProfile = lvlProf
+    Else
+        lvlProf = PROFILE_DANISH
+    End If
     If Len(mapFile$) = 0 Then mapFile$ = "maps/default.map"
     If _FileExists(mapFile$) Then
         lmPath$ = mapFile$
@@ -6011,12 +6056,16 @@ LoadMapAuto:
     Next yy
     Return
 
-' LoadLevelsLst (5C): reads lstFile$ (default "maps/levels.lst", same
-' "schleswig/" path fallback as maps) into lvlFile$/lvlName$, lvlN entries.
-' Format: ONE level per line "<file.map>|<display name>"; blank lines skipped;
+' LoadLevelsLst (5C + 0.3.0-e): reads lstFile$ (default "maps/levels.lst", same
+' "schleswig/" path fallback as maps) into lvlFile$/lvlName$/lvlProfile, lvlN entries.
+' Format: ONE level per line "<file.map>|<display name>|<profile>"; the profile field
+' is OPTIONAL and defaults to DANISH (backward compatible with 2-field lines);
+' profile in {DANISH, FOREST, CITADEL}, case-insensitive; an unknown profile string is
+' the SAME loud fatal as an invalid line (line number + why). Blank lines skipped;
 ' file order = play order; the LAST line = end of the campaign (documented in
-' AGENTS.md). Failure -> loadFatal=1 + fatalMsg$ ("LEVELS FILE NOT FOUND" /
-' "INVALID LEVELS LIST line <r>: <why>") -> same loud fatal screen as maps.
+' AGENTS.md). Cap = LVL_MAX (30). Failure -> loadFatal=1 + fatalMsg$
+' ("LEVELS FILE NOT FOUND" / "INVALID LEVELS LIST line <r>: <why>") -> same loud
+' fatal screen as maps.
 LoadLevelsLst:
     lvlN = 0: loadFatal = 0: fatalMsg$ = ""
     lp$ = lstFile$
@@ -6037,21 +6086,39 @@ LoadLevelsLst:
         lstLn = lstLn + 1
         t$ = LTrim$(RTrim$(lstLn$))
         If Len(t$) > 0 Then
-            If lvlN >= 20 Then
+            If lvlN >= LVL_MAX Then
                 loadFatal = 1
-                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": too many levels (max 20). Press Q to quit."
+                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": too many levels (max " + LTrim$(Str$(LVL_MAX)) + "). Press Q to quit."
                 Close #lf
                 Return
             End If
             p = InStr(t$, "|")
             If p > 0 Then
-                fn$ = LTrim$(RTrim$(Left$(t$, p - 1))): nm$ = LTrim$(RTrim$(Mid$(t$, p + 1)))
+                fn$ = LTrim$(RTrim$(Left$(t$, p - 1)))
+                rest2$ = Mid$(t$, p + 1)
+                p2 = InStr(rest2$, "|")
+                If p2 > 0 Then
+                    nm$ = LTrim$(RTrim$(Left$(rest2$, p2 - 1)))
+                    pf$ = UCase$(LTrim$(RTrim$(Mid$(rest2$, p2 + 1))))
+                Else
+                    nm$ = LTrim$(RTrim$(rest2$)): pf$ = "DANISH"   ' 0.3.0-e: missing profile field defaults to DANISH (2-field lines stay valid)
+                End If
             Else
-                fn$ = "": nm$ = ""
+                fn$ = "": nm$ = "": pf$ = ""
             End If
             If p < 2 Or Len(fn$) = 0 Or Len(nm$) = 0 Then
                 loadFatal = 1
-                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": want <file.map>|<name>. Press Q to quit."
+                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": want <file.map>|<name>|<profile>. Press Q to quit."
+                Close #lf
+                Return
+            End If
+            ' 0.3.0-e: profile field -> numeric profile; unknown string = loud fatal (line number + why)
+            If pf$ = "DANISH" Then lp2 = PROFILE_DANISH
+            If pf$ = "FOREST" Then lp2 = PROFILE_FOREST
+            If pf$ = "CITADEL" Then lp2 = PROFILE_CITADEL
+            If pf$ <> "DANISH" And pf$ <> "FOREST" And pf$ <> "CITADEL" Then
+                loadFatal = 1
+                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": unknown profile '" + pf$ + "' (want DANISH|FOREST|CITADEL). Press Q to quit."
                 Close #lf
                 Return
             End If
@@ -6065,13 +6132,13 @@ LoadLevelsLst:
             If InStr(fn$, "/") = 0 And Not _FileExists(fn$) And Len(ld$) > 0 Then
                 If _FileExists(ld$ + fn$) Then fn$ = ld$ + fn$
             End If
-            lvlFile$(lvlN) = fn$: lvlName$(lvlN) = nm$: lvlN = lvlN + 1
+            lvlFile$(lvlN) = fn$: lvlName$(lvlN) = nm$: lvlProfile(lvlN) = lp2: lvlN = lvlN + 1   ' 0.3.0-e: +profile field
         End If
     Wend
     Close #lf
     If lvlN < 1 Then
         loadFatal = 1
-        fatalMsg$ = "INVALID LEVELS LIST line 1: empty list (need <file.map>|<name> per line). Press Q to quit."
+        fatalMsg$ = "INVALID LEVELS LIST line 1: empty list (need <file.map>|<name>|<profile> per line). Press Q to quit."
     End If
     Return
 
@@ -6194,7 +6261,7 @@ LoadSave:
     For sli = 0 To WP_COUNT - 1: svMag(sli) = Val(slv$(12 + sli)): Next sli
     For sli = 1 To AMMO_N: svAmmo(sli) = Val(slv$(12 + WP_COUNT + sli - 1)): Next sli
     ' range validation — every field
-    If svLvl < 0 Or svLvl > 19 Then Return
+    If svLvl < 0 Or svLvl > LVL_MAX - 1 Then Return
     If svHp < 1 Or svHp > 100 Then Return
     If svDone& < 0 Or svShots < 0 Or svDmg < 0 Then Return
     If svRunEl < 0 Or svRunEl > 86400 Or svSegEl < 0 Or svSegEl > 86400 Then Return
@@ -6254,7 +6321,7 @@ ContinueAction:
 ' ApplyMapSpawns: push map spawn lists into the live arrays; reset keys + doors
 ' (each round starts with all doors closed and no keys).
 ApplyMapSpawns:
-    For i = 0 To 10
+    For i = 0 To EN_MAX - 1
         If i < spPkN Then pkX(i) = spPkX(i) + 0.5: pkY(i) = spPkY(i) + 0.5: pkActive(i) = 1 Else pkActive(i) = 0
         If i < spAmN Then amX(i) = spAmX(i) + 0.5: amY(i) = spAmY(i) + 0.5: amT(i) = spAmT(i): amActive(i) = 1 Else amActive(i) = 0
         If i < spKeyN Then keyX(i) = spKeyX(i) + 0.5: keyY(i) = spKeyY(i) + 0.5: keyType(i) = spKeyT(i): keyActive(i) = 1 Else keyActive(i) = 0
@@ -6283,19 +6350,19 @@ AuditLevelStart:
     auLvl = auLvl + 1
     auT0 = Timer
     auEnN = 0: auEnHP = 0
-    For auI = 0 To 10
+    For auI = 0 To EN_MAX - 1
         If enActive(auI) Then auEnN = auEnN + 1: auEnHP = auEnHP + enHP(auI)
     Next auI
     For auT = 1 To AMMO_N: auPk(auT) = 0: auMin(auT) = ammoN(auT): Next auT
-    For auI = 0 To 10
+    For auI = 0 To EN_MAX - 1
         If amActive(auI) Then auPk(amT(auI)) = auPk(amT(auI)) + 1
     Next auI
     auWpN = 0
-    For auI = 0 To 10
+    For auI = 0 To EN_MAX - 1
         If wpActive(auI) Then auWpN = auWpN + 1
     Next auI
     auStarveN = 0: auStarveWas = 0: auShots0 = shotsFired
-    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + "/" + LTrim$(Str$(lvlN)) + " start: enemies=" + LTrim$(Str$(auEnN)) + " hpTot=" + LTrim$(Str$(auEnHP)) + " ammoPk A/B/C/D=" + LTrim$(Str$(auPk(1))) + "/" + LTrim$(Str$(auPk(2))) + "/" + LTrim$(Str$(auPk(3))) + "/" + LTrim$(Str$(auPk(4))) + " wpPk=" + LTrim$(Str$(auWpN)) + " pools=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4)))
+    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + "/" + LTrim$(Str$(lvlN)) + " start: enemies=" + LTrim$(Str$(auEnN)) + " hpTot=" + LTrim$(Str$(auEnHP)) + " ammoPk A/B/C/D/q=" + LTrim$(Str$(auPk(1))) + "/" + LTrim$(Str$(auPk(2))) + "/" + LTrim$(Str$(auPk(3))) + "/" + LTrim$(Str$(auPk(4))) + "/" + LTrim$(Str$(auPk(5))) + " wpPk=" + LTrim$(Str$(auWpN)) + " pools=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4))) + "/" + LTrim$(Str$(ammoN(5)))
     Gosub AuLog
     Return
 
@@ -6303,7 +6370,7 @@ AuditLevelStart:
 AuditNext:
     auShots = shotsFired - auShots0
     If auWhy$ = "" Then auWhy$ = "cleared"
-    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + " END " + auWhy$ + ": shots=" + LTrim$(Str$(auShots)) + " poolMin A/B/C/D=" + LTrim$(Str$(auMin(1))) + "/" + LTrim$(Str$(auMin(2))) + "/" + LTrim$(Str$(auMin(3))) + "/" + LTrim$(Str$(auMin(4))) + " starveEvents=" + LTrim$(Str$(auStarveN)) + " poolsNow=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4)))
+    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + " END " + auWhy$ + ": shots=" + LTrim$(Str$(auShots)) + " poolMin A/B/C/D/q=" + LTrim$(Str$(auMin(1))) + "/" + LTrim$(Str$(auMin(2))) + "/" + LTrim$(Str$(auMin(3))) + "/" + LTrim$(Str$(auMin(4))) + "/" + LTrim$(Str$(auMin(5))) + " starveEvents=" + LTrim$(Str$(auStarveN)) + " poolsNow=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4))) + "/" + LTrim$(Str$(ammoN(5)))
     Gosub AuLog
     auWhy$ = ""
     If auLvl >= lvlN Then
@@ -6319,7 +6386,7 @@ AuditNext:
 ' AuditDead: botten dog — logga och fortsätt med nästa bana (audit-data för alla L1-L5)
 AuditDead:
     auShots = shotsFired - auShots0
-    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + " DEAD: shots=" + LTrim$(Str$(auShots)) + " poolMin A/B/C/D=" + LTrim$(Str$(auMin(1))) + "/" + LTrim$(Str$(auMin(2))) + "/" + LTrim$(Str$(auMin(3))) + "/" + LTrim$(Str$(auMin(4))) + " starveEvents=" + LTrim$(Str$(auStarveN)) + " poolsNow=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4)))
+    auMsg$ = "AUDIT L" + LTrim$(Str$(auLvl)) + " DEAD: shots=" + LTrim$(Str$(auShots)) + " poolMin A/B/C/D/q=" + LTrim$(Str$(auMin(1))) + "/" + LTrim$(Str$(auMin(2))) + "/" + LTrim$(Str$(auMin(3))) + "/" + LTrim$(Str$(auMin(4))) + "/" + LTrim$(Str$(auMin(5))) + " starveEvents=" + LTrim$(Str$(auStarveN)) + " poolsNow=" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(ammoN(2))) + "/" + LTrim$(Str$(ammoN(3))) + "/" + LTrim$(Str$(ammoN(4))) + "/" + LTrim$(Str$(ammoN(5)))
     Gosub AuLog
     auWhy$ = "DEAD"
     Gosub AuditNext
@@ -6331,7 +6398,7 @@ AuditDead:
 AuditBot:
     auFire = 0: auUseE = 0: mvF = 0: mvB = 0: mvL = 0: mvR = 0
     auAlive = 0
-    For auI = 0 To 10
+    For auI = 0 To EN_MAX - 1
         If enActive(auI) Then auAlive = auAlive + 1
     Next auI
     For auT = 1 To AMMO_N
@@ -6348,7 +6415,7 @@ AuditBot:
     End If
     If auLvl > 0 And Timer - auT0 > 60 Then auWhy$ = "TIMEOUT": Gosub AuditNext: Return   ' timeout -> nästa bana
     auBi = -1: auBd = 1000000
-    For auI = 0 To 10
+    For auI = 0 To EN_MAX - 1
         If enActive(auI) Then
             auD = Sqr((enX(auI) - px) ^ 2 + (enY(auI) - py) ^ 2)
             If auD < auBd Then auBd = auD: auBi = auI
@@ -6382,7 +6449,7 @@ AuditBot:
         ' Saknas fjärrvapen helt: prioritera VAPEN-pickup (oavsett avstånd).
         auTx = -1: auTy = -1: auPd = 2
         If auHasRanged Then
-            For auI = 0 To 10
+            For auI = 0 To EN_MAX - 1
                 If amActive(auI) Then
                     auD = Sqr((amX(auI) - px) ^ 2 + (amY(auI) - py) ^ 2)
                     If auD < auPd Then auPd = auD: auTx = Int(amX(auI)): auTy = Int(amY(auI))
@@ -6391,7 +6458,7 @@ AuditBot:
         Else
             auPd = 1000000
         End If
-        For auI = 0 To 10
+        For auI = 0 To EN_MAX - 1
             If wpActive(auI) Then
                 auD = Sqr((wpX(auI) - px) ^ 2 + (wpY(auI) - py) ^ 2)
                 If auD < auPd Then auPd = auD: auTx = Int(wpX(auI)): auTy = Int(wpY(auI))
@@ -6399,7 +6466,7 @@ AuditBot:
         Next auI
         If hp < 50 Then auPd = 1000000   ' låg hp: medkit prioriteras över ammo/vapen
         If hp < 60 Then
-            For auI = 0 To 10
+            For auI = 0 To EN_MAX - 1
                 If pkActive(auI) Then
                     auD = Sqr((pkX(auI) - px) ^ 2 + (pkY(auI) - py) ^ 2)
                     If auD < auPd Then auPd = auD: auTx = Int(pkX(auI)): auTy = Int(pkY(auI))
@@ -6412,7 +6479,7 @@ AuditBot:
         If bfsD(auCx, auCy) < 0 Then
             ' mål onåbart (stängd dörr/nyckel saknas) — gå till närmaste aktiva nyckel först
             auTx = -1: auTy = -1: auPd = 1000000
-            For auI = 0 To 10
+            For auI = 0 To EN_MAX - 1
                 If keyActive(auI) Then
                     auD = Sqr((keyX(auI) - px) ^ 2 + (keyY(auI) - py) ^ 2)
                     If auD < auPd Then auPd = auD: auTx = Int(keyX(auI)): auTy = Int(keyY(auI))
@@ -6574,7 +6641,7 @@ End Function
 ' GOSUB shared-scope rule.
 SoundWake:
     swCount = swCount + 1   ' 0.3.0-d: call counter — probe 107 proves a silent crossbow shot never reaches here
-    For swi = 0 To 10
+    For swi = 0 To EN_MAX - 1
         If swi <> swSkip And enActive(swi) And enState(swi) = 0 Then
             swdx = enX(swi) - swX: swdy = enY(swi) - swY
             If Sqr(swdx * swdx + swdy * swdy) <= swR Then
@@ -6633,7 +6700,7 @@ EnemyTakeHit:
         PlaySound SND_ENDIE
         ' freeze run-time at EXACTLY the last kill (same rule as before)
         aliveNow = 0
-        For aej = 0 To 10
+        For aej = 0 To EN_MAX - 1
             If enActive(aej) Then aliveNow = aliveNow + 1
         Next aej
         If aliveNow = 0 Then Gosub FreezeAtLastKill
@@ -6703,7 +6770,7 @@ TestRangeSpawn:
     ' 0.2.0-d.3 JOB 4c FIX: QB64 Not is BITWISE (Not 1 = -2, truthy) — "If Not enActive(trdx)"
     ' was ALWAYS true, so every spawn took slot 0 and ERASED the previous spawned enemy.
     ' Proper comparison: first slot with enActive = 0.
-    For trdx = 0 To 10
+    For trdx = 0 To EN_MAX - 1
         If enActive(trdx) = 0 Then trSlot = trdx: Exit For
     Next trdx
     If trSlot = -1 Then hpMsg$ = "MAX 10 ACTIVE": hpMsgTime = Timer: Return
@@ -6863,7 +6930,7 @@ UpdateProjectiles:
                 If prActive(pi) Then
                     If prOwner(pi) = 0 Then
                         ' player ball vs enemies
-                        For j = 0 To 10
+                        For j = 0 To EN_MAX - 1
                             If enActive(j) And prActive(pi) Then
                                 If Sqr((enX(j) - prX(pi)) ^ 2 + (enY(j) - prY(pi)) ^ 2) < 0.35 And Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then   ' 6F FIX B: träff även i höjdled
                                     hitE = j: hitDmg = prDmg(pi)
@@ -6926,7 +6993,7 @@ MortarLand:
         End If
     End If
     hitMelee = 0: hitSilent = 0   ' 6E FIX D: splash är ALDRIG melee — annars kan stale hitMelee=1 trigga melee-dodge på granat-träff; 0.3.0-d: splash är aldrig heller en tyst bult
-    For j = 0 To 10
+    For j = 0 To EN_MAX - 1
         If enActive(j) Then
             ed = Sqr((enX(j) - cx) ^ 2 + (enY(j) - cy) ^ 2)
             If ed <= sR! Then
@@ -7197,7 +7264,7 @@ SelftestDrive:
                 enState(0) = 0: enLastHit(0) = 0: enLastSeen(0) = 0: enCalmT(0) = 0
                 enLx(0) = enX(0): enLy(0) = enY(0)
                 enTx(0) = 11: enTy(0) = 4: enPatrolT(0) = Timer
-                For i = 1 To 10: enActive(i) = 0: Next i
+                For i = 1 To EN_MAX - 1: enActive(i) = 0: Next i
                 bfsForX = -1: bfsForY = -1
                 testPhase = 5: testT0 = Timer: testFlag = 0
             ElseIf Timer - testT0 >= 14 Then
@@ -7291,7 +7358,7 @@ SelftestDrive:
             End If
             If Timer - testT0 >= 2 Then
                 bad = 0: audit$ = ""
-                For i = 0 To 10
+                For i = 0 To EN_MAX - 1
                     If enActive(i) Then
                         fdx = px - enX(i): fdy = py - enY(i)
                         fdist = Sqr(fdx * fdx + fdy * fdy)
@@ -7311,7 +7378,7 @@ SelftestDrive:
                     ' en0 bakom väggen (8.5,6.5), pk0 framför väggen off-center (8.213,4.969),
                     ' pk1 bakom väggen (8.5,6.5)
                     px = 8.5: py = 4.5: angle = 3.14159265 / 2: pitch = 0: hp = 100: ammoN(1) = 5
-                    For i = 0 To 10
+                    For i = 0 To EN_MAX - 1
                         enActive(i) = 0: pkActive(i) = 0: amActive(i) = 0
                     Next i
                     enX(0) = 8.5: enY(0) = 6.5: enActive(0) = 1: enHP(0) = 3: enState(0) = 0
@@ -7357,7 +7424,7 @@ SelftestDrive:
                  ' (b) klick VIDARE -> playing, (c) kill-all igen + klick HUVUDMENY -> menu
             If testFlag = 0 Then
                 testFlag = 1: testT0 = Timer: wt1 = -1
-                For i = 0 To 10: enActive(i) = 0: Next i   ' kill-all simulerat
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i   ' kill-all simulerat
                 shotsFired = 0: dmgTaken = 0   ' 6B-KOMPLETT: nollställ rund-räknarna — fas12 mäter DENNA runda (6c-d-botten har annars skjutit 150+ skott och gör score-formeln negativ)
                 doneScore& = 0: segShots = 0: segDmg = 0: segT0 = runT0: segStartT = runT0   ' 6D FIX G: nollställ även segment/total; segStartT=runT0 som i StartRun (annars äter segment-offset hela tidsstraffet här)
                 Gosub FreezeAtLastKill   ' samma freeze-punkt som riktig sista-kill
@@ -7369,7 +7436,7 @@ SelftestDrive:
                 If wt1 < 0 Then wt1 = runTimeFrozen: wtT = Timer
                 If Timer - wtT >= 0.6 Then
                     alive12 = 0
-                    For i = 0 To 10
+                    For i = 0 To EN_MAX - 1
                         If enActive(i) Then alive12 = alive12 + 1
                     Next i
                     ' wt1 >= 1 krävs: fryst tid måste vara ett verkligt tidsvärde
@@ -7578,7 +7645,7 @@ SelftestDrive:
                     End
                 End If
                 ' (b) setup: one OFFICER hunting the player in open row 4
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100: ammoN(1) = 5   ' Fas 5A: start from map 'S'
                 enX(0) = 12.5: enY(0) = 4.5: enActive(0) = 1
                 enType(0) = ET_OFFICER: enHP(0) = etHP(ET_OFFICER): enDmg(0) = etDmg(ET_OFFICER): enSpd(0) = etSpd!(ET_OFFICER)
@@ -7649,7 +7716,7 @@ SelftestDrive:
                     killsTotal = 0: waveNo = 0
                     Gosub SpawnEnemies
                     capN = 0: footN = 0: offN = 0: musN = 0
-                    For i = 0 To 10
+                    For i = 0 To EN_MAX - 1
                         If enActive(i) Then
                             If enType(i) = ET_CAPTAIN Then capN = capN + 1
                             If enType(i) = ET_FOOT Then footN = footN + 1
@@ -7686,7 +7753,7 @@ SelftestDrive:
                  ' 5/10/15 (max 1), (e) waves 1-2 all foot soldiers
             If testFlag = 0 Then
                 ' (a) setup: one FOOT in open row 4, player ball straight +x
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100: ammoN(1) = 5   ' Fas 5A: start from map 'S'
                 enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1
@@ -7737,7 +7804,7 @@ SelftestDrive:
                     End If
                     ' (b) setup: musketeer in LOS + hold band (dist 4), seeded spread
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
-                    For i = 0 To 10: enActive(i) = 0: Next i
+                    For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     px = 8.5: py = 4.5: angle = 0: hp = 100
                     enX(0) = 12.5: enY(0) = 4.5: enActive(0) = 1
                     enType(0) = ET_MUSKETEER: enHP(0) = etHP(ET_MUSKETEER): enDmg(0) = etDmg(ET_MUSKETEER): enSpd(0) = etSpd!(ET_MUSKETEER)
@@ -7784,7 +7851,7 @@ SelftestDrive:
                     End If
                     ' (c) setup: GENERAL lobs a MORTAR at the (still) player; en1 = friendly-fire victim
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
-                    For i = 0 To 10: enActive(i) = 0: Next i
+                    For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     px = 8.5: py = 4.5: angle = 0: hp = 100: dmgTaken = 0: ammoN(1) = 5
                     enX(0) = 12.5: enY(0) = 4.5: enActive(0) = 1
                     enType(0) = ET_GENERAL: enHP(0) = etHP(ET_GENERAL): enDmg(0) = 0: enSpd(0) = etSpd!(ET_GENERAL)
@@ -7862,14 +7929,14 @@ SelftestDrive:
                         waveNo = w - 1: killsTotal = 99
                         Gosub SpawnEnemies
                         genN = 0
-                        For i = 0 To 10
+                        For i = 0 To EN_MAX - 1
                             If enActive(i) And enType(i) = ET_GENERAL Then genN = genN + 1
                         Next i
                         want = 0: If w >= ET_BOSS_STEP And (w Mod ET_BOSS_STEP) = 0 Then want = 1
                         If genN <> want Then okD = 0
                         stMsg$ = "fas15d wave " + Str$(w) + ": generals=" + Str$(genN) + " (want " + Str$(want) + ")"
                         Gosub STLog
-                        For i = 0 To 10: enActive(i) = 0: Next i
+                        For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     Next w
                     If okD = -1 Then
                         stMsg$ = "PASS fas15d-general-gating (waves 1-12: general exactly on waves 5 and 10, never more than 1)"
@@ -7888,13 +7955,13 @@ SelftestDrive:
                         waveNo = w - 1: killsTotal = 0
                         Gosub SpawnEnemies
                         footN = 0: otherN = 0
-                        For i = 0 To 10
+                        For i = 0 To EN_MAX - 1
                             If enActive(i) Then
                                 If enType(i) = ET_FOOT Then footN = footN + 1 Else otherN = otherN + 1
                             End If
                         Next i
                         If footN <> 4 Or otherN <> 0 Then okE = 0
-                        For i = 0 To 10: enActive(i) = 0: Next i
+                        For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     Next w
                     If okE = -1 Then
                         stMsg$ = "PASS fas15e-gating (waves 1-2: all 4 active enemies are FOOT SOLDIER)"
@@ -7944,7 +8011,7 @@ SelftestDrive:
                 ' (f) part 1: kill ALL enemies with aimed player BALLs (last kill via
                 ' ball) — must not crash, win path must trigger
                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 px = 8.5: py = 4.5: angle = 0: hp = 100: ammoN(1) = 20
                 enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 3: enDmg(0) = 10: enSpd(0) = 0
                 enState(0) = 1: enLastSeen(0) = Timer: enLx(0) = px: enLy(0) = py: enLastHit(0) = 0
@@ -7960,7 +8027,7 @@ SelftestDrive:
             If testFlag = 13 Then
                 ' fire aimed BALLs until all enemies are dead
                 alive15 = 0: bd = 999: bi = -1
-                For i = 0 To 10
+                For i = 0 To EN_MAX - 1
                     If enActive(i) Then
                         alive15 = alive15 + 1
                         dd = Sqr((enX(i) - px) ^ 2 + (enY(i) - py) ^ 2)
@@ -8013,7 +8080,7 @@ SelftestDrive:
                     Gosub STLog
                     ' splash-killall setup: teleport the 4 wave enemies into open row 4
                     tp = 0
-                    For i = 0 To 10
+                    For i = 0 To EN_MAX - 1
                         If enActive(i) Then
                             tp = tp + 1
                             enX(i) = 9.5 + tp: enY(i) = 4.5
@@ -8038,7 +8105,7 @@ SelftestDrive:
             If testFlag = 16 Then
                 ' kill 2 with balls, then finish the rest with one MORTAR splash
                 alive15 = 0: bd = 999: bi = -1
-                For i = 0 To 10
+                For i = 0 To EN_MAX - 1
                     If enActive(i) Then
                         alive15 = alive15 + 1
                         dd = Sqr((enX(i) - px) ^ 2 + (enY(i) - py) ^ 2)
@@ -8090,7 +8157,7 @@ SelftestDrive:
             hp = 100   ' keep the player alive while the test runs
             If testFlag = 0 And state$ = "playing" Then
                 ' park all enemies in a far corner, disarmed — nothing may interfere
-                For ej16 = 0 To 10
+                For ej16 = 0 To EN_MAX - 1
                     If enActive(ej16) Then
                         enX(ej16) = 1.5: enY(ej16) = 14.5: enSpd(ej16) = 0
                         enState(ej16) = 0: enFireT(ej16) = Timer + 99: enZigT(ej16) = Timer + 99
@@ -8306,7 +8373,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0
                 ' park one enemy inside the map so the win-trigger never fires
-                For ej17 = 0 To 10: enActive(ej17) = 0: Next ej17
+                For ej17 = 0 To EN_MAX - 1: enActive(ej17) = 0: Next ej17
                 enActive(0) = 1: enX(0) = 1.5: enY(0) = mapH - 1.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 ' (a) loader: grid + spawn lists exact
@@ -8453,7 +8520,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = 1.5: py = 1.5: angle = 0
-                For ej17 = 0 To 10: enActive(ej17) = 0: Next ej17
+                For ej17 = 0 To EN_MAX - 1: enActive(ej17) = 0: Next ej17
                 enActive(0) = 1: enX(0) = 1.5: enY(0) = mapH - 1.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 bfsTX = 1: bfsTY = 1: Gosub BFSCompute
@@ -8521,7 +8588,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0
-                For ej17 = 0 To 10: enActive(ej17) = 0: Next ej17
+                For ej17 = 0 To EN_MAX - 1: enActive(ej17) = 0: Next ej17
                 enActive(0) = 1: enX(0) = 1.5: enY(0) = mapH - 1.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 If mapW = 64 And mapH = 64 And loadedMapFile$ = mapFile$ Then
@@ -8586,7 +8653,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0
-                For ej17 = 0 To 10: enActive(ej17) = 0: Next ej17
+                For ej17 = 0 To EN_MAX - 1: enActive(ej17) = 0: Next ej17
                 enActive(0) = 1: enX(0) = 13.5: enY(0) = 9.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 If mapW = 16 And mapH = 16 And mapValid = 1 And loadFatal = 0 And Len(loadedMapFile$) > 0 Then
@@ -8630,7 +8697,7 @@ SelftestDrive:
                 ' render sanity on the arena: stand at S facing east, the center
                 ' column must hit the arena room wall (~9.5 cells), not the void
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0
-                For ej18 = 0 To 10: enActive(ej18) = 0: Next ej18
+                For ej18 = 0 To EN_MAX - 1: enActive(ej18) = 0: Next ej18
                 enActive(0) = 1: enX(0) = 24.5: enY(0) = 24.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 testFlag = 7: testT0 = Timer
@@ -8704,7 +8771,7 @@ SelftestDrive:
                 ' render a few frames, wallDist(center) must be the test64 east wall (~61.5)
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0
-                For ej18 = 0 To 10: enActive(ej18) = 0: Next ej18
+                For ej18 = 0 To EN_MAX - 1: enActive(ej18) = 0: Next ej18
                 enActive(0) = 1: enX(0) = 1.5: enY(0) = mapH - 1.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 testFlag = 2: testT0 = Timer
@@ -8790,7 +8857,7 @@ SelftestDrive:
                     End
                 End If
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0
-                For ej18 = 0 To 10: enActive(ej18) = 0: Next ej18
+                For ej18 = 0 To EN_MAX - 1: enActive(ej18) = 0: Next ej18
                 enActive(0) = 1: enX(0) = 13.5: enY(0) = 9.5: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 testFlag = 5: testT0 = Timer
@@ -8932,10 +8999,10 @@ SelftestDrive:
                     ShutdownSound
                     End
                 End If
-                ' --- 5c-a4: shipped campaign files: maps/levels.lst -> 5 levels, every map loads valid ---
+                ' --- 5c-a4: shipped campaign files: maps/levels.lst -> 10 levels (0.3.0-e), every map loads valid ---
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
-                c19ok = (loadFatal = 0 And lvlN = 5)
+                c19ok = (loadFatal = 0 And lvlN = 10)
                 If c19ok Then
                     For c19i = 0 To lvlN - 1
                         mapFile$ = lvlFile$(c19i)
@@ -8944,7 +9011,7 @@ SelftestDrive:
                     Next c19i
                 End If
                 If c19ok Then
-                    stMsg$ = "PASS 5c-a4-shipped-levels-lst (maps/levels.lst: 5 levels, every .map loads valid: " + lvlFile$(0) + " ... " + lvlFile$(4) + ")"
+                    stMsg$ = "PASS 5c-a4-shipped-levels-lst (maps/levels.lst: 10 levels (0.3.0-e: forest01-05 + level01-05), every .map loads valid: " + lvlFile$(0) + " ... " + lvlFile$(9) + ")"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 5c-a4 loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
@@ -8978,7 +9045,7 @@ SelftestDrive:
                 killsTotal = 0: restarts = 0: lvlIdx = 0
                 For c19i = 0 To PR_MAX: prActive(c19i) = 0: Next c19i
                 prActive(2) = 1                          ' projectile leak probe
-                For c19i = 0 To 10: enActive(c19i) = 0: Next c19i
+                For c19i = 0 To EN_MAX - 1: enActive(c19i) = 0: Next c19i
                 enActive(0) = 1: enState(0) = 2: enHP(0) = 99   ' enemy-state leak probes
                 waveNo = 9                                ' wave-register leak probe
                 bfsForX = 77: bfsForY = 77               ' BFS-target leak probe
@@ -8992,13 +9059,13 @@ SelftestDrive:
                 For c19i = 0 To PR_MAX
                     If prActive(c19i) Then c19prAll = 0
                 Next c19i
-                For c19i = 0 To 10: enFireT(c19i) = Timer + 99: Next c19i
+                For c19i = 0 To EN_MAX - 1: enFireT(c19i) = Timer + 99: Next c19i
                 testFlag = 2: testT0 = Timer
             End If
             If testFlag = 2 And state$ = "playing" Then
                 c19hash& = mapHash&
                 c19alive = 0
-                For c19i = 0 To 10
+                For c19i = 0 To EN_MAX - 1
                     If enActive(c19i) Then c19alive = c19alive + 1
                 Next c19i
                 c19hud$ = HudLevelTag$
@@ -9014,7 +9081,7 @@ SelftestDrive:
                     End
                 End If
                 ' kill all via the REAL kill path -> win -> result (level 1 of 5: NOT victory)
-                For c19i = 0 To 10
+                For c19i = 0 To EN_MAX - 1
                     If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
                 Next c19i
                 winPending = 0
@@ -9050,7 +9117,7 @@ SelftestDrive:
             End If
             If testFlag = 4 And state$ = "playing" Then
                 c19alive = 0
-                For c19i = 0 To 10
+                For c19i = 0 To EN_MAX - 1
                     If enActive(c19i) Then c19alive = c19alive + 1
                 Next c19i
                 c19prAll = 1
@@ -9082,7 +9149,7 @@ SelftestDrive:
                 End
             End If
             If testFlag = 5 And state$ = "playing" Then
-                For c19i = 0 To 10
+                For c19i = 0 To EN_MAX - 1
                     If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
                 Next c19i
                 winPending = 0
@@ -9202,12 +9269,12 @@ SelftestDrive:
             If testFlag = 11 Then
                 If state$ = "playing" And lvlIdx = c19lvl Then
                     c19alive = 0
-                    For c19i = 0 To 10
+                    For c19i = 0 To EN_MAX - 1
                         If enActive(c19i) Then c19alive = c19alive + 1
                     Next c19i
                     If c19alive > 0 Then
                         ' kill all via the REAL kill path (killsTotal++ per enemy)
-                        For c19i = 0 To 10
+                        For c19i = 0 To EN_MAX - 1
                             If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
                         Next c19i
                         hp = 100
@@ -9304,7 +9371,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = 5
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -9351,8 +9418,8 @@ SelftestDrive:
             If testFlag = 1 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
                 ' 6B FIX E: key '1' = CAMPAIGN (row 1, default highlight)
-                If gameMode$ = "campaign" And menuPick = 0 And lvlIdx = 0 And lvlN = 5 And mapW = 64 And mapH = 64 And mapFile$ = "maps/level01.map" And InStr(c20hud$, "LVL 1/5") > 0 And InStr(c20hud$, "The Outskirts") > 0 And InStr(c20hud$, "level01.map") > 0 Then
-                    stMsg$ = "PASS 5d-b1-pick1-campaign (key '1' -> CAMPAIGN: levels.lst level 1 loaded, lvlIdx=0 lvlN=5, 64x64, HUD='" + c20hud$ + "')"
+                If gameMode$ = "campaign" And menuPick = 0 And lvlIdx = 0 And lvlN = 10 And mapW = 64 And mapH = 64 And mapFile$ = "maps/forest01.map" And InStr(c20hud$, "LVL 1/10") > 0 And InStr(c20hud$, "The Forest Path") > 0 And InStr(c20hud$, "forest01.map") > 0 Then
+                    stMsg$ = "PASS 5d-b1-pick1-campaign (key '1' -> CAMPAIGN: levels.lst level 1 loaded, lvlIdx=0 lvlN=10 (0.3.0-e), 64x64 forest01, HUD='" + c20hud$ + "')"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 5d-b1 state=" + state$ + " mode=" + gameMode$ + " menuPick=" + Str$(menuPick) + " lvlIdx=" + Str$(lvlIdx) + " mapW=" + Str$(mapW) + " mapFile=" + mapFile$ + " hud=" + c20hud$
@@ -9389,7 +9456,7 @@ SelftestDrive:
                 End If
                 ' (c) campaign ARG skips the menu: autoCamp=1 + state=menu -> auto StartRun.
                 ' 6B: emulera arg-vägen (som init gör för "campaign"): mode+lst+level först
-                For i = 0 To 10: enActive(i) = 0: Next i   ' rensa 64x64-fiender innan kartan krymper (annars bfsD OOB)
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i   ' rensa 64x64-fiender innan kartan krymper (annars bfsD OOB)
                 bfsForX = -1: bfsForY = -1
                 gameMode$ = "campaign"
                 lstFile$ = "maps/levels.lst"
@@ -9410,7 +9477,7 @@ SelftestDrive:
             End If
             If testFlag = 5 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
-                If autoCamp = 0 And gameMode$ = "campaign" And startRuns = c20runs + 1 And InStr(c20hud$, "LVL 1/5") > 0 And mapW = 64 Then
+                If autoCamp = 0 And gameMode$ = "campaign" And startRuns = c20runs + 1 And InStr(c20hud$, "LVL 1/10") > 0 And mapW = 64 Then
                     stMsg$ = "PASS 5d-c-campaign-arg-skips-menu (autoCamp -> StartRun with NO key/menu interaction: startRuns " + Str$(c20runs) + "->" + Str$(startRuns) + ", playing on level 1, HUD='" + c20hud$ + "')"
                     Gosub STLog
                 Else
@@ -9427,7 +9494,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = 5
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -9487,13 +9554,13 @@ SelftestDrive:
                 If state$ = "playing" Then
                     ' keep at least 2 enemies alive (respawn at an open cell)
                     c21alive = 0
-                    For c21i = 0 To 10
+                    For c21i = 0 To EN_MAX - 1
                         If enActive(c21i) Then c21alive = c21alive + 1
                     Next c21i
                     If c21alive < 2 Then
                         c21x = 2 + Int(Rnd * (mapW - 4)): c21y = 2 + Int(Rnd * (mapH - 4))
                         If OpenCell%(c21x, c21y) Then
-                            For c21i = 0 To 10
+                            For c21i = 0 To EN_MAX - 1
                                 If enActive(c21i) = 0 Then
                                     enX(c21i) = c21x + 0.5: enY(c21i) = c21y + 0.5: enActive(c21i) = 1
                                     enType(c21i) = ET_FOOT: enHP(c21i) = etHP(ET_FOOT): enDmg(c21i) = etDmg(ET_FOOT): enSpd(c21i) = etSpd!(ET_FOOT)
@@ -9560,7 +9627,7 @@ SelftestDrive:
                     ' kill an enemy via the REAL kill path every ~8s (waves/kills)
                     If Timer - c21lastKill >= 8 Then
                         c21lastKill = Timer
-                        For c21i = 0 To 10
+                        For c21i = 0 To EN_MAX - 1
                             If enActive(c21i) And c21killed < 99 Then hitE = c21i: hitDmg = 999: Gosub EnemyTakeHit: c21killed = c21killed + 1: c21i = 99
                         Next c21i
                     End If
@@ -9572,7 +9639,7 @@ SelftestDrive:
                     End If
                     ' aimed fire at nearest enemy (player balls in flight)
                     c21alive = 0: c21bd = 999: c21bi = -1
-                    For c21i = 0 To 10
+                    For c21i = 0 To EN_MAX - 1
                         If enActive(c21i) Then
                             c21alive = c21alive + 1
                             c21d = Sqr((enX(c21i) - px) ^ 2 + (enY(c21i) - py) ^ 2)
@@ -9607,7 +9674,7 @@ SelftestDrive:
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = 5
-                    For i = 0 To 10: enActive(i) = 0: Next i
+                    For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -9640,8 +9707,9 @@ SelftestDrive:
                 ' --- 5e-a: char-scan på alla levererade kartor ---
                 c22m$(1) = "maps/default.map": c22m$(2) = "maps/level01.map": c22m$(3) = "maps/level02.map"
                 c22m$(4) = "maps/level03.map": c22m$(5) = "maps/level04.map": c22m$(6) = "maps/level05.map"
+                c22m$(7) = "maps/forest01.map": c22m$(8) = "maps/forest02.map": c22m$(9) = "maps/forest03.map": c22m$(10) = "maps/forest04.map": c22m$(11) = "maps/forest05.map"   ' 0.3.0-e: + the five forest maps
                 c22bad = 0
-                For c22i = 1 To 6
+                For c22i = 1 To 11
                     mapFile$ = c22m$(c22i)
                     Gosub LoadMapAuto
                     If loadFatal = 1 Or mapValid = 0 Then
@@ -9657,7 +9725,7 @@ SelftestDrive:
                     End If
                 Next c22i
                 If c22bad = 0 Then
-                    stMsg$ = "PASS 5e-a-char-scan (6 shipped maps incl 64x64 default.map: 0 leftover spawn/item chars after ParseMap normalization, mapBadN=0 everywhere — grid only ever holds #/./space/door)"
+                    stMsg$ = "PASS 5e-a-char-scan (11 shipped maps incl 64x64 default.map (0.3.0-e: +forest01-05): 0 leftover spawn/item chars after ParseMap normalization, mapBadN=0 everywhere — grid only ever holds #/./space/door)"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 5e-a badcells=" + Str$(c22bad)
@@ -9672,7 +9740,7 @@ SelftestDrive:
             If testFlag = 1 Then
                 ' --- 5e-b part 1: per-cell Solid% == WallChar/door logic, all maps ---
                 ok22 = -1
-                For c22i = 1 To 6
+                For c22i = 1 To 11   ' 0.3.0-e: +forest01-05
                     mapFile$ = c22m$(c22i)
                     Gosub LoadMapAuto
                     If loadFatal = 1 Or mapValid = 0 Then ok22 = 0
@@ -9687,14 +9755,14 @@ SelftestDrive:
                     Next c22y
                 Next c22i
                 If ok22 = -1 Then
-                    stMsg$ = "PASS 5e-b1-solid-consistency (per-cell Solid%(x,y) == WallChar%(CellAt) / closed-door on ALL 6 shipped maps — Solid% is the single source for render DDA, LOS, projectiles, BFS, movement)"
+                    stMsg$ = "PASS 5e-b1-solid-consistency (per-cell Solid%(x,y) == WallChar%(CellAt) / closed-door on ALL 11 shipped maps (0.3.0-e: +forest01-05) — Solid% is the single source for render DDA, LOS, projectiles, BFS, movement)"
                     Gosub STLog
                     ' render probe setup: level01, player at S
                     mapFile$ = "maps/level01.map"
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For i = 0 To 10: enActive(i) = 0: Next i
+                    For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' keep 1 alive so win-trigger never fires
                     bfsForX = -1: bfsForY = -1
                     state$ = "playing"
@@ -9747,7 +9815,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 1: Next xx: Next yy   ' 6C: dörrar ÖPPNA så BFS==OpenCell även bakom lås
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
@@ -9866,7 +9934,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                For i = 0 To 10: enActive(i) = 0: Next i
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 1: Next xx: Next yy   ' 6C: dörrar öppna
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
@@ -10082,14 +10150,14 @@ SelftestDrive:
                     If ammoN(1) < c22min Then c22min = ammoN(1)
                     ' collect A pickups first (walk onto the cell)
                     c22am = -1
-                    For c22i = 0 To 10
+                    For c22i = 0 To EN_MAX - 1
                         If amActive(c22i) And c22am = -1 Then c22am = c22i
                     Next c22i
                     If c22am >= 0 Then
                         px = amX(c22am): py = amY(c22am): fireBtn = 0
                     Else
                         c22alive = 0: c22bd = 999: c22bi = -1
-                        For c22i = 0 To 10
+                        For c22i = 0 To EN_MAX - 1
                             If enActive(c22i) Then
                                 c22alive = c22alive + 1
                                 c22d = Sqr((enX(c22i) - px) ^ 2 + (enY(c22i) - py) ^ 2)
@@ -10118,7 +10186,7 @@ SelftestDrive:
                                 Gosub LoadMapAuto
                                 Gosub ApplyMapSpawns
                                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                                For i = 0 To 10: enActive(i) = 0: Next i
+                                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -10306,7 +10374,7 @@ SelftestDrive:
                     ' init: spelarläge på c23-kartan, vapen = bara YXA, dummy-fiende håller win borta
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(0) = 1.5: enY(0) = 14.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 0: Next c23j
                     wpOwned(WP_AXE) = 1: wpCur = WP_AXE
@@ -10483,7 +10551,7 @@ SelftestDrive:
                     ' ladda om c23-kartan för melee-testet
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(0) = 1.5: enY(0) = 14.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     enX(1) = px + 1: enY(1) = py: enActive(1) = 1: enHP(1) = 100: enSpd(1) = 0: enState(1) = 2: enType(1) = ET_FOOT: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
                     enDmg(1) = 0
@@ -10553,7 +10621,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(0) = 1.5: enY(0) = 14.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' dummy håller win borta
                     ' två fiender precis vid östra väggen (col 14), målcell = väggcell col 15
                     enX(1) = 14.5: enY(1) = 5.5: enActive(1) = 1: enHP(1) = 3: enSpd(1) = 0: enState(1) = 1: enType(1) = ET_FOOT: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
@@ -10651,7 +10719,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(1) = 10.5: enY(1) = 5.5: enActive(1) = 1: enHP(1) = 100: enSpd(1) = 0: enState(1) = 1: enType(1) = ET_OFFICER: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99   ' 0.2.0-d.3 JOB 2 conscious edit: FOOT never dodges now — use OFFICER (etDodge 0.4)
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 1: Next c23j
                     For c2Xj = 0 To WP_COUNT - 1: wpMagNow(c2Xj) = wpMag(c2Xj): wpRlT!(c2Xj) = 0: Next c2Xj   ' 6H: fullt magasin i selftest-setup
@@ -10713,7 +10781,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = c23map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(0) = 10.5: enY(0) = 5.5: enActive(0) = 1: enHP(0) = 5: enSpd(0) = 0: enState(0) = 0: enType(0) = ET_MUSKETEER: enFireT(0) = Timer + 0.2: enZigT(0) = Timer + 99
                     Gosub InitEnemyTypes
                     enType(0) = ET_MUSKETEER
@@ -10784,7 +10852,7 @@ SelftestDrive:
                     End If
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enX(0) = 1.5: enY(0) = 1.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 0: Next c23j
                     wpCur = WP_AXE
@@ -10827,7 +10895,7 @@ SelftestDrive:
                         Gosub LoadMapAuto
                         Gosub ApplyMapSpawns
                         px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                        For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                        For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
@@ -10854,7 +10922,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 1: Next c23j
@@ -10921,7 +10989,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 1: Next c23j
@@ -10960,7 +11028,7 @@ SelftestDrive:
                     End If
                     If wpRlT!(WP_MUSKET) = 0 And wpRlT!(WP_MG) = 0 And Timer - c23t >= 0.2 Then
                         If ammoN(1) = 9 And wpMagNow(WP_MUSKET) = 1 And ammoN(3) = 9 And wpMagNow(WP_MG) = 8 And ammoN(2) = 2 And ammoN(4) = 1 Then c23ok = c23ok + 1   ' reload: pool1 10->9, pool3 10->9, mag fyllda
-                        For c23j = 0 To 10: amActive(c23j) = 0: Next c23j
+                        For c23j = 0 To EN_MAX - 1: amActive(c23j) = 0: Next c23j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         amActive(1) = 1: amX(1) = px: amY(1) = py: amT(1) = 3
                         c23i = 3: c23t = Timer
@@ -11064,7 +11132,7 @@ SelftestDrive:
                         Gosub LoadMapAuto
                         Gosub ApplyMapSpawns
                         px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                        For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                        For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
@@ -11096,7 +11164,7 @@ SelftestDrive:
                     ' öppen rad y=13: fri siktlinje åt höger-nedåt; KÄND diagonal vinkel 0.35
                     px = 2.5: py = 13.5: angle = 0.35: pitch = 0: hp = 100
                     dirX = Cos(angle): dirY = Sin(angle)
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' dummy håller win borta
                     ' fiende exakt 3 celler längs aim-vinkeln (cell (5,14) är öppen)
                     enX(1) = px + Cos(0.35) * 3: enY(1) = py + Sin(0.35) * 3: enActive(1) = 1: enType(1) = ET_FOOT: enHP(1) = etHP(ET_FOOT): enSpd(1) = 0: enState(1) = 1: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
@@ -11159,7 +11227,7 @@ SelftestDrive:
                     c23ok = 0   ' 6d-b räknar från 0 (c23ok är delad över fas23-flaggor)
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 1: Next c23j
                     For c2Xj = 0 To WP_COUNT - 1: wpMagNow(c2Xj) = wpMag(c2Xj): wpRlT!(c2Xj) = 0: Next c2Xj   ' 6H: fullt magasin i selftest-setup
@@ -11172,7 +11240,7 @@ SelftestDrive:
                 ElseIf c23i = 1 Then
                     If Timer - c23t >= 0.3 Then
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d: panel also lists the bolt pool   ' 6H: vapenrad visar magasin n/m för magasin-vapen
+                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d: panel also lists the bolt pool   ' 6H: vapenrad visar magasin n/m för magasin-vapen
                         lastShotTime = -1
                         c23i = 2: c23t = Timer
                         fireBtn = 1
@@ -11181,7 +11249,7 @@ SelftestDrive:
                     fireBtn = 0
                     If Timer - c23t >= 0.15 Then
                         Gosub BuildAmmoHud
-                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: fire drar mag 1->0, pool kvar 12
+                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: fire drar mag 1->0, pool kvar 12
                         c23i = 21: c23t = Timer
                     End If
                 ElseIf c23i = 21 Then
@@ -11195,8 +11263,8 @@ SelftestDrive:
                     End If
                     If wpRlT!(WP_MUSKET) = 0 And Timer - c23t >= 0.2 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: reload från pool: A 12->11, mag 1
-                        For c23j = 0 To 10: amActive(c23j) = 0: Next c23j
+                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: reload från pool: A 12->11, mag 1
+                        For c23j = 0 To EN_MAX - 1: amActive(c23j) = 0: Next c23j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         c23i = 3: c23t = Timer
                     ElseIf Timer - c23t >= 4 Then
@@ -11210,7 +11278,7 @@ SelftestDrive:
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  JAKTARMBORST:6" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then   ' 0.3.0-d
+                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then   ' 0.3.0-d
                             stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' alltid alla fem pooler (0.3.0-d: +bolts); 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21 (cap 40))"
                             Gosub STLog
                             testFlag = 16: testT0 = Timer: c23i = 0: c23t = Timer: c23ok = 0
@@ -11290,7 +11358,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                    For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                    For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
                     For c23j = 0 To WP_COUNT - 1: wpOwned(c23j) = 0: Next c23j
@@ -11316,7 +11384,7 @@ SelftestDrive:
                             Gosub LoadMapAuto
                             Gosub ApplyMapSpawns
                             px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                            For c23j = 0 To 10: enActive(c23j) = 0: Next c23j
+                            For c23j = 0 To EN_MAX - 1: enActive(c23j) = 0: Next c23j
                             enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                             enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                             For c23j = 0 To PR_MAX: prActive(c23j) = 0: Next c23j
@@ -11386,7 +11454,7 @@ SelftestDrive:
                     For c24i = 0 To WP_COUNT - 1: wpOwned(c24i) = 0: Next c24i
                     wpCur = WP_AXE
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                    For c24j = 0 To 10: enActive(c24j) = 0: Next c24j
+                    For c24j = 0 To EN_MAX - 1: enActive(c24j) = 0: Next c24j
                     enX(0) = 1.5: enY(0) = 14.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
@@ -11434,7 +11502,7 @@ SelftestDrive:
                         For c24i = 0 To WP_COUNT - 1: wpOwned(c24i) = 0: Next c24i
                         wpCur = WP_AXE
                         px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
-                        For c24j = 0 To 10: enActive(c24j) = 0: Next c24j
+                        For c24j = 0 To EN_MAX - 1: enActive(c24j) = 0: Next c24j
                         enX(0) = 1.5: enY(0) = 1.5: enActive(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                         state$ = "playing"
@@ -11623,7 +11691,7 @@ SelftestDrive:
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                    For c24j = 0 To 10: enActive(c24j) = 0: Next c24j
+                    For c24j = 0 To EN_MAX - 1: enActive(c24j) = 0: Next c24j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c24j = 0 To PR_MAX: prActive(c24j) = 0: Next c24j
@@ -11663,7 +11731,7 @@ SelftestDrive:
                 c25doorN(1) = 3: c25doorN(2) = 3: c25doorN(3) = 2: c25doorN(4) = 0: c25doorN(5) = 3   ' 6D v1.2: L1/L2 = 3 dörrar; 0.3.0-a: L3 chain '1'+'2' = 2, L5 = 2x'3' + '2' = 3
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
-                If loadFatal Or lvlN <> 5 Then
+                If loadFatal Or lvlN <> 10 Then   ' 0.3.0-e: 10 levels (forest01-05 at positions 1-5 are validated in phases 113-115; the Danish five sit at positions 6-10)
                     stMsg$ = "FAIL 6c-a lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
@@ -11673,7 +11741,8 @@ SelftestDrive:
                 End If
                 gameMode$ = "campaign"
                 c25bad = 0
-                For c25lvl = 1 To 5
+                For c25lvl = 6 To 10   ' 0.3.0-e: Danish maps are lst positions 6..10; expectation arrays stay indexed 1..5 via (c25lvl - 5)
+                    lvlIdx = c25lvl - 1
                     mapFile$ = lvlFile$(c25lvl - 1)
                     Gosub LoadMapAuto
                     c25ok = 1
@@ -11694,16 +11763,16 @@ SelftestDrive:
                             If c25c$ = "G" Then c25m = c25m + 1
                         Next c25x
                     Next c25i
-                    If c25f <> c25enF(c25lvl) Or c25j <> c25enO(c25lvl) Or c25k <> c25enU(c25lvl) Or c25n <> c25enK(c25lvl) Or c25m <> c25enG(c25lvl) Then c25ok = 0
+                    If c25f <> c25enF(c25lvl - 5) Or c25j <> c25enO(c25lvl - 5) Or c25k <> c25enU(c25lvl - 5) Or c25n <> c25enK(c25lvl - 5) Or c25m <> c25enG(c25lvl - 5) Then c25ok = 0
                     ' vapen-pickup per bana (level01-04: exakt ett av rätt vapen; level05: inget vapen)
                     c25jw = 0
                     For c25i = 0 To spWpN - 1
-                        If spWpT(c25i) = c25wpExp(c25lvl) Then c25jw = c25jw + 1
+                        If spWpT(c25i) = c25wpExp(c25lvl - 5) Then c25jw = c25jw + 1
                     Next c25i
-                    If c25lvl <= 4 And c25jw <> 1 Then c25ok = 0
-                    If c25lvl = 5 And c25jw <> 1 Then c25ok = 0   ' 0.3.0-a: L5 chain-end weapon = exakt ett handkanon-pickup
+                    If c25lvl <= 9 And c25jw <> 1 Then c25ok = 0
+                    If c25lvl = 10 And c25jw <> 1 Then c25ok = 0   ' 0.3.0-a: L5 chain-end weapon = exakt ett handkanon-pickup (lst position 10)
                     ' level05: D-ammo rik (>=3) — räknad från filen (spAmN klipper vid 10)
-                    If c25lvl = 5 Then
+                    If c25lvl = 10 Then
                         c25nd = 0
                         For c25i = 0 To srcN - 1
                             For c25x = 1 To Len(mapSrc$(c25i))
@@ -11720,9 +11789,9 @@ SelftestDrive:
                             If c25c$ = "1" Or c25c$ = "2" Or c25c$ = "3" Then c25nd = c25nd + 1
                         Next c25x
                     Next c25y
-                    If c25nd <> c25doorN(c25lvl) Then c25ok = 0
-                    If c25keyExp(c25lvl) > 0 Then
-                        If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl) Then c25ok = 0
+                    If c25nd <> c25doorN(c25lvl - 5) Then c25ok = 0
+                    If c25keyExp(c25lvl - 5) > 0 Then
+                        If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl - 5) Then c25ok = 0
                         bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                         ' 0.3.0-a conscious edit: with key CHAINS the outermost key may not be
                         ' spKey(0) in row-major order — assert AT LEAST ONE key is reachable
@@ -11757,7 +11826,7 @@ SelftestDrive:
                     c25j = 1
                     lstFile$ = "maps/levels.lst"
                     Gosub LoadLevelsLst
-                    lvlIdx = 4
+                    lvlIdx = 9   ' 0.3.0-e: level05 = lst position 10
                     Gosub LoadLevel
                     c25t = Timer
                 ElseIf c25j = 1 Then
@@ -11774,7 +11843,7 @@ SelftestDrive:
                 ElseIf c25j = 2 Then
                     ' G finns på level05 och dödad general registreras i killsTotal
                     c25gx = -1
-                    For c25i = 0 To 10
+                    For c25i = 0 To EN_MAX - 1
                         If enActive(c25i) And enType(c25i) = ET_GENERAL Then c25gx = c25i
                     Next c25i
                     If c25gx >= 0 Then
@@ -11858,7 +11927,7 @@ SelftestDrive:
                             End
                         End If
                         ' döda alla kvarvarande via test-API -> victory (sista banan)
-                        For c25i = 0 To 10
+                        For c25i = 0 To EN_MAX - 1
                             If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit
                         Next c25i
                         c25j = 5: c25t = Timer
@@ -11919,7 +11988,7 @@ SelftestDrive:
                     c24key$ = ""
                     ' 1) samla närmaste pickup (ammo/vapen/nyckel) via teleport
                     c25bi = -1: c25bd = 1E+30
-                    For c25i = 0 To 10
+                    For c25i = 0 To EN_MAX - 1
                         If amActive(c25i) Or wpActive(c25i) Or keyActive(c25i) Then
                             If amActive(c25i) Then c25d = Sqr((amX(c25i) - px) ^ 2 + (amY(c25i) - py) ^ 2)
                             If wpActive(c25i) Then c25d = Sqr((wpX(c25i) - px) ^ 2 + (wpY(c25i) - py) ^ 2)
@@ -11935,7 +12004,7 @@ SelftestDrive:
                     Else
                         ' 2) jaga närmaste levande fiende
                         c25alive = 0: c25bi = -1: c25bd = 1E+30
-                        For c25i = 0 To 10
+                        For c25i = 0 To EN_MAX - 1
                             If enActive(c25i) Then
                                 c25alive = c25alive + 1
                                 c25d = Sqr((enX(c25i) - px) ^ 2 + (enY(c25i) - py) ^ 2)
@@ -11954,6 +12023,7 @@ SelftestDrive:
                             If wpOwned(WP_CANNON) And ammoN(4) > 0 And c25bd >= 3 Then c25canFire = 1
                             If wpOwned(WP_BLUNDER) And (wpMagNow(WP_BLUNDER) > 0 Or ammoN(2) > 0) Then c25canFire = 1
                             If wpOwned(WP_MG) And ammoN(3) > 0 Then c25canFire = 1
+                            If wpOwned(WP_CROSSBOW) And ammoN(5) > 0 And c25bd >= 1.6 Then c25canFire = 1   ' 0.3.0-e: forest levels — the crossbow (bolt dmg 4 one-shots a wolf, silent) is the workhorse
                             If ammoN(1) > 3 Then c25canFire = 1   ' 6B-KOMPLETT: bottens reserv — musköt används bara ner till 3 (yxa/andra vapen tar resten)
                             If losOK And c25bd < 8 And c25canFire Then
                                 angle = _ATan2(enY(c25bi) - py, enX(c25bi) - px)
@@ -11969,6 +12039,8 @@ SelftestDrive:
                                     wpCur = WP_BLUNDER
                                 ElseIf wpOwned(WP_MG) And ammoN(3) > 0 Then
                                     wpCur = WP_MG
+                                ElseIf wpOwned(WP_CROSSBOW) And ammoN(5) > 0 And c25bd >= 1.6 Then
+                                    wpCur = WP_CROSSBOW   ' 0.3.0-e: forest levels — crossbow before the musket reserve
                                 ElseIf ammoN(1) > 3 Then
                                     wpCur = WP_MUSKET
                                 Else
@@ -12025,7 +12097,7 @@ SelftestDrive:
                     End If
                     ' per-level timeout -> assist alla kvarvarande
                     If c25alive > 0 And Timer - c25t >= 45 Then
-                        For c25i = 0 To 10
+                        For c25i = 0 To EN_MAX - 1
                             If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit: c25assist = c25assist + 1
                         Next c25i
                     End If
@@ -12037,8 +12109,8 @@ SelftestDrive:
                     c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer
                 ElseIf state$ = "victory" Then
                     c25bot = shotsFired - c25sh0
-                    If lvlIdx = 4 And c25min >= 1 Then
-                        stMsg$ = "PASS 6c-d-campaign-1-5-ammo-bot (hela kampanjen 1->5 klarad på de nya 64x64-banorna: seger på level05, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + ")"
+                    If lvlIdx = lvlN - 1 And c25min >= 1 Then   ' 0.3.0-e: victory after lst position 10 (The Citadel)
+                        stMsg$ = "PASS 6c-d-campaign-1-10-ammo-bot (hela kampanjen 1->10 klarad (0.3.0-e: forest01-05 + level01-05): seger på sista banan, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + ")"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 6c-d lvlIdx=" + Str$(lvlIdx) + " minAmmo=" + Str$(c25min)
@@ -12056,7 +12128,7 @@ SelftestDrive:
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                    For c25i = 0 To 10: enActive(c25i) = 0: Next c25i
+                    For c25i = 0 To EN_MAX - 1: enActive(c25i) = 0: Next c25i
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c25i = 0 To PR_MAX: prActive(c25i) = 0: Next c25i
                     For c25i = 0 To WP_COUNT - 1: wpOwned(c25i) = 0: Next c25i
@@ -12166,7 +12238,7 @@ SelftestDrive:
                     lstFile$ = "/tmp/schleswig_6d.lst"
                     Gosub LoadLevelsLst
                     lvlIdx = 0: doneScore& = 0
-                    For c25i = 0 To 19: lvlScore&(c25i) = 0: Next c25i
+                    For c25i = 0 To LVL_MAX - 1: lvlScore&(c25i) = 0: Next c25i
                     shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: killsTotal = 0
                     ammoN(1) = startAmmo
                     For c25i = 0 To WP_COUNT - 1: wpOwned(c25i) = 0: Next c25i
@@ -12176,7 +12248,7 @@ SelftestDrive:
                     c25j = 1: c25t = Timer: c25lvl = 0: c25ok = 0
                 ElseIf c25j = 1 And state$ = "playing" And Timer - c25t >= 0.3 Then
                     ' döda alla fiender via test-API -> win -> result (lvl<3) eller victory
-                    For c25i = 0 To 10
+                    For c25i = 0 To EN_MAX - 1
                         If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit
                     Next c25i
                     c25j = 2: c25t = Timer
@@ -12211,7 +12283,7 @@ SelftestDrive:
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
-                    For c25i = 0 To 10: enActive(c25i) = 0: Next c25i
+                    For c25i = 0 To EN_MAX - 1: enActive(c25i) = 0: Next c25i
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c25i = 0 To PR_MAX: prActive(c25i) = 0: Next c25i
                     For c25i = 0 To WP_COUNT - 1: wpOwned(c25i) = 0: Next c25i
@@ -12388,7 +12460,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enX(0) = 12.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -12431,7 +12503,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: hp = 100
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enX(0) = 12.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     enAnimF(0) = 0: enAnimT!(0) = -99: enLastAX(0) = enX(0): enLastAY(0) = enY(0)
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
@@ -12514,7 +12586,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enX(0) = 10.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' nära F, dist 2
                     enX(1) = 13.5: enY(1) = 4.5: enActive(1) = 1: enType(1) = ET_GENERAL: enSpd(1) = 0: enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99   ' långt bort G, dist 5
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
@@ -12565,7 +12637,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: hp = 100
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     enX(1) = 12.5: enY(1) = 4.5: enActive(1) = 1: enType(1) = ET_MUSKETEER: enHP(1) = etHP(ET_MUSKETEER): enSpd(1) = 0: enState(1) = 0: enFireT(1) = Timer - 1: enZigT(1) = Timer + 99: enAlertT(1) = -99
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
@@ -12644,7 +12716,7 @@ SelftestDrive:
                     ' his shot is the closed door's LOS (the new enState>=1 fire gate would
                     ' otherwise mask the LOS assertion)
                     px = 7.5: py = plStartY + 0.5: angle = 0: hp = 100: dmgTaken = 0
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     ' fienden (U) finns på kartan via ApplyMapSpawns/SpawnEnemies? nej — sätt manuellt:
                     enX(0) = 12.5: enY(0) = 8.5: enActive(0) = 1: enType(0) = ET_MUSKETEER: enHP(0) = etHP(ET_MUSKETEER): enSpd(0) = 0: enState(0) = 1: enFireT(0) = Timer - 1: enZigT(0) = Timer + 99: enAlertT(0) = -99
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
@@ -12695,7 +12767,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 2.5: py = 13.5: angle = 0: hp = 100   ' säkert avstånd från mål (8.5,13.5)
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enX(0) = 8.5: enY(0) = 13.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 4: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     enX(1) = 10.2: enY(1) = 13.5: enActive(1) = 1: enType(1) = ET_CAPTAIN: enHP(1) = 12: enSpd(1) = 0: enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
                     enX(2) = 13.5: enY(2) = 9.5: enActive(2) = 1: enType(2) = ET_FOOT: enHP(2) = 4: enSpd(2) = 0: enState(2) = 0: enFireT(2) = Timer + 99: enZigT(2) = Timer + 99   ' dummy håller win borta (slot 2 — DummyFar skriver slot 0!)
@@ -12750,7 +12822,7 @@ SelftestDrive:
                 If c26i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 2.5: py = 13.5: angle = 0: hp = 100: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                    For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                    For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                     enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -12837,7 +12909,7 @@ SelftestDrive:
                         ' live: G med LOS -> SND_ALERT_G spelas (lägre än F:s alert)
                         mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                         px = 8.5: py = 4.5: angle = 0: hp = 100
-                        For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                        For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                         enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_GENERAL: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAlertT(0) = -99
                         For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
                         bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -12881,7 +12953,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c26j = 0 To 10: enActive(c26j) = 0: Next c26j
+                For c26j = 0 To EN_MAX - 1: enActive(c26j) = 0: Next c26j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c26j = 0 To PR_MAX: prActive(c26j) = 0: Next c26j
@@ -12903,7 +12975,7 @@ SelftestDrive:
                 ' palette colors is pure black)
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                For c27j = 0 To 10: enActive(c27j) = 0: Next c27j
+                For c27j = 0 To EN_MAX - 1: enActive(c27j) = 0: Next c27j
                 For c27j = 0 To PR_MAX: prActive(c27j) = 0: Next c27j
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 state$ = "playing"
@@ -12936,7 +13008,7 @@ SelftestDrive:
                     If c27ey0 < 0 Then c27ey0 = 0
                     If c27ey1 > RH - 1 Then c27ey1 = RH - 1
                     c27arm = 1: c27pass = 0: c27done = 0
-                    For c27j = 0 To 10: enActive(c27j) = 0: Next c27j   ' pass 0: enemy hidden -> capture background
+                    For c27j = 0 To EN_MAX - 1: enActive(c27j) = 0: Next c27j   ' pass 0: enemy hidden -> capture background
                     c27i = 1: c27t = Timer
                 ElseIf c27i = 1 And c27done = 1 Then
                     ' background captured; show the FOOT and re-scan the same rect
@@ -12974,7 +13046,7 @@ SelftestDrive:
                 If c27i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                    For c27j = 0 To 10: enActive(c27j) = 0: Next c27j
+                    For c27j = 0 To EN_MAX - 1: enActive(c27j) = 0: Next c27j
                     For c27j = 0 To PR_MAX: prActive(c27j) = 0: Next c27j
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
@@ -13023,7 +13095,7 @@ SelftestDrive:
                 If c27i = 0 Then
                     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                    For c27j = 0 To 10: enActive(c27j) = 0: Next c27j
+                    For c27j = 0 To EN_MAX - 1: enActive(c27j) = 0: Next c27j
                     For c27j = 0 To PR_MAX: prActive(c27j) = 0: Next c27j
                     ' stationary enemy ball dead ahead at dist 2
                     prActive(0) = 1: prType(0) = PR_BALL: prOwner(0) = 1: prSrcType(0) = ET_MUSKETEER
@@ -13071,7 +13143,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c27j = 0 To 10: enActive(c27j) = 0: Next c27j
+                For c27j = 0 To EN_MAX - 1: enActive(c27j) = 0: Next c27j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c27j = 0 To PR_MAX: prActive(c27j) = 0: Next c27j
@@ -13092,7 +13164,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = 8.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                For c28j = 0 To 10: enActive(c28j) = 0: Next c28j
+                For c28j = 0 To EN_MAX - 1: enActive(c28j) = 0: Next c28j
                 ' EN dummy-fiende hålls vid liv så win-triggern (alive==0 -> result) INTE
                 ' går mitt i testet — samma mönster som 6b-e
                 enActive(0) = 1: Gosub DummyFar: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -13194,7 +13266,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c28j = 0 To 10: enActive(c28j) = 0: Next c28j
+                For c28j = 0 To EN_MAX - 1: enActive(c28j) = 0: Next c28j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c28j = 0 To PR_MAX: prActive(c28j) = 0: Next c28j
@@ -13213,7 +13285,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                For c29j = 0 To 10: enActive(c29j) = 0: Next c29j
+                For c29j = 0 To EN_MAX - 1: enActive(c29j) = 0: Next c29j
                 enActive(0) = 1: Gosub DummyFar: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' dummy håller win-triggern borta
                 For c29j = 0 To PR_MAX: prActive(c29j) = 0: Next c29j
                 For c29j = 0 To WP_COUNT - 1: wpOwned(c29j) = 1: Next c29j
@@ -13257,7 +13329,7 @@ SelftestDrive:
                         c29msg$ = c29msg$ + " p0[dz=" + LTrim$(Str$(Int(prLastDZ! * 1000) / 1000)) + " dx=" + LTrim$(Str$(Int(prLastDX! * 1000) / 1000)) + " dy=" + LTrim$(Str$(Int(prLastDY! * 1000) / 1000)) + "]"
                         If Abs(prLastDZ!) < 0.001 And Abs(prLastDX! - 1) < 0.01 And Abs(prLastDY!) < 0.01 Then c29ok = c29ok + 1
                         ' (3) upphöjd fiende enZ=1, 3 celler bort längs rad 4; sikta upp mot dess mitt (z=1.5)
-                        For c29j = 0 To 10: enActive(c29j) = 0: Next c29j
+                        For c29j = 0 To EN_MAX - 1: enActive(c29j) = 0: Next c29j
                         enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = etHP(ET_FOOT): enZ(0) = 1: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c29hp0 = enHP(0)
                         pitch = RH * Tan(_ATan2(1, 3))
@@ -13319,7 +13391,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c29j = 0 To 10: enActive(c29j) = 0: Next c29j
+                For c29j = 0 To EN_MAX - 1: enActive(c29j) = 0: Next c29j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c29j = 0 To PR_MAX: prActive(c29j) = 0: Next c29j
@@ -13348,7 +13420,7 @@ SelftestDrive:
                 Close #c30f
                 mapFile$ = "/tmp/schleswig_6ff.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
-                For c30j = 0 To 10: enActive(c30j) = 0: Next c30j
+                For c30j = 0 To EN_MAX - 1: enActive(c30j) = 0: Next c30j
                 enActive(0) = 1: Gosub DummyFar: enType(0) = ET_FOOT: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99   ' dummy håller win-triggern borta
                 For c30j = 0 To PR_MAX: prActive(c30j) = 0: Next c30j
                 For c30j = 1 To AMMO_N: ammoN(c30j) = 0: Next c30j
@@ -13362,7 +13434,7 @@ SelftestDrive:
                 If c30i = 1 Then
                     ' gå tills alla ammo-pickups är slut (eller timeout)
                     c30act = 0
-                    For c30j = 0 To 10
+                    For c30j = 0 To EN_MAX - 1
                         If amActive(c30j) Then c30act = c30act + 1
                     Next c30j
                     If c30act = 0 Or Timer - c30t > 8 Then
@@ -13376,13 +13448,13 @@ SelftestDrive:
                         Next c30j
                         ' (b) HUD-uppdatering: ammoHud$ ska visa aktuella värden (6H per-typ: A:10 B:4 C:12 D:2)
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2  JAKTARMBORST:6" Then c30ok = c30ok + 1   ' 0.3.0-d: +bolt pool
+                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2  HUNTING CROSSBOW:6" Then c30ok = c30ok + 1   ' 0.3.0-d: +bolt pool
                         c30i = 2: c30t = Timer
                     End If
                 ElseIf c30i = 2 Then
                     If Timer - c30t >= 0.3 Then
                         ' (c) överlappande multi-pickups SAMMA cell samma frame (typ 1+2)
-                        For c30j = 0 To 10: amActive(c30j) = 0: Next c30j
+                        For c30j = 0 To EN_MAX - 1: amActive(c30j) = 0: Next c30j
                         c30a0(1) = ammoN(1): c30a0(2) = ammoN(2)
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         amActive(1) = 1: amX(1) = px: amY(1) = py: amT(1) = 2
@@ -13395,7 +13467,7 @@ SelftestDrive:
                         c30msg$ = c30msg$ + " overlap[1:" + Str$(c30a0(1)) + "->" + Str$(ammoN(1)) + " 2:" + Str$(c30a0(2)) + "->" + Str$(ammoN(2)) + "/" + Str$(c30exp) + "]"
                         ' (d) 0-ammo edge: C-pickup vid 0 ger exakt +amPickup(3)=12
                         ammoN(3) = 0
-                        For c30j = 0 To 10: amActive(c30j) = 0: Next c30j
+                        For c30j = 0 To EN_MAX - 1: amActive(c30j) = 0: Next c30j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 3
                         c30i = 4: c30t = Timer
                     End If
@@ -13404,7 +13476,7 @@ SelftestDrive:
                         If ammoN(3) = 12 Then c30ok = c30ok + 1
                         ' cap-edge: B-pickup vid cap ger inget överskott
                         ammoN(2) = capAmmo(2)
-                        For c30j = 0 To 10: amActive(c30j) = 0: Next c30j
+                        For c30j = 0 To EN_MAX - 1: amActive(c30j) = 0: Next c30j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 2
                         c30i = 5: c30t = Timer
                     End If
@@ -13421,7 +13493,7 @@ SelftestDrive:
                     End If
                 ElseIf c30i = 6 Then
                     If c30ok = AMMO_N + 5 Then   ' 0.3.0-d: per-typ walk checks now cover AMMO_N types (incl 'q' bolts) -> AMMO_N + 5
-                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D/q ger +amPickup per typ (6H: 10/4/12/2 + 0.3.0-d q:6), capad 40/16/48/12/20: A 0->10, B 0->4, C 0->12, D 0->2, q 0->6; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2 JAKTARMBORST:6; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
+                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D/q ger +amPickup per typ (6H: 10/4/12/2 + 0.3.0-d q:6), capad 40/16/48/12/20: A 0->10, B 0->4, C 0->12, D 0->2, q 0->6; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2 HUNTING CROSSBOW:6; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
                         Gosub STLog
                         testFlag = 2: testT0 = Timer
                     Else
@@ -13450,7 +13522,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c30j = 0 To 10: enActive(c30j) = 0: Next c30j
+                For c30j = 0 To EN_MAX - 1: enActive(c30j) = 0: Next c30j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c30j = 0 To PR_MAX: prActive(c30j) = 0: Next c30j
@@ -13474,7 +13546,7 @@ SelftestDrive:
                 If c31s = 0 Then
                     ' fiende av aktuell typ 3 celler bort med fri siktlinje (rad 4)
                     px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                    For c31j = 0 To 10: enActive(c31j) = 0: Next c31j
+                    For c31j = 0 To EN_MAX - 1: enActive(c31j) = 0: Next c31j
                     For c31j = 0 To PR_MAX: prActive(c31j) = 0: Next c31j
                     enX(0) = 5.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = c31types(c31k): enHP(0) = etHP(c31types(c31k)): enSpd(0) = 0: enState(0) = 0: enFireT(0) = 0: enZigT(0) = Timer + 99: enZ(0) = 0
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -13523,7 +13595,7 @@ SelftestDrive:
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c31j = 0 To 10: enActive(c31j) = 0: Next c31j
+                For c31j = 0 To EN_MAX - 1: enActive(c31j) = 0: Next c31j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c31j = 0 To PR_MAX: prActive(c31j) = 0: Next c31j
@@ -13542,7 +13614,7 @@ SelftestDrive:
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
                 stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 1: sprintInj = 1   ' hermetisk sprint framåt längs rad 12 (helt öppen rad)
-                For c32j = 0 To 10: enActive(c32j) = 0: Next c32j
+                For c32j = 0 To EN_MAX - 1: enActive(c32j) = 0: Next c32j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = etHP(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enZ(0) = 0
                 For c32j = 0 To PR_MAX: prActive(c32j) = 0: Next c32j
@@ -13610,7 +13682,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c32j = 0 To 10: enActive(c32j) = 0: Next c32j
+                For c32j = 0 To EN_MAX - 1: enActive(c32j) = 0: Next c32j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c32j = 0 To PR_MAX: prActive(c32j) = 0: Next c32j
@@ -13631,7 +13703,7 @@ SelftestDrive:
                 replayMode = 1   ' bara för att keySim% ska nå KeyDown2% — ingen telemetry (selftest guard)
                 For c33j = 0 To 127: keySim%(c33j) = 0: Next c33j
                 keySimShift = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enZ(0) = 0
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13724,7 +13796,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13742,7 +13814,7 @@ SelftestDrive:
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo
                 stamina! = 80: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enZ(0) = 0
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13800,7 +13872,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13817,8 +13889,8 @@ SelftestDrive:
                 ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8: ammoN(5) = 6   ' 0.3.0-d: pin bolt pool for the exact-string assert
                 Gosub BuildAmmoHud
                 c35ok = 0
-                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8  JAKTARMBORST:6" Then c35ok = c35ok + 1   ' 0.3.0-d: +bolt pool
-                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 And InStr(ammoHud$, "JAKTARMBORST:6") > 0 Then c35ok = c35ok + 1   ' 0.3.0-d
+                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8  HUNTING CROSSBOW:6" Then c35ok = c35ok + 1   ' 0.3.0-d: +bolt pool
+                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 And InStr(ammoHud$, "HUNTING CROSSBOW:6") > 0 Then c35ok = c35ok + 1   ' 0.3.0-d
                 If InStr(ammoHud$, " A:") = 0 And InStr(ammoHud$, " B:") = 0 And InStr(ammoHud$, " C:") = 0 And InStr(ammoHud$, " D:") = 0 Then c35ok = c35ok + 1   ' inga nakna pickup-bokstäver
                 If c35ok = 3 Then
                     stMsg$ = "PASS 6g-d-ammo-hud-names (ammoHud$='" + ammoHud$ + "' — vapennamn per ammo-pool, alla fyra alltid synliga, inga A/B/C/D-bokstäver)"
@@ -13841,7 +13913,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13856,7 +13928,7 @@ SelftestDrive:
         Case 36  ' 6G FIX 5 6g-e: FaceNearestEnemy — start-yaw sätts mot närmaste aktiva fiende
             If testFlag = 0 Then
                 px = 8.5: py = 8.5: angle = 0
-                For c36j = 0 To 10: enActive(c36j) = 0: Next c36j
+                For c36j = 0 To EN_MAX - 1: enActive(c36j) = 0: Next c36j
                 c36ok = 0: c36s = 0
                 testFlag = 1: testT0 = Timer
             End If
@@ -13886,7 +13958,7 @@ SelftestDrive:
                     c36s = 3
                 ElseIf c36s = 3 Then
                     ' inga fiender: angle oförändrad
-                    For c36j = 0 To 10: enActive(c36j) = 0: Next c36j
+                    For c36j = 0 To EN_MAX - 1: enActive(c36j) = 0: Next c36j
                     angle = 0.7
                     Gosub FaceNearestEnemy
                     If Abs(angle - 0.7) < 0.0001 Then c36ok = c36ok + 1
@@ -13914,7 +13986,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c33j = 0 To 10: enActive(c33j) = 0: Next c33j
+                For c33j = 0 To EN_MAX - 1: enActive(c33j) = 0: Next c33j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c33j = 0 To PR_MAX: prActive(c33j) = 0: Next c33j
@@ -13932,8 +14004,8 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
-                For c37j = 0 To 10: enActive(c37j) = 0: Next c37j
-                For c37j = 0 To 10: amActive(c37j) = 0: pkActive(c37j) = 0: keyActive(c37j) = 0: wpActive(c37j) = 0: Next c37j
+                For c37j = 0 To EN_MAX - 1: enActive(c37j) = 0: Next c37j
+                For c37j = 0 To EN_MAX - 1: amActive(c37j) = 0: pkActive(c37j) = 0: keyActive(c37j) = 0: wpActive(c37j) = 0: Next c37j
                 For c37j = 0 To PR_MAX: prActive(c37j) = 0: Next c37j
                 ' (a) ammo pickup type A (yellow) 4 cells ahead on open row 4,
                 ' far FOOT 6 cells ahead on the SAME sightline (behind the pickup)
@@ -13949,7 +14021,7 @@ SelftestDrive:
                 ' probe (a) done — set up (b): look north from (8.5,6.5); the pickup
                 ' at (8.5,2.5) is behind the row-5 wall block (cell (8,5)='#')
                 px = 8.5: py = 6.5: angle = -1.5707963: pitch = 0
-                For c37j = 0 To 10: enActive(c37j) = 0: Next c37j
+                For c37j = 0 To EN_MAX - 1: enActive(c37j) = 0: Next c37j
                 ' dummy far away keeps the win-trigger off (alive > 0)
                 enX(1) = 2.5: enY(1) = 14.5: enActive(1) = 1: enType(1) = ET_FOOT
                 enHP(1) = etHP(ET_FOOT): enDmg(1) = etDmg(ET_FOOT): enSpd(1) = 0
@@ -13977,7 +14049,7 @@ SelftestDrive:
                  ' JAKT it fires within its per-type range as before
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c38j = 0 To 10: enActive(c38j) = 0: Next c38j
+                For c38j = 0 To EN_MAX - 1: enActive(c38j) = 0: Next c38j
                 For c38j = 0 To PR_MAX: prActive(c38j) = 0: Next c38j
                 ' open row 12: player at the west end, OFFICER 8 cells east (LOS clear,
                 ' but dist > 6 -> stays PATROLL)
@@ -14036,7 +14108,7 @@ SelftestDrive:
                  ' (last-known position + alert cooldown armed); other enemies stay PATROLL
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 ' two FOOTs in open row 12, both beyond the 6-cell detect range (PATROLL)
@@ -14099,7 +14171,7 @@ SelftestDrive:
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                 injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -14116,10 +14188,12 @@ SelftestDrive:
             If testFlag = 0 Then
                 c40maps$(0) = "maps/level01.map": c40maps$(1) = "maps/level02.map": c40maps$(2) = "maps/level03.map"
                 c40maps$(3) = "maps/level04.map": c40maps$(4) = "maps/level05.map": c40maps$(5) = "maps/test64.map": c40maps$(6) = "maps/default.map"   ' 0.3.0-b: default.map (p/w normalize to floor — solids unchanged)
+                c40maps$(7) = "maps/forest01.map": c40maps$(8) = "maps/forest02.map": c40maps$(9) = "maps/forest03.map": c40maps$(10) = "maps/forest04.map": c40maps$(11) = "maps/forest05.map"   ' 0.3.0-e: the five forest maps
                 ' 0.3.0-a: L3 +40 solids (2-step chain walls+doors), L5 +1 (silver door); L1/L2/L4/test64 unchanged
                 c40exp(0) = 2268: c40exp(1) = 2236: c40exp(2) = 2231: c40exp(3) = 2173: c40exp(4) = 2244: c40exp(5) = 327: c40exp(6) = 622   ' 0.3.0-a: L3 door '2' moved to (45,29) (old door cell now floor: -1); L5 +14 sealed wall cells (top room only via silver door '2')
+                c40exp(7) = 461: c40exp(8) = 470: c40exp(9) = 467: c40exp(10) = 455: c40exp(11) = 489   ' 0.3.0-e: forest01-05 engine solid counts (walls + closed '1' doors), measured from the shipped files
                 c40ok = 0
-                For c40i = 0 To 6
+                For c40i = 0 To 11   ' 0.3.0-e: 12 shipped maps
                     mapFile$ = c40maps$(c40i): Gosub LoadMapAuto
                     c40sol = 0
                     If mapValid = 1 Then
@@ -14139,12 +14213,12 @@ SelftestDrive:
                     End If
                 Next c40i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
-                If c40ok = 7 Then
-                    stMsg$ = "PASS 7a-map-parse-counts (all 7 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327/622, mapBadN=0)"
+                If c40ok = 12 Then
+                    stMsg$ = "PASS 7a-map-parse-counts (all 12 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327/622 + forest 461/470/467/455/489, mapBadN=0)"
                     Gosub STLog
                     testPhase = 41: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 7a-map-parse-counts ok=" + Str$(c40ok) + "/7"
+                    stMsg$ = "FAIL 7a-map-parse-counts ok=" + Str$(c40ok) + "/12"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -14157,10 +14231,11 @@ SelftestDrive:
             If testFlag = 0 Then
                 c41maps$(0) = "maps/level01.map": c41maps$(1) = "maps/level02.map": c41maps$(2) = "maps/level03.map"
                 c41maps$(3) = "maps/level04.map": c41maps$(4) = "maps/level05.map": c41maps$(5) = "maps/test64.map"
+                c41maps$(6) = "maps/forest01.map": c41maps$(7) = "maps/forest02.map": c41maps$(8) = "maps/forest03.map": c41maps$(9) = "maps/forest04.map": c41maps$(10) = "maps/forest05.map"   ' 0.3.0-e: +forest01-05
                 c41ok = 0: c41s = 0
                 testFlag = 1: testT0 = Timer
             End If
-            If testFlag >= 1 And testFlag <= 6 Then
+            If testFlag >= 1 And testFlag <= 11 Then
                 If c41s = 0 Then
                     mapFile$ = c41maps$(testFlag - 1): Gosub LoadMapAuto
                     For c40y = 0 To mapH - 1
@@ -14169,7 +14244,7 @@ SelftestDrive:
                         Next c40x
                     Next c40y
                     visitedN = mapW * mapH: visitedStamp = visitedStamp + 1
-                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -14203,14 +14278,14 @@ SelftestDrive:
                     End If
                 End If
             End If
-            If testFlag = 7 Then
+            If testFlag = 12 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                If c41ok = 6 Then
-                    stMsg$ = "PASS 7b-minimap-bounds-render (all 6 shipped maps: minimap rect inside screen, wall cell gray, player dot blue)"
+                If c41ok = 11 Then
+                    stMsg$ = "PASS 7b-minimap-bounds-render (all 11 shipped maps (0.3.0-e: +forest01-05): minimap rect inside screen, wall cell gray, player dot blue)"
                     Gosub STLog
                     testPhase = 42: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 7b-minimap-bounds-render ok=" + Str$(c41ok) + "/6"
+                    stMsg$ = "FAIL 7b-minimap-bounds-render ok=" + Str$(c41ok) + "/11"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -14222,7 +14297,7 @@ SelftestDrive:
                  ' drawn, visited walls are; a short scripted walk must not crash or shrink the set
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT   ' dummy keeps the win trigger off
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
@@ -14294,7 +14369,7 @@ SelftestDrive:
                  ' and a map change (LoadMapAuto) closes the overlay — no stuck state
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 For c40y = 0 To mapH - 1
@@ -14374,7 +14449,7 @@ SelftestDrive:
                  ' plus a logged note on LOS from inside geometry (report item a)
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 ' row 12 is open; walls (7,13)/(8,13) south. Player west of the enemy -> bullet
                 ' line +x -> perpendicular dodge +-y; +y target (7,13) is the WALL
@@ -14441,7 +14516,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -14468,8 +14543,9 @@ SelftestDrive:
             If testFlag = 0 Then
                 c45maps$(0) = "maps/level01.map": c45maps$(1) = "maps/level02.map": c45maps$(2) = "maps/level03.map"
                 c45maps$(3) = "maps/level04.map": c45maps$(4) = "maps/level05.map": c45maps$(5) = "maps/test64.map"
+                c45maps$(6) = "maps/forest01.map": c45maps$(7) = "maps/forest02.map": c45maps$(8) = "maps/forest03.map": c45maps$(9) = "maps/forest04.map": c45maps$(10) = "maps/forest05.map"   ' 0.3.0-e: +forest01-05
                 c45ok = 0
-                For c45i = 0 To 5
+                For c45i = 0 To 10
                     mapFile$ = c45maps$(c45i): Gosub LoadMapAuto
                     Gosub PlayerStartInit
                     If plStartY >= 32 Then c45expA! = -_Pi / 2 Else c45expA! = _Pi / 2
@@ -14484,12 +14560,12 @@ SelftestDrive:
                     End If
                 Next c45i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
-                If c45ok = 6 Then
-                    stMsg$ = "PASS 7f-start-angle-rule (all 6 shipped maps: S row >= 32 -> angle -pi/2 (up), else +pi/2 (down); campaign maps land on up, test64 on down)"
+                If c45ok = 11 Then
+                    stMsg$ = "PASS 7f-start-angle-rule (all 11 shipped maps (0.3.0-e: +forest01-05): S row >= 32 -> angle -pi/2 (up), else +pi/2 (down); campaign maps land on up, test64 on down)"
                     Gosub STLog
                     testFlag = 2: c45s = 0: c45done = 0: c45probe = 0: testT0 = Timer
                 Else
-                    stMsg$ = "FAIL 7f-start-angle-rule ok=" + Str$(c45ok) + "/6"
+                    stMsg$ = "FAIL 7f-start-angle-rule ok=" + Str$(c45ok) + "/11"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -14502,7 +14578,7 @@ SelftestDrive:
                     ' render-probe one map: s=0 -> level01 (expect up), s=2 -> test64 (expect down)
                     If c45s = 0 Then mapFile$ = "maps/level01.map" Else mapFile$ = "maps/test64.map"
                     Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                     Gosub PlayerStartInit: pitch = 0: hp = 100
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -14541,7 +14617,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -14567,7 +14643,7 @@ SelftestDrive:
                  ' enSeen=0 and NEVER fires; open->open LOS and the normal fire path still work
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 12.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' (12,2) is a WALL cell
@@ -14622,7 +14698,7 @@ SelftestDrive:
                  ' frame as detection) + 0.5 s ball windup — first ball lands >= ~1.5 s after detect
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 10.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' edist 3 < 6 -> self-detects
@@ -14677,7 +14753,7 @@ SelftestDrive:
                 If Abs(c48r! - 0.5) < 0.2 Then c48seed& = 424243: aiSeed& = c48seed&: c48r! = AiRnd#
                 If Abs(c48r! - 0.5) > 0.2 Then c48ok = c48ok + 1   ' deterministic nonzero spread seed
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 5.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' near: edist 3
@@ -14778,7 +14854,7 @@ SelftestDrive:
                  ' 0.25 s through an enemy ball, cooldown 1.8 s blocks spam, Solid% probe per frame
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
@@ -14866,7 +14942,7 @@ SelftestDrive:
                  ' the weapon switch must match the shifted variants (plain digits unchanged)
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
@@ -14931,7 +15007,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -14968,7 +15044,7 @@ SelftestDrive:
                  ' (wall-hug guard clamps the offset back, never inside geometry)
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 5.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_MUSKETEER   ' edist 3, LOS clear (row 12)
@@ -15019,7 +15095,7 @@ SelftestDrive:
                  ' give different angle sets; close-range damage and wall death unaffected
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT   ' dummy keeps the win trigger off
@@ -15151,7 +15227,7 @@ SelftestDrive:
                             Gosub ApplyMapSpawns
                             Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                             injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                            For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                            For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                             enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                             enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                             For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -15197,7 +15273,7 @@ SelftestDrive:
                 Gosub StartRun
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
                 state$ = "playing"
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 bfsForX = -1: bfsForY = -1: winPending = 0
                 c53s = 0: c53ok = 0: c53key$ = "": c53pe0 = projEnemySpawned: c53audT! = 0: c53balls = 0: c53ed! = 99
@@ -15210,7 +15286,7 @@ SelftestDrive:
                 ElseIf c53s = 1 Then
                     If Timer - c53audT! >= 0.5 Then   ' c53audit sample every 0.5 s
                         c53audT! = Timer
-                        For c53i = 0 To 10
+                        For c53i = 0 To EN_MAX - 1
                             If enActive(c53i) And enType(c53i) = ET_MUSKETEER Then
                                 c53ed! = Sqr((enX(c53i) - px) ^ 2 + (enY(c53i) - py) ^ 2)
                                 stMsg$ = "8i-audit t=" + LTrim$(Str$(Int((Timer - testT0) * 10) / 10)) + "s st=" + Str$(enState(c53i)) + " seen=" + Str$(enSeen(c53i)) + " edist=" + LTrim$(Str$(Int(c53ed! * 100) / 100)) + " fireT-Timer=" + LTrim$(Str$(Int((enFireT(c53i) - Timer) * 10) / 10)) + " wind=" + Str$(enWindOn(c53i)) + " balls=" + Str$(projEnemySpawned - c53pe0)
@@ -15220,7 +15296,7 @@ SelftestDrive:
                     End If
                     If Timer - testT0 > 8 Then
                         c53balls = projEnemySpawned - c53pe0
-                        For c53i = 0 To 10
+                        For c53i = 0 To EN_MAX - 1
                             If enActive(c53i) And enType(c53i) = ET_MUSKETEER Then c53ed! = Sqr((enX(c53i) - px) ^ 2 + (enY(c53i) - py) ^ 2)
                         Next c53i
                         If c53balls >= 3 Then c53ok = c53ok + 1
@@ -15299,7 +15375,7 @@ SelftestDrive:
             If testFlag = 1 Then
                 ' (f) auto wave spawner OFF: 10 s, no manual keys -> 0 active enemies the whole time
                 c54act = 0
-                For c39j = 0 To 10
+                For c39j = 0 To EN_MAX - 1
                     If enActive(c39j) Then c54act = c54act + 1
                 Next c39j
                 If c54act > c54max Then c54max = c54act
@@ -15331,7 +15407,7 @@ SelftestDrive:
                         c54armed = 1: testT0 = Timer
                     ElseIf Timer - testT0 > 0.3 Then
                         ' find the active enemy of the expected type
-                        For c39j = 0 To 10
+                        For c39j = 0 To EN_MAX - 1
                             If enActive(c39j) And enType(c39j) = c54exp(c54s) Then
                                 fx = enX(c39j): fy = enY(c39j): tx = px: ty = py: Gosub LOSCheck
                                 If losOK = 1 And OpenCell%(Int(enX(c39j)), Int(enY(c39j))) = 1 And enState(c39j) = 1 And enHP(c39j) = etHP(c54exp(c54s)) And etShoot(enType(c39j)) = etShoot(c54exp(c54s)) Then c54ok = c54ok + 1
@@ -15376,7 +15452,7 @@ SelftestDrive:
                     c54key$ = "C": c54pe0 = projEnemySpawned: c54ed! = 99: c54s = 2: testT0 = Timer   ' 0.2.0-d.3: SHIFT+C = JAKT spawn (sustained-fire test needs the alert spawn)
                 ElseIf c54s >= 2 Then
                     If projEnemySpawned > c54pe0 And c54ed! > 90 Then
-                        For c39j = 0 To 10
+                        For c39j = 0 To EN_MAX - 1
                             If enActive(c39j) And enType(c39j) = ET_MUSKETEER Then
                                 c54ed! = Sqr((enX(c39j) - px) ^ 2 + (enY(c39j) - py) ^ 2)
                             End If
@@ -15413,7 +15489,7 @@ SelftestDrive:
                     c54key$ = "k": c54s = 1: testT0 = Timer
                 ElseIf c54s = 1 And Timer - testT0 > 0.2 Then
                     c54act = 0
-                    For c39j = 0 To 10
+                    For c39j = 0 To EN_MAX - 1
                         If enActive(c39j) Then c54act = c54act + 1
                     Next c39j
                     If c54act = 0 Then
@@ -15497,13 +15573,13 @@ SelftestDrive:
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
                     state$ = "playing"
                     c54act = 0
-                    For c39j = 0 To 10
+                    For c39j = 0 To EN_MAX - 1
                         If enActive(c39j) Then c54act = c54act + 1
                     Next c39j
                     c54key$ = "z": c54s = 1: testT0 = Timer
                 ElseIf c54s = 1 And Timer - testT0 > 0.3 Then
                     c54n = 0
-                    For c39j = 0 To 10
+                    For c39j = 0 To EN_MAX - 1
                         If enActive(c39j) Then c54n = c54n + 1
                     Next c39j
                     If c54n = c54act Then
@@ -15538,7 +15614,7 @@ SelftestDrive:
                     gameMode$ = "arena"
                     mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: angle = 0   ' deterministic aim east
-                    For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                    For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
@@ -15558,7 +15634,7 @@ SelftestDrive:
                     ' differ from the live enX/enY — the correct no-knowledge marker is
                     ' enLastSeen = 0, stamped only by sight/aggro/sound, never by calm spawn)
                     c54calm = 0: c54act = 0: c54slots$ = ""
-                    For c39j = 0 To 10
+                    For c39j = 0 To EN_MAX - 1
                         If enActive(c39j) Then
                             c54act = c54act + 1
                             c54slots$ = c54slots$ + LTrim$(Str$(c39j))
@@ -15569,7 +15645,7 @@ SelftestDrive:
                     Next c39j
                     If c54calm = 3 And c54act = 3 Then c54ok = c54ok + 1   ' all 3 calm: state/dist/occlusion/no-knowledge
                     If c54calm < 3 And c54act = 3 Then
-                        For c39j = 0 To 10
+                        For c39j = 0 To EN_MAX - 1
                             If enActive(c39j) Then
                                 fx = enX(c39j): fy = enY(c39j): tx = px: ty = py: Gosub LOSCheck
                                 c54d! = Sqr((enX(c39j) - px) ^ 2 + (enY(c39j) - py) ^ 2)
@@ -15581,7 +15657,7 @@ SelftestDrive:
                     If c54act = 3 And Len(c54slots$) = 3 Then c54ok = c54ok + 1   ' multi-spawn: 3 coexist on distinct slots (no erasure)
                     ' types landed as spawned: FOOT, OFFICER, MUSKETEER present
                     c54types = 0
-                    For c39j = 0 To 10
+                    For c39j = 0 To EN_MAX - 1
                         If enActive(c39j) And enType(c39j) = ET_FOOT Then c54types = c54types + 1
                         If enActive(c39j) And enType(c39j) = ET_OFFICER Then c54types = c54types + 10
                         If enActive(c39j) And enType(c39j) = ET_MUSKETEER Then c54types = c54types + 100
@@ -15599,7 +15675,7 @@ SelftestDrive:
                             Gosub ApplyMapSpawns
                             Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                             injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                            For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                            For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                             enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                             enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                             For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -15645,7 +15721,7 @@ SelftestDrive:
                  ' injected via c55wheel (the real handler accumulates _MouseWheel).
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -15720,7 +15796,7 @@ SelftestDrive:
                 Next c56pi
                 Close #c56f
                 mapFile$ = c56map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 enX(0) = 20.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0   ' dummy keeps the win trigger off
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -15798,7 +15874,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -15841,7 +15917,7 @@ SelftestDrive:
                  ' Trajectory table -> "8l-traj" log lines; summary in the PASS message.
             If testFlag = 0 Then
                 mapFile$ = c56map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' reuse the 24x24 corridor map
-                For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 enX(0) = 20.5: enY(0) = 2.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 100: enSpd(0) = 0   ' dummy far away: win trigger stays off
                 ' 0.2.0-k: park the dummy in JAKT at its OWN cell (enLx/enLy = own pos -> gdist<0.02 -> no move,
@@ -15979,7 +16055,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c39j = 0 To 10: enActive(c39j) = 0: Next c39j
+                        For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -16021,7 +16097,7 @@ SelftestDrive:
                  ' in on it, never on the decoy.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c58j = 0 To 10: enActive(c58j) = 0: Next c58j
+                For c58j = 0 To EN_MAX - 1: enActive(c58j) = 0: Next c58j
                 For c58j = 0 To PR_MAX: prActive(c58j) = 0: Next c58j
                 dodgeSeed& = 424242: aiSeed& = 242424   ' 0.2.0-d: seeded RNG (6M rule)
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16101,7 +16177,7 @@ SelftestDrive:
                  ' must keep hunting toward the last-known cell — not idle at its spawn.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c59j = 0 To 10: enActive(c59j) = 0: Next c59j
+                For c59j = 0 To EN_MAX - 1: enActive(c59j) = 0: Next c59j
                 For c59j = 0 To PR_MAX: prActive(c59j) = 0: Next c59j
                 dodgeSeed& = 515151: aiSeed& = 151515   ' 0.2.0-d: seeded RNG (6M rule)
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16138,7 +16214,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c59j = 0 To 10: enActive(c59j) = 0: Next c59j
+                        For c59j = 0 To EN_MAX - 1: enActive(c59j) = 0: Next c59j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c59j = 0 To PR_MAX: prActive(c59j) = 0: Next c59j
@@ -16176,7 +16252,7 @@ SelftestDrive:
                  ' hit); calm C beyond 6 cells stays calm.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c60j = 0 To 10: enActive(c60j) = 0: enRoared(c60j) = 0: Next c60j
+                For c60j = 0 To EN_MAX - 1: enActive(c60j) = 0: enRoared(c60j) = 0: Next c60j
                 For c60j = 0 To PR_MAX: prActive(c60j) = 0: Next c60j
                 dodgeSeed& = 606060: aiSeed& = 606060   ' 0.2.0-d.2: seeded RNG (6M rule)
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16271,7 +16347,7 @@ SelftestDrive:
                  ' 6-cell radius but beyond A's stays CALM (no cascade).
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c61j = 0 To 10: enActive(c61j) = 0: enRoared(c61j) = 0: Next c61j
+                For c61j = 0 To EN_MAX - 1: enActive(c61j) = 0: enRoared(c61j) = 0: Next c61j
                 For c61j = 0 To PR_MAX: prActive(c61j) = 0: Next c61j
                 dodgeSeed& = 616161: aiSeed& = 616161
                 px = 13.5: py = 12.5: angle = 3.14159265: pitch = 0: hp = 100
@@ -16332,7 +16408,7 @@ SelftestDrive:
                  ' no enRoared latch).
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c62j = 0 To 10: enActive(c62j) = 0: enRoared(c62j) = 0: Next c62j
+                For c62j = 0 To EN_MAX - 1: enActive(c62j) = 0: enRoared(c62j) = 0: Next c62j
                 For c62j = 0 To PR_MAX: prActive(c62j) = 0: Next c62j
                 dodgeSeed& = 626262: aiSeed& = 626262
                 px = 2.5: py = 12.5: angle = -1.5707963: pitch = 0: hp = 100   ' aim north — mortar lands away from the enemies
@@ -16421,7 +16497,7 @@ SelftestDrive:
                  ' enState stays >=1 and the enemy keeps moving toward the roar origin.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c63j = 0 To 10: enActive(c63j) = 0: enRoared(c63j) = 0: Next c63j
+                For c63j = 0 To EN_MAX - 1: enActive(c63j) = 0: enRoared(c63j) = 0: Next c63j
                 For c63j = 0 To PR_MAX: prActive(c63j) = 0: Next c63j
                 dodgeSeed& = 636363: aiSeed& = 636363
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16487,7 +16563,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c63j = 0 To 10: enActive(c63j) = 0: Next c63j
+                        For c63j = 0 To EN_MAX - 1: enActive(c63j) = 0: Next c63j
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c63j = 0 To PR_MAX: prActive(c63j) = 0: Next c63j
@@ -16524,7 +16600,7 @@ SelftestDrive:
                  ' before the first ball — first ball lands >= ~1.4 s after the hit.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c64j = 0 To 10: enActive(c64j) = 0: enRoared(c64j) = 0: Next c64j
+                For c64j = 0 To EN_MAX - 1: enActive(c64j) = 0: enRoared(c64j) = 0: Next c64j
                 For c64j = 0 To PR_MAX: prActive(c64j) = 0: Next c64j
                 dodgeSeed& = 646464: aiSeed& = 646464
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16594,7 +16670,7 @@ SelftestDrive:
                  ' — the backdated timers in phase 63 masked this.
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c65j = 0 To 10: enActive(c65j) = 0: enRoared(c65j) = 0: Next c65j
+                For c65j = 0 To EN_MAX - 1: enActive(c65j) = 0: enRoared(c65j) = 0: Next c65j
                 For c65j = 0 To PR_MAX: prActive(c65j) = 0: Next c65j
                 dodgeSeed& = 656565: aiSeed& = 656565
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16676,7 +16752,7 @@ SelftestDrive:
                  ' untouched. F7 was unbound (no Chr$(0) bindings exist).
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c66j = 0 To 10: enActive(c66j) = 0: Next c66j
+                For c66j = 0 To EN_MAX - 1: enActive(c66j) = 0: Next c66j
                 For c66j = 0 To PR_MAX: prActive(c66j) = 0: Next c66j
                 px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
@@ -16799,7 +16875,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c68j = 0 To 10: enActive(c68j) = 0: Next c68j
+                    For c68j = 0 To EN_MAX - 1: enActive(c68j) = 0: Next c68j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c68j = 0 To PR_MAX: prActive(c68j) = 0: Next c68j
@@ -16827,7 +16903,7 @@ SelftestDrive:
                  ' and the on-hit asymmetry is intact (a real ball hit does NOT dodge a FOOT).
             If testFlag = 0 Then
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c69j = 0 To 10: enActive(c69j) = 0: enQtdT!(c69j) = 0: Next c69j
+                For c69j = 0 To EN_MAX - 1: enActive(c69j) = 0: enQtdT!(c69j) = 0: Next c69j
                 For c69j = 0 To PR_MAX: prActive(c69j) = 0: Next c69j
                 dodgeSeed& = 696969: aiSeed& = 696969
                 px = 2.5: py = 12.5: angle = 0: pitch = 0: hp = 100
@@ -16969,7 +17045,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c70j = 0 To 10: enActive(c70j) = 0: Next c70j
+                    For c70j = 0 To EN_MAX - 1: enActive(c70j) = 0: Next c70j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c70j = 0 To PR_MAX: prActive(c70j) = 0: Next c70j
@@ -17051,7 +17127,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c71k = 0 To 10: enActive(c71k) = 0: Next c71k
+                    For c71k = 0 To EN_MAX - 1: enActive(c71k) = 0: Next c71k
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c71k = 0 To PR_MAX: prActive(c71k) = 0: Next c71k
@@ -17245,7 +17321,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c76j = 0 To 10: enActive(c76j) = 0: Next c76j
+                    For c76j = 0 To EN_MAX - 1: enActive(c76j) = 0: Next c76j
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c76j = 0 To PR_MAX: prActive(c76j) = 0: Next c76j
@@ -17441,7 +17517,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For g77i = 0 To 10: enActive(g77i) = 0: Next g77i
+                        For g77i = 0 To EN_MAX - 1: enActive(g77i) = 0: Next g77i
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For g77i = 0 To PR_MAX: prActive(g77i) = 0: Next g77i
@@ -17583,7 +17659,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -17657,7 +17733,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -17796,7 +17872,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                        For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -17881,7 +17957,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -17918,7 +17994,7 @@ SelftestDrive:
                 Print #c89f, "############"
                 Close #c89f
                 mapFile$ = c89map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c89i = 0 To 10: enActive(c89i) = 0: Next c89i
+                For c89i = 0 To EN_MAX - 1: enActive(c89i) = 0: Next c89i
                 enActive(0) = 1: enX(0) = 10.5: enY(0) = 1.5: enSpd(0) = 0   ' one live enemy keeps the win-trigger disarmed (alive>0)
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 For c89i = 0 To WP_COUNT - 1: wpOwned(c89i) = 0: wpGotOnce(c89i) = 0: Next c89i
@@ -18017,7 +18093,7 @@ SelftestDrive:
                 Print #c89f, "############"
                 Close #c89f
                 mapFile$ = c89map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For c89i = 0 To 10: enActive(c89i) = 0: Next c89i
+                For c89i = 0 To EN_MAX - 1: enActive(c89i) = 0: Next c89i
                 enActive(0) = 1: enX(0) = 10.5: enY(0) = 1.5: enSpd(0) = 0   ' one live enemy keeps the win-trigger disarmed
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 px = 3.5: py = 2.5: angle = 0: hp = 100   ' key dead ahead at (5,2)
@@ -18116,7 +18192,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -18193,7 +18269,7 @@ SelftestDrive:
                 simT! = 0
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"   ' win-trigger disarmed
-                For c93i = 0 To 10: enActive(c93i) = 0: Next c93i   ' static world for the hash
+                For c93i = 0 To EN_MAX - 1: enActive(c93i) = 0: Next c93i   ' static world for the hash
                 Gosub PlayerStartInit: pitch = 0: hp = 100
                 areaProfile = PROFILE_FOREST
                 state$ = "playing"
@@ -18230,7 +18306,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c93i = 0 To 10: enActive(c93i) = 0: Next c93i
+                For c93i = 0 To EN_MAX - 1: enActive(c93i) = 0: Next c93i
                 Gosub PlayerStartInit: pitch = 0: hp = 100
                 areaProfile = PROFILE_FOREST
                 dtOverride! = 1 / 60
@@ -18272,7 +18348,7 @@ SelftestDrive:
                 simT! = 0
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c93i = 0 To 10: enActive(c93i) = 0: Next c93i
+                For c93i = 0 To EN_MAX - 1: enActive(c93i) = 0: Next c93i
                 Gosub PlayerStartInit: pitch = 0: hp = 100
                 If c97run = 1 Then areaProfile = PROFILE_FOREST Else areaProfile = PROFILE_DANISH
                 c97at! = 250 / 60: c97done = 0
@@ -18321,7 +18397,7 @@ SelftestDrive:
                         Gosub ApplyMapSpawns
                         Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                         injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                        For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                         enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -18390,7 +18466,7 @@ SelftestDrive:
                 simT! = 0
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"   ' win trigger disarmed
-                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                For c99i = 0 To EN_MAX - 1: enActive(c99i) = 0: Next c99i
                 For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
                 px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100   ' facing up the open x=10 column
                 enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_FOOT
@@ -18456,7 +18532,7 @@ SelftestDrive:
                 simT! = 0
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                For c99i = 0 To EN_MAX - 1: enActive(c99i) = 0: Next c99i
                 Gosub PlayerStartInit: pitch = 0: hp = 100
                 areaProfile = PROFILE_DANISH
                 c100at! = 250 / 60: c100done = 0
@@ -18492,7 +18568,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -18531,7 +18607,7 @@ SelftestDrive:
                 Close #c101f
                 mapFile$ = c101map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To EN_MAX - 1: enActive(c101i) = 0: Next c101i
                 For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
                 px = 8.5: py = 11.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 aiSeed& = 4242   ' seeded AiRnd# for the wake delays
@@ -18582,7 +18658,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = "/tmp/schleswig_30c101.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To EN_MAX - 1: enActive(c101i) = 0: Next c101i
                 For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
                 px = 8.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 enX(0) = 8.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_BEAR   ' dist 4 < 6, LOS -> JAKT
@@ -18627,7 +18703,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = "/tmp/schleswig_30c101.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To EN_MAX - 1: enActive(c101i) = 0: Next c101i
                 For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100
                 enX(0) = 10.5: enY(0) = 8.5: enActive(0) = 1: enType(0) = ET_PATROL   ' dist 8: in fire band 3-9, beyond detect 6
@@ -18680,7 +18756,7 @@ SelftestDrive:
                 Close #c101f
                 mapFile$ = c101map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c101i = 0 To 10: enActive(c101i) = 0: Next c101i
+                For c101i = 0 To EN_MAX - 1: enActive(c101i) = 0: Next c101i
                 For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
                 px = 8.5: py = 13.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 areaProfile = PROFILE_FOREST
@@ -18758,7 +18834,7 @@ SelftestDrive:
                 simT! = 0
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c99i = 0 To 10: enActive(c99i) = 0: Next c99i
+                For c99i = 0 To EN_MAX - 1: enActive(c99i) = 0: Next c99i
                 For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
                 px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_WOLF
@@ -18801,7 +18877,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -18837,7 +18913,7 @@ SelftestDrive:
                 Close #c101f
                 mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To EN_MAX - 1: enActive(c107i) = 0: Next c107i
                 For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 aiSeed& = 777
@@ -18911,7 +18987,7 @@ SelftestDrive:
                 Close #c101f
                 mapFile$ = c108map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To EN_MAX - 1: enActive(c107i) = 0: Next c107i
                 For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
@@ -18967,7 +19043,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To EN_MAX - 1: enActive(c107i) = 0: Next c107i
                 For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 aiSeed& = 555
@@ -19014,7 +19090,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 mapFile$ = c107map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To EN_MAX - 1: enActive(c107i) = 0: Next c107i
                 For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
@@ -19063,7 +19139,7 @@ SelftestDrive:
                 Close #c101f
                 mapFile$ = c111map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
-                For c107i = 0 To 10: enActive(c107i) = 0: Next c107i
+                For c107i = 0 To EN_MAX - 1: enActive(c107i) = 0: Next c107i
                 For c107i = 0 To PR_MAX: prActive(c107i) = 0: Next c107i
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 c111q = -1
@@ -19094,7 +19170,7 @@ SelftestDrive:
             ElseIf testFlag = 2 Then
                 ' walk onto the 'q' pickup (live slot with amT=5)
                 If c111i < 0 Then
-                    For c107i = 0 To 10
+                    For c107i = 0 To EN_MAX - 1
                         If amActive(c107i) And amT(c107i) = 5 Then c111i = c107i
                     Next c107i
                 End If
@@ -19134,10 +19210,10 @@ SelftestDrive:
                 Gosub BuildAmmoHud
                 c112ok = 0
                 If c112x >= 1 And c112q >= 1 Then c112ok = c112ok + 1   ' default.map: >= 1 crossbow + >= 1 bolt pickup
-                If WP_COUNT = 6 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "JAKTARMBORST" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
+                If WP_COUNT = 6 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
                 If InStr(ammoHud$, wpName$(WP_CROSSBOW) + ":") > 0 Then c112ok = c112ok + 1   ' HUD ammo panel shows the bolt pool
                 If c112ok = 3 Then
-                    stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW=6th row locked: JAKTARMBORST dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
+                    stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW=6th row locked: HUNTING CROSSBOW dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
                     Gosub STLog
                     ' chain end: 112 -> fas12
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -19146,7 +19222,7 @@ SelftestDrive:
                     Gosub ApplyMapSpawns
                     Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
                     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                    For c83x = 0 To 10: enActive(c83x) = 0: Next c83x
+                    For c83x = 0 To EN_MAX - 1: enActive(c83x) = 0: Next c83x
                     enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
                     enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     For c83x = 0 To PR_MAX: prActive(c83x) = 0: Next c83x
@@ -19161,9 +19237,555 @@ SelftestDrive:
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-d: chain 106 -> 107 -> ... -> 112 -> fas12
+                    testPhase = 113: testT0 = Timer: testFlag = 0   ' 0.3.0-e: chain 107 -> ... -> 112 -> 113 -> ... -> 118 -> fas12
                 Else
                     stMsg$ = "FAIL 17f-crossbow-spawns-hud ok=" + Str$(c112ok) + "/3 x=" + Str$(c112x) + " q=" + Str$(c112q) + " ammoHud='" + ammoHud$ + "'"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 113  ' 0.3.0-e 18a-forest-parse-table: forest01-05 through the REAL LoadMapAuto/ParseMap
+                  ' path: 64x64, sealed border, exactly one S in the southern third (row >= 32),
+                  ' mapBadN = 0, ONLY the whitelisted forest chars, raw-file enemy/ammo/medkit/
+                  ' light/key/door/weapon counts equal the card's target table exactly, ammo char
+                  ' count <= 10 (spawn-pool cap), spEnN/spAmN/spLtN/spWpN/spKeyN all consistent.
+            If testFlag = 0 Then
+                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
+                ' card target table: W / R / P = wolves / bears / patrols
+                c113eW(0) = 3: c113eW(1) = 7: c113eW(2) = 9: c113eW(3) = 8: c113eW(4) = 9
+                c113eR(0) = 0: c113eR(1) = 1: c113eR(2) = 0: c113eR(3) = 1: c113eR(4) = 2
+                c113eP(0) = 0: c113eP(1) = 1: c113eP(2) = 1: c113eP(3) = 2: c113eP(4) = 2
+                c113q(0) = 2: c113q(1) = 3: c113q(2) = 3: c113q(3) = 3: c113q(4) = 4       ' bolt pickups 'q'
+                c113mN(0) = 1: c113mN(1) = 2: c113mN(2) = 2: c113mN(3) = 2: c113mN(4) = 3   ' medkits 'M'
+                c113pN(0) = 1: c113pN(1) = 2: c113pN(2) = 1: c113pN(3) = 1: c113pN(4) = 1   ' fire pools 'p'
+                c113wN(0) = 0: c113wN(1) = 0: c113wN(2) = 0: c113wN(3) = 0: c113wN(4) = 1   ' lit window 'w' (cabin, map 5)
+                c113aN(0) = 0: c113aN(1) = 0: c113aN(2) = 0: c113aN(3) = 0: c113aN(4) = 2   ' musket balls 'A' (map 5 only)
+                c113wpM(0) = 0: c113wpM(1) = 0: c113wpM(2) = 0: c113wpM(3) = 0: c113wpM(4) = 1 ' musket pickup 'm' (map 5 cabin)
+                c113wpX(0) = 1: c113wpX(1) = 0: c113wpX(2) = 0: c113wpX(3) = 0: c113wpX(4) = 0 ' crossbow 'x' (map 1 main path)
+                c113door(0) = 2: c113door(1) = 2: c113door(2) = 2: c113door(3) = 2: c113door(4) = 2   ' bronze door cells '1'
+                c113ok = 0
+                For c113i = 0 To 4
+                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto
+                    c113bad = 0
+                    If loadFatal = 1 Or mapValid = 0 Or mapW <> 64 Or mapH <> 64 Or nStartS <> 1 Or mapBadN <> 0 Then c113bad = 1
+                    If mapRow$(0) <> String$(64, "#") Or mapRow$(63) <> String$(64, "#") Then c113bad = 1
+                    For c113y = 0 To 63
+                        If CellAt$(0, c113y) <> "#" Or CellAt$(63, c113y) <> "#" Then c113bad = 1
+                    Next c113y
+                    If plStartY < 32 Then c113bad = 1   ' S in the southern third -> start faces the map interior
+                    ' raw-file char census + whitelist (only the forest chars may appear)
+                    c113zone = 0: c113zone2 = 0: c113sol = 0: c113amN = 0: c113enN = 0: c113n = 0: c113openN = 0
+                    c113keys = 0: c113doors = 0
+                    For c113j = 0 To srcN - 1
+                        For c113x = 1 To Len(mapSrc$(c113j))
+                            c113c$ = Mid$(mapSrc$(c113j), c113x, 1)
+                            If InStr("#.SWRPMAb1dpwqxm", c113c$) = 0 Then c113bad = 1   ' whitelist: no Danish/silver/gold/other chars
+                            If c113c$ = "W" Then c113zone = c113zone + 1
+                            If c113c$ = "R" Then c113zone2 = c113zone2 + 1
+                            If c113c$ = "P" Then c113sol = c113sol + 1
+                            If c113c$ = "q" Then c113amN = c113amN + 1
+                            If c113c$ = "A" Then c113enN = c113enN + 1
+                            If c113c$ = "M" Then c113n = c113n + 1
+                            If c113c$ = "p" Then c113openN = c113openN + 1
+                            If c113c$ = "w" Then c113keys = c113keys + 100
+                            If c113c$ = "m" Then c113keys = c113keys + 10
+                            If c113c$ = "x" Then c113keys = c113keys + 1
+                            If c113c$ = "b" Then c113doors = c113doors + 10
+                            If c113c$ = "1" Then c113doors = c113doors + 1
+                        Next c113x
+                    Next c113j
+                    If c113zone <> c113eW(c113i) Then c113bad = 1
+                    If c113zone2 <> c113eR(c113i) Then c113bad = 1
+                    If c113sol <> c113eP(c113i) Then c113bad = 1
+                    If c113amN <> c113q(c113i) Then c113bad = 1
+                    If c113n <> c113mN(c113i) Then c113bad = 1
+                    If c113openN <> c113pN(c113i) Then c113bad = 1
+                    If c113keys \ 100 <> c113wN(c113i) Then c113bad = 1
+                    If (c113keys \ 10) Mod 10 <> c113wpM(c113i) Then c113bad = 1
+                    If c113keys Mod 10 <> c113wpX(c113i) Then c113bad = 1
+                    If c113enN <> c113aN(c113i) Then c113bad = 1
+                    If c113doors \ 10 <> 1 Then c113bad = 1   ' exactly one bronze key 'b'
+                    If c113doors Mod 10 <> c113door(c113i) Then c113bad = 1   ' '1' door cells
+                    If c113amN + c113enN > 10 Then c113bad = 1   ' ammo spawn-pool cap (q + A both count)
+                    ' spawn lists after ParseMap agree with the raw counts
+                    If spEnN <> c113eW(c113i) + c113eR(c113i) + c113eP(c113i) Then c113bad = 1
+                    If spAmN <> c113amN + c113enN Then c113bad = 1
+                    If spLtN <> c113pN(c113i) + c113wN(c113i) Then c113bad = 1
+                    If spWpN <> c113wpM(c113i) + c113wpX(c113i) Then c113bad = 1
+                    If spKeyN <> 1 Or spKeyT(0) <> 1 Then c113bad = 1
+                    If c113bad = 0 Then
+                        c113ok = c113ok + 1
+                        stMsg$ = "FOREST-AUDIT L" + LTrim$(Str$(c113i + 1)) + " " + c113f$(c113i) + ": W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " w=" + Str$(c113keys \ 100) + " m=" + Str$((c113keys \ 10) Mod 10) + " x=" + Str$(c113keys Mod 10) + " b=1 doors1=" + Str$(c113doors Mod 10)
+                        Gosub STLog
+                    Else
+                        stMsg$ = "FAIL 18a-forest-parse " + c113f$(c113i) + " bad=" + Str$(c113bad) + " W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " spEnN=" + Str$(spEnN) + " spAmN=" + Str$(spAmN) + " spLtN=" + Str$(spLtN) + " spWpN=" + Str$(spWpN) + " spKeyN=" + Str$(spKeyN)
+                        Gosub STLog
+                        stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                Next c113i
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
+                If c113ok = 5 Then
+                    stMsg$ = "PASS 18a-forest-parse-table (forest01-05 via LoadMapAuto: 64x64, sealed border, 1 S with row>=32, mapBadN=0, whitelist-only chars, exact W/R/P + q/M/p/w/A/m/x/b/1 counts per the target table, ammo chars <= 10, spawn lists consistent)"
+                    Gosub STLog
+                    testPhase = 114: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 18a-forest-parse-table ok=" + Str$(c113ok) + "/5"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 114  ' 0.3.0-e 18b-forest-chain-topology (the 6d-e pattern, per forest map): BFS with ALL
+                  ' doors closed — the bronze key 'b' is reachable and ZERO cells of the locked zone
+                  ' (north of the gate row y=33) are reachable; with the '1' gate cells open the whole
+                  ' locked zone is reachable. forest01: the 'x' crossbow pickup is reachable with all
+                  ' doors closed (never behind a locked door). forest05: the 'm' musket + 'A' ammo
+                  ' pickups sit inside the locked zone (unreachable closed, reachable after the gate).
+            If testFlag = 0 Then
+                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
+                c113i = 0: c113ok = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c113i > 4 Then
+                    If c113ok = 5 Then
+                        stMsg$ = "PASS 18b-forest-chain-topology (per forest map, doors closed: key b reachable + 0 locked-zone cells reachable; gate '1' open: whole locked zone reachable; forest01 x reachable closed; forest05 m+A inside the locked zone)"
+                        Gosub STLog
+                        testPhase = 115: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 18b-forest-chain ok=" + Str$(c113ok) + "/5"
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                Else
+                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' all doors closed, no keys
+                    c113bad = 0
+                    If CellAt$(31, 33) <> "1" Or CellAt$(32, 33) <> "1" Then c113bad = 1   ' the 2-wide bronze gate
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c113zone = 0: c113openN = 0
+                    For c113y = 0 To mapH - 1
+                        For c113x = 0 To mapW - 1
+                            If c113y < 33 And OpenCell%(c113x, c113y) Then c113openN = c113openN + 1
+                            If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone = c113zone + 1
+                        Next c113x
+                    Next c113y
+                    If c113zone <> 0 Then c113bad = 1   ' locked zone fully sealed with doors closed
+                    If bfsD(spKeyX(0), spKeyY(0)) < 0 Then c113bad = 1   ' key 'b' reachable WITHOUT any door
+                    If c113i = 0 Then
+                        For c113j = 0 To spWpN - 1
+                            If spWpT(c113j) = WP_CROSSBOW Then
+                                If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' forest01: crossbow never behind a locked door
+                            End If
+                        Next c113j
+                    End If
+                    If c113i = 4 Then
+                        For c113j = 0 To spWpN - 1
+                            If spWpT(c113j) = WP_MUSKET Then
+                                If bfsD(spWpX(c113j), spWpY(c113j)) >= 0 Then c113bad = 1   ' forest05: musket inside the locked zone
+                            End If
+                        Next c113j
+                        For c113j = 0 To spAmN - 1
+                            If spAmT(c113j) = 1 Then
+                                If bfsD(spAmX(c113j), spAmY(c113j)) >= 0 Then c113bad = 1   ' forest05: 'A' ammo inside the locked zone
+                            End If
+                        Next c113j
+                    End If
+                    ' open the gate -> the whole locked zone becomes reachable
+                    doorOpen%(31, 33) = 1: doorOpen%(32, 33) = 1
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c113zone2 = 0
+                    For c113y = 0 To mapH - 1
+                        For c113x = 0 To mapW - 1
+                            If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone2 = c113zone2 + 1
+                        Next c113x
+                    Next c113y
+                    If c113zone2 <> c113openN Then c113bad = 1   ' whole locked zone reachable after the gate opens
+                    If c113i = 4 Then
+                        For c113j = 0 To spWpN - 1
+                            If spWpT(c113j) = WP_MUSKET Then
+                                If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' musket reachable after the gate
+                            End If
+                        Next c113j
+                        For c113j = 0 To spAmN - 1
+                            If spAmT(c113j) = 1 Then
+                                If bfsD(spAmX(c113j), spAmY(c113j)) < 0 Then c113bad = 1   ' 'A' reachable after the gate
+                            End If
+                        Next c113j
+                    End If
+                    If c113bad = 0 Then c113ok = c113ok + 1
+                    If c113bad = 1 Then
+                        stMsg$ = "FAIL 18b-forest-chain " + c113f$(c113i) + " zoneClosed=" + Str$(c113zone) + " zoneOpen=" + Str$(c113zone2) + "/" + Str$(c113openN) + " keyBfs=" + Str$(bfsD(spKeyX(0), spKeyY(0)))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                    c113i = c113i + 1
+                End If
+            End If
+        Case 115  ' 0.3.0-e 18c-forest-roster-live: on every forest level (real campaign load path) the
+                  ' ONLY enemy types that may ever exist are the map-declared W/R/P — across waves AND
+                  ' sampled playing frames no Danish type (F/O/U/K/G) ever exists; a full-clear
+                  ' simulation kills exactly the declared count (killsTotal match).
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                If loadFatal Or lvlN <> 10 Then
+                    stMsg$ = "FAIL 18c lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+                c113i = 0: c113ok = 0: c113bad = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                ' (a) per-level static roster over 3 waves (register mix can never leak a Dane)
+                If c113i <= 4 Then
+                    lvlIdx = c113i
+                    mapFile$ = lvlFile$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    If lvlProf <> PROFILE_FOREST Or areaProfile <> PROFILE_FOREST Then c113bad = c113bad + 1
+                    c113enN = c113eW(c113i) + c113eR(c113i) + c113eP(c113i)
+                    For c113j = 0 To 2   ' three waves
+                        waveNo = c113j: Gosub SpawnEnemies
+                        c113alive = 0
+                        For c113k = 0 To EN_MAX - 1
+                            If enActive(c113k) Then
+                                c113alive = c113alive + 1
+                                If enType(c113k) < ET_WOLF Then c113bad = c113bad + 1   ' Danish types are ET_* < ET_WOLF — forbidden on forest levels
+                            End If
+                        Next c113k
+                        If c113alive <> c113enN Then c113bad = c113bad + 1
+                    Next c113j
+                    ' full-clear simulation: kills exactly the declared count
+                    gameMode$ = "arena"   ' disarm the win trigger during the sim
+                    c113kills0 = killsTotal
+                    For c113k = 0 To EN_MAX - 1
+                        If enActive(c113k) Then hitE = c113k: hitDmg = 9999: Gosub EnemyTakeHit
+                    Next c113k
+                    If killsTotal <> c113kills0 + c113enN Then c113bad = c113bad + 1
+                    c113alive = 0
+                    For c113k = 0 To EN_MAX - 1
+                        If enActive(c113k) Then c113alive = c113alive + 1
+                    Next c113k
+                    If c113alive <> 0 Then c113bad = c113bad + 1
+                    gameMode$ = "campaign"
+                    If c113bad = 0 Then c113ok = c113ok + 1
+                    If c113bad > 0 Then
+                        stMsg$ = "FAIL 18c-roster level " + Str$(c113i + 1) + " bad=" + Str$(c113bad) + " alive=" + Str$(c113alive) + " kills=" + Str$(killsTotal - c113kills0) + "/" + Str$(c113enN)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                    c113i = c113i + 1
+                Else
+                    ' (b) sampled playing frames on forest03 (9 wolves + 1 patrol): no Danish type ever
+                    lvlIdx = 2: mapFile$ = lvlFile$(2): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    waveNo = 0: Gosub SpawnEnemies
+                    gameMode$ = "arena"   ' win trigger disarmed while sampling
+                    Gosub PlayerStartInit: pitch = 0
+                    state$ = "playing"
+                    hp = 100
+                    c113t = Timer: c113s = 0
+                    testFlag = 2: testT0 = Timer
+                End If
+            End If
+            If testFlag = 2 Then
+                ' runs every playing frame for ~1.2 s: sample every active slot's type
+                hp = 100
+                For c113k = 0 To EN_MAX - 1
+                    If enActive(c113k) And enType(c113k) < ET_WOLF Then c113bad = c113bad + 1
+                Next c113k
+                c113s = c113s + 1
+                If Timer - c113t >= 1.2 Then
+                    gameMode$ = "selftest"
+                    If c113bad = 0 And c113ok = 5 Then
+                        stMsg$ = "PASS 18c-forest-roster (forest01-05 via the campaign path: profile=FOREST, 3 waves each spawn exactly the declared W/R/P and never a Danish type; full-clear sim killsTotal == declared; 1.2 s of sampled playing frames on forest03 (" + Str$(c113s) + " frames): zero Danish-type entities)"
+                        Gosub STLog
+                        testPhase = 116: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 18c-forest-roster ok=" + Str$(c113ok) + "/5 bad=" + Str$(c113bad) + " frames=" + Str$(c113s)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 116  ' 0.3.0-e 18d-profiles-lights-lst: (a) the FOREST light register values are locked
+                  ' (ambient RGB(26,32,52), floor 0.10, ceiling RGB(8,12,24), fog RGB(40,52,80),
+                  ' fire RGB(255,140,40) r6 flicker 7Hz +/-15%, window RGB(255,190,90) r4 steady,
+                  ' eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 10 lines in play order with
+                  ' English names + parsed profile field (FOREST x5, DANISH x5); (c) every campaign
+                  ' level applies its profile in LoadMapAuto BEFORE ParseMap/BuildLightmap (lvlProf +
+                  ' areaProfile), p/w lights register with a baked lightmap contribution; single +
+                  ' arena keep DANISH; (d) lst edge cases: unknown profile = loud fatal with line
+                  ' number, 30-line list parses, 31-line list fails loudly, 2-field lines default
+                  ' DANISH; (e) render probe on forest01 under FOREST: no pure-black sky pixels +
+                  ' evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
+            If testFlag = 0 Then
+                For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i   ' win trigger must stay quiet during the static part
+                c113ok = 0
+                If FOREST_AMB_R! = 26 And FOREST_AMB_G! = 32 And FOREST_AMB_B! = 52 Then c113ok = c113ok + 1
+                If FOREST_FLOOR_L! = 0.10 Then c113ok = c113ok + 1
+                If FOREST_CEIL_R = 8 And FOREST_CEIL_G = 12 And FOREST_CEIL_B = 24 Then c113ok = c113ok + 1
+                If FOREST_FOG_R! = 40 And FOREST_FOG_G! = 52 And FOREST_FOG_B! = 80 Then c113ok = c113ok + 1
+                If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 6 Then c113ok = c113ok + 1
+                If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 4 Then c113ok = c113ok + 1
+                If FLICK_HZ! = 7 And FLICK_AMP! = 0.15 Then c113ok = c113ok + 1
+                If EYE_HALO_R = 255 And EYE_HALO_G = 220 And EYE_HALO_B = 60 Then c113ok = c113ok + 1
+                If PROFILE_CITADEL = 2 And LVL_MAX = 30 And AREA_PROFILE_DEFAULT = PROFILE_DANISH Then c113ok = c113ok + 1
+                ' (b) shipped lst: 10 lines, order + English names + profile field
+                c113name$(0) = "The Forest Path": c113name$(1) = "The Burned Farms": c113name$(2) = "The Wolf Dens": c113name$(3) = "The Patrol Road": c113name$(4) = "The Hunter's Cabin"
+                c113name$(5) = "The Outskirts": c113name$(6) = "The Smugglers' Cellar": c113name$(7) = "The Outer Rampart": c113name$(8) = "The Moat Crossing": c113name$(9) = "The Citadel"
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                c113bad = 0
+                If loadFatal = 1 Or lvlN <> 10 Then c113bad = 1
+                If loadFatal = 0 And lvlN = 10 Then
+                    If lvlFile$(0) = "maps/forest01.map" And lvlFile$(1) = "maps/forest02.map" And lvlFile$(2) = "maps/forest03.map" And lvlFile$(3) = "maps/forest04.map" And lvlFile$(4) = "maps/forest05.map" Then c113ok = c113ok + 1
+                    If lvlFile$(5) = "maps/level01.map" And lvlFile$(9) = "maps/level05.map" Then c113ok = c113ok + 1
+                    For c113i = 0 To 9
+                        If lvlName$(c113i) <> c113name$(c113i) Then c113bad = 1
+                        If c113i < 5 And lvlProfile(c113i) <> PROFILE_FOREST Then c113bad = 1
+                        If c113i >= 5 And lvlProfile(c113i) <> PROFILE_DANISH Then c113bad = 1
+                        For c113j = 1 To Len(lvlName$(c113i))
+                            c113c$ = Mid$(lvlName$(c113i), c113j, 1)
+                            If InStr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz '", c113c$) = 0 Then c113bad = 1   ' English display names only
+                        Next c113j
+                    Next c113i
+                    If c113bad = 0 Then c113ok = c113ok + 1
+                End If
+                ' (c) per-level profile application through the real campaign load path + lights
+                c113bad = 0
+                For c113i = 0 To 9
+                    lvlIdx = c113i
+                    mapFile$ = lvlFile$(c113i): Gosub LoadMapAuto
+                    If lvlProf <> lvlProfile(c113i) Or areaProfile <> lvlProf Then c113bad = 1   ' applied in the LoadMapAuto head, BEFORE ParseMap/BuildLightmap
+                    For c113j = 0 To spLtN - 1
+                        If light!(spLX(c113j), spLY(c113j)) < 0.5 Then c113bad = 1   ' every p/w emitter has a baked lightmap contribution at its own cell
+                    Next c113j
+                Next c113i
+                If c113bad = 0 Then c113ok = c113ok + 1
+                ' (d) single-map + arena modes keep the DANISH default
+                gameMode$ = "single": mapFile$ = "maps/forest01.map": Gosub LoadMapAuto
+                If lvlProf = PROFILE_DANISH Then c113ok = c113ok + 1
+                gameMode$ = "arena": mapFile$ = "maps/default.map": Gosub LoadMapAuto
+                If lvlProf = PROFILE_DANISH And areaProfile = PROFILE_DANISH Then c113ok = c113ok + 1
+                ' (d2) lst edge cases: unknown profile = loud fatal; 30-line list parses; 31-line fails; 2-field defaults DANISH
+                c113k = FreeFile
+                Open "/tmp/schleswig_18d_bogus.lst" For Output As #c113k
+                Print #c113k, "maps/forest01.map|Bogus|BOGUS"
+                Close #c113k
+                lstFile$ = "/tmp/schleswig_18d_bogus.lst": Gosub LoadLevelsLst
+                If loadFatal = 1 And lvlN = 0 And InStr(fatalMsg$, "line 1") > 0 And InStr(fatalMsg$, "unknown profile") > 0 Then c113ok = c113ok + 1
+                c113k = FreeFile
+                Open "/tmp/schleswig_18d_30.lst" For Output As #c113k
+                For c113i = 1 To 30
+                    Print #c113k, "/tmp/schleswig_lvl01.map|Lvl " + LTrim$(Str$(c113i))
+                Next c113i
+                Close #c113k
+                lstFile$ = "/tmp/schleswig_18d_30.lst": Gosub LoadLevelsLst
+                If loadFatal = 0 And lvlN = 30 And lvlProfile(29) = PROFILE_DANISH Then c113ok = c113ok + 1   ' 30-line temp list parses (2-field lines default DANISH)
+                c113k = FreeFile
+                Open "/tmp/schleswig_18d_31.lst" For Output As #c113k
+                For c113i = 1 To 31
+                    Print #c113k, "/tmp/schleswig_lvl01.map|Lvl " + LTrim$(Str$(c113i))
+                Next c113i
+                Close #c113k
+                lstFile$ = "/tmp/schleswig_18d_31.lst": Gosub LoadLevelsLst
+                If loadFatal = 1 And InStr(fatalMsg$, "too many levels (max 30)") > 0 Then c113ok = c113ok + 1   ' 31-line list fails loudly
+                ' (e) render probe on forest01 under the FOREST profile (render hook saves the dump + scans)
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub PlayerStartInit: pitch = 0: hp = 100
+                For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                gameMode$ = "arena"   ' disarm the win trigger for the render frames; lvlProf/areaProfile keep the level's FOREST profile
+                c116at! = simT! + 1: c116scan = 0: c116dump = 0: c116black = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And c116scan = 1 Then
+                If c113ok = 18 And c116black = 0 And c116dump = 1 And lvlProf = PROFILE_FOREST And areaProfile = PROFILE_FOREST Then
+                    stMsg$ = "PASS 18d-profiles-lights-lst (FOREST register values locked (9 checks); levels.lst = 10 lines in order, English names, profiles FOREST x5 + DANISH x5 (3 checks); per-level profile applied in LoadMapAuto before ParseMap + p/w lightmap contributions (1); single/arena stay DANISH (2); unknown profile = loud fatal line 1, 30-line parses, 31-line fails max 30, 2-field defaults DANISH (3); forest01 render under FOREST: 0 pure-black sky pixels, dump docs/dumps/0.3.0-e_forest_lightmap.bmp)"
+                    Gosub STLog
+                    testPhase = 117: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 18d-profiles ok=" + Str$(c113ok) + "/18 black=" + Str$(c116black) + " dump=" + Str$(c116dump) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 1 And Timer - testT0 > 15 Then
+                stMsg$ = "FAIL 18d-render-timeout scan=" + Str$(c116scan)
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 117  ' 0.3.0-e 18e-hud-ammo-forest: HUD level tag "LVL n/10 <name>" (forest + Danish levels);
+                  ' the weapon list shows "6:HUNTING CROSSBOW" with the bolt pool; the ammo panel
+                  ' lists HUNTING CROSSBOW:n; a 'q' pickup on forest01 adds +6 bolts to pool 5
+                  ' capped at 20 (the 17e-style probe on a forest map).
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                c117hud$ = HudLevelTag$
+                lvlIdx = 5: mapFile$ = lvlFile$(5): Gosub LoadMapAuto
+                c113hud$ = HudLevelTag$
+                c113ok = 0
+                If InStr(c117hud$, "LVL 1/10") > 0 And InStr(c117hud$, "The Forest Path") > 0 Then c113ok = c113ok + 1
+                If InStr(c113hud$, "LVL 6/10") > 0 And InStr(c113hud$, "The Outskirts") > 0 Then c113ok = c113ok + 1
+                If lvlProf = PROFILE_DANISH Then c113ok = c113ok + 1   ' level01 (lst position 6) keeps DANISH
+                ' back to forest01 for the HUD/ammo part
+                lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
+                wpOwned(WP_AXE) = 1: wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpMagNow(WP_CROSSBOW) = wpMag(WP_CROSSBOW): wpRlT!(WP_CROSSBOW) = 0
+                ammoN(5) = 6
+                Gosub BuildAmmoHud
+                If InStr(ammoHud$, "HUNTING CROSSBOW:6") > 0 Then c113ok = c113ok + 1
+                gameMode$ = "arena"   ' disarm the win trigger for the render/pickup frames
+                For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
+                For c113i = 0 To PR_MAX: prActive(c113i) = 0: Next c113i
+                Gosub PlayerStartInit: pitch = 0: hp = 100
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                wpHud$ = ""   ' sentinel: the next render rebuilds the weapon list with our weapons
+                state$ = "playing"
+                c113t = Timer
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 And wpHud$ <> "" Then
+                ' one real playing frame rendered the HUD — assert the weapon-list row
+                If InStr(wpHud$, "6:HUNTING CROSSBOW") > 0 And c113ok = 4 Then c113ok = c113ok + 1
+                ' 'q' pickup probe: cap edge — pool 18 + 6 -> capped at 20
+                c113i = -1
+                For c113j = 0 To spAmN - 1
+                    If spAmT(c113j) = 5 And c113i < 0 Then c113i = c113j
+                Next c113j
+                If c113i >= 0 Then
+                    ammoN(5) = 18
+                    px = amX(c113i): py = amY(c113i)
+                    c113j = c113i
+                    c113t = Timer
+                    testFlag = 2: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 18e no q pickup on forest01"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 1 And Timer - testT0 > 8 Then
+                stMsg$ = "FAIL 18e-hud-timeout wpHud='" + wpHud$ + "' ok=" + Str$(c113ok)
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+            If testFlag = 2 Then
+                If amActive(c113j) = 0 Or Timer - c113t > 2 Then
+                    If amActive(c113j) = 0 And ammoN(5) = 20 Then c113ok = c113ok + 1   ' 18 + amPickup(5)=6 -> capped at capAmmo(5)=20
+                    ' second 'q': normal +6 — pool 2 + 6 = 8
+                    c113i = -1
+                    For c113k = 0 To spAmN - 1
+                        If spAmT(c113k) = 5 And (spAmX(c113k) <> spAmX(c113j) Or spAmY(c113k) <> spAmY(c113j)) And c113i < 0 Then c113i = c113k
+                    Next c113k
+                    If c113i >= 0 Then
+                        ammoN(5) = 2
+                        px = amX(c113i): py = amY(c113i)
+                        c113j = c113i
+                        c113t = Timer
+                        testFlag = 3: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 18e second q missing"
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+            If testFlag = 3 Then
+                If amActive(c113j) = 0 Or Timer - c113t > 2 Then
+                    If amActive(c113j) = 0 And ammoN(5) = 8 Then c113ok = c113ok + 1   ' 2 + amPickup(5)=6 -> 8
+                    If c113ok = 7 Then
+                        stMsg$ = "PASS 18e-hud-ammo-forest (HUD tags 'LVL 1/10 The Forest Path' + 'LVL 6/10 The Outskirts'; weapon list '6:HUNTING CROSSBOW' with bolt pool; ammo panel 'HUNTING CROSSBOW:6'; 'q' pickup on forest01: 18+6 -> cap 20, and 2+6 -> 8)"
+                        Gosub STLog
+                        testPhase = 118: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 18e-hud-ammo ok=" + Str$(c113ok) + "/7 a5=" + Str$(ammoN(5)) + " wpHud='" + wpHud$ + "'"
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                End If
+            End If
+        Case 118  ' 0.3.0-e 18f-score-across-10-levels: the 6d-f pattern extended — a temp 10-level
+                  ' campaign (2-field lst lines, default DANISH): at every result lvlScore&(lvlIdx)
+                  ' == CalcSegScore& of the level segment and score == doneScore&; at the victory
+                  ' screen (after position 10) doneScore& == sum of the 10 lvlScore& and score ==
+                  ' TOTAL. The real 1-10 campaign bot run lives in phase 25 (6c-d).
+            If testFlag = 0 Then
+                For c117i = 1 To 10
+                    c113f$ = "/tmp/schleswig_18f" + LTrim$(Str$(c117i)) + ".map"
+                    c113k = FreeFile
+                    Open c113f$ For Output As #c113k
+                    For c113y = 0 To 15
+                        c113c$ = ""
+                        For c113x = 0 To 15
+                            ch18$ = "."
+                            If c113x = 0 Or c113x = 15 Or c113y = 0 Or c113y = 15 Then ch18$ = "#"
+                            If c113y = 8 And c113x = 2 Then ch18$ = "S"
+                            If c113y = 8 And c113x = 13 Then ch18$ = "F"
+                            c113c$ = c113c$ + ch18$
+                        Next c113x
+                        Print #c113k, c113c$
+                    Next c113y
+                    Close #c113k
+                Next c117i
+                c113f$ = "/tmp/schleswig_18f.lst"
+                c113k = FreeFile
+                Open c113f$ For Output As #c113k
+                For c117i = 1 To 10
+                    Print #c113k, "/tmp/schleswig_18f" + LTrim$(Str$(c117i)) + ".map|Lvl " + LTrim$(Str$(c117i))
+                Next c117i
+                Close #c113k
+                gameMode$ = "campaign": lstFile$ = "/tmp/schleswig_18f.lst": Gosub LoadLevelsLst
+                If loadFatal Or lvlN <> 10 Then
+                    stMsg$ = "FAIL 18f temp lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+                lvlIdx = 0: doneScore& = 0
+                For c117i = 0 To LVL_MAX - 1: lvlScore&(c117i) = 0: Next c117i
+                shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: killsTotal = 0: liveScore& = 0
+                ammoN(1) = startAmmo
+                For c117i = 0 To WP_COUNT - 1: wpOwned(c117i) = 0: Next c117i
+                wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                For c117i = 0 To ET_COUNT - 1: etDodge!(c117i) = 0: Next c117i
+                Gosub LoadLevel
+                c118j = 1: c118t = Timer: c118lvl = 0: c118ok = 0
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c118j = 1 And state$ = "playing" And Timer - c118t >= 0.3 Then
+                    For c117i = 0 To EN_MAX - 1
+                        If enActive(c117i) Then hitE = c117i: hitDmg = 9999: Gosub EnemyTakeHit
+                    Next c117i
+                    c118j = 2: c118t = Timer
+                ElseIf c118j = 2 And state$ = "result" And Timer - c118t >= 1.5 Then
+                    c118seg = CalcSegScore&(segShots, segDmg, segStartT - segT0)
+                    If lvlScore&(lvlIdx) = c118seg And doneScore& > 0 And score = doneScore& And lvlIdx = c118lvl Then c118ok = c118ok + 1
+                    c118lvl = c118lvl + 1
+                    c24key$ = "e"   ' CONTINUE
+                    c118j = 3: c118t = Timer
+                ElseIf c118j = 3 And state$ = "playing" Then
+                    c24key$ = ""
+                    c118j = 1: c118t = Timer
+                ElseIf c118j = 2 And state$ = "victory" And Timer - c118t >= 1.5 Then
+                    c118sum = 0
+                    For c117i = 0 To 9: c118sum = c118sum + lvlScore&(c117i): Next c117i
+                    If doneScore& = c118sum And score = c118sum And c118ok = 9 And lvlIdx = 9 Then
+                        stMsg$ = "PASS 18f-score-across-10-levels (temp 10-level campaign: lvlScore&(n) == segment score at all 9 result screens, score == doneScore& running total, victory after position 10 with TOTAL " + Str$(doneScore&) + " == sum of the 10 lvlScore& (" + Str$(c118sum) + "))"
+                        Gosub STLog
+                    Else
+                        stMsg$ = "FAIL 18f done=" + Str$(doneScore&) + " sum=" + Str$(c118sum) + " ok=" + Str$(c118ok) + " lvlIdx=" + Str$(lvlIdx)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                    ' restore the selftest environment, chain end: 118 -> fas12
+                    Gosub InitEnemyTypes
+                    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                    mapFile$ = selftestMap$
+                    Gosub LoadMapAuto
+                    Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                    For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
+                    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                    For c113i = 0 To PR_MAX: prActive(c113i) = 0: Next c113i
+                    For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
+                    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                    bfsForX = -1: bfsForY = -1
+                    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                    runT0 = Timer - 3
+                    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    saveChecked = 0: saveMsg$ = ""
+                    popupMsg$ = "": popupT0! = -99
+                    areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_DANISH
+                    state$ = "playing"
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-e: chain 113 -> 114 -> ... -> 118 -> fas12
+                ElseIf Timer - testT0 >= 300 Then
+                    stMsg$ = "FAIL 18f-timeout state=" + state$ + " j=" + Str$(c118j) + " lvlIdx=" + Str$(lvlIdx)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
@@ -19209,7 +19831,7 @@ G77Setup:
     mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
     Gosub PlayerStartInit: pitch = 0: hp = 100: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
     injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0: fireBtn = 0
-    For g77i = 0 To 10: enActive(g77i) = 0: Next g77i
+    For g77i = 0 To EN_MAX - 1: enActive(g77i) = 0: Next g77i
     For g77i = 0 To PR_MAX: prActive(g77i) = 0: Next g77i
     enX(0) = 12.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_FOOT
     enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = etSpd!(ET_FOOT)

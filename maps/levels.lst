@@ -1,5 +1,10 @@
-level01.map|The Outskirts
-level02.map|The Smugglers' Cellar
-level03.map|The Outer Rampart
-level04.map|The Moat Crossing
-level05.map|The Citadel
+forest01.map|The Forest Path|FOREST
+forest02.map|The Burned Farms|FOREST
+forest03.map|The Wolf Dens|FOREST
+forest04.map|The Patrol Road|FOREST
+forest05.map|The Hunter's Cabin|FOREST
+level01.map|The Outskirts|DANISH
+level02.map|The Smugglers' Cellar|DANISH
+level03.map|The Outer Rampart|DANISH
+level04.map|The Moat Crossing|DANISH
+level05.map|The Citadel|DANISH
