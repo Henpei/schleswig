@@ -97,7 +97,7 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
   When the reload finishes the magazine is filled FROM the ammo pool.
 - Weapons (6H magazine system): start with the AXE (melee, no ammo). Pickups in the maps:
   `y` axe, `m` musket, `f` blunderbuss, `k` machine musket, `c` hand cannon
-  (arcing grenade, splash damage), `x` JAKTARMBORST (hunting crossbow, 0.3.0-d:
+  (arcing grenade, splash damage), `x` HUNTING CROSSBOW (0.3.0-d:
   damage 4, cooldown 1.75 s, visible bolt projectile — slower and straighter
   than a musket ball, SILENT: neither the shot nor a bolt hit triggers the
   roar-aggro wake channel). A weapon pickup grants the weapon with a FULL magazine.
@@ -109,7 +109,7 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
   | BLUNDERBUSS (`f`) | 2 | 1.2 s | 16 |
   | MACHINE MUSKET (`k`) | 8 | 2.5 s | 48 |
   | HAND CANNON (`c`) | 1 | 2.2 s | 12 |
-  | JAKTARMBORST (`x`) | per the weapon register | per the weapon register | 20 |
+  | HUNTING CROSSBOW (`x`) | per the weapon register | per the weapon register | 20 |
 
   (The crossbow's magazine/reload values follow the weapon register — see
   AGENTS.md for the full table; its ammo is bolts, type 5.)
@@ -164,7 +164,7 @@ Citadel levels + corner minimap + full map with fog-of-war, dodge,
 telegraphed enemies, checkpoint saves, the MADNESS OF URANIBORG title
 screen. The 0.3.0 forest act is being built on top: the light engine
 (static lightmap + flicker, FOREST moonlight profile), the forest
-enemies (wolf/bear/patrol) and the JAKTARMBORST crossbow are shipped at
+enemies (wolf/bear/patrol) and the HUNTING CROSSBOW are shipped at
 HEAD ca7c7d4; the scripted self-test suite reports **270 PASS / 0 FAIL**
 (log: /tmp/schleswig_selftest.log).
 Enemy AI: patrol / hunt / attack state machine with LOS detection and a

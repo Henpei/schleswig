@@ -6,7 +6,15 @@ working terms are replaced with English per the repo rule; genuine
 Swedish proper nouns — the Snapphanen, Skåne, the skogsrå — stay,
 glossed inline. v2.1: renamed from AREA-BRIEF-SKOGEN.md to
 AREA-BRIEF-FOREST.md — English filename per the repo rule; content
-unchanged from v2).
+unchanged from v2). v2.2 (2026-12-05, the 0.3.0-e feel-test
+correction shipped as pass 0.3.0-e.1): section 4 rewritten to the
+LOCKED key progression — maps 1-4 are KEYLESS (no keys, no locked
+doors, open exploration, level clear = all enemies dead); keys first
+appear on map 5, where the fallen hunter's key opens the cabin zone.
+Arena holders confirmed: the BEAR holds the arena on maps 2 and 4,
+TWO bears on map 5, the largest wolf pack on maps 1 and 3. Section 9
+pass plan updated (0.3.0-e feel-test NOT approved; 0.3.0-e.1 = the
+correction).
 
 ## 1. IDENTITY
 THE FOREST — the campaign's opening act: five 64x64 maps (maps 1-5).
@@ -63,35 +71,40 @@ first meets it.
 - Optional moon disc in the sky: LOW priority, flat tone
   first. Act 1 = tutorial: readable but unlit-feeling.
 
-## 4. MAP & PROGRESSION DESIGN
-- The locked key chain applies to EVERY map (locked
-  2026-12-03; SUPERSEDES the draft's "maps 1-4 keyless"):
-  start -> explore -> MAP KEY on the far side of the map ->
-  unlocks the BOSS ARENA -> kill the boss -> the boss drops
-  the EXIT KEY -> the exit door opens -> next map.
-  New forest key types in the register: RUSTY IRON KEY (map
-  key -> boss door) + EXIT KEY (boss drop -> exit door).
+## 4. MAP & PROGRESSION DESIGN (LOCKED 2026-12-05, v2.2 — supersedes
+   the 2026-12-03 "key chain on every map" ruling)
+- MAPS 1-4 ARE KEYLESS: no keys, no locked doors of any kind,
+  open exploration; progression there is enemy encounters and
+  geometry, never locks. Level clear = all enemies dead
+  (unchanged win condition).
+- KEYS FIRST APPEAR ON MAP 5: the fallen hunter's key (bronze,
+  standing in for the future RUSTY IRON KEY) south of the gate
+  opens the cabin zone — the locked northern half of the map
+  (gate row with a 2-wide bronze gate). Inside the locked zone:
+  the cabin and its MUSKET + musket-ball ammo (locked weapon
+  timeline: the musket arrives on map 5, from the patrol/cabin).
+- The exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY
+  register types, exit doors) still ships in pass 0.3.0-f; until
+  then the bronze key/door chars are the stand-in chain.
   Doors render as tarred wooden doors in the forest theme,
-  readable in the dark via the 0.3.0-b lighting + lock color
-  = key color. The chain machinery (exit/boss-key) ships in
-  pass 0.3.0-f.
-- The boss of each map's arena: the BEAR on maps 2/4/5
-  (CANDIDATE placement — André's call). OPEN (nothing
-  locked in the archive): what holds the arena on maps
-  without a bear.
+  readable via the moonlight lighting + lock color = key color.
+- ARENA HOLDERS (confirmed): the BEAR holds the arena on maps 2
+  and 4; TWO bears hold it on map 5; the largest WOLF PACK holds
+  it on maps 1 and 3.
 - Map 5 (finale): THE HUNTER'S CABIN — the locked hunter's
   cabin, tarred black timber against moonlit moss and
   stone, ONE amber-lit window glowing in the dark (the
   beacon that pulls the player across the whole map).
-  The map key sits on the FALLEN HUNTER near the cabin
-  (corpse pickup — the story tells itself; canon, the
-  pack-alpha alternative is dropped). Inside: the area's
-  weapon reward, the MUSKET (locked timeline: the musket
-  arrives on map 5, from the patrol/cabin).
+  The map key sits on the FALLEN HUNTER just south of the gate
+  (corpse pickup — the story tells itself).
 - "Find the X key" popup + key silhouettes from 0.3.0-a work
   unchanged.
+- Density: every forest map is HALF-DENSE (solid cells >= 18% of
+  the 64x64 grid) — clustered tree stands with clearings between
+  them, a tree labyrinth, not an open field and not a uniform
+  wall grid. Wolf packs are spread across >= 2 quadrants per map.
 
-## 5. THE AREA WEAPON: JAKTARMBORST (hunting crossbow)
+## 5. THE AREA WEAPON: HUNTING CROSSBOW
 - PICKUP ON MAP 1 (locked 2026-12-04: weapon order = campaign
   order; the crossbow is the first weapon after the axe,
   never behind the map's key, on the main path, telegraphed).
@@ -150,14 +163,22 @@ before the war.
 - Riders from 0.3.0-a: restore docs/dumps/0.2.0-o_title.bmp;
   README key-legend wording (colored box -> key silhouette).
 
-## 9. PASS PLAN (revised: the one-pass rule)
+## 9. PASS PLAN (revised: the one-pass rule; updated v2.2)
 - EXECUTED: 0.3.0-b LIGHT-ENGINE, 0.3.0-c FOREST-ENEMIES
-  (6d36917), 0.3.0-d FOREST-WEAPON (ca7c7d4).
-- NEXT: 0.3.0 FOREST CONTENT — ONE pass carrying ALL
-  remaining forest work (locked 2026-12-04, "new maps = one
-  pass"): the five maps + the key chain layout + lighting
-  profiles + weapon/pickup placement + levels.lst -> 10.
-  Card per PROMPT_TEMPLATE section A.
+  (6d36917), 0.3.0-d FOREST-WEAPON (ca7c7d4), 0.3.0-e FOREST
+  CONTENT (4690a82).
+- 0.3.0-e FEEL-TEST: NOT APPROVED (2026-12-05 captain's verdicts:
+  the moonlight was "way too dark", the wolf sprite "does not even
+  look like anything", the maps read as "an open field with a few
+  trees", and maps 1-4 must be keyless).
+- EXECUTED: 0.3.0-e.1 FOREST CONTENT FIX — the feel-test
+  correction: moonlight light profile retuned (ambient
+  RGB(72,86,128), hard floor 0.30, ceiling RGB(28,38,64), fog
+  RGB(104,120,168), fire pools / lit window as LOCAL r3 accents),
+  a side-profile quadruped wolf sprite, maps 1-4 KEYLESS and
+  half-dense (>= 18% solids) with spread wolf packs, forest05's
+  cabin/key chain kept as shipped, per-map rosters locked
+  (Table D of the 0.3.0-e.1 card).
 - AFTER: 0.3.0-f — exit/boss-key machinery + score, per the
   locked key chain.
 - Music: composed later at the music pass with André's

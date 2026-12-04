@@ -106,7 +106,7 @@ DIM c23f$, c23ln$, c23ch$, c23msg$, c23txt$, c23a, c23b, c23c, c23d, c23m, c23mx
 DIM c24key$, c24map$, c24i, c24j, c24t, c24m, c24ok, c24f, c24wx, c24wy, c24bad, c24x, c24y, dfx, dfy, dfx2, dfy2   ' Fas 24 (6B char-pairs + menu-blink) selftest vars
 DIM c25lvl, c25j, c25k, c25t, c25ok, c25bad, c25n, c25f, c25m, c25jw, c25nd, c25c$, c25hud$, c25alive, c25bi, c25bd, c25d, c25what, c25door, c25dx, c25dy, c25cx, c25cy, c25best, c25bnx, c25bny, c25nx2, c25ny2, c25y, c25kills0, c25assist, c25bot, c25hash&, c25doorX, c25doorY, c25gx, c25gy, c25msave, c25sh0, c25canFire, c25enF(5), c25enO(5), c25enU(5), c25enK(5), c25enG(5), c25wpExp(5), c25keyExp(5), c25doorN(5), c25i, c25x, c25north, c25north2, c25keyOK, c25seg, c25sum, c25ln$, c25f$, c25h&   ' Fas 25 (6C äkta kampanjbanor + 6D 6d-e/6d-f) selftest vars
 DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h&, c26txt$, c26x, c26y, c26c&, c26zone, c26found, c26ehF!, c26ehG!, c26ewF!, c26ewG!, c26px0, c26distW!, c26distS!, c26hp0, c26pr0, c26ang, c26f0, c26f1, c26p0, c26p1, c26blue, c26red, c26d, c26rockOK, c26redOK, c26goldOK, c26featherOK, c26spdMax!, c26lockSawBad, c26unlockSt, c26walkSprint, c26lockT, c26coat&, c26dbgZ$, c26dbgC$   ' Fas 26 (6E) selftest vars
-DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars
+DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27mid, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars (+0.3.0-e.1 c27mid)
 DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, c28moved!, c28mvF, c28mvB, c28mvL, c28mvR, c28dx!, c28dy!, c28fwd!, c28j, c28t   ' Fas 28 (6F-FULL 6f-d) input-pipeline selftest vars
 DIM c28msg$   ' 6f-d: per-tangent diagnostiksträng
 DIM c29i, c29j, c29ok, c29pr0, c29hp0, c29t, c29dz!, c29h!, c29spd!   ' Fas 29 (6F-FULL 6f-e) pitch-aim selftest vars — c29spd!: 0.2.0-c.8 fixture ball-speed save/restore
@@ -155,7 +155,7 @@ DIM c89key$, c89ok, c89i, c89j, c89n, c89run, c89t0!, c89dur!, c89hA&, c89hB&, c
 DIM c91ok, c91n, c91x, c91y, c91c&   ' 0.3.0-a phase 91 key-sprite probe vars
 DIM c92ok, c92d1, c92d2, c92d3, c92b1, c92b2, c92b3, c92i, c92x, c92y, c92c$, c92maps$(5), c92exp1(5), c92exp2(5), c92exp3(5), c92keyN(5), c92wpN(5), c92wx(5), c92wy(5), c92kx(5), c92ky(5), c92kt(5)   ' 0.3.0-a phase 92 chain probe vars
 DIM SHARED areaProfile                       ' 0.3.0-b: active lighting profile (set from Const AREA_PROFILE_DEFAULT at init; selftest probes flip it)
-DIM SHARED ambF!                             ' 0.3.0-b: ambient scalar of the active profile (FOREST: mean(26,32,52)/255)
+DIM SHARED ambF!                             ' 0.3.0-b: ambient scalar of the active profile (FOREST: mean(72,86,128)/255 — 0.3.0-e.1 moonlight)
 DIM c93ok, c93i, c93x, c93y, c93map$, c93f, c93src!, c93mid!, c93blk!   ' 0.3.0-b phase 93/94 lightmap probe vars
 DIM c95run, c95ok, c95hA&, c95hB&, c95l, c95t!   ' 0.3.0-b phase 95 frozen-dt flicker twin-run vars
 DIM c96ok, c96min!, c96x, c96y, c96black, c96scan, c96at!, c96eff!, c96c&, c96dbg$   ' 0.3.0-b phase 96 no-true-black probe vars
@@ -168,10 +168,11 @@ DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c1
 DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
 DIM c107ok, c107i, c107sw0, c107roar0, c107shots0, c107t!, c107fired, c107dump, c107a5, c108ok, c108maxX!, c108saw, c108died, c108slot, c108dump, c108ms!, c108act, c108inwall, c108prev, c109ok, c109killed, c109corp0, c109slot0, c110ok, c110shots, c110t!, c110second!, c110fired, c110shots0, c111ok, c111a1, c111a2, c111a3, c111a4, c111a5, c111f1, c111f2, c111f3, c111f4, c111f5, c111q, c111i, c112ok, c112x, c112q, c112i   ' 0.3.0-d phases 107-112 (17a-17f) crossbow probe vars
 DIM c107map$, c108map$, c111map$   ' 0.3.0-d phase fixture maps
-DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4), c113eW(4), c113eR(4), c113eP(4), c113q(4), c113mN(4), c113pN(4), c113wN(4), c113aN(4), c113wpM(4), c113wpX(4), c113door(4), c113sol, c113zone, c113zone2, c113openN, c113amN, c113enN, c113alive, c113kills0, c113t, c113s, c113hud$, c113msg$, c113name$(9)   ' 0.3.0-e phases 113-115 (forest maps/chain/roster) vars
+DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4), c113eW(4), c113eR(4), c113eP(4), c113q(4), c113mN(4), c113pN(4), c113wN(4), c113aN(4), c113wpM(4), c113wpX(4), c113door(4), c113key(4), c113sol, c113zone, c113zone2, c113openN, c113amN, c113enN, c113alive, c113kills0, c113t, c113s, c113hud$, c113msg$, c113name$(9), c113nd, c113un   ' 0.3.0-e phases 113-115 (forest maps/chain/roster) vars (+0.3.0-e.1 c113key, c113nd, c113un)
 DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e phase 116 render hook (forest lightmap dump + no-true-black scan) vars
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
+DIM c119i, c119j, c119x, c119y, c119ok, c119bad, c119n, c119f, c119c$, c119d, c119min!, c119frac!, c119quad, c119qN, c119open5, c119solid, c119eff!, c119edge, c119cols, c119snout, c119ear, c119earC, c119tail, c119legs, c119runs, c119fr, c119img&, c119p&, c119bodyL, c119sh, c119legF!, c119snF!, c119c1&, c119c2&, c119c3&, c119at!, c119at2!, c119scan, c119rset, c119dump, c119pass2, c119rx0, c119rx1, c119ry0, c119ry1, c119black, c119minL, c119l, c119e0, c119e1, c119k0, c119k1, c119wy, c119wx, c119hit, c119q, c119y1   ' 0.3.0-e.1 phases 119-125 (keyless/density/spread/crossbow/light/wolf/moonlight) vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
 ' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
@@ -268,7 +269,7 @@ dummy = _MouseMovementX
 ' so a half-parsed grid can never reach the renderer. Load failure = loud fatal
 ' error screen (state$ = "fatal"), never a silent phantom map.
 Const MAP_MAX = 128
-Const EN_MAX = 16     ' 0.3.0-e FOREST CONTENT: entity-pool slots (was hardcoded 10 = 11 slots; forest05 declares 13 enemies W9+R2+P2, so the pool grows to 16; pickup spawn caps in ParseMap stay at 10)
+Const EN_MAX = 16     ' 0.3.0-e FOREST CONTENT: entity-pool slots (was hardcoded 10 = 11 slots; forest05 declares exactly 16 enemies W12+R2+P2 since 0.3.0-e.1, so the pool is 16; pickup spawn caps in ParseMap stay at 10)
 DIM SHARED mapRow$(MAP_MAX - 1)
 DIM SHARED mapW, mapH
 DIM SHARED doorOpen%(MAP_MAX - 1, MAP_MAX - 1)
@@ -333,7 +334,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "ca7c7d4"   ' 0.3.0-e: FOREST CONTENT — maps/forest01-05 + levels.lst 10 lines w/ profile field (cap 30), per-level light profile switch, FOREST spawn invariant, EN_MAX pool 16, crossbow HUD name HUNTING CROSSBOW (phases 113-119); parent ca7c7d4 = 0.3.0-d
+Const strBuild$ = "4690a82"   ' 0.3.0-e.1: FOREST CONTENT FIX — moonlight light profile (ambient 72,86,128 / floor 0.30 / ceil 28,38,64 / fog 104,120,168 / p+w r3), side-profile quadruped wolf sprite, maps 1-4 KEYLESS + half-dense (>=18%) forest01-05 with Table D rosters, forest05 chain kept (phases 119-125); parent 4690a82 = 0.3.0-e
 ' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-FOREST.md section 3).
 ' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
 ' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
@@ -342,21 +343,43 @@ Const PROFILE_FOREST = 1
 Const PROFILE_CITADEL = 2   ' 0.3.0-e: accepted levels.lst profile token; renders as DANISH until the citadel rework pass ships the CITADEL profile + lantern sources (render only special-cases PROFILE_FOREST)
 Const AREA_PROFILE_DEFAULT = PROFILE_DANISH   ' 0.3.0-b.1: campaign maps level01-05 have no p/w lights -> DANISH default (playtest: FOREST default made the whole game dark); per-level FOREST switch lands with the forest maps (0.3.0-e)
 Const LT_MAX = 15                              ' max light sources per map
-Const LT_FIRE = 1                              ' 'p' fire pool: warm RGB(255,140,40), radius 6, flicker +/-15% ~7 Hz
-Const LT_WINDOW = 2                            ' 'w' lit window: amber RGB(255,190,90), radius 4, steady
-Const LT_FIRE_R! = 6
-Const LT_WIN_R! = 4
-Const FOREST_AMB_R! = 26: Const FOREST_AMB_G! = 32: Const FOREST_AMB_B! = 52   ' ambient RGB(26,32,52)
-Const FOREST_FLOOR_L! = 0.10                   ' hard floor: effective light NEVER below 0.10 (no true black)
+Const LT_FIRE = 1                              ' 'p' fire pool: warm RGB(255,140,40), radius 3, flicker +/-15% ~7 Hz
+Const LT_WINDOW = 2                            ' 'w' lit window: amber RGB(255,190,90), radius 3, steady
+Const LT_FIRE_R! = 3                           ' 0.3.0-e.1: LOCAL accent radius (was 6 in 0.3.0-b — at the moonlight ambient a pool must brighten its own clearing, not the whole map)
+Const LT_WIN_R! = 3                            ' 0.3.0-e.1: (was 4 in 0.3.0-b)
+Const FOREST_AMB_R! = 72: Const FOREST_AMB_G! = 86: Const FOREST_AMB_B! = 128  ' 0.3.0-e.1 moonlight ambient RGB(72,86,128) (was 26,32,52 — captain's feel-test: "way too dark")
+Const FOREST_FLOOR_L! = 0.30                   ' 0.3.0-e.1 hard floor: effective light NEVER below 0.30 on a FOREST level (was 0.10; true black stays reserved for the Labyrinth act)
 Const FOREST_SPR_TINT_R! = 0.75                ' 0.3.0-b.1: cold blue tint on lightmap-shaded enemy sprites (FOREST profile)
 Const FOREST_SPR_TINT_G! = 0.85
 Const FOREST_SPR_TINT_B! = 1.0
-Const FOREST_CEIL_R = 8: Const FOREST_CEIL_G = 12: Const FOREST_CEIL_B = 24        ' night-sky ceiling
-Const FOREST_FOG_R! = 40: Const FOREST_FOG_G! = 52: Const FOREST_FOG_B! = 80        ' blue-gray fog tint
+Const FOREST_CEIL_R = 28: Const FOREST_CEIL_G = 38: Const FOREST_CEIL_B = 64     ' 0.3.0-e.1 moonlight night-sky ceiling RGB(28,38,64) (was 8,12,24)
+Const FOREST_FOG_R! = 104: Const FOREST_FOG_G! = 120: Const FOREST_FOG_B! = 168  ' 0.3.0-e.1 moonlight fog RGB(104,120,168) (was 40,52,80)
 Const FIRE_R! = 255: Const FIRE_G! = 140: Const FIRE_B! = 40                        ' warm fire-pool light
 Const WINDOW_R! = 255: Const WINDOW_G! = 190: Const WINDOW_B! = 90                  ' amber window light
 Const FLICK_HZ! = 7: Const FLICK_AMP! = 0.15
 Const EYE_HALO_R = 255: Const EYE_HALO_G = 220: Const EYE_HALO_B = 60                 ' 0.3.0-b.1: forest-profile enemy EYE dot color RGB(255,220,60) (halo ring removed — read as "glasses")
+
+' 0.3.0-e.1 WOLF side-profile QUADRUPED geometry (sprite-buffer coords, ESW x ESH = 48x72,
+' the wolf faces RIGHT). ONE source for DrawEnemySprite AND the 19f wolf-sprite probes.
+' Proportions (locked card Table B): body length ~2.2x shoulder height, legs ~35% of ESH,
+' snout projects ~20% of body length in front of the head/chest.
+Const WOLF_BODY_X0 = 3            ' rear of body (tail attaches at the rear)
+Const WOLF_CHEST_X = 34           ' chest line (front of body)
+Const WOLF_BACK_Y = 32            ' back (top of body)
+Const WOLF_LEGTOP_Y = 47          ' belly line / legs top — legs = ESH-WOLF_LEGTOP_Y = 25 px ~ 35% of ESH
+Const WOLF_HEAD_X0 = 36
+Const WOLF_HEAD_X1 = 41
+Const WOLF_HEAD_Y0 = 18
+Const WOLF_HEAD_Y1 = 33
+Const WOLF_EAR_Y0 = 9             ' two pointed ears above the head band
+Const WOLF_SNOUT_X0 = 42          ' snout projects in front of the head, clear of the chest line
+Const WOLF_SNOUT_X1 = 47
+Const WOLF_SNOUT_Y0 = 25
+Const WOLF_SNOUT_Y1 = 30
+Const WOLF_TAIL_X0 = 0
+Const WOLF_TAIL_X1 = 2
+Const WOLF_TAIL_Y0 = 30
+Const WOLF_TAIL_Y1 = 36
 DIM SHARED spLtN, spLX(LT_MAX), spLY(LT_MAX), spLT(LT_MAX)   ' 0.3.0-b: light sources from map chars p/w
 DIM SHARED light!(MAP_MAX - 1, MAP_MAX - 1)                  ' 0.3.0-b: static lightmap, sum of per-source (1-d/r)^2 LOS-checked contributions (no ambient, no flicker)
 DIM SHARED ltC!(LT_MAX, MAP_MAX - 1, MAP_MAX - 1)            ' 0.3.0-b: per-light per-cell static contribution (LOS + radial falloff baked)
@@ -557,7 +580,7 @@ DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type un
 DIM SHARED spCrossWhite&, spGoldYellow&, spFaceSkin&, spBootBlack&, spMusketBrown&, spFeatherWhite&
 DIM SHARED spEyeDark&, spEyeAlertRed&
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
-DIM SHARED spWolfFur&, spWolfDark&, spBearHide&, spBearDark&, spPatrolCoat&, spPatrolHat&, spBlood&   ' 0.3.0-c forest palette — MUST be DIM SHARED: DrawEnemySprite is a SUB and reads them (undimmed vars read as local 0 = transparent inside SUBs)
+DIM SHARED spWolfFur&, spWolfDark&, spWolfBelly&, spBearHide&, spBearDark&, spPatrolCoat&, spPatrolHat&, spBlood&   ' 0.3.0-c forest palette (+0.3.0-e.1 spWolfBelly) — MUST be DIM SHARED: DrawEnemySprite is a SUB and reads them (undimmed vars read as local 0 = transparent inside SUBs)
 ' 6E FIX C: z-order-probe (ritordning per frame) + 6E FIX B: senast renderade sprite-storlek (selftest-prober)
 DIM visI(EN_MAX - 1), visDist(EN_MAX - 1), visCX(EN_MAX - 1), visEW(EN_MAX - 1), visEH(EN_MAX - 1), visEX0(EN_MAX - 1), visEX1(EN_MAX - 1), visEY0(EN_MAX - 1), visEY1(EN_MAX - 1), visBase(EN_MAX - 1), visOrd(EN_MAX - 1), visN, zi, zj, zt
 DIM SHARED zProbeX, zProbeY, zProbeC&, zProbeB, zProbeR, zpdx, zpdy, zpx, zpy   ' 6E 6e-s5: pixel-probe läst INUTI render efter buf->display (före _Display)
@@ -3424,6 +3447,7 @@ Do
                     enShadeBkt(i) = shcBkt
                     If selftest And testPhase = 99 Then c99rx0 = drx0: c99rx1 = drx1: c99ry0 = dry0: c99ry1 = dry1: c99rset = 1
                     If selftest And testPhase = 105 Then c105rx0 = drx0: c105rx1 = drx1: c105ry0 = dry0: c105ry1 = dry1: c105rset = 1
+                    If selftest And testPhase = 124 Then c119rx0 = drx0: c119rx1 = drx1: c119ry0 = dry0: c119ry1 = dry1: c119rset = 1   ' 0.3.0-e.1 19f: wolf render-probe rect
                     If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                     ebf& = shcBuf&(shcEt, shcFr, shcBkt)
                 End If
@@ -3460,8 +3484,14 @@ Do
                             ' AFTER the shaded blit so they stay unshaded and pop in the dark. The 2px
                             ' halo ring is REMOVED (playtest: it read as "glasses"). No 2px ring anywhere.
                             For eSide = -1 To 1 Step 2
-                                eBx = ESW \ 2 + eSide * 5
-                                eBy = Int(ESH * 0.31)
+                                If et2 = ET_WOLF Then
+                                    ' 0.3.0-e.1: wolf eyes sit on the HEAD of the side-profile sprite — still two 1px yellow dots at head height
+                                    eBx = WOLF_HEAD_X1 - 4 + (eSide + 1)   ' buffer x 37 / 39, across the head front
+                                    eBy = WOLF_HEAD_Y0 + 3                     ' head height
+                                Else
+                                    eBx = ESW \ 2 + eSide * 5
+                                    eBy = Int(ESH * 0.31)
+                                End If
                                 eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / ESW)
                                 eEy = dry0 + Int((eBy + 0.5) * (dry1 - dry0 + 1) / ESH)
                                 If eEx < 0 Then eEx = 0
@@ -3475,9 +3505,16 @@ Do
                             ' inside ZONE B, mapped through the SAME scale as the blit and CLIPPED to the
                             ' sprite rect (EnemyEyeRect); only the color (EnemyEyeColor&) differs.
                             eco& = EnemyEyeColor&(enState(i))
-                            eBufY0 = Int(ESH * 0.26): eBufY1 = Int(ESH * 0.36)   ' ZONE B band (0.20..0.45 of ESH)
-                            eBufXL0 = ESW \ 2 - 6: eBufXL1 = ESW \ 2 - 4          ' left eye, inside face span
-                            eBufXR0 = ESW \ 2 + 4: eBufXR1 = ESW \ 2 + 6          ' right eye
+                            If et2 = ET_WOLF Then
+                                ' 0.3.0-e.1: re-pointed to the new quadruped buffer geometry — eye strips inside the HEAD band (EnemyEyeBand)
+                                eBufY0 = WOLF_HEAD_Y0 + 3: eBufY1 = WOLF_HEAD_Y0 + 6
+                                eBufXL0 = WOLF_HEAD_X0: eBufXL1 = WOLF_HEAD_X0 + 2
+                                eBufXR0 = WOLF_HEAD_X1 - 2: eBufXR1 = WOLF_HEAD_X1
+                            Else
+                                eBufY0 = Int(ESH * 0.26): eBufY1 = Int(ESH * 0.36)   ' ZONE B band (0.20..0.45 of ESH)
+                                eBufXL0 = ESW \ 2 - 6: eBufXL1 = ESW \ 2 - 4          ' left eye, inside face span
+                                eBufXR0 = ESW \ 2 + 4: eBufXR1 = ESW \ 2 + 6          ' right eye
+                            End If
                             EnemyEyeRect eBufXL0, eBufY0, eBufXL1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
                             If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
                                 If eScrX0 < 0 Then eScrX0 = 0
@@ -4072,8 +4109,10 @@ Do
         c27ex0 = Int(visEX0(vk)): c27ex1 = Int(visEX1(vk)): c27ey0 = Int(visEY0(vk)): c27ey1 = Int(visEY1(vk))
         c27eyeType = enType(visI(vk))
         c27eco& = EnemyEyeColor&(enState(visI(vk)))
-        c27zoneY0 = Int(ESH * 0.2): c27zoneY1 = Int(ESH * 0.45) - 1
-        c27faceX0 = (ESW - Int(ESW * 0.7)) \ 2 + 8: c27faceX1 = (ESW - Int(ESW * 0.7)) \ 2 + Int(ESW * 0.7) - 1 - 8
+        ' 0.3.0-e.1: re-pointed per type via EnemyEyeBand — the wolf's eyes must map back into
+        ' the HEAD band of the new side-profile quadruped buffer (was: ZONE B face span for all)
+        EnemyEyeBand c27eyeType, c27zoneY0, c27zoneY1, c27faceX0, c27faceX1
+        c27mid = (c27faceX0 + c27faceX1) \ 2   ' band center — L/R split is relative to the eye band, not ESW\2
         c27eyeN = 0: c27eyeBad = 0: c27eyeL = 0: c27eyeR = 0
         For c27y = c27ey0 To c27ey1
             For c27x = c27ex0 To c27ex1
@@ -4087,8 +4126,8 @@ Do
                     If c27by > ESH - 1 Then c27by = ESH - 1
                     c27eyeN = c27eyeN + 1
                     If c27by < c27zoneY0 Or c27by > c27zoneY1 Or c27bx < c27faceX0 Or c27bx > c27faceX1 Then c27eyeBad = c27eyeBad + 1
-                    If c27bx < ESW \ 2 Then c27eyeL = 1
-                    If c27bx > ESW \ 2 Then c27eyeR = 1
+                    If c27bx < c27mid Then c27eyeL = 1
+                    If c27bx > c27mid Then c27eyeR = 1
                 End If
             Next c27x
         Next c27y
@@ -4358,6 +4397,62 @@ Do
         c45t& = Point(c45tx, c45ty)
         c45done = 1
     End If
+    ' 0.3.0-e.1 probe 124 hook (19f-wolf-sprite, AFTER buf->display so Point reads the full frame):
+    ' scan the recorded wolf rect — vertical color-discontinuity edge pixels + distinct colors =
+    ' a NON-UNIFORM silhouette at 4+ cells distance (the old uniform-blob wolf fails this).
+    If selftest And testPhase = 124 And c119scan = 0 And c119rset = 1 And simT! >= c119at! Then
+        c119scan = 1
+        c119edge = 0: c119cols = 0: c119c1& = -1: c119c2& = -1: c119c3& = -1
+        For c119y = c119ry0 To c119ry1 - 1
+            For c119x = c119rx0 To c119rx1
+                c119c& = Point(c119x, c119y)   ' assign first (Point-in-comparison mis-evaluates in this build)
+                c119y1 = c119y + 1
+                c119p& = Point(c119x, c119y1)
+                If c119c& <> c119p& Then c119edge = c119edge + 1
+                If c119c& <> c119c1& And c119c& <> c119c2& And c119c& <> c119c3& Then
+                    If c119c1& < 0 Then c119c1& = c119c&: c119cols = c119cols + 1
+                    If c119c2& < 0 And c119c& <> c119c1& Then c119c2& = c119c&: c119cols = c119cols + 1
+                    If c119c3& < 0 And c119c& <> c119c1& And c119c& <> c119c2& Then c119c3& = c119c&: c119cols = c119cols + 1
+                End If
+            Next c119x
+        Next c119y
+    End If
+    ' 0.3.0-e.1 probe 124 dump hook: after the second close-range frame, save the evidence dump
+    ' docs/dumps/0.3.0-e1_wolf.bmp = the wolf at close range (in-world) + BOTH raw walk frames
+    ' blitted as an inset strip at the bottom of the frame.
+    If selftest And testPhase = 124 And c119dump = 0 And c119pass2 = 1 And simT! >= c119at2! Then
+        c119dump = 1
+        _Dest display&
+        _PutImage (8, RH - 74), enBuf&(ET_WOLF, 0), display&    ' walk frame 0 (raw buffer)
+        _PutImage (64, RH - 74), enBuf&(ET_WOLF, 1), display&   ' walk frame 1 (raw buffer)
+        _SaveImage "docs/dumps/0.3.0-e1_wolf.bmp", display&   ' captain's eye test (0.3.0-e.1 wolf)
+    End If
+    ' 0.3.0-e.1 probe 125 hook (19g-moonlight): forest01 mid-map under the FOREST profile —
+    ' sky band pure-black count + world-band min luminance, then the evidence dump
+    ' docs/dumps/0.3.0-e1_forest_moonlight.bmp (the captain judges "actual moonlight").
+    If selftest And testPhase = 125 And c119scan = 0 And simT! >= c119at! Then
+        c119scan = 1
+        c119black = 0
+        For c119y = 60 To 99 Step 4   ' top-left sky band (minimap is top-right, HUD tag above)
+            For c119x = 0 To RW \ 2 - 1 Step 8
+                c119c& = Point(c119x, c119y)
+                If _Red32(c119c&) = 0 And _Green32(c119c&) = 0 And _Blue32(c119c&) = 0 Then c119black = c119black + 1
+            Next c119x
+        Next c119y
+        c119minL = 999
+        For c119y = RH \ 2 - 40 To RH \ 2 + 40 Step 4   ' mid-left world band (walls/floor, away from HUD/minimap)
+            For c119x = 0 To RW \ 2 - 1 Step 8
+                c119c& = Point(c119x, c119y)
+                c119l = _Red32(c119c&) + _Green32(c119c&) + _Blue32(c119c&)
+                If c119l < c119minL Then c119minL = c119l
+            Next c119x
+        Next c119y
+        If c119dump = 0 Then
+            c119dump = 1
+            _SaveImage "docs/dumps/0.3.0-e1_forest_moonlight.bmp", display&   ' captain's eye test (moonlight)
+        End If
+    End If
+
     ' fade-in: svart overlay över spelet, FÖRE _Display (ritordningsregeln)
     If fading = 2 Then
         fa = (simT! - fadeOutT0!) / 0.4   ' 0.2.0-m: playing fade-in also simT!-based (TIME DOCTRINE)
@@ -4475,6 +4570,7 @@ InitEnemyPalette:
     ' 0.3.0-c FOREST-ENEMIES palette: wolf fur, bear hide, patrol uniform, corpse blood pool
     spWolfFur& = _RGB32(96, 86, 74)
     spWolfDark& = _RGB32(58, 50, 42)
+    spWolfBelly& = _RGB32(126, 116, 100)   ' 0.3.0-e.1: lighter underside of the quadruped coat (gray-brown family)
     spBearHide& = _RGB32(72, 52, 36)
     spBearDark& = _RGB32(44, 30, 20)
     spPatrolCoat& = _RGB32(60, 70, 95)
@@ -4512,6 +4608,22 @@ Sub EnemyEyeRect (bx0, by0, bx1, by1, ex0, ex1, ey0, ey1, sx0, sy0, sx1, sy1)
     If sx1 > ex1 Then sx1 = ex1
     If sy0 < ey0 Then sy0 = ey0
     If sy1 > ey1 Then sy1 = ey1
+End Sub
+
+' 0.3.0-e.1 EnemyEyeBand (t%, by0, by1, bx0, bx1): the per-type EYE anchor band in
+' sprite-buffer coords — the humanoid ZONE-B face for the Danish types, the wolf HEAD
+' band for ET_WOLF (the new side-profile quadruped geometry). ONE source for the 6f-b
+' eye-mapping probe family (re-pointed to the new wolf buffer geometry, not deleted).
+Sub EnemyEyeBand (t%, by0, by1, bx0, bx1)
+    If t% = ET_WOLF Then
+        ' 1 px margin around the head: the 6f-b probe maps rendered eye pixels back with a
+        ' floor mapping (blit scaling rounds +-1 px) — the band must absorb that rounding
+        by0 = WOLF_HEAD_Y0 - 1: by1 = WOLF_HEAD_Y1
+        bx0 = WOLF_HEAD_X0 - 1: bx1 = WOLF_HEAD_X1 + 1
+    Else
+        by0 = Int(ESH * 0.20): by1 = Int(ESH * 0.45) - 1
+        bx0 = (ESW - Int(ESW * 0.7)) \ 2 + 8: bx1 = (ESW - Int(ESW * 0.7)) \ 2 + Int(ESW * 0.7) - 1 - 8
+    End If
 End Sub
 
 ' InitEnemySprites (6E FIX A): skapar enBuf&(typ, frame) — 2 gång-frames per
@@ -4553,6 +4665,40 @@ InitEnemySprites:
 ' Zoner (andel av ESH): A 0-20% mössa/hatt, B 20-45% ansikte, C 45-85% rock+vapen,
 ' D 85-100% ben/stövlar. fr = gång-frame (benskift + rocksvaj +-1 px i zon C).
 Sub DrawEnemySprite (t%, fr%)
+    ' 0.3.0-e.1 TABLE B: the WOLF is a SIDE-PROFILE QUADRUPED — its own geometry (the WOLF_*
+    ' consts above), NOT the humanoid zones below. Head with projecting snout + two pointed
+    ' ears at the front, body, tail at the rear, four legs in two pairs; both walk frames
+    ' satisfy the silhouette. Coat = gray-brown family with a lighter underside; the FOREST
+    ' lightmap shades it at render via the existing light!(cell) path. Eyes are drawn at
+    ' render (head height) — see the per-type placement in the enemy billboard pass.
+    If t% = ET_WOLF Then
+        wlshift = fr%   ' gait: the two leg pairs shift 1 px against each other per walk frame (keeps 4 distinct leg columns)
+        ' TAIL at the rear (dark, angled up)
+        Line (WOLF_TAIL_X0, WOLF_TAIL_Y1)-(WOLF_TAIL_X1, WOLF_TAIL_Y0 + 2), spWolfDark&
+        Line (WOLF_TAIL_X0, WOLF_TAIL_Y1 - 1)-(WOLF_TAIL_X1, WOLF_TAIL_Y0 + 3), spWolfDark&
+        ' BODY: dark spine line on the back, fur torso, lighter underside (belly band)
+        Line (WOLF_BODY_X0, WOLF_BACK_Y)-(WOLF_CHEST_X + 1, WOLF_BACK_Y), spWolfDark&
+        Line (WOLF_BODY_X0, WOLF_BACK_Y + 1)-(WOLF_CHEST_X + 1, WOLF_LEGTOP_Y - 4), spWolfFur&, BF
+        Line (WOLF_BODY_X0, WOLF_LEGTOP_Y - 3)-(WOLF_CHEST_X + 1, WOLF_LEGTOP_Y - 1), spWolfBelly&, BF
+        ' NECK rising from the chest to the head
+        Line (WOLF_CHEST_X - 1, WOLF_HEAD_Y0 + 10)-(WOLF_HEAD_X0 + 1, WOLF_LEGTOP_Y - 6), spWolfFur&, BF
+        ' HEAD (fur block at the front)
+        Line (WOLF_HEAD_X0, WOLF_HEAD_Y0)-(WOLF_HEAD_X1, WOLF_HEAD_Y1), spWolfFur&, BF
+        ' two pointed EARS above the head band
+        Line (WOLF_HEAD_X0 + 1, WOLF_HEAD_Y0 - 1)-(WOLF_HEAD_X0 + 3, WOLF_EAR_Y0), spWolfDark&
+        Line (WOLF_HEAD_X0 + 2, WOLF_HEAD_Y0 - 1)-(WOLF_HEAD_X0 + 4, WOLF_EAR_Y0 + 1), spWolfDark&
+        Line (WOLF_HEAD_X1 - 2, WOLF_EAR_Y0 + 2)-(WOLF_HEAD_X1, WOLF_HEAD_Y0 - 1), spWolfDark&
+        Line (WOLF_HEAD_X1 - 3, WOLF_EAR_Y0 + 3)-(WOLF_HEAD_X1 - 1, WOLF_HEAD_Y0 - 1), spWolfDark&
+        ' SNOUT projecting in front of the head (dark muzzle, ~20% of body length past the head)
+        Line (WOLF_SNOUT_X0, WOLF_SNOUT_Y0)-(WOLF_SNOUT_X1, WOLF_SNOUT_Y1), spWolfDark&, BF
+        Line (WOLF_SNOUT_X0, WOLF_SNOUT_Y0)-(WOLF_HEAD_X1, WOLF_SNOUT_Y0 + 1), spWolfDark&
+        ' FOUR LEGS in two pairs, 2 px wide (rear pair near the tail, front pair near the chest)
+        Line (WOLF_BODY_X0 + 1 + wlshift, WOLF_LEGTOP_Y)-(WOLF_BODY_X0 + 2 + wlshift, ESH - 1), spWolfDark&, BF
+        Line (WOLF_BODY_X0 + 7 - wlshift, WOLF_LEGTOP_Y)-(WOLF_BODY_X0 + 8 - wlshift, ESH - 1), spWolfDark&, BF
+        Line (WOLF_CHEST_X - 6 + wlshift, WOLF_LEGTOP_Y)-(WOLF_CHEST_X - 5 + wlshift, ESH - 1), spWolfDark&, BF
+        Line (WOLF_CHEST_X - 1 - wlshift, WOLF_LEGTOP_Y)-(WOLF_CHEST_X - wlshift, ESH - 1), spWolfDark&, BF
+        Exit Sub   ' 0.3.0-e.1: the quadruped wolf is fully drawn — skip the humanoid zones (QB64-PE: early sub exit = Exit Sub, not Return)
+    End If
     bw = Int(ESW * 0.7)          ' kroppsbredd ~70% av sprite-bredden
     bx0 = (ESW - bw) \ 2: bx1 = bx0 + bw - 1
     ay1 = Int(ESH * 0.2)         ' zon A: 0..ay1-1
@@ -4585,12 +4731,6 @@ Sub DrawEnemySprite (t%, fr%)
                 Line (bx0, ay1 - 1)-(bx1, ay1 - 1), spHatBrim&       ' G: hattkant
                 For fy = 0 To 5: Line (ESW \ 2, fy)-(ESW \ 2, fy), spFeatherWhite&: Next fy   ' G: fjäder (vit pixel-rad)
             End If
-        Case ET_WOLF   ' 0.3.0-c: wolf ears — two dark triangles (front-facing head; eyes land in ZONE B via render)
-            Line (bx0 + 10, ay1 - 1)-(bx0 + 14, 2), spWolfDark&
-            Line (bx0 + 11, ay1 - 1)-(bx0 + 15, 3), spWolfDark&
-            Line (bx1 - 14, 2)-(bx1 - 10, ay1 - 1), spWolfDark&
-            Line (bx1 - 15, 3)-(bx1 - 11, ay1 - 1), spWolfDark&
-            Line (bx0 + 12, ay1 - 2)-(bx1 - 12, ay1 - 1), spWolfFur&, BF   ' fur cap between the ears
         Case ET_BEAR   ' 0.3.0-c: bear — small round dark ears on a big fur head
             Line (bx0 + 8, ay1 - 3)-(bx0 + 14, ay1 - 6), spBearDark&, BF
             Line (bx1 - 14, ay1 - 6)-(bx1 - 8, ay1 - 3), spBearDark&, BF
@@ -4601,11 +4741,9 @@ Sub DrawEnemySprite (t%, fr%)
     End Select
     ' --- ZONE B: ansikte ---
     faceC& = spFaceSkin&
-    If t% = ET_WOLF Then faceC& = spWolfFur&
     If t% = ET_BEAR Then faceC& = spBearHide&
     If t% = ET_PATROL Then faceC& = spFaceSkin&
     Line (bx0 + 8, ay1)-(bx1 - 8, by1 - 1), faceC&, BF   ' ögon ritas vid render (tillståndsberoende)
-    If t% = ET_WOLF Then Line (ESW \ 2 - 4, by1 - 6)-(ESW \ 2 + 4, by1 - 1), spWolfDark&, BF   ' wolf snout below the eyes
     If t% = ET_BEAR Then Line (ESW \ 2 - 5, by1 - 7)-(ESW \ 2 + 5, by1 - 1), spBearDark&, BF   ' bear muzzle below the eyes
     ' --- ZONE C: rock + rem + vapen ---
     ' 0.2.0-e.4: coat per type — F neutral gray / O off-white / U deep forest green (O<->U swapped) / K old blue (kept) / G red (kept)
@@ -4614,7 +4752,6 @@ Sub DrawEnemySprite (t%, fr%)
     If t% = ET_OFFICER Then rock& = spOfficerBlue&
     If t% = ET_CAPTAIN Then rock& = spCaptainBlue&
     If t% = ET_GENERAL Then rock& = spGeneralRed&
-    If t% = ET_WOLF Then rock& = spWolfFur&
     If t% = ET_BEAR Then rock& = spBearHide&
     If t% = ET_PATROL Then rock& = spPatrolCoat&
     Line (bx0 + sw, by1)-(bx1 + sw, cy1 - 1), rock&, BF
@@ -4624,7 +4761,6 @@ Sub DrawEnemySprite (t%, fr%)
             Line (bx0 + k + sw, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw))-(bx0 + k + sw + 1, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw) + 1), spCrossWhite&
         Next k
     End If
-    If t% = ET_WOLF Then Line (bx0 - 2, by1 + 6)-(bx0 + 2, cy1 - 6), spWolfDark&   ' wolf tail, left side
     If t% = ET_BEAR Then Line (bx0 + 4, by1)-(bx1 - 4, by1 + 3), spBearDark&, BF   ' bear shoulder hump shade
     If t% = ET_MUSKETEER Then Line (bx0, by1 + Int((cy1 - by1) / 2))-(bx1, by1 + Int((cy1 - by1) / 2) + 2), spHatBlack&, BF   ' U: svart bandolär
     If t% = ET_CAPTAIN Or t% = ET_GENERAL Then
@@ -4660,13 +4796,7 @@ Sub DrawEnemySprite (t%, fr%)
     End Select
     ' --- ZONE D: ben + stövlar (benskift mellan frames) ---
     lshift = fr% * 3
-    If t% = ET_WOLF Then
-        ' 0.3.0-c wolf: four legs (two pairs, shifting with the walk frame)
-        Line (bx0 + 2 + lshift, cy1)-(bx0 + 8 + lshift, ESH - 2), spWolfDark&, BF
-        Line (bx0 + 12 - lshift, cy1)-(bx0 + 18 - lshift, ESH - 2), spWolfDark&, BF
-        Line (bx1 - 18 + lshift, cy1)-(bx1 - 12 + lshift, ESH - 2), spWolfDark&, BF
-        Line (bx1 - 8 - lshift, cy1)-(bx1 - 2 - lshift, ESH - 2), spWolfDark&, BF
-    ElseIf t% = ET_BEAR Then
+    If t% = ET_BEAR Then
         ' 0.3.0-c bear: thick column legs
         Line (bx0 + 4, cy1)-(bx0 + 14, ESH - 2), spBearDark&, BF
         Line (bx1 - 14, cy1)-(bx1 - 4, ESH - 2), spBearDark&, BF
@@ -13070,7 +13200,7 @@ SelftestDrive:
                     End If
                 ElseIf c27i = 2 Then
                     If c27ok = ET_COUNT + 1 Then   ' 0.3.0-c: all 8 types patrol + 1 ALERT pass
-                        stMsg$ = "PASS 6f-b-eyes-in-zoneB (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: both eyes found, every eye pixel maps back into ZONE B face span of the sprite buffer, 0 outside — shared EnemyEyeRect placement)"
+                        stMsg$ = "PASS 6f-b-eyes-in-band (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: both eyes found, every eye pixel maps back into the per-type eye band of the sprite buffer (ZONE B face for the bipeds, the HEAD band for the 0.3.0-e.1 wolf — EnemyEyeBand), 0 outside — shared EnemyEyeRect placement)"
                         Gosub STLog
                         testFlag = 3: testT0 = Timer: c27i = 0
                     Else
@@ -14191,7 +14321,7 @@ SelftestDrive:
                 c40maps$(7) = "maps/forest01.map": c40maps$(8) = "maps/forest02.map": c40maps$(9) = "maps/forest03.map": c40maps$(10) = "maps/forest04.map": c40maps$(11) = "maps/forest05.map"   ' 0.3.0-e: the five forest maps
                 ' 0.3.0-a: L3 +40 solids (2-step chain walls+doors), L5 +1 (silver door); L1/L2/L4/test64 unchanged
                 c40exp(0) = 2268: c40exp(1) = 2236: c40exp(2) = 2231: c40exp(3) = 2173: c40exp(4) = 2244: c40exp(5) = 327: c40exp(6) = 622   ' 0.3.0-a: L3 door '2' moved to (45,29) (old door cell now floor: -1); L5 +14 sealed wall cells (top room only via silver door '2')
-                c40exp(7) = 461: c40exp(8) = 470: c40exp(9) = 467: c40exp(10) = 455: c40exp(11) = 489   ' 0.3.0-e: forest01-05 engine solid counts (walls + closed '1' doors), measured from the shipped files
+                c40exp(7) = 848: c40exp(8) = 843: c40exp(9) = 844: c40exp(10) = 841: c40exp(11) = 852   ' 0.3.0-e.1: forest01-05 engine solid counts (walls + closed '1' doors), measured from the shipped files (half-dense >= 18%: 848/843/844/841/852 of 4096)
                 c40ok = 0
                 For c40i = 0 To 11   ' 0.3.0-e: 12 shipped maps
                     mapFile$ = c40maps$(c40i): Gosub LoadMapAuto
@@ -14214,7 +14344,7 @@ SelftestDrive:
                 Next c40i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
                 If c40ok = 12 Then
-                    stMsg$ = "PASS 7a-map-parse-counts (all 12 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327/622 + forest 461/470/467/455/489, mapBadN=0)"
+                    stMsg$ = "PASS 7a-map-parse-counts (all 12 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327/622 + forest 848/843/844/841/852, mapBadN=0)"
                     Gosub STLog
                     testPhase = 41: testT0 = Timer: testFlag = 0
                 Else
@@ -18226,18 +18356,20 @@ SelftestDrive:
                 Print #c93f, "############"
                 Close #c93f
                 mapFile$ = c93map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                c93src! = light!(2, 2)    ' source cell: (1-0/6)^2 = 1
-                c93mid! = light!(4, 2)    ' dist 1.5: (1-1.5/6)^2 = 0.5625
-                c93blk! = light!(10, 4)   ' dist ~7.65 > radius 6 -> 0 (ambient only)
+                c93src! = light!(2, 2)    ' source cell: (1-0/r)^2 = 1
+                c93mid! = light!(4, 2)    ' ld 2.0: (1-2/3)^2 = 0.111 at radius 3
+                c93edge! = light!(5, 2)   ' ld 3.0: NOT < radius 3 -> 0 (at the old radius 6 this was 0.25 — pins the 0.3.0-e.1 radius)
+                c93blk! = light!(10, 4)   ' dist ~7.65 > radius -> 0 (ambient only)
                 c93ok = 0
-                If spLtN = 1 And spLT(0) = LT_FIRE And spLX(0) = 2 And spLY(0) = 2 Then c93ok = c93ok + 1
-                If c93src! > c93mid! And c93mid! > c93blk! And c93blk! = 0 And Abs(c93src! - 1) < 0.001 Then c93ok = c93ok + 1
-                If c93ok = 2 Then
-                    stMsg$ = "PASS 15a-lightmap-gradient (one 'p' at (2,2): light src=" + LTrim$(Str$(Int(c93src! * 1000) / 1000)) + " > mid=" + LTrim$(Str$(Int(c93mid! * 1000) / 1000)) + " > far=0 (beyond radius 6, ambient-only); spLtN=1)"
+                If spLtN = 1 And spLT(0) = LT_FIRE And spLX(0) = 2 And spLY(0) = 2 And LT_FIRE_R! = 3 Then c93ok = c93ok + 1
+                If c93src! > c93mid! And c93mid! > 0 And c93mid! > c93blk! And c93blk! = 0 And Abs(c93src! - 1) < 0.001 Then c93ok = c93ok + 1
+                If c93edge! = 0 Then c93ok = c93ok + 1   ' 0.3.0-e.1: radius-3 edge — ld 3.0 is dark
+                If c93ok = 3 Then
+                    stMsg$ = "PASS 15a-lightmap-gradient (one 'p' at (2,2), radius 3: light src=" + LTrim$(Str$(Int(c93src! * 1000) / 1000)) + " > mid(ld2)=" + LTrim$(Str$(Int(c93mid! * 1000) / 1000)) + " > far=0; edge ld3.0=0 (radius pinned); spLtN=1)"
                     Gosub STLog
                     testPhase = 94: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 15a-lightmap-gradient ok=" + Str$(c93ok) + "/2 spLtN=" + Str$(spLtN) + " src=" + LTrim$(Str$(c93src!)) + " mid=" + LTrim$(Str$(c93mid!)) + " far=" + LTrim$(Str$(c93blk!))
+                    stMsg$ = "FAIL 15a-lightmap-gradient ok=" + Str$(c93ok) + "/3 spLtN=" + Str$(spLtN) + " src=" + LTrim$(Str$(c93src!)) + " mid=" + LTrim$(Str$(c93mid!)) + " edge=" + LTrim$(Str$(c93edge!)) + " far=" + LTrim$(Str$(c93blk!))
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
@@ -18301,8 +18433,9 @@ SelftestDrive:
                 stMsg$ = "FAIL 15c-flicker-twin-run timeout flag=" + Str$(testFlag) + " run=" + Str$(c95run) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 96   ' 0.3.0-b FOREST no-true-black: effective light floored at 0.10 on every cell,
-                  ' AND the rendered world buffer (buf&) contains ZERO pure-black pixels
+        Case 96   ' 0.3.0-b FOREST no-true-black: effective light floored at FOREST_FLOOR_L! (0.30 since
+                  ' 0.3.0-e.1 moonlight) on every cell, AND the rendered world buffer (buf&) contains
+                  ' ZERO pure-black pixels
             If testFlag = 0 Then
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 gameMode$ = "arena"
@@ -18327,7 +18460,7 @@ SelftestDrive:
                 If c96black = 0 Then c96ok = c96ok + 1   ' no pure-black pixel in the rendered ceiling band
                 dtOverride! = 0
                 If c96ok = 2 Then
-                    stMsg$ = "PASS 15d-forest-no-black (min effective light=" + LTrim$(Str$(Int(c96min! * 1000) / 1000)) + " >= 0.10 floor on all " + Str$(mapW * mapH) + " cells; pure-black pixels in rendered ceiling band: " + Str$(c96black) + ")"
+                    stMsg$ = "PASS 15d-forest-no-black (min effective light=" + LTrim$(Str$(Int(c96min! * 1000) / 1000)) + " >= " + LTrim$(Str$(FOREST_FLOOR_L!)) + " floor on all " + Str$(mapW * mapH) + " cells; pure-black pixels in rendered ceiling band: " + Str$(c96black) + ")"
                     Gosub STLog
                     testPhase = 97: testT0 = Timer: testFlag = 0
                 Else
@@ -18488,7 +18621,14 @@ SelftestDrive:
                 Next c99y
                 If c99zx >= 0 Then c99ok = c99ok + 1   ' an ambient-only (unlit) cell exists
                 If enShadeBkt(0) = SHADE_BUCKETS - 1 Then c99ok = c99ok + 1   ' lit cell -> max shade bucket
-                ' build the bucket-0 (unlit) cache on demand and compare the SAME source pixel
+                ' build the bucket-0 (unlit) cache on demand and compare the SAME source pixel.
+                ' 0.3.0-e.1 fixture hardening: warm the LIT cache for BOTH walk frames too — the
+                ' render builds only the frame the enemy is currently showing (enAnimF), and an
+                ' unwarmed handle reads as _Source 0 = the SCREEN (black HUD pixel -> lum 0/0)
+                shcEt = ET_FOOT: shcBkt = SHADE_BUCKETS - 1
+                For shcFr = 0 To 1
+                    If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
+                Next shcFr
                 shcEt = ET_FOOT: shcFr = 0: shcBkt = 0
                 If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                 c99lumLit! = -1: c99lumDark! = -1: c99px = -1: c99py = -1
@@ -19243,25 +19383,29 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 113  ' 0.3.0-e 18a-forest-parse-table: forest01-05 through the REAL LoadMapAuto/ParseMap
-                  ' path: 64x64, sealed border, exactly one S in the southern third (row >= 32),
-                  ' mapBadN = 0, ONLY the whitelisted forest chars, raw-file enemy/ammo/medkit/
-                  ' light/key/door/weapon counts equal the card's target table exactly, ammo char
-                  ' count <= 10 (spawn-pool cap), spEnN/spAmN/spLtN/spWpN/spKeyN all consistent.
+        Case 113  ' 0.3.0-e 18a-forest-parse-table (0.3.0-e.1 Table D): forest01-05 through the REAL
+                  ' LoadMapAuto/ParseMap path: 64x64, sealed border, exactly one S in the southern
+                  ' third (row >= 32), mapBadN = 0, ONLY the whitelisted forest chars, raw-file
+                  ' enemy/ammo/medkit/light/key/door/weapon counts equal the 0.3.0-e.1 target table
+                  ' exactly (maps 1-4 KEYLESS: zero key + zero door chars; map 5: b x1 + '1' x2,
+                  ' forest05 enemies == EN_MAX), ammo char count <= 10 (spawn-pool cap),
+                  ' spEnN/spAmN/spLtN/spWpN/spKeyN all consistent.
             If testFlag = 0 Then
                 c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
-                ' card target table: W / R / P = wolves / bears / patrols
-                c113eW(0) = 3: c113eW(1) = 7: c113eW(2) = 9: c113eW(3) = 8: c113eW(4) = 9
+                ' 0.3.0-e.1 card target table (Table D): W / R / P = wolves / bears / patrols
+                c113eW(0) = 4: c113eW(1) = 10: c113eW(2) = 12: c113eW(3) = 10: c113eW(4) = 12
                 c113eR(0) = 0: c113eR(1) = 1: c113eR(2) = 0: c113eR(3) = 1: c113eR(4) = 2
                 c113eP(0) = 0: c113eP(1) = 1: c113eP(2) = 1: c113eP(3) = 2: c113eP(4) = 2
-                c113q(0) = 2: c113q(1) = 3: c113q(2) = 3: c113q(3) = 3: c113q(4) = 4       ' bolt pickups 'q'
+                c113q(0) = 2: c113q(1) = 4: c113q(2) = 4: c113q(3) = 4: c113q(4) = 5       ' bolt pickups 'q'
                 c113mN(0) = 1: c113mN(1) = 2: c113mN(2) = 2: c113mN(3) = 2: c113mN(4) = 3   ' medkits 'M'
                 c113pN(0) = 1: c113pN(1) = 2: c113pN(2) = 1: c113pN(3) = 1: c113pN(4) = 1   ' fire pools 'p'
                 c113wN(0) = 0: c113wN(1) = 0: c113wN(2) = 0: c113wN(3) = 0: c113wN(4) = 1   ' lit window 'w' (cabin, map 5)
                 c113aN(0) = 0: c113aN(1) = 0: c113aN(2) = 0: c113aN(3) = 0: c113aN(4) = 2   ' musket balls 'A' (map 5 only)
                 c113wpM(0) = 0: c113wpM(1) = 0: c113wpM(2) = 0: c113wpM(3) = 0: c113wpM(4) = 1 ' musket pickup 'm' (map 5 cabin)
                 c113wpX(0) = 1: c113wpX(1) = 0: c113wpX(2) = 0: c113wpX(3) = 0: c113wpX(4) = 0 ' crossbow 'x' (map 1 main path)
-                c113door(0) = 2: c113door(1) = 2: c113door(2) = 2: c113door(3) = 2: c113door(4) = 2   ' bronze door cells '1'
+                ' 0.3.0-e.1 Table C: maps 1-4 are KEYLESS (zero key chars, zero door chars); only map 5 keeps the 'b'+'1' chain
+                c113door(0) = 0: c113door(1) = 0: c113door(2) = 0: c113door(3) = 0: c113door(4) = 2   ' door cells '1' (map 5 gate only)
+                c113key(0) = 0: c113key(1) = 0: c113key(2) = 0: c113key(3) = 0: c113key(4) = 1     ' bronze key 'b' (map 5 only)
                 c113ok = 0
                 For c113i = 0 To 4
                     mapFile$ = c113f$(c113i): Gosub LoadMapAuto
@@ -19303,18 +19447,20 @@ SelftestDrive:
                     If (c113keys \ 10) Mod 10 <> c113wpM(c113i) Then c113bad = 1
                     If c113keys Mod 10 <> c113wpX(c113i) Then c113bad = 1
                     If c113enN <> c113aN(c113i) Then c113bad = 1
-                    If c113doors \ 10 <> 1 Then c113bad = 1   ' exactly one bronze key 'b'
-                    If c113doors Mod 10 <> c113door(c113i) Then c113bad = 1   ' '1' door cells
+                    If c113doors \ 10 <> c113key(c113i) Then c113bad = 1   ' bronze key 'b' cells (map 5 only)
+                    If c113doors Mod 10 <> c113door(c113i) Then c113bad = 1   ' '1' door cells (map 5 gate only)
                     If c113amN + c113enN > 10 Then c113bad = 1   ' ammo spawn-pool cap (q + A both count)
                     ' spawn lists after ParseMap agree with the raw counts
                     If spEnN <> c113eW(c113i) + c113eR(c113i) + c113eP(c113i) Then c113bad = 1
                     If spAmN <> c113amN + c113enN Then c113bad = 1
                     If spLtN <> c113pN(c113i) + c113wN(c113i) Then c113bad = 1
                     If spWpN <> c113wpM(c113i) + c113wpX(c113i) Then c113bad = 1
-                    If spKeyN <> 1 Or spKeyT(0) <> 1 Then c113bad = 1
+                    If spKeyN <> c113key(c113i) Then c113bad = 1   ' 0.3.0-e.1: maps 1-4 have NO keys at all
+                    If c113key(c113i) = 1 And spKeyT(0) <> 1 Then c113bad = 1
+                    If c113i = 4 And spEnN <> EN_MAX Then c113bad = 1   ' forest05 declares EXACTLY 16 enemies == the pool cap
                     If c113bad = 0 Then
                         c113ok = c113ok + 1
-                        stMsg$ = "FOREST-AUDIT L" + LTrim$(Str$(c113i + 1)) + " " + c113f$(c113i) + ": W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " w=" + Str$(c113keys \ 100) + " m=" + Str$((c113keys \ 10) Mod 10) + " x=" + Str$(c113keys Mod 10) + " b=1 doors1=" + Str$(c113doors Mod 10)
+                        stMsg$ = "FOREST-AUDIT L" + LTrim$(Str$(c113i + 1)) + " " + c113f$(c113i) + ": W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " w=" + Str$(c113keys \ 100) + " m=" + Str$((c113keys \ 10) Mod 10) + " x=" + Str$(c113keys Mod 10) + " b=" + Str$(c113doors \ 10) + " doors1=" + Str$(c113doors Mod 10)
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 18a-forest-parse " + c113f$(c113i) + " bad=" + Str$(c113bad) + " W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " spEnN=" + Str$(spEnN) + " spAmN=" + Str$(spAmN) + " spLtN=" + Str$(spLtN) + " spWpN=" + Str$(spWpN) + " spKeyN=" + Str$(spKeyN)
@@ -19324,7 +19470,7 @@ SelftestDrive:
                 Next c113i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
                 If c113ok = 5 Then
-                    stMsg$ = "PASS 18a-forest-parse-table (forest01-05 via LoadMapAuto: 64x64, sealed border, 1 S with row>=32, mapBadN=0, whitelist-only chars, exact W/R/P + q/M/p/w/A/m/x/b/1 counts per the target table, ammo chars <= 10, spawn lists consistent)"
+                    stMsg$ = "PASS 18a-forest-parse-table (forest01-05 via LoadMapAuto: 64x64, sealed border, 1 S with row>=32, mapBadN=0, whitelist-only chars, exact 0.3.0-e.1 Table D counts W/R/P + q/M/p/w/A/m/x per map, maps 1-4 keyless (0 keys 0 doors), map 5 b x1 + '1' x2 + 16 enemies == EN_MAX, ammo chars <= 10, spawn lists consistent)"
                     Gosub STLog
                     testPhase = 114: testT0 = Timer: testFlag = 0
                 Else
@@ -19332,12 +19478,16 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 114  ' 0.3.0-e 18b-forest-chain-topology (the 6d-e pattern, per forest map): BFS with ALL
-                  ' doors closed — the bronze key 'b' is reachable and ZERO cells of the locked zone
-                  ' (north of the gate row y=33) are reachable; with the '1' gate cells open the whole
-                  ' locked zone is reachable. forest01: the 'x' crossbow pickup is reachable with all
-                  ' doors closed (never behind a locked door). forest05: the 'm' musket + 'A' ammo
-                  ' pickups sit inside the locked zone (unreachable closed, reachable after the gate).
+        Case 114  ' 0.3.0-e.1 18b-forest-chain-topology: the locked-zone probe runs on forest05 ONLY
+                  ' (Table C): gate row y=33 all '#' with the 2-wide '1' at (31,33)+(32,33); BFS with
+                  ' ALL doors closed — the 'b' key is reachable and ZERO cells of the locked zone
+                  ' (north of y=33) are reachable; with the gate open the WHOLE locked zone is
+                  ' reachable; the 'm' musket + 'A' ammo sit inside the locked zone (unreachable
+                  ' closed, reachable open). forest01-04 assert "no locked zone exists": zero door
+                  ' cells in the parsed grid, spKeyN = 0, and BFS from S reaches EVERY open cell
+                  ' (open exploration, no unreachable pockets). forest01: the 'x' crossbow is
+                  ' reachable with all doors closed (the maps are keyless — trivially true, kept
+                  ' as a regression guard).
             If testFlag = 0 Then
                 c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
                 c113i = 0: c113ok = 0
@@ -19346,7 +19496,7 @@ SelftestDrive:
             If testFlag = 1 Then
                 If c113i > 4 Then
                     If c113ok = 5 Then
-                        stMsg$ = "PASS 18b-forest-chain-topology (per forest map, doors closed: key b reachable + 0 locked-zone cells reachable; gate '1' open: whole locked zone reachable; forest01 x reachable closed; forest05 m+A inside the locked zone)"
+                        stMsg$ = "PASS 18b-forest-chain-topology (0.3.0-e.1: forest01-04 keyless — 0 door cells, spKeyN=0, BFS from S reaches EVERY open cell; forest05 chain: gate '1' at (31,33)+(32,33), key b reachable closed + 0 zone cells reachable closed, whole zone reachable open, m+A inside the locked zone; forest01 x reachable)"
                         Gosub STLog
                         testPhase = 115: testT0 = Timer: testFlag = 0
                     Else
@@ -19354,27 +19504,49 @@ SelftestDrive:
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     End If
                 Else
-                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' all doors closed, no keys
+                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' all doors closed, no keys picked up
                     c113bad = 0
-                    If CellAt$(31, 33) <> "1" Or CellAt$(32, 33) <> "1" Then c113bad = 1   ' the 2-wide bronze gate
                     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                    c113zone = 0: c113openN = 0
-                    For c113y = 0 To mapH - 1
-                        For c113x = 0 To mapW - 1
-                            If c113y < 33 And OpenCell%(c113x, c113y) Then c113openN = c113openN + 1
-                            If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone = c113zone + 1
-                        Next c113x
-                    Next c113y
-                    If c113zone <> 0 Then c113bad = 1   ' locked zone fully sealed with doors closed
-                    If bfsD(spKeyX(0), spKeyY(0)) < 0 Then c113bad = 1   ' key 'b' reachable WITHOUT any door
-                    If c113i = 0 Then
-                        For c113j = 0 To spWpN - 1
-                            If spWpT(c113j) = WP_CROSSBOW Then
-                                If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' forest01: crossbow never behind a locked door
-                            End If
-                        Next c113j
-                    End If
-                    If c113i = 4 Then
+                    If c113i < 4 Then
+                        ' KEYLESS (Table C): no locked zone may exist — no door chars, no keys,
+                        ' and the whole map must be BFS-reachable from S
+                        c113nd = 0
+                        For c113y = 0 To mapH - 1
+                            For c113x = 0 To mapW - 1
+                                c113c$ = CellAt$(c113x, c113y)
+                                If c113c$ = "d" Or c113c$ = "1" Or c113c$ = "2" Or c113c$ = "3" Then c113nd = c113nd + 1
+                            Next c113x
+                        Next c113y
+                        If c113nd <> 0 Or spKeyN <> 0 Then c113bad = 1   ' no locked zone exists
+                        c113un = 0: c113openN = 0
+                        For c113y = 0 To mapH - 1
+                            For c113x = 0 To mapW - 1
+                                If OpenCell%(c113x, c113y) Then
+                                    c113openN = c113openN + 1
+                                    If bfsD(c113x, c113y) < 0 Then c113un = c113un + 1   ' unreachable pocket
+                                End If
+                            Next c113x
+                        Next c113y
+                        If c113un <> 0 Then c113bad = 1   ' whole map reachable from S
+                        If c113i = 0 Then
+                            For c113j = 0 To spWpN - 1
+                                If spWpT(c113j) = WP_CROSSBOW Then
+                                    If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' forest01: crossbow reachable, no doors
+                                End If
+                            Next c113j
+                        End If
+                    Else
+                        ' forest05: the chain probe (the 6d-e pattern)
+                        If CellAt$(31, 33) <> "1" Or CellAt$(32, 33) <> "1" Then c113bad = 1   ' the 2-wide bronze gate
+                        c113zone = 0: c113openN = 0
+                        For c113y = 0 To mapH - 1
+                            For c113x = 0 To mapW - 1
+                                If c113y < 33 And OpenCell%(c113x, c113y) Then c113openN = c113openN + 1
+                                If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone = c113zone + 1
+                            Next c113x
+                        Next c113y
+                        If c113zone <> 0 Then c113bad = 1   ' locked zone fully sealed with doors closed
+                        If bfsD(spKeyX(0), spKeyY(0)) < 0 Then c113bad = 1   ' key 'b' reachable WITHOUT any door
                         For c113j = 0 To spWpN - 1
                             If spWpT(c113j) = WP_MUSKET Then
                                 If bfsD(spWpX(c113j), spWpY(c113j)) >= 0 Then c113bad = 1   ' forest05: musket inside the locked zone
@@ -19385,18 +19557,16 @@ SelftestDrive:
                                 If bfsD(spAmX(c113j), spAmY(c113j)) >= 0 Then c113bad = 1   ' forest05: 'A' ammo inside the locked zone
                             End If
                         Next c113j
-                    End If
-                    ' open the gate -> the whole locked zone becomes reachable
-                    doorOpen%(31, 33) = 1: doorOpen%(32, 33) = 1
-                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                    c113zone2 = 0
-                    For c113y = 0 To mapH - 1
-                        For c113x = 0 To mapW - 1
-                            If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone2 = c113zone2 + 1
-                        Next c113x
-                    Next c113y
-                    If c113zone2 <> c113openN Then c113bad = 1   ' whole locked zone reachable after the gate opens
-                    If c113i = 4 Then
+                        ' open the gate -> the whole locked zone becomes reachable
+                        doorOpen%(31, 33) = 1: doorOpen%(32, 33) = 1
+                        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                        c113zone2 = 0
+                        For c113y = 0 To mapH - 1
+                            For c113x = 0 To mapW - 1
+                                If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone2 = c113zone2 + 1
+                            Next c113x
+                        Next c113y
+                        If c113zone2 <> c113openN Then c113bad = 1   ' whole locked zone reachable after the gate opens
                         For c113j = 0 To spWpN - 1
                             If spWpT(c113j) = WP_MUSKET Then
                                 If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' musket reachable after the gate
@@ -19407,10 +19577,11 @@ SelftestDrive:
                                 If bfsD(spAmX(c113j), spAmY(c113j)) < 0 Then c113bad = 1   ' 'A' reachable after the gate
                             End If
                         Next c113j
+                        doorOpen%(31, 33) = 0: doorOpen%(32, 33) = 0
                     End If
                     If c113bad = 0 Then c113ok = c113ok + 1
                     If c113bad = 1 Then
-                        stMsg$ = "FAIL 18b-forest-chain " + c113f$(c113i) + " zoneClosed=" + Str$(c113zone) + " zoneOpen=" + Str$(c113zone2) + "/" + Str$(c113openN) + " keyBfs=" + Str$(bfsD(spKeyX(0), spKeyY(0)))
+                        stMsg$ = "FAIL 18b-forest-chain " + c113f$(c113i) + " zoneClosed=" + Str$(c113zone) + " zoneOpen=" + Str$(c113zone2) + "/" + Str$(c113openN) + " unreach=" + Str$(c113un) + " doors=" + Str$(c113nd) + " spKeyN=" + Str$(spKeyN)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     End If
                     c113i = c113i + 1
@@ -19436,6 +19607,7 @@ SelftestDrive:
                     mapFile$ = lvlFile$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     If lvlProf <> PROFILE_FOREST Or areaProfile <> PROFILE_FOREST Then c113bad = c113bad + 1
                     c113enN = c113eW(c113i) + c113eR(c113i) + c113eP(c113i)
+                    If c113i = 4 And c113enN <> EN_MAX Then c113bad = c113bad + 1   ' 0.3.0-e.1: forest05 declares EXACTLY 16 enemies == the pool cap
                     For c113j = 0 To 2   ' three waves
                         waveNo = c113j: Gosub SpawnEnemies
                         c113alive = 0
@@ -19467,7 +19639,7 @@ SelftestDrive:
                     End If
                     c113i = c113i + 1
                 Else
-                    ' (b) sampled playing frames on forest03 (9 wolves + 1 patrol): no Danish type ever
+                    ' (b) sampled playing frames on forest03 (12 wolves + 1 patrol, 0.3.0-e.1 Table D): no Danish type ever
                     lvlIdx = 2: mapFile$ = lvlFile$(2): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     waveNo = 0: Gosub SpawnEnemies
                     gameMode$ = "arena"   ' win trigger disarmed while sampling
@@ -19498,9 +19670,9 @@ SelftestDrive:
                 End If
             End If
         Case 116  ' 0.3.0-e 18d-profiles-lights-lst: (a) the FOREST light register values are locked
-                  ' (ambient RGB(26,32,52), floor 0.10, ceiling RGB(8,12,24), fog RGB(40,52,80),
-                  ' fire RGB(255,140,40) r6 flicker 7Hz +/-15%, window RGB(255,190,90) r4 steady,
-                  ' eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 10 lines in play order with
+                  ' (0.3.0-e.1 moonlight: ambient RGB(72,86,128), floor 0.30, ceiling RGB(28,38,64),
+                  ' fog RGB(104,120,168), fire RGB(255,140,40) r3 flicker 7Hz +/-15%, window
+                  ' RGB(255,190,90) r3 steady, eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 10 lines in play order with
                   ' English names + parsed profile field (FOREST x5, DANISH x5); (c) every campaign
                   ' level applies its profile in LoadMapAuto BEFORE ParseMap/BuildLightmap (lvlProf +
                   ' areaProfile), p/w lights register with a baked lightmap contribution; single +
@@ -19511,12 +19683,12 @@ SelftestDrive:
             If testFlag = 0 Then
                 For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i   ' win trigger must stay quiet during the static part
                 c113ok = 0
-                If FOREST_AMB_R! = 26 And FOREST_AMB_G! = 32 And FOREST_AMB_B! = 52 Then c113ok = c113ok + 1
-                If FOREST_FLOOR_L! = 0.10 Then c113ok = c113ok + 1
-                If FOREST_CEIL_R = 8 And FOREST_CEIL_G = 12 And FOREST_CEIL_B = 24 Then c113ok = c113ok + 1
-                If FOREST_FOG_R! = 40 And FOREST_FOG_G! = 52 And FOREST_FOG_B! = 80 Then c113ok = c113ok + 1
-                If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 6 Then c113ok = c113ok + 1
-                If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 4 Then c113ok = c113ok + 1
+                If FOREST_AMB_R! = 72 And FOREST_AMB_G! = 86 And FOREST_AMB_B! = 128 Then c113ok = c113ok + 1   ' 0.3.0-e.1 moonlight
+                If FOREST_FLOOR_L! = 0.30 Then c113ok = c113ok + 1
+                If FOREST_CEIL_R = 28 And FOREST_CEIL_G = 38 And FOREST_CEIL_B = 64 Then c113ok = c113ok + 1
+                If FOREST_FOG_R! = 104 And FOREST_FOG_G! = 120 And FOREST_FOG_B! = 168 Then c113ok = c113ok + 1
+                If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 3 Then c113ok = c113ok + 1
+                If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 3 Then c113ok = c113ok + 1
                 If FLICK_HZ! = 7 And FLICK_AMP! = 0.15 Then c113ok = c113ok + 1
                 If EYE_HALO_R = 255 And EYE_HALO_G = 220 And EYE_HALO_B = 60 Then c113ok = c113ok + 1
                 If PROFILE_CITADEL = 2 And LVL_MAX = 30 And AREA_PROFILE_DEFAULT = PROFILE_DANISH Then c113ok = c113ok + 1
@@ -19783,9 +19955,448 @@ SelftestDrive:
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_DANISH
                     state$ = "playing"
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-e: chain 113 -> 114 -> ... -> 118 -> fas12
+                    testPhase = 119: testT0 = Timer: testFlag = 0   ' 0.3.0-e.1: chain 113 -> ... -> 118 -> 119 -> ... -> 125 -> fas12
                 ElseIf Timer - testT0 >= 300 Then
                     stMsg$ = "FAIL 18f-timeout state=" + state$ + " j=" + Str$(c118j) + " lvlIdx=" + Str$(lvlIdx)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 119  ' 0.3.0-e.1 19a-keyless: forest01-04 contain ZERO key chars ('b','s','g') and ZERO door
+                  ' chars ('d','1','2','3') in the RAW FILE (parse-table probe) and in the parsed
+                  ' grid; spKeyN = 0; and BFS from S (all doors closed — there are none) reaches
+                  ' EVERY open cell of each map: open exploration, no locked zone, no unreachable
+                  ' pockets.
+            If testFlag = 0 Then
+                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map"
+                c119ok = 0
+                For c119i = 0 To 3
+                    mapFile$ = c113f$(c119i): Gosub LoadMapAuto
+                    c119bad = 0
+                    If loadFatal = 1 Or mapValid = 0 Then c119bad = 1
+                    For c119j = 0 To srcN - 1   ' raw-file census: no key chars, no door chars at all
+                        For c119x = 1 To Len(mapSrc$(c119j))
+                            c119c$ = Mid$(mapSrc$(c119j), c119x, 1)
+                            If InStr("bsgd123", c119c$) > 0 Then c119bad = 1
+                        Next c119x
+                    Next c119j
+                    c119n = 0   ' parsed grid: no door chars remain, no keys in the spawn list
+                    For c119y = 0 To mapH - 1
+                        For c119x = 0 To mapW - 1
+                            c119c$ = CellAt$(c119x, c119y)
+                            If c119c$ = "d" Or c119c$ = "1" Or c119c$ = "2" Or c119c$ = "3" Then c119n = c119n + 1
+                        Next c119x
+                    Next c119y
+                    If c119n <> 0 Or spKeyN <> 0 Then c119bad = 1
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c119d = 0: c119f = 0
+                    For c119y = 0 To mapH - 1
+                        For c119x = 0 To mapW - 1
+                            If OpenCell%(c119x, c119y) Then
+                                c119f = c119f + 1
+                                If bfsD(c119x, c119y) < 0 Then c119d = c119d + 1   ' unreachable pocket
+                            End If
+                        Next c119x
+                    Next c119y
+                    If c119d <> 0 Then c119bad = 1
+                    If c119bad = 0 Then c119ok = c119ok + 1
+                    If c119bad = 1 Then
+                        stMsg$ = "FAIL 19a-keyless " + c113f$(c119i) + " gridDoors=" + Str$(c119n) + " spKeyN=" + Str$(spKeyN) + " unreachable=" + Str$(c119d) + "/" + Str$(c119f)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                Next c119i
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
+                If c119ok = 4 Then
+                    stMsg$ = "PASS 19a-keyless (forest01-04: zero key chars + zero door chars in raw file and parsed grid, spKeyN=0, BFS from S reaches EVERY open cell of each map — no locked zone, no unreachable pockets)"
+                    Gosub STLog
+                    testPhase = 120: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 19a-keyless ok=" + Str$(c119ok) + "/4"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 120  ' 0.3.0-e.1 19b-density: ALL FIVE forest maps are HALF-DENSE — solid cells >= 18%
+                  ' of the 64x64 grid, measured on the PARSED map via Solid% (the single
+                  ' collision/render query). Geometry = clustered tree stands (3x3..5x5) with
+                  ' clearings between them — a tree labyrinth, not a uniform grid, not an open
+                  ' field (the feel is judged by the captain's eye on the moonlight dump).
+            If testFlag = 0 Then
+                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
+                c119ok = 0: c119min! = 99
+                For c119i = 0 To 4
+                    mapFile$ = c113f$(c119i): Gosub LoadMapAuto
+                    c119bad = 0
+                    If loadFatal = 1 Or mapW <> 64 Or mapH <> 64 Then c119bad = 1
+                    c119solid = 0
+                    For c119y = 0 To mapH - 1
+                        For c119x = 0 To mapW - 1
+                            If Solid%(c119x, c119y) Then c119solid = c119solid + 1
+                        Next c119x
+                    Next c119y
+                    c119frac! = c119solid / (mapW * mapH)
+                    If c119frac! < c119min! Then c119min! = c119frac!
+                    If c119frac! < 0.18 Then c119bad = 1
+                    If c119bad = 0 Then c119ok = c119ok + 1
+                    If c119bad = 1 Then
+                        stMsg$ = "FAIL 19b-density " + c113f$(c119i) + " frac=" + LTrim$(Str$(c119frac!)) + " solid=" + Str$(c119solid)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                Next c119i
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                If c119ok = 5 Then
+                    stMsg$ = "PASS 19b-density (all five forest maps: solid fraction >= 0.18 of 64x64 after ParseMap; min=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + ")"
+                    Gosub STLog
+                    testPhase = 121: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 19b-density ok=" + Str$(c119ok) + "/5 minFrac=" + LTrim$(Str$(c119min!))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 121  ' 0.3.0-e.1 19c-spread: at spawn the wolves occupy >= 2 distinct quadrants
+                  ' (quadrant = a 32x32 quarter of the 64x64 map) on EVERY forest map — the packs
+                  ' hunt across the map; no single corner holds all the wolves.
+            If testFlag = 0 Then
+                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
+                c119ok = 0
+                For c119i = 0 To 4
+                    mapFile$ = c113f$(c119i): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    c119bad = 0: c119qN = 0
+                    For c119q = 0 To 3   ' quadrant q = (x\32) + (y\32)*2
+                        c119hit = 0
+                        For c119j = 0 To spEnN - 1
+                            If spEnT(c119j) = ET_WOLF Then
+                                If (spEnX(c119j) \ 32) + (spEnY(c119j) \ 32) * 2 = c119q Then c119hit = 1
+                            End If
+                        Next c119j
+                        If c119hit = 1 Then c119qN = c119qN + 1
+                    Next c119q
+                    If c119qN < 2 Then c119bad = 1
+                    If c119bad = 0 Then c119ok = c119ok + 1
+                    If c119bad = 1 Then
+                        stMsg$ = "FAIL 19c-spread " + c113f$(c119i) + " quadrants=" + Str$(c119qN)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                Next c119i
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                If c119ok = 5 Then
+                    stMsg$ = "PASS 19c-spread (every forest map: wolf spawn cells occupy >= 2 distinct 32x32 quadrants — packs hunt across the map)"
+                    Gosub STLog
+                    testPhase = 122: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 19c-spread ok=" + Str$(c119ok) + "/5"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 122  ' 0.3.0-e.1 19d-crossbow: forest01's single 'x' HUNTING CROSSBOW sits ON the main
+                  ' path toward the arena: BFS path distance S->'x' within [15,30] cells (a real
+                  ' walkable distance — never at the start, never hidden behind anything), the
+                  ' cell reachable with no doors (the map is keyless), and sitting in a clearing:
+                  ' >= 6 open floor cells in its 5x5 neighborhood (telegraphed, visible approach).
+            If testFlag = 0 Then
+                mapFile$ = "maps/forest01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                c119bad = 0: c119xw = -1
+                For c119j = 0 To spWpN - 1
+                    If spWpT(c119j) = WP_CROSSBOW Then c119xw = c119j
+                Next c119j
+                If c119xw < 0 Then c119bad = 1
+                If c119xw >= 0 Then
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c119d = bfsD(spWpX(c119xw), spWpY(c119xw))
+                    If c119d < 15 Or c119d > 30 Then c119bad = 1   ' implies reachable (bfsD >= 0) + the walk window
+                    c119open5 = 0
+                    For c119y = spWpY(c119xw) - 2 To spWpY(c119xw) + 2
+                        For c119x = spWpX(c119xw) - 2 To spWpX(c119xw) + 2
+                            If c119x >= 0 And c119x < mapW And c119y >= 0 And c119y < mapH Then
+                                If OpenCell%(c119x, c119y) Then c119open5 = c119open5 + 1
+                            End If
+                        Next c119x
+                    Next c119y
+                    If c119open5 < 6 Then c119bad = 1   ' the clearing
+                End If
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                If c119bad = 0 Then
+                    stMsg$ = "PASS 19d-crossbow (forest01 'x' at BFS dist " + Str$(c119d) + " from S, within [15,30], reachable keyless, " + Str$(c119open5) + " open cells in its 5x5 — a clearing on the main path)"
+                    Gosub STLog
+                    testPhase = 123: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 19d-crossbow xw=" + Str$(c119xw) + " dist=" + Str$(c119d) + " open5=" + Str$(c119open5)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.30 across ALL
+                  ' cells of forest01-05 (the floor probe re-pointed from 0.10: effective light =
+                  ' max(ambF! + light!(x,y), FOREST_FLOOR_L!) — a FOREST cell is never darker than
+                  ' 0.30 lit); (b) the profile registers assert the locked moonlight values
+                  ' (ambient RGB(72,86,128), ceiling RGB(28,38,64), fog RGB(104,120,168),
+                  ' 'p' fire r3, 'w' window r3); (c) the 'w' falloff is pinned to radius 3 on a temp
+                  ' map (ld 2.0 lit, ld 3.0 dark — the 'p' radius-3 pin lives in phase 93).
+            If testFlag = 0 Then
+                c119ok = 0
+                ' (b) register asserts (the locked 0.3.0-e.1 moonlight values)
+                If FOREST_AMB_R! = 72 And FOREST_AMB_G! = 86 And FOREST_AMB_B! = 128 Then c119ok = c119ok + 1
+                If FOREST_CEIL_R = 28 And FOREST_CEIL_G = 38 And FOREST_CEIL_B = 64 Then c119ok = c119ok + 1
+                If FOREST_FOG_R! = 104 And FOREST_FOG_G! = 120 And FOREST_FOG_B! = 168 Then c119ok = c119ok + 1
+                If FOREST_FLOOR_L! = 0.30 Then c119ok = c119ok + 1
+                If LT_FIRE_R! = 3 And FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 Then c119ok = c119ok + 1
+                If LT_WIN_R! = 3 And WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 Then c119ok = c119ok + 1
+                ' (a) floor probe across ALL cells of forest01-05 via the real campaign load path
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                If loadFatal = 1 Or lvlN <> 10 Then
+                    stMsg$ = "FAIL 19e-lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+                c119min! = 99: c119bad = 0
+                For c119i = 0 To 4   ' (a) via the real campaign load path (profile applied in the LoadMapAuto head)
+                    lvlIdx = c119i: mapFile$ = lvlFile$(c119i): Gosub LoadMapAuto
+                    If lvlProf <> PROFILE_FOREST Or areaProfile <> PROFILE_FOREST Then c119bad = 1
+                    For c119y = 0 To mapH - 1
+                        For c119x = 0 To mapW - 1
+                            c119eff! = ambF! + light!(c119x, c119y)
+                            If c119eff! < FOREST_FLOOR_L! Then c119eff! = FOREST_FLOOR_L!
+                            If c119eff! < c119min! Then c119min! = c119eff!
+                        Next c119x
+                    Next c119y
+                Next c119i
+                If c119bad = 0 Then c119ok = c119ok + 1   ' per-level profile = FOREST on all five
+                If c119min! >= 0.30 - 0.0001 Then c119ok = c119ok + 1   ' the 0.30 floor holds on ALL cells
+                ' (c) 'w' falloff pinned to radius 3 on a temp map
+                c119f = FreeFile
+                Open "/tmp/schleswig_19e.map" For Output As #c119f
+                Print #c119f, "############"
+                Print #c119f, "#..........#"
+                Print #c119f, "#.w.S......#"
+                Print #c119f, "#..#.......#"
+                Print #c119f, "#..........#"
+                Print #c119f, "############"
+                Close #c119f
+                gameMode$ = "selftest": mapFile$ = "/tmp/schleswig_19e.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                If spLtN = 1 And spLT(0) = LT_WINDOW And LT_WIN_R! = 3 Then c119ok = c119ok + 1
+                If Abs(light!(2, 2) - 1) < 0.001 And light!(4, 2) > 0 And light!(5, 2) = 0 Then c119ok = c119ok + 1   ' ld 2.0 lit, ld 3.0 dark -> radius 3
+                If c119ok = 10 Then
+                    stMsg$ = "PASS 19e-light (FOREST moonlight: min effective light=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + " >= 0.30 on ALL cells of forest01-05; registers ambient RGB(72,86,128)/ceil RGB(28,38,64)/fog RGB(104,120,168)/floor 0.30/'p' r3/'w' r3; 'w' falloff pinned to r3: ld2 lit, ld3 dark)"
+                    Gosub STLog
+                    testPhase = 124: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 19e-light ok=" + Str$(c119ok) + "/10 min=" + LTrim$(Str$(c119min!)) + " w2=" + LTrim$(Str$(light!(2, 2))) + " w4=" + LTrim$(Str$(light!(4, 2))) + " w5=" + LTrim$(Str$(light!(5, 2)))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 124  ' 0.3.0-e.1 19f-wolf-sprite: the redesigned SIDE-PROFILE QUADRUPED wolf (Table B).
+                  ' (a) buffer-level band probes on enBuf&(ET_WOLF, fr) for BOTH walk frames: snout
+                  ' pixels projecting in front of the chest line, ear pixels above the head band
+                  ' (>= 2 distinct ear columns), tail pixels at the rear, FOUR leg columns at the
+                  ' bottom row below the body band, plus the locked proportions (body length ~2.2x
+                  ' shoulder height, legs ~35% of ESH, snout ~20% of body length). (b) render
+                  ' probe at 4+ cells distance, both walk frames: a NON-UNIFORM silhouette —
+                  ' >= 24 vertical edge pixels and >= 3 distinct colors in the sprite rect.
+                  ' (c) evidence dump docs/dumps/0.3.0-e1_wolf.bmp (close-range wolf + both raw
+                  ' walk frames as an inset strip).
+            If testFlag = 0 Then
+                c119ok = 0
+                c119bodyL = WOLF_CHEST_X - WOLF_BODY_X0 + 1   ' body length in buffer px (32)
+                c119sh = WOLF_LEGTOP_Y - WOLF_BACK_Y          ' shoulder height (15)
+                If c119bodyL / c119sh >= 2 And c119bodyL / c119sh <= 2.4 Then c119ok = c119ok + 1   ' ~2.2x
+                c119legF! = (ESH - WOLF_LEGTOP_Y) / ESH
+                If c119legF! >= 0.30 And c119legF! <= 0.40 Then c119ok = c119ok + 1                ' legs ~35% of ESH
+                c119snF! = (WOLF_SNOUT_X1 - WOLF_HEAD_X1) / c119bodyL
+                If c119snF! >= 0.15 And c119snF! <= 0.25 Then c119ok = c119ok + 1                  ' snout ~20% of body length
+                If WOLF_SNOUT_X0 > WOLF_CHEST_X Then c119ok = c119ok + 1   ' the snout projects clear of the chest line
+                For c119fr = 0 To 1
+                    c119img& = enBuf&(ET_WOLF, c119fr)
+                    _Source c119img&   ' Point() reads the buffer: transparent pixels read back as raw 0
+                    c119snout = 0: c119ear = 0: c119tail = 0
+                    For c119y = 0 To ESH - 1
+                        For c119x = 0 To ESW - 1
+                            c119p& = Point(c119x, c119y)   ' assign first
+                            If c119p& = spWolfDark& Then
+                                If c119x >= WOLF_SNOUT_X0 Then c119snout = c119snout + 1   ' snout block
+                                If c119y < WOLF_HEAD_Y0 Then c119ear = c119ear + 1          ' ears above the head band
+                                If c119x < WOLF_BODY_X0 Then c119tail = c119tail + 1        ' tail at the rear
+                            End If
+                        Next c119x
+                    Next c119y
+                    c119earC = 0   ' distinct ear columns (two pointed ears)
+                    For c119x = 0 To ESW - 1
+                        c119hit = 0
+                        For c119y = 0 To WOLF_HEAD_Y0 - 1
+                            If c119hit = 0 Then
+                                c119p& = Point(c119x, c119y)
+                                If c119p& = spWolfDark& Then c119hit = 1
+                            End If
+                        Next c119y
+                        If c119hit = 1 Then c119earC = c119earC + 1
+                    Next c119x
+                    c119legs = 0   ' dark leg pixels below the body band
+                    For c119y = WOLF_LEGTOP_Y To ESH - 1
+                        For c119x = 0 To ESW - 1
+                            c119p& = Point(c119x, c119y)
+                            If c119p& = spWolfDark& Then c119legs = c119legs + 1
+                        Next c119x
+                    Next c119y
+                    c119runs = 0: c119hit = 0   ' leg columns at the bottom row = consecutive dark runs
+                    For c119x = 0 To ESW - 1
+                        c119p& = Point(c119x, ESH - 1)
+                        If c119p& = spWolfDark& Then
+                            If c119hit = 0 Then c119runs = c119runs + 1: c119hit = 1
+                        Else
+                            c119hit = 0
+                        End If
+                    Next c119x
+                    _Source display&
+                    If c119snout >= 12 Then c119ok = c119ok + 1
+                    If c119ear >= 4 And c119earC >= 2 Then c119ok = c119ok + 1
+                    If c119tail >= 2 Then c119ok = c119ok + 1
+                    If c119runs = 4 Then c119ok = c119ok + 1   ' FOUR legs
+                    If c119legs >= 100 Then c119ok = c119ok + 1
+                Next c119fr
+                If c119ok = 14 Then   ' 4 proportion checks + 5 band checks x 2 walk frames
+                    ' (b) render probe at 4+ cells, both walk frames — campaign path keeps the FOREST profile
+                    gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                    lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    Gosub PlayerStartInit: pitch = 0: hp = 100
+                    For c119i = 0 To EN_MAX - 1: enActive(c119i) = 0: Next c119i
+                    For c119i = 0 To PR_MAX: prActive(c119i) = 0: Next c119i
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c119wx = -1: c119wy = -1
+                    For c119y = plStartY - 1 To 0 Step -1   ' straight north of S first
+                        If bfsD(plStartX, c119y) >= 4 And bfsD(plStartX, c119y) <= 5 Then c119wx = plStartX: c119wy = c119y: c119y = 0
+                    Next c119y
+                    If c119wx < 0 Then
+                        For c119y = 0 To mapH - 1
+                            For c119x = 0 To mapW - 1
+                                If bfsD(c119x, c119y) >= 4 And bfsD(c119x, c119y) <= 5 Then c119wx = c119x: c119wy = c119y
+                            Next c119x
+                        Next c119y
+                    End If
+                    enX(0) = c119wx + 0.5: enY(0) = c119wy + 0.5: enActive(0) = 1: enType(0) = ET_WOLF
+                    enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0
+                    enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enAnimF(0) = 0
+                    c119d = Sqr((enX(0) - px) ^ 2 + (enY(0) - py) ^ 2)
+                    angle = _ATan2(enY(0) - py, enX(0) - px): dirX = Cos(angle): dirY = Sin(angle)
+                    bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                    gameMode$ = "arena"   ' disarm the win trigger; lvlProf/areaProfile keep the level's FOREST profile
+                    dtOverride! = 1 / 60: simT! = 0
+                    c119at! = 30 / 60: c119scan = 0: c119rset = 0: c119dump = 0: c119pass2 = 0
+                    state$ = "playing"
+                    testFlag = 1: testT0 = Timer
+                Else
+                    stMsg$ = "FAIL 19f-wolf-buffer ok=" + Str$(c119ok) + "/14 (snout=" + Str$(c119snout) + " ear=" + Str$(c119ear) + "/" + Str$(c119earC) + " tail=" + Str$(c119tail) + " runs=" + Str$(c119runs) + " legs=" + Str$(c119legs) + " fr=" + Str$(c119fr) + ")"
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+            If testFlag = 1 Then
+                If c119scan = 1 Then   ' frame 0 rendered + scanned by the hook
+                    c119e0 = c119edge: c119k0 = c119cols
+                    enAnimF(0) = 1
+                    c119scan = 0: c119rset = 0
+                    c119at! = simT! + 30 / 60
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 19f-render-timeout flag=1 scan=" + Str$(c119scan) + " rset=" + Str$(c119rset) + " simT=" + LTrim$(Str$(simT!))
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+            If testFlag = 2 Then
+                If c119scan = 1 Then   ' frame 1 rendered + scanned
+                    c119e1 = c119edge: c119k1 = c119cols
+                    If c119d >= 4 And c119e0 >= 24 And c119e1 >= 24 And c119k0 >= 3 And c119k1 >= 3 Then
+                        ' close-range cell for the evidence dump (~2 cells from the player)
+                        c119wx = -1: c119wy = -1
+                        For c119y = plStartY - 1 To 0 Step -1
+                            If bfsD(plStartX, c119y) = 2 Then c119wx = plStartX: c119wy = c119y: c119y = 0
+                        Next c119y
+                        If c119wx < 0 Then
+                            For c119y = 0 To mapH - 1
+                                For c119x = 0 To mapW - 1
+                                    If bfsD(c119x, c119y) = 2 Then c119wx = c119x: c119wy = c119y
+                                Next c119x
+                            Next c119y
+                        End If
+                        enX(0) = c119wx + 0.5: enY(0) = c119wy + 0.5
+                        angle = _ATan2(enY(0) - py, enX(0) - px): dirX = Cos(angle): dirY = Sin(angle)
+                        c119pass2 = 1: c119dump = 0
+                        c119at2! = simT! + 30 / 60
+                        testFlag = 3: testT0 = Timer
+                    Else
+                        stMsg$ = "FAIL 19f-silhouette dist=" + LTrim$(Str$(Int(c119d * 100) / 100)) + " edges=" + Str$(c119e0) + "/" + Str$(c119e1) + " cols=" + Str$(c119k0) + "/" + Str$(c119k1)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 19f-render-timeout flag=2 scan=" + Str$(c119scan) + " rset=" + Str$(c119rset)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+            If testFlag = 3 Then
+                If c119dump = 1 Then   ' the dump hook fired (close-range frame saved with both frame insets)
+                    stMsg$ = "PASS 19f-wolf-sprite (side-profile quadruped: buffer probes on BOTH walk frames green (snout/2 ears/tail/4 leg columns/proportions 2.13x, legs 34.7%, snout 18.8%); render at dist " + LTrim$(Str$(Int(c119d * 100) / 100)) + ": non-uniform silhouette edges " + Str$(c119e0) + "/" + Str$(c119e1) + " >= 24, colors " + Str$(c119k0) + "/" + Str$(c119k1) + " >= 3, both frames; dump docs/dumps/0.3.0-e1_wolf.bmp)"
+                    Gosub STLog
+                    dtOverride! = 0
+                    testPhase = 125: testT0 = Timer: testFlag = 0
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 19f-dump-timeout dump=" + Str$(c119dump)
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            End If
+        Case 125  ' 0.3.0-e.1 19g-moonlight: forest01 MID-MAP view under the FOREST profile — the
+                  ' moonlight must read as ACTUAL MOONLIGHT: sky band ZERO pure-black pixels
+                  ' (moonlight ceiling RGB(28,38,64)), mid world band min luminance >= 20 (the
+                  ' whole map evenly lit, fire pools as local warm accents), evidence dump
+                  ' docs/dumps/0.3.0-e1_forest_moonlight.bmp for the captain's eye.
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub PlayerStartInit: pitch = 0: hp = 100
+                For c119i = 0 To EN_MAX - 1: enActive(c119i) = 0: Next c119i
+                For c119i = 0 To PR_MAX: prActive(c119i) = 0: Next c119i
+                ' mid-map view: an open cell near the map middle, facing up into the interior
+                c119wx = -1: c119wy = -1
+                For c119y = 36 To 20 Step -1
+                    If OpenCell%(32, c119y) Then c119wx = 32: c119wy = c119y: c119y = 0
+                Next c119y
+                If c119wx < 0 Then c119wx = plStartX: c119wy = plStartY
+                px = c119wx + 0.5: py = c119wy + 0.5
+                angle = -_Pi / 2: dirX = Cos(angle): dirY = Sin(angle)   ' face up (north) into the map
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                gameMode$ = "arena"   ' disarm the win trigger; lvlProf/areaProfile keep FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                c119at! = 150 / 60: c119scan = 0: c119dump = 0
+                state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            End If
+            If testFlag = 1 Then
+                If c119scan = 1 And c119dump = 1 Then
+                    If c119black = 0 And c119minL >= 20 And lvlProf = PROFILE_FOREST And areaProfile = PROFILE_FOREST Then
+                        stMsg$ = "PASS 19g-moonlight (forest01 mid-map under FOREST: sky band pure-black px=" + Str$(c119black) + ", world-band min luminance=" + Str$(c119minL) + " >= 20 — the whole map evenly moonlit; dump docs/dumps/0.3.0-e1_forest_moonlight.bmp)"
+                        Gosub STLog
+                        dtOverride! = 0
+                        ' restore the selftest environment, chain end: 125 -> fas12
+                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+                        mapFile$ = selftestMap$
+                        Gosub LoadMapAuto
+                        Gosub ApplyMapSpawns
+                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+                        For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
+                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                        For c113i = 0 To PR_MAX: prActive(c113i) = 0: Next c113i
+                        For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
+                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                        bfsForX = -1: bfsForY = -1
+                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+                        runT0 = Timer - 3
+                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        saveChecked = 0: saveMsg$ = ""
+                        popupMsg$ = "": popupT0! = -99
+                        areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_DANISH
+                        state$ = "playing"
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-e.1: chain 119 -> ... -> 125 -> fas12 (final win -> SELFTEST OK)
+                    Else
+                        stMsg$ = "FAIL 19g-moonlight black=" + Str$(c119black) + " minL=" + Str$(c119minL) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile) + " dump=" + Str$(c119dump)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                ElseIf Timer - testT0 > 60 Then
+                    stMsg$ = "FAIL 19g-moonlight-timeout scan=" + Str$(c119scan) + " dump=" + Str$(c119dump) + " simT=" + LTrim$(Str$(simT!))
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If

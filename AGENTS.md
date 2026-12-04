@@ -4,14 +4,25 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-e FOREST CONTENT (DONE in this pass): maps/forest01..05.map
-(the five forest maps, 64x64, locked-halves chain stand-ins 'b'+'1'),
-maps/levels.lst -> 10 lines with a 3rd profile field (FOREST x5, DANISH x5,
-cap LVL_MAX=30), per-level light profile applied in LoadMapAuto before
-ParseMap/BuildLightmap, the FOREST spawn invariant (only map-declared W/R/P
-may ever exist on a FOREST-profile level; lvlProf gates SpawnEnemies), the
-entity pool raised to EN_MAX=16 (forest05 declares 13 enemies), the crossbow
-HUD name locked to English "HUNTING CROSSBOW", selftest phases 113-118.
+Working on: 0.3.0-e.1 FOREST CONTENT FIX (DONE in this pass, parent 4690a82 =
+0.3.0-e): the 0.3.0-e feel-test correction — (A) FOREST moonlight profile
+retuned (ambient RGB(72,86,128), hard floor 0.30, ceiling RGB(28,38,64), fog
+RGB(104,120,168); 'p' fire pool and 'w' lit window stay warm but are now LOCAL
+r3 accents inside the moonlight; DANISH byte-identical, CITADEL token
+unchanged), (B) a side-profile QUADRUPED wolf sprite (WOLF_* geometry consts;
+snout/ears/tail/4 legs, gray-brown coat with lighter underside, eyes re-pointed
+to the head band via EnemyEyeBand), (C) maps 1-4 KEYLESS (zero key chars, zero
+door chars, whole map BFS-reachable from S; only forest05 keeps the 'b'+'1'
+chain: gate row y=33 with the 2-wide '1' at (31,33)+(32,33), key 'b' at the
+fallen hunter just south of the gate, cabin + 'm'/A x2 inside the locked zone),
+(D) all five forest maps HALF-DENSE (solid cells >= 18% of 64x64, clustered
+3x3..5x5 tree stands with clearings) with the locked Table D rosters
+(forest05 declares exactly 16 enemies = EN_MAX), wolf packs spread over >= 2
+quadrants per map, forest01's single 'x' HUNTING CROSSBOW on the main path at
+BFS distance 15-30 from S in a clearing (>= 6 open cells in its 5x5).
+Selftest phases 113-118 re-pointed + new phases 119-125 (keyless/density/
+spread/crossbow/light-floor/wolf-sprite/moonlight dump). Evidence dumps
+docs/dumps/0.3.0-e1_forest_moonlight.bmp + 0.3.0-e1_wolf.bmp.
 Next: 0.3.0-f — exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY register
 types, exit-door machinery) + the score rework, per docs/AREA-BRIEF-FOREST.md
 section 4. Briefs: docs/AREA-BRIEF-FOREST.md (v2.1, renamed from
@@ -317,13 +328,15 @@ Max LVL_MAX = 30 levels (was 20 in 5C; every level array — lvlFile$/lvlName$/
 lvlProfile/lvlTime/lvlScore& — is sized by the Const, the save's svLvl range
 follows it; SAVE_VERSION stays 1, field semantics unchanged). A 30-line list
 parses, a 31-line list fails loudly (selftest 18d).
-PER-LEVEL LIGHT PROFILE (0.3.0-e): LoadMapAuto applies the campaign level's
-profile (lvlProfile(lvlIdx) -> lvlProf + areaProfile) BEFORE ParseMap /
-BuildLightmap, so the lightmap and render use the level's profile. FOREST =
-moonlight profile (ambient RGB(26,32,52), hard floor 0.10, ceiling
-RGB(8,12,24), fog RGB(40,52,80), 'p' fire pool RGB(255,140,40) r6 flicker
-±15% ~7 Hz, 'w' lit window RGB(255,190,90) r4 steady, 1px yellow eyes
-RGB(255,220,60)); DANISH = the exact pre-0.3.0-b look; CITADEL is an
+PER-LEVEL LIGHT PROFILE (0.3.0-e, retuned 0.3.0-e.1): LoadMapAuto applies the
+campaign level's profile (lvlProfile(lvlIdx) -> lvlProf + areaProfile) BEFORE
+ParseMap / BuildLightmap, so the lightmap and render use the level's profile.
+FOREST = moonlight profile (0.3.0-e.1: ambient RGB(72,86,128), hard floor
+0.30 — a FOREST cell is NEVER darker than 0.30 lit, true black stays reserved
+for the Labyrinth act — ceiling RGB(28,38,64), fog RGB(104,120,168), 'p' fire
+pool RGB(255,140,40) r3 flicker ±15% ~7 Hz as a LOCAL warm accent, 'w' lit
+window RGB(255,190,90) r3 steady, 1px yellow eyes RGB(255,220,60)); DANISH =
+the exact pre-0.3.0-b look (byte-identical, hash-probed); CITADEL is an
 accepted token that renders as DANISH until the citadel rework ships its
 profile. Single-map and ARENA modes always keep the DANISH default.
 FOREST SPAWN INVARIANT (0.3.0-e): on a FOREST-profile level the ONLY enemy
@@ -348,42 +361,58 @@ HUD mode line (HudLevelTag$): campaign "LVL <n>/<total> <name>  MAP <file>
 #<gridhash>  RESTARTS <r>", single "SINGLE <file> #<hash>", arena
 "ARENA <file> #<hash>".
 
-## Campaign maps (0.3.0-e: FOREST five at lst positions 1-5, Danish five at 6-10)
+## Campaign maps (0.3.0-e.1: FOREST five at lst positions 1-5, Danish five at 6-10)
 maps/forest01..05.map are the FOREST act maps (Act 1, brief
-docs/AREA-BRIEF-FOREST.md; Vibe-designed, machine-validated). All 64x64,
+docs/AREA-BRIEF-FOREST.md v2.2; Vibe-designed, machine-validated). All 64x64,
 sealed border, exactly one S at (32,59) (southern third -> start faces up),
 ONLY these chars: # . S W R P M A b 1 d p w x q m — no Danish enemy chars,
-no silver/gold keys. Common skeleton = the level01/02 locked-halves chain
-stand-in: gate row y=33 all '#' with a 2-wide bronze gate '1' at
-(31,33)+(32,33); the locked zone = everything north of y=33 (BFS with all
-doors closed: key 'b' reachable, ZERO zone cells reachable; gate open: the
-whole zone reachable — selftest 18b). The rusty-iron/exit key machinery is
-pass 0.3.0-f; this pass uses the EXISTING bronze 'b'/'1' as stand-ins.
-  forest01.map|The Forest Path        W x3 (one pack in the arena), R0 P0,
-                                     'x' crossbow on the main path near S
-                                     (reachable with doors closed), q x2,
-                                     M x1, p x1 (burned-farm beacon), b + '1'.
-  forest02.map|The Burned Farms       W x7 (packs 3+4), R x1 (arena holder),
-                                     P x1, q x3, M x2, p x2, b + '1'.
-  forest03.map|The Wolf Dens         W x9 (packs 4+5; the 5-pack holds the
-                                     arena), P x1, R0, q x3, M x2, p x1, b + '1'.
-  forest04.map|The Patrol Road        W x8 (packs 4+4), R x1 (arena), P x2,
-                                     q x3, M x2, p x1, b + '1'.
-  forest05.map|The Hunter's Cabin     W x9 (packs 4+5), R x2 (BOTH bears in
-                                     the arena), P x2. The cabin: tarred-
-                                     timber rectangle with ONE 'w' amber
-                                     window in its south wall (also the entry);
-                                     'm' musket + A x2 INSIDE the cabin (inside
-                                     the locked zone — unreachable with doors
-                                     closed, reachable after the gate). q x4,
-                                     M x3, p x1, 'b' at the fallen hunter's
-                                     spot just south of the gate + '1'.
-Weapon timeline on the forest maps (locked): maps 1-4 = axe + crossbow ONLY
-(no 'm', no 'A'); map 5 = + musket from the cabin. Ammo principle: maps 1-4
-carry bolts 'q' only, map 5 carries 'q' + 'A' (per-map ammo char count <= 10
-— the spawn-pool cap). Enemy spawn invariant: only the declared W/R/P ever
-spawn (see the levels.lst section). Win condition UNCHANGED: level clear =
-all enemies dead.
+no silver/gold keys. DENSITY (0.3.0-e.1): every forest map is HALF-DENSE —
+solid cells >= 18% of the 64x64 grid (measured on the parsed map, selftest
+19b), clustered tree stands (3x3..5x5 wall clusters) with clearings between
+them — a tree labyrinth, NOT a uniform wall grid, NOT an open field.
+KEYLESS MAPS 1-4 (0.3.0-e.1 locked key progression): forest01-04 contain ZERO
+key chars ('b','s','g') and ZERO door chars ('d','1','2','3') — open
+exploration; with all doors closed (there are none) the WHOLE map is
+BFS-reachable from S, no unreachable pockets (selftest 19a/18b). Win
+condition unchanged: level clear = all enemies dead.
+FOREST05 CHAIN (kept as shipped): gate row y=33 all '#' with a 2-wide bronze
+gate '1' at (31,33)+(32,33); the locked zone = everything north of y=33 (BFS
+with all doors closed: key 'b' reachable, ZERO zone cells reachable; gate
+open: the whole zone reachable — selftest 18b runs on forest05 ONLY). 'b' at
+the fallen hunter just south of the gate; the cabin (tarred-timber rectangle
+with ONE 'w' amber window in its south wall, also the entry) with 'm' musket
++ A x2 INSIDE the locked zone. The rusty-iron/exit key machinery is pass
+0.3.0-f; the bronze 'b'/'1' remains the stand-in chain.
+  forest01.map|The Forest Path        W x4 (the pack of 3 holds the arena
+                                     clearing + 1 prowler in another
+                                     quadrant), R0 P0 | 'x' crossbow ON the
+                                     main path, BFS distance 15-30 from S,
+                                     in a clearing (>= 6 open cells in its
+                                     5x5) | q x2, M x1, p x1 | KEYLESS.
+  forest02.map|The Burned Farms       W x10 (packs 5+5 in different
+                                     quadrants), R x1 (the bear holds the
+                                     arena), P x1 | q x4, M x2, p x2 | KEYLESS.
+  forest03.map|The Wolf Dens         W x12 (packs 5+4+3; the largest pack
+                                     holds the arena clearing), R0, P x1 |
+                                     q x4, M x2, p x1 | KEYLESS.
+  forest04.map|The Patrol Road        W x10 (packs 5+5), R x1 (the bear holds
+                                     the arena), P x2 | q x4, M x2, p x1 |
+                                     KEYLESS.
+  forest05.map|The Hunter's Cabin     W x12 (packs 4+4+4 across >= 2
+                                     quadrants), R x2 (BOTH bears in the
+                                     locked zone = the arena), P x2 |
+                                     'w' x1 (cabin window), q x5, M x3, p x1 |
+                                     'm' x1 + A x2 inside the locked zone |
+                                     'b' + '1' chain kept. Enemy total = 16
+                                     == EN_MAX exactly.
+Wolf spread (0.3.0-e.1): every forest map has >= 2 wolf spawn clusters in
+DIFFERENT 32x32 quadrants (selftest 19c); pack sizes 3-5 where the count
+allows. Per-map ammo char count <= 10 (the spawn-pool cap; q+A counts:
+2/4/4/4/7). Weapon timeline on the forest maps (locked): maps 1-4 = axe +
+crossbow ONLY (no 'm', no 'A'); map 5 = + musket from the cabin. Ammo
+principle: maps 1-4 carry bolts 'q' only, map 5 carries 'q' + 'A'. Enemy
+spawn invariant: only the declared W/R/P ever spawn (see the levels.lst
+section). Win condition UNCHANGED: level clear = all enemies dead.
 maps/level01..05.map are the DANISH maps (6C v1.0 / 6D v1.2 — REAL,
 Vibe-designed, machine-validated; design doc:
 maps/SCHLESWIG-CAMPAIGN-MAPS-README.md), now at lst positions 6-10, profile
