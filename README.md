@@ -9,8 +9,8 @@ The v0.2.0-beta release is the five Danish siege maps, from The Outskirts to
 The Citadel. The source in this repository has since grown into the full
 campaign: 27 maps in seven acts — the moonlit forest, the sewers, the pitch-black
 labyrinth, the citadel, the hattery, the laboratories and, at the top, Uraniborg.
-The core loop: explore, fight, find the keys, bring down what waits behind the
-door.
+The core loop: follow the path, fight what stands on it or run past it, look for
+what the side trails hide, and find the way out.
 
 ## Play it
 
@@ -41,6 +41,10 @@ folder and the font resolve.
   (magazine + reload cycle), blunderbuss, machine musket, hand cannon
   (lobbed splash) and the experimental KRUTAL — per-type ammo pools, caps and
   an N/M HUD readout
+- Every level has an EXIT, open from the start: reaching it clears the level. Side
+  trails and locked vaults are optional
+- Walls, floors and ceilings painted in code per place: bark and moss, log cabin,
+  wet brick, cut stone, timber and plaster, steel and tile
 - 27 maps, 18 enemy types and a boss at the end of most acts
 - Per-cell lighting: every campfire flickers and lights its own corner,
   and every act has its own mood

@@ -106,7 +106,7 @@ DIM c22m$(11), c22x, c22y, c22i, c22j, c22n, c22bad, c22open, c22bfs, c22f, c22m
 DIM c23key$, c23map$, c23i, c23j, c23w, c23ok, c23h&, c23gx, c23gy, c23am0, c23pe0, c23hop, c23maxhop, c23px, c23py, c23hp0, c23kills0, c23wpOk, c23amOk, c23swOk, c23swMax, c23perOk, c23meleeOk, c23canOk, c23qtdOk, c23dodOk, c23fireOk, c23arnOk, c23t, c23lvlSave, c23mode$, c23a2, c23w0, c23k, c23rl   ' Fas 23 (6A vapen) selftest vars (c23rl: 6M 6b-e reload-armed flag)
 DIM c23f$, c23ln$, c23ch$, c23msg$, c23txt$, c23a, c23b, c23c, c23d, c23m, c23mx, c23my, c23dd, c23ok2, c23dx, c23dy, c23sp   ' 6B-KOMPLETT/6D fas23: 6b-b kanonmål, 6b-f ammo-distribution, 6d-a aim, 6d-c readme
 DIM c24key$, c24map$, c24i, c24j, c24t, c24m, c24ok, c24f, c24wx, c24wy, c24bad, c24x, c24y, dfx, dfy, dfx2, dfy2   ' Fas 24 (6B char-pairs + menu-blink) selftest vars
-DIM c25lvl, c25j, c25k, c25t, c25ok, c25bad, c25n, c25f, c25m, c25jw, c25nd, c25c$, c25hud$, c25alive, c25bi, c25bd, c25d, c25what, c25door, c25dx, c25dy, c25cx, c25cy, c25best, c25bnx, c25bny, c25nx2, c25ny2, c25y, c25kills0, c25assist, c25bot, c25hash&, c25doorX, c25doorY, c25gx, c25gy, c25msave, c25sh0, c25canFire, c25enF(5), c25enO(5), c25enU(5), c25enK(5), c25enG(5), c25wpExp(5), c25keyExp(5), c25doorN(5), c25i, c25x, c25north, c25north2, c25keyOK, c25seg, c25sum, c25ln$, c25f$, c25h&   ' Fas 25 (6C äkta kampanjbanor + 6D 6d-e/6d-f) selftest vars
+DIM c25lvl, c25j, c25k, c25t, c25ok, c25bad, c25n, c25f, c25m, c25jw, c25nd, c25c$, c25hud$, c25alive, c25bi, c25bd, c25d, c25what, c25door, c25dx, c25dy, c25cx, c25cy, c25best, c25bnx, c25bny, c25nx2, c25ny2, c25y, c25kills0, c25assist, c25bot, c25hash&, c25doorX, c25doorY, c25gx, c25gy, c25msave, c25sh0, c25canFire, c25enF(5), c25enO(5), c25enU(5), c25enK(5), c25enG(5), c25wpExp(5), c25keyExp(5), c25doorN(5), c25go, c25i, c25x, c25north, c25north2, c25keyOK, c25seg, c25sum, c25ln$, c25f$, c25h&   ' Fas 25 (6C äkta kampanjbanor + 6D 6d-e/6d-f) selftest vars
 DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h&, c26txt$, c26x, c26y, c26c&, c26zone, c26found, c26ehF!, c26ehG!, c26ewF!, c26ewG!, c26px0, c26distW!, c26distS!, c26hp0, c26pr0, c26ang, c26f0, c26f1, c26p0, c26p1, c26blue, c26red, c26d, c26rockOK, c26redOK, c26goldOK, c26featherOK, c26spdMax!, c26lockSawBad, c26unlockSt, c26walkSprint, c26lockT, c26coat&, c26dbgZ$, c26dbgC$   ' Fas 26 (6E) selftest vars
 DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27mid, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars (+0.3.0-e.1 c27mid)
 DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, c28moved!, c28mvF, c28mvB, c28mvL, c28mvR, c28dx!, c28dy!, c28fwd!, c28j, c28t   ' Fas 28 (6F-FULL 6f-d) input-pipeline selftest vars
@@ -175,7 +175,8 @@ DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
 Const LM_HASH_F01& = 1549037435   ' forest01 lightmap (phase 128)
 DIM c116p, c37bg&, c124t(20), c124n, c124k, c124r!, c124l!
-DIM mpFile$(26), mpName$(26), mpAct(26), mpRost$(26), mpChain(26), mpLad(26), mpSolid(26), mpTorch(26)   ' 0.4.0 phases 126-127: the locked 27-map table
+DIM c119bad$, epBad$, epDist, epN, epK
+DIM mpFile$(26), mpName$(26), mpAct(26), mpRost$(26), mpPath(26), mpLad(26), mpSolid(26), mpTorch(26)   ' 0.4.0 phases 126-127: the locked 27-map table
 DIM mpS(26, 63, 63) As _Byte, mpD(63, 63), mpD2(63, 63), mpQX(4200), mpQY(4200), mpQh, mpQt, mpLim, mpShut, mpDone(63, 63) As _Byte, mpLine(63, 63) As _Byte
 DIM mpi, mpj, mpx, mpy, mpx2, mpy2, mpk, mpn, mpc$, mpc2$, mpBad$, mpEn$, mpWl$, mpRun, mpBest, mpHit, mpT1, mpT2, mpOpen, mpDn, mpHash&, mpCx, mpCy, mpBx, mpBy, mpBd
 DIM scName$(20), scLvl(20), scMode(20), scEt(20), scN, scK, scAt!, scHook, scDone, scB!, scS!, scX, scY, scDir, scDX, scDY, scL, scBX, scBY, scBDir, scImg&, scSrc&, scW, scH
@@ -340,7 +341,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "68f6b5b"   ' 0.4.0 THE FULL CAMPAIGN + LIGHT V2 campfires; parent 68f6b5b = 0.3.0-e.1
+Const strBuild$ = "519c706"   ' MAPS V2: linear main path, exits, materials; parent 519c706 = 0.4.0 + LIGHT V2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -383,6 +384,27 @@ DIM SHARED ltR!(LT_MAX), ltG!(LT_MAX), ltB!(LT_MAX)
 DIM pmAct, pfi, pfm!, pfv$, blOX!, blOY!, blX, blY, blOK, blFace, blR!, blD!, blGo, blDX!, blDY!, blSX, blSY, blTX!, blTY!, blEX!, blEY!, blCX, blCY, blG, blX0, blX1, blY0, blY1
 DIM fsY, fsK, fsD!, fsWX!, fsWY!, fsSX!, fsSY!, fsCX, fsCY, fsTX!, fsTY!, fsDX!, fsDY!, fsT!, fsPX, fsId&, fsNew&, fsF!, fsEnd, fsX1, fsCol&, fsCeil&, fsR!, fsG!, fsB!, fsDepth, fsYF, fsYC, fsUR!, fsUG!, fsUB!, fsH2, fsCR!, fsCG!, fsCB!, fsQ!, fsMax!
 DIM wcX, wcY, wcR!, wcG!, wcB!
+' MAPS V2 MATERIALS: every surface has a material, looked up per map cell through its ZONE.
+' Data: MaterialData + ZoneData (docs/GRAPHICS-BRIEF.md, material table). Textures are built once at
+' start: walls as vertical color runs per 1/32 cell column, floors/ceilings as 16x16 texels + 4 mips.
+Const MT_MAX = 44              ' max materials
+Const ZN_MAX = 20              ' max zones
+Const ZL_MAX = 64              ' max "@" lines per map file
+Const TX_AVG = 32              ' wall texture column that holds the average color (far walls)
+DIM mtN, mtName$(MT_MAX), mtKind(MT_MAX), mtP!(MT_MAX), mtR!(MT_MAX, 5), mtG!(MT_MAX, 5), mtB!(MT_MAX, 5)
+DIM wtN(MT_MAX, TX_AVG) AS LONG, wtV0(MT_MAX, TX_AVG, 32) AS LONG, wtE(MT_MAX, TX_AVG, 32) AS LONG
+DIM wtR!(MT_MAX, TX_AVG, 32), wtG!(MT_MAX, TX_AVG, 32), wtB!(MT_MAX, TX_AVG, 32), wtS!(32)
+DIM ftR!(MT_MAX, 4, 15, 15), ftG!(MT_MAX, 4, 15, 15), ftB!(MT_MAX, 4, 15, 15), ftS!(MT_MAX, 4, 15, 15), ftId&(MT_MAX, 4, 15, 15)
+DIM znN, znCode$, znName$(ZN_MAX), znWall(ZN_MAX), znFl(ZN_MAX), znCe(ZN_MAX), znAct(ZN_MAX), pfZone(PROFILE_COUNT)
+DIM znMap%(MAP_MAX - 1, MAP_MAX - 1)   ' zone per map cell, 0 = the act's default zone
+DIM mapZn$(ZL_MAX), mapZnN, zlDef, zlN, zlZ(ZL_MAX), zlX0(ZL_MAX), zlY0(ZL_MAX), zlX1(ZL_MAX), zlY1(ZL_MAX), zlT$, zlTok$(6), zlTokN, zlI, zlJ
+DIM exX, exY, exBX, exBY, tExX, tExY, nExit, winNow   ' the EXIT cell ('X'), the wall behind it that shows the way out
+DIM mtExit, mtDoor, mti, mtj, mtu, mtv, mtl, mtw, mtc, mtk$, mtA!, mtB2!, mtCb!, mtM!
+DIM wcM AS LONG, wcU AS LONG, wuF!, wsK AS LONG, wsTop!
+DIM fsLod AS LONG, fsLn AS LONG, fsSCX AS LONG, fsSCY AS LONG, fsLX AS LONG, fsLY AS LONG, fsFM AS LONG, fsCM AS LONG, fsU AS LONG, fsVv AS LONG, fsOU AS LONG, fsOV AS LONG, fsZ AS LONG
+DIM fsKL AS LONG, fsKF AS LONG, fsKC AS LONG, fsNL AS LONG, fsNF AS LONG, fsNC AS LONG, fsPF AS LONG, fsPC AS LONG, fsIn AS LONG
+DIM fsUR2!, fsUG2!, fsUB2!, fsQ2!
+Gosub InitMaterials   ' after its arrays: DIM runs in program order
 DIM wsF!, wsS!, wsI, wsA, wsB, wsH!, wsRd!, wsG!, wsBl!, wsM!, bgE!, bgR!, bgG!, bgB!, flDirty
 DIM wtF, wtX!, wtY!, wtNX, wtNY, wtA!, wtD!, wtP!, wtC, wtH!, wtW!, wtBase!, wtRow, wtCol, wtV, wtU!, wtSeed&, wtSx0, wtSx1, wtSy0, wtSy1, wtYY, wtCell!
 
@@ -2775,7 +2797,16 @@ Do
     Next i
     ' 0.2.0-c.4: TESTRANGE (ARENA) — seger-triggern är ALLTID av (manuell spawn/K-clear
     ' får aldrig flippa till result; fiendeantalet kan vara 0 hela tiden)
-    If alive > 0 Or gameMode$ = "arena" Then
+    ' MAPS V2: a map with an EXIT ('X') is cleared by REACHING it, at any time, no matter how many
+    ' enemies are alive. Killing everything does not clear such a map. Maps without an exit (test
+    ' maps, the selftest's own maps) keep the old rule: all enemies dead for 1 s.
+    winNow = 0
+    If gameMode$ = "arena" Then
+        winPending = 0
+    ElseIf exX >= 0 Then
+        winPending = 0
+        If hp > 0 And Int(px) = exX And Int(py) = exY Then Gosub FreezeRunTime: winNow = 1
+    ElseIf alive > 0 Then
         winPending = 0
     Else
         ' OBS: runTimeFrozen sätts INTE här — detta villkor kan vara sant även vid
@@ -2784,6 +2815,10 @@ Do
         If winPending = 0 Then
             winPending = 1: winT0 = Timer
         ElseIf Timer - winT0 >= 1 Then
+            winNow = 1
+        End If
+    End If
+    If winNow Then
             If selftest Then stMsg$ = "WIN-TRIG phase=" + Str$(testPhase) + " t=" + LTrim$(Str$(Int((Timer - winT0) * 10) / 10)): Gosub STLog
             lvlTime(lvlIdx) = Int(Timer - lvlT0)   ' 5C: per-level cleared time (victory screen)
             ' 6D FIX G: banans score ur segment-deltat; löpande total = summan av klara banor
@@ -2809,7 +2844,6 @@ Do
                 Print #f, bestScore
                 Close #f
             End If
-        End If
     End If
 
     ' LIVE-SCORE-RÄKNARE: EN variabel, uppdateras varje playing-frame.
@@ -2895,6 +2929,12 @@ Do
         Else
             dist = sdy - ddy
         End If
+        ' texture column: where the ray meets the wall, always left to right as seen on screen
+        If side = 0 Then
+            wuF! = py + dist * rdy: wuF! = wuF! - Int(wuF!): If stepX < 0 Then wuF! = 1 - wuF!
+        Else
+            wuF! = px + dist * rdx: wuF! = wuF! - Int(wuF!): If stepY > 0 Then wuF! = 1 - wuF!
+        End If
         If dist < 0.2 Then dist = 0.2
         wallDist(x) = dist   ' sparar väggavstånd per skärmkolumn; sprites jämför
                              ' sitt eget avstånd mot detta för att avgöra om de
@@ -2911,39 +2951,57 @@ Do
         ye = RH / 2 + lineH / 2 + pitch
         If ys < 0 Then ys = 0
         If ye > RH - 1 Then ye = RH - 1
-        ' 0.4.0: wall column = base color x light of the HIT CELL, faded into the profile fog by
+        ' 0.4.0 + MAPS V2: wall column = material texture x light of the HIT CELL, faded into the profile fog by
         ' distance; y-facing sides a step darker; four vertical bands darken it top to bottom.
         If mapX <> wcX Or mapY <> wcY Then   ' neighbor columns mostly hit the same cell: look it up once
             wcX = mapX: wcY = mapY
             hitCh$ = CellAt$(mapX, mapY)   ' Fas 5A: door cells get their own render color
+            wcR! = clR!(mapX, mapY): wcG! = clG!(mapX, mapY): wcB! = clB!(mapX, mapY)
+            wsK = znMap%(mapX, mapY): If wsK = 0 Then wsK = pfZone(areaProfile)
+            wcM = znWall(wsK)
             If hitCh$ = "d" Then
-                wcR! = 183: wcG! = 119: wcB! = 56
+                wcM = mtDoor: wcR! = wcR! * 0.718: wcG! = wcG! * 0.467: wcB! = wcB! * 0.22
             ElseIf hitCh$ = "1" Then
-                wcR! = 140: wcG! = 97: wcB! = 46
+                wcM = mtDoor: wcR! = wcR! * 0.549: wcG! = wcG! * 0.38: wcB! = wcB! * 0.18
             ElseIf hitCh$ = "2" Then
-                wcR! = 140: wcG! = 140: wcB! = 158
+                wcM = mtDoor: wcR! = wcR! * 0.549: wcG! = wcG! * 0.549: wcB! = wcB! * 0.62
             ElseIf hitCh$ = "3" Then
-                wcR! = 173: wcG! = 148: wcB! = 51
-            Else
-                wcR! = pfWallR!(areaProfile): wcG! = pfWallG!(areaProfile): wcB! = pfWallB!(areaProfile)
+                wcM = mtDoor: wcR! = wcR! * 0.678: wcG! = wcG! * 0.58: wcB! = wcB! * 0.2
             End If
-            wcR! = wcR! * clR!(mapX, mapY): wcG! = wcG! * clG!(mapX, mapY): wcB! = wcB! * clB!(mapX, mapY)
+        End If
+        wsK = wcM
+        If mapX = exBX Then   ' the way out: only the face seen from the exit cell
+            If mapY = exBY Then
+                If side = 0 Then
+                    If mapX - stepX = exX And mapY = exY Then wsK = mtExit
+                Else
+                    If mapX = exX And mapY - stepY = exY Then wsK = mtExit
+                End If
+            End If
         End If
         wsF! = 1 - dist * FOG_PER_CELL!: If wsF! < FOG_KEEP! Then wsF! = FOG_KEEP!
         wsM! = wsF!: If side = 1 Then wsM! = wsF! * 0.76
-        wsRd! = wcR! * wsM! + fgR! * (1 - wsF!)
-        wsG! = wcG! * wsM! + fgG! * (1 - wsF!)
-        wsBl! = wcB! * wsM! + fgB! * (1 - wsF!)
-        wsH! = lineH / 4
-        For wsI = 0 To 3
-            wsA = Int(RH / 2 - lineH / 2 + pitch + wsI * wsH!): wsB = Int(RH / 2 - lineH / 2 + pitch + (wsI + 1) * wsH!)
-            If wsA < 0 Then wsA = 0
-            If wsB > RH - 1 Then wsB = RH - 1
-            If wsB >= wsA Then
-                wsS! = 1.06 - wsI * 0.07
-                br! = wsRd! * wsS!: If br! > 255 Then br! = 255
-                bg! = wsG! * wsS!: If bg! > 255 Then bg! = 255
-                bb! = wsBl! * wsS!: If bb! > 255 Then bb! = 255
+        wsRd! = fgR! * (1 - wsF!): wsG! = fgG! * (1 - wsF!): wsBl! = fgB! * (1 - wsF!)
+        wcU = Int(wuF! * 32): If wcU < 0 Then wcU = 0
+        If wcU > 31 Then wcU = 31
+        If dist > 20 Then wcU = TX_AVG
+        wsH! = lineH / 32: wsTop! = RH / 2 - lineH / 2 + pitch
+        For wsI = 0 To wtN(wsK, wcU) - 1
+            wsA = Int(wsTop! + wtV0(wsK, wcU, wsI) * wsH!)
+            If wsA > RH - 1 Then Exit For
+            wsB = Int(wsTop! + wtV0(wsK, wcU, wsI + 1) * wsH!)
+            If wsB >= 0 Then
+                If wsA < 0 Then wsA = 0
+                If wsB > RH - 1 Then wsB = RH - 1
+                If wtE(wsK, wcU, wsI) Then   ' a lit pane or the daylight in the exit: not shaded by the map light
+                    wsS! = 0.6 + 0.4 * wsF!
+                    br! = wtR!(wsK, wcU, wsI) * wsS!: bg! = wtG!(wsK, wcU, wsI) * wsS!: bb! = wtB!(wsK, wcU, wsI) * wsS!
+                Else
+                    wsS! = wtS!(wtV0(wsK, wcU, wsI))
+                    br! = (wtR!(wsK, wcU, wsI) * wcR! * wsM! + wsRd!) * wsS!: If br! > 255 Then br! = 255
+                    bg! = (wtG!(wsK, wcU, wsI) * wcG! * wsM! + wsG!) * wsS!: If bg! > 255 Then bg! = 255
+                    bb! = (wtB!(wsK, wcU, wsI) * wcB! * wsM! + wsBl!) * wsS!: If bb! > 255 Then bb! = 255
+                End If
                 Line (x, wsA)-(x, wsB), _RGB32(Int(br!), Int(bg!), Int(bb!))
             End If
         Next wsI
@@ -5332,6 +5390,8 @@ SpawnEnemies:
 ' simulerade kill-all. Guard: bara första gången (runTimeFrozen < 0), så
 ' rundstart/spawn-gap (alive==0 utan kill) kan aldrig frysa tiden.
 FreezeAtLastKill:
+    If exX >= 0 Then Return   ' MAPS V2: on a map with an exit the clock runs until the exit is reached
+FreezeRunTime:
     If runTimeFrozen < 0 Then runTimeFrozen = Int(Timer - runT0)
     Return
 
@@ -6147,12 +6207,16 @@ LoadMapFile:
     lmOK = 0
     lmF = FreeFile
     Open lmPath$ For Input As #lmF
-    srcN = 0
+    srcN = 0: mapZnN = 0
     While Not Eof(lmF) And srcN < MAP_MAX
         Line Input #lmF, lmLn$
         If Right$(lmLn$, 1) = Chr$(13) Then lmLn$ = Left$(lmLn$, Len(lmLn$) - 1)
-        mapSrc$(srcN) = lmLn$
-        srcN = srcN + 1
+        If Left$(lmLn$, 1) = "@" Then   ' MAPS V2: material lines (@default / @zone), kept apart from the grid rows
+            If mapZnN <= ZL_MAX Then mapZn$(mapZnN) = lmLn$: mapZnN = mapZnN + 1
+        Else
+            mapSrc$(srcN) = lmLn$
+            srcN = srcN + 1
+        End If
     Wend
     Close #lmF
     If srcN > 0 Then lmOK = 1
@@ -6176,7 +6240,9 @@ ParseMap:
             Return
         End If
     Next pi
+    Gosub ParseZones: If errWhy$ <> "" Then Return
     nStartS = 0: tStartX = -1: tStartY = -1
+    nExit = 0: tExX = -1: tExY = -1
     spEnN = 0: spPkN = 0: spAmN = 0: spKeyN = 0: spWpN = 0   ' 6A: weapon spawns reset too
     spLtN = 0   ' 0.3.0-b: light sources (p/w) reset
     For py2 = 0 To srcN - 1
@@ -6190,6 +6256,8 @@ ParseMap:
                     prow$ = prow$ + ch$: good = 1
                 Case "S"
                     prow$ = prow$ + ".": nStartS = nStartS + 1: tStartX = px2: tStartY = py2: good = 1
+                Case "X"   ' MAPS V2: the EXIT — walkable floor; reaching it clears the level
+                    prow$ = prow$ + ".": nExit = nExit + 1: tExX = px2: tExY = py2: good = 1
                 Case "t"   ' 0.4.0: wall torch / lantern — stays a WALL in the grid, registers a light
                     prow$ = prow$ + ch$
                     If spLtN < LT_MAX Then spLT(spLtN) = LT_TORCH: spLX(spLtN) = px2: spLY(spLtN) = py2: spLtN = spLtN + 1
@@ -6288,6 +6356,10 @@ ParseMap:
         If tStartX >= 0 Then errRow = tStartY + 1: errCol = tStartX + 1
         Return
     End If
+    If nExit > 1 Then
+        errWhy$ = "more than one 'X' exit (found " + Str$(nExit) + ")": errRow = tExY + 1: errCol = tExX + 1
+        Return
+    End If
     ' COMMIT — only now do mapRow$/mapW/mapH/doorOpen% change.
     ' 5D: the committed map arrays are REDIM'd to the ACTUAL map size — no static
     ' map-dimension constant anywhere (MAP_MAX remains only as the input-read cap
@@ -6296,6 +6368,7 @@ ParseMap:
     REDIM mapRow$(mapH - 1)
     REDIM doorOpen%(mapW - 1, mapH - 1)
     REDIM visited%(mapW - 1, mapH - 1)   ' 0.2.0-a: fog-of-war reset per map
+    REDIM znMap%(mapW - 1, mapH - 1)     ' MAPS V2: material zone per cell
     REDIM bfsD(mapW - 1, mapH - 1)
     REDIM qx(mapW * mapH - 1)
     REDIM qy(mapW * mapH - 1)
@@ -6317,12 +6390,517 @@ ParseMap:
     Next yy
     visitedN = 0: visitedStamp = visitedStamp + 1
     plStartX = tStartX: plStartY = tStartY
+    exX = tExX: exY = tExY: Gosub ExitWall
+    For yy = 0 To mapH - 1
+        For xx = 0 To mapW - 1
+            znMap%(xx, yy) = zlDef
+        Next xx
+    Next yy
+    For zlI = 0 To zlN - 1   ' later zones win
+        For yy = zlY0(zlI) To zlY1(zlI)
+            For xx = zlX0(zlI) To zlX1(zlI)
+                If xx < mapW And yy < mapH Then znMap%(xx, yy) = zlZ(zlI)
+            Next xx
+        Next yy
+    Next zlI
     mapWarn$ = ""
     If spEnN = 0 Then mapWarn$ = "map has no enemy spawns (F/O/U/K/G/W/R/P) — wave fill only"
     Gosub BuildLightmap   ' 0.3.0-b: static lightmap from the p/w light list (LOS-checked radial falloff)
     pmOK = 1
     mapValid = 1
     Return
+
+' ExitWall (MAPS V2): the exit cell is a niche; the wall opposite its open side shows the way out.
+' exBX,exBY = that wall cell, -1 = no exit or no such wall.
+ExitWall:
+    exBX = -1: exBY = -1
+    If exX < 0 Then Return
+    For zlI = 0 To 3
+        xx = (zlI = 0) - (zlI = 1): yy = (zlI = 2) - (zlI = 3)
+        If Solid%(exX + xx, exY + yy) Then
+            If exBX < 0 Or Solid%(exX - xx, exY - yy) = 0 Then exBX = exX + xx: exBY = exY + yy
+        End If
+    Next zlI
+    Return
+
+' ParseZones (MAPS V2): "@default <zone>" and "@zone <zone> <x0> <y0> <x1> <y1>" lines -> zlDef and
+' the zl* rectangles. Unknown zone or malformed line -> errWhy$ (the loud map fatal).
+ParseZones:
+    zlDef = 0: zlN = 0
+    For zlI = 0 To mapZnN - 1
+        errRow = srcN + zlI + 1
+        If zlI >= ZL_MAX Then errWhy$ = "too many @ lines (max " + LTrim$(Str$(ZL_MAX)) + ")": Return
+        zlT$ = RTrim$(mapZn$(zlI)) + " ": zlTokN = 0
+        While Len(zlT$) > 0
+            zlJ = InStr(zlT$, " ")
+            If zlJ > 1 And zlTokN < 7 Then zlTok$(zlTokN) = Left$(zlT$, zlJ - 1): zlTokN = zlTokN + 1
+            zlT$ = Mid$(zlT$, zlJ + 1)
+        Wend
+        zlJ = 0
+        If zlTokN >= 2 Then If Len(zlTok$(1)) = 1 Then zlJ = InStr(znCode$, zlTok$(1))
+        If zlJ = 0 Then errWhy$ = "unknown zone in '" + mapZn$(zlI) + "'": Return
+        If zlTok$(0) = "@default" And zlTokN = 2 Then
+            zlDef = zlJ
+        ElseIf zlTok$(0) = "@zone" And zlTokN = 6 Then
+            zlZ(zlN) = zlJ
+            zlX0(zlN) = Val(zlTok$(2)): zlY0(zlN) = Val(zlTok$(3)): zlX1(zlN) = Val(zlTok$(4)): zlY1(zlN) = Val(zlTok$(5))
+            If zlX0(zlN) < 0 Or zlY0(zlN) < 0 Or zlX1(zlN) < zlX0(zlN) Or zlY1(zlN) < zlY0(zlN) Then errWhy$ = "bad rectangle in '" + mapZn$(zlI) + "'": Return
+            zlN = zlN + 1
+        Else
+            errWhy$ = "want '@default <zone>' or '@zone <zone> <x0> <y0> <x1> <y1>', got '" + mapZn$(zlI) + "'": Return
+        End If
+    Next zlI
+    errRow = 0
+    Return
+
+' ======== MAPS V2 MATERIALS ========
+' InitMaterials: reads MaterialData and ZoneData and paints every texture once. No image files: a
+' material is a pattern (WallTex% / FloorTex%) plus six colors.
+InitMaterials:
+    If pfName$(0) = "" Then Gosub InitProfiles
+    Restore MaterialData: mtN = 0
+    Do
+        Read mtk$: If mtk$ = "END" Then Exit Do
+        mtName$(mtN) = mtk$: Read mtKind(mtN), mtP!(mtN)
+        For mtc = 0 To 5: Read mtR!(mtN, mtc), mtG!(mtN, mtc), mtB!(mtN, mtc): Next mtc
+        mtN = mtN + 1
+    Loop
+    For mtv = 0 To 32: wtS!(mtv) = 1.06 - Int(mtv / 8) * 0.07: Next mtv   ' walls darken from top to bottom in four bands
+    For mti = 0 To mtN - 1
+        If mtKind(mti) < 40 Then Gosub PaintWall Else Gosub PaintFloor
+        If mtName$(mti) = "EXIT" Then mtExit = mti
+        If mtName$(mti) = "DOOR" Then mtDoor = mti
+    Next mti
+    Restore ZoneData: znN = 0: znCode$ = ""
+    Do
+        Read mtk$: If mtk$ = "END" Then Exit Do
+        znN = znN + 1: znCode$ = znCode$ + mtk$   ' zone numbers start at 1; 0 = "the act's default zone"
+        Read mtk$: znAct(znN) = ProfileFromName%(mtk$)
+        If pfZone(znAct(znN)) = 0 Then pfZone(znAct(znN)) = znN   ' the first zone of an act is its default
+        Read mtk$: Gosub MatByName: znWall(znN) = mtj
+        Read mtk$: Gosub MatByName: znFl(znN) = mtj
+        Read mtk$: Gosub MatByName: znCe(znN) = mtj
+    Loop
+    Return
+MatByName:
+    For mtj = 0 To mtN - 1
+        If mtName$(mtj) = mtk$ Then Return
+    Next mtj
+    Print "unknown material " + mtk$: End
+
+' PaintWall: 32 texel columns, each stored as runs of one color (split at the four shade bands), plus
+' column TX_AVG = the average color for far walls. mtP! = first self-lit color index (6 = none).
+PaintWall:
+    mtA! = 0: mtB2! = 0: mtCb! = 0
+    For mtu = 0 To 31
+        mtj = -1: mtl = 0
+        For mtv = 0 To 31
+            mtc = WallTex%(mtKind(mti), mtu, mtv)
+            mtA! = mtA! + mtR!(mti, mtc): mtB2! = mtB2! + mtG!(mti, mtc): mtCb! = mtCb! + mtB!(mti, mtc)
+            If mtc <> mtj Or mtv Mod 8 = 0 Then
+                wtV0(mti, mtu, mtl) = mtv: wtE(mti, mtu, mtl) = 0: If mtc >= mtP!(mti) Then wtE(mti, mtu, mtl) = 1
+                wtR!(mti, mtu, mtl) = mtR!(mti, mtc): wtG!(mti, mtu, mtl) = mtG!(mti, mtc): wtB!(mti, mtu, mtl) = mtB!(mti, mtc)
+                mtl = mtl + 1: mtj = mtc
+            End If
+        Next mtv
+        wtN(mti, mtu) = mtl: wtV0(mti, mtu, mtl) = 32
+    Next mtu
+    For mtl = 0 To 3
+        wtV0(mti, TX_AVG, mtl) = mtl * 8: wtE(mti, TX_AVG, mtl) = 0
+        If mtKind(mti) = 18 Then wtE(mti, TX_AVG, mtl) = 1   ' the exit stays lit at any distance
+        wtR!(mti, TX_AVG, mtl) = mtA! / 1024: wtG!(mti, TX_AVG, mtl) = mtB2! / 1024: wtB!(mti, TX_AVG, mtl) = mtCb! / 1024
+    Next mtl
+    wtN(mti, TX_AVG) = 4: wtV0(mti, TX_AVG, 4) = 32
+    Return
+
+' PaintFloor: 16x16 texels and four averaged levels. ftId& = the packed color (equal colors merge into
+' one span), ftS! = brightness relative to the material's average (the light share on ceilings).
+' mtP! = floors: 1 = loose ground, shifted per cell; ceilings: share of the local light.
+PaintFloor:
+    For mtl = 0 To 4
+        mtw = 16 \ (2 ^ mtl)
+        For mtv = 0 To mtw - 1
+            For mtu = 0 To mtw - 1
+                If mtl = 0 Then
+                    mtc = FloorTex%(mtKind(mti), mtu, mtv)
+                    ftR!(mti, 0, mtu, mtv) = mtR!(mti, mtc): ftG!(mti, 0, mtu, mtv) = mtG!(mti, mtc): ftB!(mti, 0, mtu, mtv) = mtB!(mti, mtc)
+                Else
+                    mtA! = 0: mtB2! = 0: mtCb! = 0
+                    For mtj = 0 To 3
+                        xx = mtu * 2 + (mtj Mod 2): yy = mtv * 2 + Int(mtj / 2)
+                        mtA! = mtA! + ftR!(mti, mtl - 1, xx, yy) / 4: mtB2! = mtB2! + ftG!(mti, mtl - 1, xx, yy) / 4: mtCb! = mtCb! + ftB!(mti, mtl - 1, xx, yy) / 4
+                    Next mtj
+                    ftR!(mti, mtl, mtu, mtv) = mtA!: ftG!(mti, mtl, mtu, mtv) = mtB2!: ftB!(mti, mtl, mtu, mtv) = mtCb!
+                End If
+                ftId&(mti, mtl, mtu, mtv) = Int(ftR!(mti, mtl, mtu, mtv)) * 65536 + Int(ftG!(mti, mtl, mtu, mtv)) * 256 + Int(ftB!(mti, mtl, mtu, mtv))
+            Next mtu
+        Next mtv
+    Next mtl
+    mtM! = ftR!(mti, 4, 0, 0) + ftG!(mti, 4, 0, 0) + ftB!(mti, 4, 0, 0): If mtM! < 1 Then mtM! = 1
+    For mtl = 0 To 4: For mtv = 0 To 15: For mtu = 0 To 15
+        ftS!(mti, mtl, mtu, mtv) = (ftR!(mti, mtl, mtu, mtv) + ftG!(mti, mtl, mtu, mtv) + ftB!(mti, mtl, mtu, mtv)) / mtM!
+    Next mtu: Next mtv: Next mtl
+    Return
+
+' TexHash%: a fixed pseudo-random number 0..n-1 for texel (a,b) — no Rnd, the textures never change.
+Function TexHash% (a, b, n)
+    h& = (a * 73 + b * 151 + a * b * 17 + 11) Mod 1009
+    h& = (h& * h& + 7 * h&) Mod 499
+    TexHash% = h& Mod n
+End Function
+
+' WallTex%: color index 0..5 of wall pattern k at texel u (0..31, left to right), v (0..31, top down).
+Function WallTex% (k, u, v)
+    c = 2
+    Select Case k
+        Case 1   ' BARK: two trunks per cell, dark gaps, moss at the foot, leaves at the top
+            t = u Mod 16
+            If t < 2 Or t > 14 Then
+                c = 0
+            ElseIf t < 6 Then
+                c = 3
+            ElseIf t > 11 Then
+                c = 1
+            End If
+            If c > 0 And TexHash%(u, Int(v / 4), 6) = 0 Then c = 1
+            If c > 0 And v > 27 - TexHash%(Int(u / 2), 1, 4) Then c = 4
+            If v < 2 + TexHash%(Int(u / 2), 5, 5) Then c = 5
+        Case 2   ' ROCK: rough boulders, no straight joint anywhere
+            a = v + Int(2.5 * Sin(u * 0.39) + 1.5 * Sin(u * 0.98 + 2) + 4)   ' both sines close after 32 columns
+            r = Int(a / 11): t = a Mod 11: x = (u + r * 13 + Int(1.6 * Sin(v * 0.7)) + 32) Mod 32
+            i = 0: If x > 18 Then i = 19
+            If t = 0 Or x = 0 Or x = 19 Then
+                c = 0
+            ElseIf t < 3 Or x = i + 1 Then
+                c = 3
+            ElseIf t > 8 Or TexHash%(Int(u / 2), Int(v / 2), 6) = 0 Then
+                c = 1
+            End If
+        Case 3   ' CHARRED TIMBER: burned planks with a ragged top and embers of rust
+            If u Mod 8 = 0 Or v < TexHash%(Int(u / 4), 3, 8) Then
+                c = 0
+            ElseIf u Mod 8 = 1 Then
+                c = 3
+            ElseIf TexHash%(Int(u / 2), Int(v / 5), 3) = 0 Then
+                c = 1
+            End If
+            If c > 0 And v > 26 And TexHash%(u, v, 5) = 0 Then c = 4
+        Case 4, 5   ' LOGS: four round logs under a dark eave, pale chinking; 5 = with a lit window
+            t = (v - 4) Mod 7
+            If v < 4 Then
+                c = 0
+            ElseIf t = 0 Then
+                c = 4
+            ElseIf t = 1 Or t = 2 Then
+                c = 3
+            ElseIf t > 4 Then
+                c = 1
+            ElseIf TexHash%(Int(u / 3), v, 7) = 0 Then
+                c = 1
+            End If
+            If k = 5 And u > 5 And u < 26 And v > 7 And v < 23 Then
+                c = 5
+                If u < 8 Or u > 23 Or v < 10 Or v > 20 Or u = 15 Or u = 16 Or v = 15 Then c = 0
+            End If
+        Case 6   ' SEWER BRICK: a brick arch over wet courses, slime at the foot
+            a = Int(((u - 15.5) / 16) ^ 2 * 9)
+            If v < a Then
+                c = 0
+            ElseIf v < a + 4 Then
+                c = 3: If u Mod 4 = 0 Then c = 1
+            ElseIf v Mod 4 = 3 Or (u + (Int(v / 4) Mod 2) * 4) Mod 8 = 7 Then
+                c = 0
+            ElseIf TexHash%(Int((u + (Int(v / 4) Mod 2) * 4) / 8), Int(v / 4), 3) = 0 Then
+                c = 1
+            End If
+            If v >= 28 Then c = 4
+            If v > 16 And v > 28 - TexHash%(u, 3, 11) Then c = 4
+        Case 7   ' CISTERN STONE: big blocks with a silver tide line
+            If v = 23 Or v = 24 Then
+                c = 5
+            ElseIf v > 24 Then
+                c = 4: If v Mod 8 = 0 Then c = 0
+            ElseIf v Mod 8 = 0 Or (u + (Int(v / 8) Mod 2) * 8) Mod 16 = 0 Then
+                c = 0
+            ElseIf v Mod 8 = 1 Then
+                c = 3
+            ElseIf TexHash%(u, v, 9) = 0 Then
+                c = 1
+            End If
+        Case 8   ' CUT STONE: two courses of sharp squared blocks
+            t = v Mod 16: x = (u + Int(v / 16) * 16) Mod 32
+            If t = 15 Or x = 0 Then
+                c = 0
+            ElseIf t = 0 Or x = 1 Then
+                c = 3
+            ElseIf t = 14 Or x = 31 Or TexHash%(u, v, 14) = 0 Then
+                c = 1
+            End If
+        Case 9, 10   ' DRESSED STONE under a wooden beam; 10 = with the red banner
+            t = v Mod 7: x = (u + (Int(v / 7) Mod 2) * 8) Mod 16
+            If v < 3 Then
+                c = 4: If k = 10 Then c = 1
+            ElseIf v = 3 Or t = 3 Or x = 0 Then
+                c = 0
+            ElseIf t = 4 Then
+                c = 3
+            ElseIf TexHash%(Int((u + (Int(v / 7) Mod 2) * 8) / 16), Int(v / 7), 3) = 0 Then
+                c = 1
+            End If
+            If k = 10 And u > 7 And u < 24 And v > 3 And v < 27 Then
+                If v < 22 Or Abs(u - 15.5) > v - 21 Then
+                    c = 4: If (u > 13 And u < 18) Or (v > 10 And v < 15) Then c = 5
+                End If
+            End If
+        Case 11   ' PLASTER AND TIMBER with a plank wainscot
+            If u < 3 Or u > 28 Or v < 3 Or v = 17 Or v = 18 Then
+                c = 4: If v = 2 Or v = 18 Or u = 2 Or u = 29 Then c = 0
+            ElseIf v > 18 Then
+                c = 1: If u Mod 5 = 0 Then c = 0
+            ElseIf TexHash%(Int(u / 2), Int(v / 2), 6) = 0 Then
+                c = 3
+            End If
+        Case 12   ' WARM PLANKS with a rail of drying hats
+            If u Mod 8 = 0 Then
+                c = 0
+            ElseIf u Mod 8 = 1 Then
+                c = 3
+            ElseIf TexHash%(Int(u / 2), Int(v / 6), 4) = 0 Then
+                c = 1
+            End If
+            If v = 7 Or v = 8 Then c = 4
+            t = u Mod 16
+            If v > 8 And v < 15 And t > 4 And t < 11 Then c = 5
+            If (v = 15 Or v = 16) And t > 1 And t < 14 Then c = 5
+        Case 13   ' METAL PANEL: riveted plates and a green enamel stripe
+            t = u Mod 16
+            If t = 0 Or v = 0 Or v = 31 Or v = 20 Then
+                c = 0
+            ElseIf t = 1 Or v = 1 Or v = 21 Then
+                c = 3
+            ElseIf (t = 4 Or t = 12) And (v = 4 Or v = 16 Or v = 24 Or v = 28) Then
+                c = 5
+            ElseIf v > 8 And v < 13 Then
+                c = 4
+            ElseIf t = 15 Or v = 30 Or v = 19 Then
+                c = 1
+            End If
+        Case 14   ' WHITE TILE over a green dado
+            If u Mod 8 = 0 Or v Mod 8 = 0 Then
+                c = 0
+            ElseIf v > 23 Then
+                c = 4
+            ElseIf u Mod 8 = 1 Or v Mod 8 = 1 Then
+                c = 3
+            ElseIf TexHash%(Int(u / 8), Int(v / 8), 6) = 0 Then
+                c = 1
+            End If
+        Case 15   ' TOWER STONE: narrow courses beside one upright timber
+            t = v Mod 5: x = (u + (Int(v / 5) * 5) Mod 12) Mod 12
+            If u < 5 Then
+                c = 4: If u = 4 Then c = 0
+            ElseIf t = 0 Or x = 0 Then
+                c = 0
+            ElseIf t = 1 Then
+                c = 3
+            ElseIf TexHash%(Int((u + (Int(v / 5) * 5) Mod 12) / 12), Int(v / 5), 3) = 0 Then
+                c = 1
+            End If
+        Case 16   ' OBSERVATORY PANELING: upright timber with two brass bands
+            If v = 6 Or v = 7 Or v = 24 Or v = 25 Then
+                c = 5
+            ElseIf u Mod 8 = 0 Or v = 8 Or v = 26 Then
+                c = 0
+            ElseIf u Mod 8 = 1 Then
+                c = 3
+            ElseIf TexHash%(u, Int(v / 5), 4) = 0 Then
+                c = 1
+            End If
+        Case 17   ' DOOR: planks, two iron bands, a ring; tinted by the door color
+            If u < 2 Or u > 29 Or v < 2 Or v = 8 Or v = 9 Or v = 24 Or v = 25 Then
+                c = 0
+            ElseIf u Mod 6 = 0 Then
+                c = 1
+            ElseIf u Mod 6 = 1 Then
+                c = 3
+            End If
+            If u > 22 And u < 27 And v > 14 And v < 19 Then c = 0
+        Case 18   ' EXIT: a sign over a stair up to daylight
+            If u < 3 Or u > 28 Or v = 0 Or v = 11 Then
+                c = 1: If u = 2 Or u = 29 Then c = 0
+            ElseIf v < 11 Then
+                c = 0
+                If v > 1 And v < 9 And u > 3 And u < 27 Then   ' EXIT in 5x7 letters
+                    i = Int((u - 4) / 6): x = (u - 4) Mod 6: t = v - 2
+                    If x < 5 Then
+                        If i = 0 And (x = 0 Or t = 0 Or t = 6 Or (t = 3 And x < 4)) Then c = 4
+                        a = Abs(t - 3): If a > 2 Then a = 2
+                        If i = 1 And Abs(x - 2) = a Then c = 4
+                        If i = 2 And (x = 2 Or ((t = 0 Or t = 6) And x > 0 And x < 4)) Then c = 4
+                        If i = 3 And (x = 2 Or t = 0) Then c = 4
+                    End If
+                End If
+            Else
+                c = 5
+                If v > 19 Then   ' the steps: each tread one shade, narrower with height
+                    i = Int((v - 20) / 3)
+                    c = 3: If (v - 20) Mod 3 = 0 Then c = 5
+                    If Abs(u - 15.5) > 8 + i * 1.7 Then c = 2
+                End If
+            End If
+    End Select
+    WallTex% = c
+End Function
+
+' FloorTex%: color index 0..5 of floor/ceiling pattern k at texel u,v (0..15).
+Function FloorTex% (k, u, v)
+    c = 2
+    Select Case k
+        Case 40   ' FLAT: open sky
+        Case 41   ' EARTH: soft blotches (moss, soil, stones, ash)
+            If TexHash%(Int(u / 4), Int(v / 4), 3) = 0 Then c = 4
+            If TexHash%(u, v, 8) = 0 Then c = 1
+            If TexHash%(u, v, 11) = 1 Then c = 3
+            If TexHash%(u, v, 23) = 2 Then c = 5
+        Case 42   ' PLANKS: four boards per cell with staggered ends
+            t = Int(v / 4)
+            If v Mod 4 = 0 Or u = (t * 5 + 2) Mod 16 Then
+                c = 0
+            ElseIf t Mod 2 = 0 Then
+                c = 3
+            End If
+            If c > 0 And TexHash%(Int(u / 3), v, 5) = 0 Then c = 1
+        Case 43   ' WET SETTS: small blocks, some of them puddles
+            t = Int(v / 4): x = (u + (t Mod 2) * 4) Mod 16
+            If v Mod 4 = 0 Or x Mod 8 = 0 Then
+                c = 0
+            ElseIf TexHash%(Int(x / 8), t, 4) = 0 Then
+                c = 5
+            ElseIf TexHash%(Int(x / 8), t, 4) = 1 Then
+                c = 4
+            ElseIf v Mod 4 = 1 Then
+                c = 3
+            End If
+        Case 44   ' SILVER WATER: broken bright ripples
+            If (u + Int(v / 2) * 5) Mod 8 < 3 Then
+                c = 3: If v Mod 2 = 0 Then c = 5
+            ElseIf v Mod 4 = 3 Then
+                c = 1
+            End If
+        Case 45   ' FLAGSTONES: uneven slabs
+            If v = 0 Or v = 9 Or (v < 9 And u = 0) Or (v > 9 And u = 7) Then
+                c = 0
+            ElseIf v = 1 Or v = 10 Then
+                c = 3
+            ElseIf v > 9 And u > 7 Then
+                c = 1
+            ElseIf TexHash%(u, v, 12) = 0 Then
+                c = 1
+            End If
+        Case 46   ' SQUARE SLABS: a quiet two-tone check
+            If u Mod 8 = 0 Or v Mod 8 = 0 Then
+                c = 0
+            ElseIf (Int(u / 8) + Int(v / 8)) Mod 2 = 0 Then
+                c = 3
+            End If
+        Case 47   ' CHECK TILES: hard two-color 4x4 check
+            c = 1: If (Int(u / 4) + Int(v / 4)) Mod 2 = 0 Then c = 3
+        Case 48   ' METAL PLATES: seams and studs
+            If u = 0 Or v = 0 Then
+                c = 0
+            ElseIf u = 1 Or v = 1 Then
+                c = 3
+            ElseIf u Mod 4 = 2 And v Mod 4 = 2 Then
+                c = 5
+            End If
+        Case 49   ' ROOF: boards across two heavy beams
+            If v < 3 Or (v > 7 And v < 11) Then
+                c = 1: If v = 0 Or v = 8 Then c = 3
+            ElseIf u Mod 4 = 0 Then
+                c = 0
+            ElseIf Int(u / 4) Mod 2 = 0 Then
+                c = 4
+            End If
+        Case 50   ' COFFERS: a beam frame around a dark field
+            If u < 2 Or v < 2 Then
+                c = 3
+            ElseIf u = 2 Or v = 2 Then
+                c = 0
+            End If
+        Case 51   ' STARS: the open dome
+            If TexHash%(u, v, 29) = 3 Then c = 5
+            If TexHash%(v, u, 37) = 5 Then c = 3
+    End Select
+    FloorTex% = c
+End Function
+
+' MaterialData: name, pattern, parameter (walls: first self-lit color, 6 = none; floors: 1 = loose
+' ground; ceilings: share of the local light), then six colors: 0 joint/gap, 1 dark, 2 base,
+' 3 light, 4 and 5 accents. Patterns < 40 are walls, 40-51 floors and ceilings.
+MaterialData:
+DATA BARK,1,6,84,92,80,136,124,108,176,166,148,218,210,190,122,152,96,98,124,88
+DATA ROCK,2,6,78,84,88,122,128,132,160,166,168,206,212,212,120,140,104,120,140,104
+DATA CHARRED TIMBER,3,6,58,54,52,96,86,78,130,114,100,172,156,140,196,104,56,196,104,56
+DATA LOG WALL,4,6,56,40,28,128,84,48,186,126,72,232,170,104,222,206,170,222,206,170
+DATA LOG WINDOW,5,5,56,40,28,128,84,48,186,126,72,232,170,104,222,206,170,255,200,104
+DATA SEWER BRICK,6,6,72,82,74,136,150,134,186,198,182,216,226,206,92,138,84,92,138,84
+DATA CISTERN STONE,7,6,84,96,96,146,162,160,190,206,202,222,234,230,96,116,116,236,248,255
+DATA CUT STONE,8,6,64,62,62,140,136,134,184,180,178,226,222,218,184,180,178,184,180,178
+DATA DRESSED STONE,9,6,104,94,78,176,160,134,214,198,170,240,226,200,132,88,52,132,88,52
+DATA BANNER,10,6,104,94,78,146,120,90,214,198,170,240,226,200,204,40,40,248,240,226
+DATA PLASTER AND TIMBER,11,6,72,48,30,152,106,66,232,204,160,250,228,188,122,78,44,122,78,44
+DATA HAT LOFT,12,6,88,56,34,162,112,70,206,150,98,236,186,130,110,70,42,66,50,48
+DATA METAL PANEL,13,6,84,92,90,150,160,154,192,202,194,232,240,232,96,164,122,250,250,240
+DATA WHITE TILE,14,6,120,130,124,196,200,184,226,232,222,250,254,248,84,142,112,84,142,112
+DATA TOWER STONE,15,6,84,84,100,156,156,176,196,196,216,228,228,246,142,102,70,142,102,70
+DATA OBSERVATORY PANEL,16,6,62,44,34,138,98,66,178,130,90,216,166,120,178,130,90,240,204,110
+DATA DOOR,17,6,96,96,96,176,176,176,255,255,255,290,290,290,96,96,96,360,360,330
+DATA EXIT,18,3,34,40,36,150,156,146,96,104,98,150,214,176,150,255,190,226,255,236
+DATA EARTH AND MOSS,41,1,88,96,80,90,98,82,112,120,98,134,138,114,100,126,86,146,132,104
+DATA ROCK FLOOR,41,1,84,88,90,90,96,96,118,122,122,146,150,148,102,108,106,160,164,160
+DATA ASH,41,1,70,68,68,70,66,64,102,98,92,128,124,118,86,80,76,150,96,64
+DATA CABIN PLANKS,42,0,60,40,26,112,74,44,150,102,62,176,124,78,150,102,62,150,102,62
+DATA WET SETTS,43,0,62,72,64,84,96,84,106,118,104,130,142,126,84,112,78,132,158,156
+DATA SILVER WATER,44,1,96,110,116,98,114,122,132,150,158,176,194,200,132,150,158,226,238,244
+DATA FLAGSTONE,45,0,62,60,58,102,98,96,124,120,118,148,144,140,124,120,118,124,120,118
+DATA CASTLE SLABS,46,0,84,68,50,120,96,72,124,100,74,146,120,92,124,100,74,124,100,74
+DATA SHOP PLANKS,42,0,74,54,36,108,84,58,124,98,70,146,118,86,124,98,70,124,98,70
+DATA STEEL FLOOR,48,0,62,68,64,98,104,98,110,116,108,142,150,140,110,116,108,156,164,154
+DATA CHECK TILES,47,0,80,96,88,80,96,88,120,130,122,172,180,170,120,130,122,120,130,122
+DATA TOWER BOARDS,42,0,62,56,66,92,86,102,108,102,120,128,120,138,108,102,120,108,102,120
+DATA OPEN SKY,40,0.05,56,68,100,56,68,100,56,68,100,56,68,100,56,68,100,56,68,100
+DATA ROCK VAULT,41,0.22,26,28,34,28,30,36,38,42,50,52,56,64,32,36,42,52,56,64
+DATA CABIN ROOF,49,0.5,34,22,14,44,28,16,84,56,34,66,44,26,98,68,42,98,68,42
+DATA BRICK VAULT,43,0.22,10,14,12,16,20,18,21,28,25,28,36,33,16,24,18,26,34,32
+DATA STONE SLABS,45,0.22,3,4,5,6,8,9,9,11,13,12,14,17,9,11,13,9,11,13
+DATA COFFERED WOOD,50,0.22,22,18,14,40,36,30,36,31,25,56,46,34,36,31,25,36,31,25
+DATA LOFT BEAMS,49,0.3,26,20,14,30,22,14,48,42,31,46,36,24,54,48,36,54,48,36
+DATA DUCT PLATES,48,0.22,16,19,17,28,32,30,29,33,31,40,45,42,29,33,31,46,52,48
+DATA TILE CEILING,46,0.3,26,30,28,44,50,47,44,50,47,56,62,58,44,50,47,44,50,47
+DATA TOWER JOISTS,49,0.22,14,17,28,16,18,28,26,31,48,26,28,40,30,35,54,30,35,54
+DATA STAR DOME,51,0.05,12,16,40,12,16,40,14,20,50,70,80,120,14,20,50,214,224,255
+DATA END
+
+' ZoneData: zone letter in the map files, act, wall, floor, ceiling. The first zone of an act is the
+' one its maps use where no @zone rectangle says otherwise (and maps without any @ line).
+ZoneData:
+DATA F,FOREST,BARK,EARTH AND MOSS,OPEN SKY
+DATA K,FOREST,ROCK,ROCK FLOOR,ROCK VAULT
+DATA R,FOREST,CHARRED TIMBER,ASH,OPEN SKY
+DATA H,FOREST,LOG WALL,CABIN PLANKS,CABIN ROOF
+DATA V,FOREST,LOG WINDOW,CABIN PLANKS,CABIN ROOF
+DATA S,SEWERS,SEWER BRICK,WET SETTS,BRICK VAULT
+DATA G,SEWERS,CISTERN STONE,SILVER WATER,BRICK VAULT
+DATA L,LABYRINTH,CUT STONE,FLAGSTONE,STONE SLABS
+DATA C,CITADEL,DRESSED STONE,CASTLE SLABS,COFFERED WOOD
+DATA B,CITADEL,BANNER,CASTLE SLABS,COFFERED WOOD
+DATA A,HATTERY,PLASTER AND TIMBER,SHOP PLANKS,LOFT BEAMS
+DATA D,HATTERY,HAT LOFT,SHOP PLANKS,LOFT BEAMS
+DATA P,LABS,METAL PANEL,STEEL FLOOR,DUCT PLATES
+DATA T,LABS,WHITE TILE,CHECK TILES,TILE CEILING
+DATA U,TOWER,TOWER STONE,TOWER BOARDS,TOWER JOISTS
+DATA O,TOWER,OBSERVATORY PANEL,TOWER BOARDS,STAR DOME
+DATA END
 
 ' BuildLightmap (0.4.0): the STATIC per-cell lightmap light!(x,y) = profile floor + sum over the
 ' map's lights of (1 - d/radius), d from the LIGHT'S cell, nothing without line of sight. The
@@ -6443,80 +7021,117 @@ RecolorLight:
     fgR! = pfFogR!(areaProfile) * pfLitR!(areaProfile): fgG! = pfFogG!(areaProfile) * pfLitG!(areaProfile): fgB! = pfFogB!(areaProfile) * pfLitB!(areaProfile)
     Return
 
-' DrawFloorCeil (0.4.0): every screen row below the horizon is one distance; walk its cells with a
-' DDA and draw one span per run of equally lit cells. The mirrored ceiling row has the same
-' distance and the same cells, so one walk serves both. Two screen rows per step.
+' DrawFloorCeil (0.4.0 + MAPS V2 materials): every screen row below the horizon is one distance; walk
+' its texels with a DDA and draw one span per run of equal texel and equal light. The mirrored
+' ceiling row has the same distance and the same cells, so one walk serves both. Two screen rows per
+' step. Texels per cell fall with the distance (16, 8, 4, 2, 1), each step an average of the finer one.
 DrawFloorCeil:
     fsH2 = midY + pitch   ' horizon row
     fsDepth = RH - fsH2: If fsH2 > fsDepth Then fsDepth = fsH2
     fsUR! = pfLitR!(areaProfile): fsUG! = pfLitG!(areaProfile): fsUB! = pfLitB!(areaProfile)
-    fsQ! = 0.22: If areaProfile = PROFILE_FOREST Then fsQ! = 0.05   ' share of the light that reaches the ceiling (open sky in the forest)
     For fsK = 1 To fsDepth + 1 Step 2
         fsYF = fsH2 + fsK - 1: fsYC = fsH2 - fsK - 1
         fsD! = RH / (2 * (fsK + 0.5))
         fsF! = 1 - fsD! * FOG_PER_CELL!: If fsF! < FOG_KEEP! Then fsF! = FOG_KEEP!
-        fsWX! = px + fsD! * (dirX - planeX): fsWY! = py + fsD! * (dirY - planeY)
-        fsSX! = 2 * fsD! * planeX / RW: fsSY! = 2 * fsD! * planeY / RW
-        fsCX = Int(fsWX!): fsCY = Int(fsWY!)
+        fsLod = 4: If fsD! < 18 Then fsLod = 3
+        If fsD! < 9 Then fsLod = 2
+        If fsD! < 4 Then fsLod = 1
+        If fsD! < 1.6 Then fsLod = 0
+        fsLn = 16 \ (2 ^ fsLod)
+        fsWX! = (px + fsD! * (dirX - planeX)) * fsLn: fsWY! = (py + fsD! * (dirY - planeY)) * fsLn
+        fsSX! = 2 * fsD! * planeX / RW * fsLn: fsSY! = 2 * fsD! * planeY / RW * fsLn
+        fsSCX = Int(fsWX!): fsSCY = Int(fsWY!)
         If Abs(fsSX!) < 1E-9 Then
             fsDX! = 1E+30: fsTX! = 1E+30
         Else
             fsDX! = Abs(1 / fsSX!)
-            If fsSX! > 0 Then fsTX! = (fsCX + 1 - fsWX!) * fsDX! Else fsTX! = (fsWX! - fsCX) * fsDX!
+            If fsSX! > 0 Then fsTX! = (fsSCX + 1 - fsWX!) * fsDX! Else fsTX! = (fsWX! - fsSCX) * fsDX!
         End If
         If Abs(fsSY!) < 1E-9 Then
             fsDY! = 1E+30: fsTY! = 1E+30
         Else
             fsDY! = Abs(1 / fsSY!)
-            If fsSY! > 0 Then fsTY! = (fsCY + 1 - fsWY!) * fsDY! Else fsTY! = (fsWY! - fsCY) * fsDY!
+            If fsSY! > 0 Then fsTY! = (fsSCY + 1 - fsWY!) * fsDY! Else fsTY! = (fsWY! - fsSCY) * fsDY!
         End If
-        fsPX = 0: fsEnd = 0: fsId& = -1
-        If fsD! > 30 Then fsTX! = 1E+30: fsTY! = 1E+30: fsCX = -1   ' the last rows before the horizon: plain fog
+        fsPF = 0: fsPC = 0: fsEnd = 0: fsKL = -1: fsLX = -9: fsLY = -9
+        If fsD! > 30 Then fsTX! = 1E+30: fsTY! = 1E+30: fsSCX = -1   ' the last rows before the horizon: plain fog
         Do
-            If fsCX >= 0 And fsCY >= 0 And fsCX < mapW And fsCY < mapH Then
-                fsNew& = clId&(fsCX, fsCY)
+            fsIn = 0
+            If fsSCX >= 0 Then If fsSCY >= 0 Then If fsSCX < mapW * fsLn Then If fsSCY < mapH * fsLn Then fsIn = 1
+            If fsIn Then
+                fsCX = fsSCX \ fsLn: fsCY = fsSCY \ fsLn
+                If fsCX <> fsLX Or fsCY <> fsLY Then
+                    fsLX = fsCX: fsLY = fsCY: fsNL = clId&(fsCX, fsCY)
+                    fsZ = znMap%(fsCX, fsCY): If fsZ = 0 Then fsZ = pfZone(areaProfile)
+                    fsFM = znFl(fsZ): fsCM = znCe(fsZ)
+                    fsOU = 0: fsOV = 0
+                    If mtP!(fsFM) Then fsOU = ((fsCX * 3 + fsCY) * 4 \ (2 ^ fsLod)) Mod fsLn: fsOV = ((fsCY * 3 + fsCX) * 4 \ (2 ^ fsLod)) Mod fsLn   ' loose ground: shift the pattern per cell, no visible tiling
+                End If
+                fsU = fsSCX - fsCX * fsLn: fsVv = fsSCY - fsCY * fsLn
+                fsNC = ftId&(fsCM, fsLod, fsU, fsVv)
+                If fsOU + fsOV Then
+                    fsU = (fsU + fsOU) Mod fsLn: fsVv = (fsVv + fsOV) Mod fsLn
+                End If
+                fsNF = ftId&(fsFM, fsLod, fsU, fsVv)
             Else
-                fsNew& = -2
+                fsLX = -9: fsNL = -2: fsZ = pfZone(areaProfile): fsFM = znFl(fsZ): fsCM = znCe(fsZ): fsU = 0: fsVv = 0
+                fsNF = -2: fsNC = -2
             End If
-            If fsNew& <> fsId& Then
-                If fsId& <> -1 Then Gosub FloorSpan
-                fsId& = fsNew&
-                If fsNew& = -2 Then
-                    fsR! = fsUR!: fsG! = fsUG!: fsB! = fsUB!
+            If fsNL <> fsKL Or fsNF <> fsKF Then
+                If fsKL <> -1 Then Gosub FloorSpan
+                fsKF = fsNF
+                If fsIn Then
+                    fsR! = ftR!(fsFM, fsLod, fsU, fsVv) * clR!(fsCX, fsCY): fsG! = ftG!(fsFM, fsLod, fsU, fsVv) * clG!(fsCX, fsCY): fsB! = ftB!(fsFM, fsLod, fsU, fsVv) * clB!(fsCX, fsCY)
                 Else
-                    fsR! = clR!(fsCX, fsCY): fsG! = clG!(fsCX, fsCY): fsB! = clB!(fsCX, fsCY)
+                    fsR! = ftR!(fsFM, 4, 0, 0) * fsUR!: fsG! = ftG!(fsFM, 4, 0, 0) * fsUG!: fsB! = ftB!(fsFM, 4, 0, 0) * fsUB!
                 End If
             End If
+            If fsNL <> fsKL Or fsNC <> fsKC Then
+                If fsKL <> -1 Then Gosub CeilSpan
+                fsKC = fsNC
+                If fsIn Then
+                    fsU = fsSCX - fsCX * fsLn: fsVv = fsSCY - fsCY * fsLn
+                    fsQ2! = mtP!(fsCM) * 255 * ftS!(fsCM, fsLod, fsU, fsVv)
+                    fsUR2! = ftR!(fsCM, fsLod, fsU, fsVv) + (clR!(fsCX, fsCY) - fsUR!) * fsQ2!
+                    fsUG2! = ftG!(fsCM, fsLod, fsU, fsVv) + (clG!(fsCX, fsCY) - fsUG!) * fsQ2!
+                    fsUB2! = ftB!(fsCM, fsLod, fsU, fsVv) + (clB!(fsCX, fsCY) - fsUB!) * fsQ2!
+                Else
+                    fsUR2! = ftR!(fsCM, 4, 0, 0): fsUG2! = ftG!(fsCM, 4, 0, 0): fsUB2! = ftB!(fsCM, 4, 0, 0)
+                End If
+            End If
+            fsKL = fsNL
             If fsTX! < fsTY! Then
-                fsT! = fsTX!: fsTX! = fsTX! + fsDX!: fsCX = fsCX + Sgn(fsSX!)
+                fsT! = fsTX!: fsTX! = fsTX! + fsDX!: If fsSX! > 0 Then fsSCX = fsSCX + 1 Else fsSCX = fsSCX - 1
             Else
-                fsT! = fsTY!: fsTY! = fsTY! + fsDY!: fsCY = fsCY + Sgn(fsSY!)
+                fsT! = fsTY!: fsTY! = fsTY! + fsDY!: If fsSY! > 0 Then fsSCY = fsSCY + 1 Else fsSCY = fsSCY - 1
             End If
             If fsT! >= RW - 1 Then fsT! = RW: fsEnd = 1
+            fsX1 = Int(fsT!) - 1: If fsEnd Then fsX1 = RW - 1   ' the run so far ends one pixel before the next texel
         Loop Until fsEnd
         Gosub FloorSpan
+        Gosub CeilSpan
     Next fsK
     Return
 
-' FloorSpan: draw floor + ceiling from fsPX up to (not including) fsT! in the current cell light.
-' fsT! is where the NEXT cell starts, so the finished run ends one pixel before it.
+' FloorSpan / CeilSpan: draw the pending run up to screen column fsX1 in the current texel color.
+' Floor: texel x light, faded into the fog. Ceiling: texel plus the share mtP! of the local light.
 FloorSpan:
-    If fsEnd Then fsX1 = RW - 1 Else fsX1 = Int(fsT!) - 1
-    If fsX1 > RW - 1 Then fsX1 = RW - 1
-    If fsX1 < fsPX Then Return
-    If fsYF <= RH - 1 Then
-        fsCR! = pfGndR!(areaProfile) * fsR! * fsF! + fgR! * (1 - fsF!)
-        fsCG! = pfGndG!(areaProfile) * fsG! * fsF! + fgG! * (1 - fsF!)
-        fsCB! = pfGndB!(areaProfile) * fsB! * fsF! + fgB! * (1 - fsF!)
-        If fsYF >= 0 Then Line (fsPX, fsYF)-(fsX1, fsYF + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+    If fsX1 < fsPF Then Return
+    If fsYF <= RH - 1 And fsYF >= 0 Then
+        fsCR! = fsR! * fsF! + fgR! * (1 - fsF!): fsCG! = fsG! * fsF! + fgG! * (1 - fsF!): fsCB! = fsB! * fsF! + fgB! * (1 - fsF!)
+        Line (fsPF, fsYF)-(fsX1, fsYF + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
     End If
-    If fsYC >= -1 Then
-        fsCR! = pfCeilR!(areaProfile) + (fsR! - fsUR!) * fsQ! * 255: fsCR! = fsCR! + (fgR! - fsCR!) * (1 - fsF!) * 0.5
-        fsCG! = pfCeilG!(areaProfile) + (fsG! - fsUG!) * fsQ! * 255: fsCG! = fsCG! + (fgG! - fsCG!) * (1 - fsF!) * 0.5
-        fsCB! = pfCeilB!(areaProfile) + (fsB! - fsUB!) * fsQ! * 255: fsCB! = fsCB! + (fgB! - fsCB!) * (1 - fsF!) * 0.5
-        If fsYC <= RH - 1 Then Line (fsPX, fsYC)-(fsX1, fsYC + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+    fsPF = fsX1 + 1
+    Return
+CeilSpan:
+    If fsX1 < fsPC Then Return
+    If fsYC >= -1 And fsYC <= RH - 1 Then
+        fsCR! = fsUR2! + (fgR! - fsUR2!) * (1 - fsF!) * 0.5
+        fsCG! = fsUG2! + (fgG! - fsUG2!) * (1 - fsF!) * 0.5
+        fsCB! = fsUB2! + (fgB! - fsUB2!) * (1 - fsF!) * 0.5
+        Line (fsPC, fsYC)-(fsX1, fsYC + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
     End If
-    fsPX = fsX1 + 1
+    fsPC = fsX1 + 1
     Return
 
 ' LtClamp%: color channel -> 0..255
@@ -7149,12 +7764,13 @@ AuditBot:
     Else
         wpCur = WP_AXE
     End If
-    If auBi < 0 Then Return
+    If auBi < 0 And exX < 0 Then Return
     auHasRanged = 0
     For auI = 0 To WP_COUNT - 1
         If wpOwned(auI) And wpMag(auI) > 0 Then auHasRanged = 1
     Next auI
-    fx = px: fy = py: tx = enX(auBi): ty = enY(auBi): Gosub LOSCheck
+    losOK = 0
+    If auBi >= 0 Then fx = px: fy = py: tx = enX(auBi): ty = enY(auBi): Gosub LOSCheck
     If losOK And auBd <= 8 And (auHasRanged Or auBd < 1.3) Then
         angle = _ATan2(enY(auBi) - py, enX(auBi) - px)
         If wpMag(wpCur) = 0 And auBd < 1.3 Then auFire = 1   ' yxa: närstrid
@@ -7188,6 +7804,7 @@ AuditBot:
                 End If
             Next auI
         End If
+        If auTx < 0 And exX >= 0 Then auTx = exX: auTy = exY   ' MAPS V2: the goal is the exit
         If auTx < 0 Then auTx = Int(enX(auBi)): auTy = Int(enY(auBi))
         bfsTX = auTx: bfsTY = auTy: Gosub BFSCompute
         auCx = Int(px): auCy = Int(py)
@@ -7856,6 +8473,9 @@ BuildMapFogBuf:
             End If
         Next bux
     Next buy
+    If exX >= 0 Then   ' MAPS V2: the exit, once it has been seen
+        If visited%(exX, exY) Then Line (exX * bufCs, exY * bufCs)-((exX + 1) * bufCs - 1, (exY + 1) * bufCs - 1), _RGB32(110, 255, 160), BF
+    End If
     _Dest display&
     fogBufHash& = mapHash&: fogBufCs = bufCs: fogBufDoor = doorStamp: fogBufVis = visitedStamp
     Return
@@ -12439,14 +13059,20 @@ SelftestDrive:
                  ' (d) hela kampanjen 1->5 klaras av ammo-botten (test-API-assist vid fastnad).
             If testFlag = 0 Then
                 ' --- 6c-a: per-karta validering (förväntade värden per design-tabell) ---
-                c25enF(1) = 16: c25enF(2) = 8: c25enF(3) = 8: c25enF(4) = 6: c25enF(5) = 6
-                c25enO(1) = 0: c25enO(2) = 5: c25enO(3) = 4: c25enO(4) = 5: c25enO(5) = 4
-                c25enU(1) = 0: c25enU(2) = 3: c25enU(3) = 4: c25enU(4) = 3: c25enU(5) = 3
-                c25enK(1) = 0: c25enK(2) = 0: c25enK(3) = 0: c25enK(4) = 2: c25enK(5) = 2
-                c25enG(1) = 0: c25enG(2) = 0: c25enG(3) = 0: c25enG(4) = 0: c25enG(5) = 1
-                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON   ' 0.3.0-a: L5 chain end room holds the hand cannon
-                c25keyExp(1) = 1: c25keyExp(2) = 2: c25keyExp(3) = 0: c25keyExp(4) = 0: c25keyExp(5) = 3
-                c25doorN(1) = 3: c25doorN(2) = 3: c25doorN(3) = 2: c25doorN(4) = 0: c25doorN(5) = 3   ' 6D v1.2: L1/L2 = 3 dörrar; 0.3.0-a: L3 chain '1'+'2' = 2, L5 = 2x'3' + '2' = 3
+                Gosub MapTableRead   ' MAPS V2: expected counts = the locked map table
+                For c25i = 1 To 5
+                    mpc2$ = mpRost$(14 + c25i)
+                    For c25x = 1 To Len(mpc2$) Step 3
+                        c25c$ = Mid$(mpc2$, c25x, 1): c25n = Val(Mid$(mpc2$, c25x + 1, 2))
+                        If c25c$ = "F" Then c25enF(c25i) = c25n
+                        If c25c$ = "O" Then c25enO(c25i) = c25n
+                        If c25c$ = "U" Then c25enU(c25i) = c25n
+                        If c25c$ = "K" Then c25enK(c25i) = c25n
+                        If c25c$ = "G" Then c25enG(c25i) = c25n
+                        If InStr("123", c25c$) Then c25doorN(c25i) = c25doorN(c25i) + c25n
+                    Next c25x
+                Next c25i
+                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
                 If loadFatal Or lvlN <> 27 Then   ' 0.4.0: 27 levels; every map is validated in phase 127, the citadel five sit at positions 16-20
@@ -12508,18 +13134,8 @@ SelftestDrive:
                         Next c25x
                     Next c25y
                     If c25nd <> c25doorN(c25lvl - 15) Then c25ok = 0
-                    If c25keyExp(c25lvl - 15) > 0 Then
-                        If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl - 15) Then c25ok = 0
-                        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                        ' 0.3.0-a conscious edit: with key CHAINS the outermost key may not be
-                        ' spKey(0) in row-major order — assert AT LEAST ONE key is reachable
-                        ' with all doors closed (chain step 1 key)
-                        c25keyOK = 0
-                        For c25i = 0 To spKeyN - 1
-                            If bfsD(spKeyX(c25i), spKeyY(c25i)) >= 0 Then c25keyOK = 1
-                        Next c25i
-                        If c25keyOK = 0 Then c25ok = 0
-                    End If
+                    Gosub ApplyMapSpawns: Gosub ExitProbe   ' MAPS V2: exit + keys reachable with every door shut
+                    If epBad$ <> "" Then c25ok = 0
                     ' HUD-hash == grid-hash + visningsnamn
                     lvlIdx = c25lvl - 1
                     c25hud$ = HudLevelTag$
@@ -12644,10 +13260,8 @@ SelftestDrive:
                             ShutdownSound
                             End
                         End If
-                        ' döda alla kvarvarande via test-API -> victory (sista banan)
-                        For c25i = 0 To EN_MAX - 1
-                            If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit
-                        Next c25i
+                        ' MAPS V2: step onto the exit with enemies still alive -> victory (last level)
+                        px = exX + 0.5: py = exY + 0.5
                         c25j = 5: c25t = Timer
                     End If
                 ElseIf c25j = 5 Then
@@ -12694,9 +13308,21 @@ SelftestDrive:
                     wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET : wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0   ' 6H fullt magasin
                     For c25i = 0 To ET_COUNT - 1: etDodge!(c25i) = 0: Next c25i
                     c25msave = moveStep: moveStep = 0.08
-                    c25lvl = 1: c25min = 999: c25assist = 0: c25bot = 0: c25sh0 = shotsFired
+                    c25lvl = 1: c25min = 999: c25assist = 0: c25bot = 0: c25go = 0: c25sh0 = shotsFired
                     Gosub LoadLevel
                     c25t = Timer
+                ElseIf state$ = "playing" And c25j = 1 And c25go = 1 Then
+                    ' MAPS V2: the goal is the EXIT: walk the last steps of the main path into it, leftover
+                    ' enemies alive (c22wd = distance to the exit, every door shut)
+                    hp = 100: fireBtn = 0: c25cx = Int(px): c25cy = Int(py): c25bnx = -1
+                    For c25k = 0 To 3
+                        c25nx2 = c25cx + (c25k = 0) - (c25k = 1): c25ny2 = c25cy + (c25k = 2) - (c25k = 3)
+                        If c25nx2 >= 0 And c25nx2 < mapW And c25ny2 >= 0 And c25ny2 < mapH Then
+                            If c22wd(c25nx2, c25ny2) >= 0 And c22wd(c25nx2, c25ny2) < c22wd(c25cx, c25cy) Then c25bnx = c25nx2: c25bny = c25ny2
+                        End If
+                    Next c25k
+                    If c25bnx >= 0 Then angle = _ATan2(c25bny + 0.5 - py, c25bnx + 0.5 - px): c24key$ = "w"
+                    If Timer - c25t > 30 Then stMsg$ = "FAIL 6c-d exit not reached on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 ElseIf state$ = "playing" And c25j = 1 Then
                     ' 6B-KOMPLETT: jakt bara när vi INTE väntar på CONTINUE (c25j=2) —
                     ' annars blir "playing And c25j=2"-återställningen nedan död kod
@@ -12813,18 +13439,26 @@ SelftestDrive:
                             End If
                         End If
                     End If
-                    ' per-level timeout -> assist alla kvarvarande
-                    If c25alive > 0 And Timer - c25t >= 12 Then   ' 0.4.0: 27 levels (was 45 s for 10) — the bot proves flow and ammo, not aim
-                        For c25i = 0 To EN_MAX - 1
-                            If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit: c25assist = c25assist + 1
-                        Next c25i
+                    ' MAPS V2: a short fight proves combat and ammo; then on to the exit, 10 steps before it
+                    If c25alive = 0 And c25bi < 0 Or Timer - c25t >= 5 Then
+                        bfsTX = exX: bfsTY = exY: Gosub BFSCompute
+                        For c25y = 0 To mapH - 1: For c25x = 0 To mapW - 1: c22wd(c25x, c25y) = bfsD(c25x, c25y): Next c25x: Next c25y
+                        If exX < 0 Or c22wd(plStartX, plStartY) < 0 Then stMsg$ = "FAIL 6c-d no open way S -> X on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        c25cx = plStartX: c25cy = plStartY
+                        While c22wd(c25cx, c25cy) > 10
+                            For c25k = 0 To 3
+                                c25nx2 = c25cx + (c25k = 0) - (c25k = 1): c25ny2 = c25cy + (c25k = 2) - (c25k = 3)
+                                If c22wd(c25nx2, c25ny2) = c22wd(c25cx, c25cy) - 1 Then c25cx = c25nx2: c25cy = c25ny2: Exit For
+                            Next c25k
+                        Wend
+                        px = c25cx + 0.5: py = c25cy + 0.5: fireBtn = 0: c25go = 1: c25t = Timer
                     End If
                 ElseIf state$ = "result" And gameMode$ = "campaign" And lvlIdx < lvlN - 1 And c25j = 1 Then
                     ' CONTINUE till nästa bana
                     c24key$ = "e": c25j = 2
                 ElseIf state$ = "playing" And c25j = 2 Then
                     c24key$ = ""
-                    c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer
+                    c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer: c25go = 0
                 ElseIf state$ = "victory" Then
                     c25bot = shotsFired - c25sh0
                     If lvlIdx = lvlN - 1 And c25min >= 1 Then   ' 0.3.0-e: victory after lst position 27 (Uraniborg)
@@ -12867,64 +13501,18 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 3 Then
-                ' --- 6d-e: v1.2 L1 — keyless kan INTE nå norra halvan (grinden krävs) ---
-                If c25j = 0 Then
-                    mapFile$ = "maps/citadel01.map"
-                    Gosub LoadMapAuto
-                    Gosub ApplyMapSpawns   ' alla dörrar STÄNGDA, inga nycklar
-                    c25j = 1: c25t = Timer
-                    c25ok = 0
-                ElseIf c25j = 1 And Timer - c25t >= 0.3 Then
-                    ' BFS från S med alla dörrar stängda
-                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                    c25north = 0: c25keyOK = 0
-                    For c25y = 0 To mapH - 1
-                        For c25x = 0 To mapW - 1
-                            If bfsD(c25x, c25y) >= 0 And c25y < 33 Then c25north = c25north + 1   ' nåbar cell norr om väggen
-                        Next c25x
-                    Next c25y
-                    If bfsD(32, 40) >= 0 Then c25keyOK = 1   ' nyckel b (x=32,y=40) nåbar söderut utan dörrar
-                    ' norra F-spawns (18,17) och (46,26) ska EJ vara nåbara utan grind
-                    If bfsD(18, 17) < 0 And bfsD(46, 26) < 0 Then c25ok = c25ok + 1
-                    If c25north = 0 And c25keyOK = 1 Then c25ok = c25ok + 1
-                    If c25ok = 2 Then
-                        ' öppna grinden (31,33)+(32,33) -> norra halvan blir nåbar
-                        doorOpen%(31, 33) = 1: doorOpen%(32, 33) = 1
-                        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                        c25north2 = 0
-                        For c25y = 0 To 32
-                            For c25x = 0 To mapW - 1
-                                If bfsD(c25x, c25y) >= 0 Then c25north2 = c25north2 + 1
-                            Next c25x
-                        Next c25y
-                        If c25north2 > 100 And bfsD(18, 17) >= 0 Then
-                            stMsg$ = "PASS 6d-e-keyless-cant-clear-L1 (dörrar stängda: 0 celler norr om y=33 nåbara, norra F ej nåbara, nyckel b nåbar söderut; grind öppnad: " + Str$(c25north2) + " celler norr nåbara — clear KRÄVER grinden)"
-                            Gosub STLog
-                            testFlag = 4: testT0 = Timer: c25j = 0: c25t = Timer
-                        Else
-                            stMsg$ = "FAIL 6d-e-gate-open north2=" + Str$(c25north2) + " bfs(18,17)=" + Str$(bfsD(18, 17))
-                            Gosub STLog
-                            stMsg$ = "SELFTEST FAIL"
-                            Gosub STLog
-                            ShutdownSound
-                            End
-                        End If
-                    Else
-                        stMsg$ = "FAIL 6d-e-keyless ok=" + Str$(c25ok) + " north=" + Str$(c25north) + " keyOK=" + Str$(c25keyOK)
-                        Gosub STLog
-                        stMsg$ = "SELFTEST FAIL"
-                        Gosub STLog
-                        ShutdownSound
-                        End
-                    End If
-                ElseIf Timer - testT0 >= 20 Then
-                    stMsg$ = "FAIL 6d-e-timeout"
-                    Gosub STLog
-                    stMsg$ = "SELFTEST FAIL"
-                    Gosub STLog
-                    ShutdownSound
-                    End
-                End If
+                ' --- 6d-e (MAPS V2): citadel01 without keys: the exit is open, the vault is not ---
+                mapFile$ = "maps/citadel01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub ExitProbe
+                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                c25north = 0
+                For c25y = 0 To mapH - 1: For c25x = 0 To mapW - 1
+                    If OpenCell%(c25x, c25y) And bfsD(c25x, c25y) < 0 Then c25north = c25north + 1
+                Next c25x: Next c25y
+                If epBad$ <> "" Or c25north < 4 Then stMsg$ = "FAIL 6d-e-keyless" + epBad$ + " vault=" + Str$(c25north): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 6d-e-keyless-exit (citadel01, every door shut: exit " + LTrim$(Str$(epDist)) + " steps from S; " + LTrim$(Str$(c25north)) + " vault cells stay locked)"
+                Gosub STLog
+                testFlag = 4: testT0 = Timer: c25j = 0: c25t = Timer
             End If
             If testFlag = 4 Then
                 ' --- 6d-f: SCORE-MODELL — 3-banors temp-kampanj: lvlScore per segment,
@@ -18848,65 +19436,18 @@ SelftestDrive:
                 stMsg$ = "FAIL 14c-key-sprite timeout state=" + state$
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 92   ' 0.3.0-a chain probe: L3 = one 2-step chain (b -> door '1'(39,29) -> s -> door
-                  ' '2'(46,29) -> weapon f(49,29)); L5 = one 2-step chain (s(48,48) -> door '2'(36,20)
-                  ' -> g(15,15) -> doors '3'(27,32/33) -> weapon c(35,35)); maps 1/2/4 carry no lock
-                  ' chars beyond today's; BFS proves the chain link ORDER (each key reachable only
-                  ' after its door opens)
+        Case 92   ' MAPS V2 14d-key-vaults: in the citadel keys open OPTIONAL vaults only. On all five
+                  ' maps the exit, every key and every enemy are reachable with all doors shut, and
+                  ' with the doors open no cell is sealed (ExitProbe).
             If testFlag = 0 Then
                 c92ok = 0
-                ' --- static char counts from the shipped map files ---
-                c92maps$(0) = "maps/citadel01.map": c92maps$(1) = "maps/citadel02.map": c92maps$(2) = "maps/citadel03.map"
-                c92maps$(3) = "maps/citadel04.map": c92maps$(4) = "maps/citadel05.map"
-                ' expected lock-door counts per map: '1'/'2'/'3'
-                ' L1: 3x'1' + b; L2: 3x'2' + s; L3: 1x'1' + 1x'2' + b + s + f; L4: none; L5: 1x'2' + 2x'3' + s + g + c
-                For c92i = 0 To 4
-                    mapFile$ = c92maps$(c92i): Gosub LoadMapAuto
-                    c92d1 = 0: c92d2 = 0: c92d3 = 0: c92b1 = 0: c92b2 = 0: c92b3 = 0: c92wpN(c92i) = 0
-                    For c89j = 0 To srcN - 1
-                        For c92x = 1 To Len(mapSrc$(c89j))
-                            c92c$ = Mid$(mapSrc$(c89j), c92x, 1)
-                            If c92c$ = "1" Then c92d1 = c92d1 + 1
-                            If c92c$ = "2" Then c92d2 = c92d2 + 1
-                            If c92c$ = "3" Then c92d3 = c92d3 + 1
-                            If c92c$ = "b" Then c92b1 = c92b1 + 1
-                            If c92c$ = "s" Then c92b2 = c92b2 + 1
-                            If c92c$ = "g" Then c92b3 = c92b3 + 1
-                            If c92c$ = "y" Or c92c$ = "m" Or c92c$ = "f" Or c92c$ = "k" Or c92c$ = "c" Then c92wpN(c92i) = c92wpN(c92i) + 1
-                        Next c92x
-                    Next c89j
-                    If c92i = 0 And c92d1 = 3 And c92d2 = 0 And c92d3 = 0 And c92b1 = 1 And c92b2 = 0 And c92b3 = 0 Then c92ok = c92ok + 1   ' L1 unchanged locks
-                    If c92i = 1 And c92d1 = 0 And c92d2 = 3 And c92d3 = 0 And c92b1 = 0 And c92b2 = 1 And c92b3 = 0 Then c92ok = c92ok + 1   ' L2 unchanged locks
-                    If c92i = 2 And c92d1 = 1 And c92d2 = 1 And c92d3 = 0 And c92b1 = 1 And c92b2 = 1 And c92b3 = 0 Then c92ok = c92ok + 1   ' L3 chain chars
-                    If c92i = 3 And c92d1 = 0 And c92d2 = 0 And c92d3 = 0 And c92b1 = 0 And c92b2 = 0 And c92b3 = 0 Then c92ok = c92ok + 1   ' L4 no locks
-                    If c92i = 4 And c92d1 = 0 And c92d2 = 1 And c92d3 = 2 And c92b1 = 0 And c92b2 = 1 And c92b3 = 1 Then c92ok = c92ok + 1   ' L5 chain chars
+                For c92i = 1 To 5
+                    mapFile$ = "maps/citadel0" + LTrim$(Str$(c92i)) + ".map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    Gosub ExitProbe
+                    If epBad$ = "" Then c92ok = c92ok + 1 Else stMsg$ = "14d-key-vaults " + mapFile$ + epBad$: Gosub STLog
                 Next c92i
-                ' --- BFS chain-order proof on L3 ---
-                mapFile$ = "maps/citadel03.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                c92b1 = bfsD(20, 30)   ' bronze key reachable with ALL doors closed
-                c92b2 = bfsD(42, 29)   ' silver key behind door '1' -> unreachable now
-                If c92b1 >= 0 And c92b2 < 0 Then c92ok = c92ok + 1
-                doorOpen%(39, 29) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                c92b2 = bfsD(42, 29)   ' after opening '1': silver key reachable
-                c92b3 = bfsD(49, 29)   ' weapon still behind '2'
-                If c92b2 >= 0 And c92b3 < 0 Then c92ok = c92ok + 1
-                doorOpen%(45, 29) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                If bfsD(49, 29) >= 0 Then c92ok = c92ok + 1   ' after opening '2' at (45,29): weapon reachable
-                ' --- BFS chain-order proof on L5 ---
-                mapFile$ = "maps/citadel05.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                c92b1 = bfsD(48, 48)   ' silver key in the open
-                c92b2 = bfsD(15, 15)   ' gold key behind door '2'
-                If c92b1 >= 0 And c92b2 < 0 Then c92ok = c92ok + 1
-                doorOpen%(36, 20) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                c92b2 = bfsD(15, 15)
-                c92b3 = bfsD(35, 35)   ' weapon in sanctum still behind '3'
-                If c92b2 >= 0 And c92b3 < 0 Then c92ok = c92ok + 1
-                doorOpen%(27, 32) = 1: doorOpen%(27, 33) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                If bfsD(35, 35) >= 0 Then c92ok = c92ok + 1
-                If c92ok = 11 Then
-                    stMsg$ = "PASS 14d-key-chains (L3: 1x'1'@39,29+1x'2'@45,29+b+s+f, BFS order b->open1->s->open2->f OK; L5: 1x'2'@36,20+2x'3'+s+g+c, BFS order s->open2->g->open3->c OK; L1/L2/L4 lock chars unchanged)"
+                If c92ok = 5 Then
+                    stMsg$ = "PASS 14d-key-vaults (citadel01-05: exit, keys and enemies reachable with every door shut; doors open: no sealed cell)"
                     Gosub STLog
                     ' chain end: 92 -> 93 (0.3.0-b light-engine probes follow)
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -18931,7 +19472,7 @@ SelftestDrive:
                     state$ = "playing"
                     testPhase = 93: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 14d-key-chains ok=" + Str$(c92ok) + "/11"
+                    stMsg$ = "FAIL 14d-key-vaults ok=" + Str$(c92ok) + "/5"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
@@ -19961,209 +20502,48 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 113  ' 0.3.0-e 18a-forest-parse-table (0.3.0-e.1 Table D): forest01-05 through the REAL
-                  ' LoadMapAuto/ParseMap path: 64x64, sealed border, exactly one S in the southern
-                  ' third (row >= 32), mapBadN = 0, ONLY the whitelisted forest chars, raw-file
-                  ' enemy/ammo/medkit/light/key/door/weapon counts equal the 0.3.0-e.1 target table
-                  ' exactly (maps 1-4 KEYLESS: zero key + zero door chars; map 5: b x1 + '1' x2,
-                  ' forest05 enemies == EN_MAX), ammo char count <= 10 (spawn-pool cap),
-                  ' spEnN/spAmN/spLtN/spWpN/spKeyN all consistent.
+        Case 113  ' MAPS V2 18a-forest-parse: forest01-05 through the REAL LoadMapAuto/ParseMap path
+                  ' against the locked map table (roster, solids, path length, exit) — MapCheck.
             If testFlag = 0 Then
-                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
-                ' 0.3.0-e.1 card target table (Table D): W / R / P = wolves / bears / patrols
-                c113eW(0) = 4: c113eW(1) = 10: c113eW(2) = 12: c113eW(3) = 10: c113eW(4) = 12
-                c113eR(0) = 0: c113eR(1) = 1: c113eR(2) = 0: c113eR(3) = 1: c113eR(4) = 2
-                c113eP(0) = 0: c113eP(1) = 1: c113eP(2) = 1: c113eP(3) = 2: c113eP(4) = 2
-                c113q(0) = 2: c113q(1) = 4: c113q(2) = 4: c113q(3) = 4: c113q(4) = 5       ' bolt pickups 'q'
-                c113mN(0) = 1: c113mN(1) = 2: c113mN(2) = 2: c113mN(3) = 2: c113mN(4) = 3   ' medkits 'M'
-                c113pN(0) = 1: c113pN(1) = 2: c113pN(2) = 1: c113pN(3) = 1: c113pN(4) = 1   ' fire pools 'p'
-                c113wN(0) = 0: c113wN(1) = 0: c113wN(2) = 0: c113wN(3) = 0: c113wN(4) = 1   ' lit window 'w' (cabin, map 5)
-                c113aN(0) = 0: c113aN(1) = 0: c113aN(2) = 0: c113aN(3) = 0: c113aN(4) = 2   ' musket balls 'A' (map 5 only)
-                c113wpM(0) = 0: c113wpM(1) = 0: c113wpM(2) = 0: c113wpM(3) = 0: c113wpM(4) = 1 ' musket pickup 'm' (map 5 cabin)
-                c113wpX(0) = 1: c113wpX(1) = 0: c113wpX(2) = 0: c113wpX(3) = 0: c113wpX(4) = 0 ' crossbow 'x' (map 1 main path)
-                ' 0.3.0-e.1 Table C: maps 1-4 are KEYLESS (zero key chars, zero door chars); only map 5 keeps the 'b'+'1' chain
-                c113door(0) = 0: c113door(1) = 0: c113door(2) = 0: c113door(3) = 0: c113door(4) = 2   ' door cells '1' (map 5 gate only)
-                c113key(0) = 0: c113key(1) = 0: c113key(2) = 0: c113key(3) = 0: c113key(4) = 1     ' bronze key 'b' (map 5 only)
-                c113ok = 0
-                For c113i = 0 To 4
-                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto
-                    c113bad = 0
-                    If loadFatal = 1 Or mapValid = 0 Or mapW <> 64 Or mapH <> 64 Or nStartS <> 1 Or mapBadN <> 0 Then c113bad = 1
-                    If mapRow$(0) <> String$(64, "#") Or mapRow$(63) <> String$(64, "#") Then c113bad = 1
-                    For c113y = 0 To 63
-                        If CellAt$(0, c113y) <> "#" Or CellAt$(63, c113y) <> "#" Then c113bad = 1
-                    Next c113y
-                    If plStartY < 32 Then c113bad = 1   ' S in the southern third -> start faces the map interior
-                    ' raw-file char census + whitelist (only the forest chars may appear)
-                    c113zone = 0: c113zone2 = 0: c113sol = 0: c113amN = 0: c113enN = 0: c113n = 0: c113openN = 0
-                    c113keys = 0: c113doors = 0
-                    For c113j = 0 To srcN - 1
-                        For c113x = 1 To Len(mapSrc$(c113j))
-                            c113c$ = Mid$(mapSrc$(c113j), c113x, 1)
-                            If InStr("#.SWRPMAb1dpwqxm", c113c$) = 0 Then c113bad = 1   ' whitelist: no Danish/silver/gold/other chars
-                            If c113c$ = "W" Then c113zone = c113zone + 1
-                            If c113c$ = "R" Then c113zone2 = c113zone2 + 1
-                            If c113c$ = "P" Then c113sol = c113sol + 1
-                            If c113c$ = "q" Then c113amN = c113amN + 1
-                            If c113c$ = "A" Then c113enN = c113enN + 1
-                            If c113c$ = "M" Then c113n = c113n + 1
-                            If c113c$ = "p" Then c113openN = c113openN + 1
-                            If c113c$ = "w" Then c113keys = c113keys + 100
-                            If c113c$ = "m" Then c113keys = c113keys + 10
-                            If c113c$ = "x" Then c113keys = c113keys + 1
-                            If c113c$ = "b" Then c113doors = c113doors + 10
-                            If c113c$ = "1" Then c113doors = c113doors + 1
-                        Next c113x
-                    Next c113j
-                    If c113zone <> c113eW(c113i) Then c113bad = 1
-                    If c113zone2 <> c113eR(c113i) Then c113bad = 1
-                    If c113sol <> c113eP(c113i) Then c113bad = 1
-                    If c113amN <> c113q(c113i) Then c113bad = 1
-                    If c113n <> c113mN(c113i) Then c113bad = 1
-                    If c113openN <> c113pN(c113i) Then c113bad = 1
-                    If c113keys \ 100 <> c113wN(c113i) Then c113bad = 1
-                    If (c113keys \ 10) Mod 10 <> c113wpM(c113i) Then c113bad = 1
-                    If c113keys Mod 10 <> c113wpX(c113i) Then c113bad = 1
-                    If c113enN <> c113aN(c113i) Then c113bad = 1
-                    If c113doors \ 10 <> c113key(c113i) Then c113bad = 1   ' bronze key 'b' cells (map 5 only)
-                    If c113doors Mod 10 <> c113door(c113i) Then c113bad = 1   ' '1' door cells (map 5 gate only)
-                    If c113amN + c113enN > 10 Then c113bad = 1   ' ammo spawn-pool cap (q + A both count)
-                    ' spawn lists after ParseMap agree with the raw counts
-                    If spEnN <> c113eW(c113i) + c113eR(c113i) + c113eP(c113i) Then c113bad = 1
-                    If spAmN <> c113amN + c113enN Then c113bad = 1
-                    If spLtN <> c113pN(c113i) + c113wN(c113i) Then c113bad = 1
-                    If spWpN <> c113wpM(c113i) + c113wpX(c113i) Then c113bad = 1
-                    If spKeyN <> c113key(c113i) Then c113bad = 1   ' 0.3.0-e.1: maps 1-4 have NO keys at all
-                    If c113key(c113i) = 1 And spKeyT(0) <> 1 Then c113bad = 1
-                    If c113i = 4 And spEnN <> EN_MAX Then c113bad = 1   ' forest05 declares EXACTLY 16 enemies == the pool cap
-                    If c113bad = 0 Then
-                        c113ok = c113ok + 1
-                        stMsg$ = "FOREST-AUDIT L" + LTrim$(Str$(c113i + 1)) + " " + c113f$(c113i) + ": W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " w=" + Str$(c113keys \ 100) + " m=" + Str$((c113keys \ 10) Mod 10) + " x=" + Str$(c113keys Mod 10) + " b=" + Str$(c113doors \ 10) + " doors1=" + Str$(c113doors Mod 10)
-                        Gosub STLog
-                    Else
-                        stMsg$ = "FAIL 18a-forest-parse " + c113f$(c113i) + " bad=" + Str$(c113bad) + " W/R/P=" + Str$(c113zone) + "/" + Str$(c113zone2) + "/" + Str$(c113sol) + " q=" + Str$(c113amN) + " A=" + Str$(c113enN) + " M=" + Str$(c113n) + " p=" + Str$(c113openN) + " spEnN=" + Str$(spEnN) + " spAmN=" + Str$(spAmN) + " spLtN=" + Str$(spLtN) + " spWpN=" + Str$(spWpN) + " spKeyN=" + Str$(spKeyN)
-                        Gosub STLog
-                        stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                    End If
-                Next c113i
-                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
-                If c113ok = 5 Then
-                    stMsg$ = "PASS 18a-forest-parse-table (forest01-05 via LoadMapAuto: 64x64, sealed border, 1 S with row>=32, mapBadN=0, whitelist-only chars, exact 0.3.0-e.1 Table D counts W/R/P + q/M/p/w/A/m/x per map, maps 1-4 keyless (0 keys 0 doors), map 5 b x1 + '1' x2 + 16 enemies == EN_MAX, ammo chars <= 10, spawn lists consistent)"
-                    Gosub STLog
-                    testPhase = 114: testT0 = Timer: testFlag = 0
-                Else
-                    stMsg$ = "FAIL 18a-forest-parse-table ok=" + Str$(c113ok) + "/5"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
+                Gosub MapTableRead
+                For mpi = 0 To 4
+                    gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst: lvlIdx = mpi
+                    mapFile$ = "maps/" + mpFile$(mpi) + ".map": Gosub LoadMapAuto
+                    c113eW(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "W") + 1, 2))
+                    c113eR(mpi) = 0: If InStr(mpRost$(mpi), "R") Then c113eR(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "R") + 1, 2))
+                    c113eP(mpi) = 0: If InStr(mpRost$(mpi), "P") Then c113eP(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "P") + 1, 2))
+                    Gosub MapCheck
+                    If mpBad$ <> "" Then stMsg$ = "FAIL 18a-forest-parse " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "FOREST-AUDIT " + mpFile$(mpi) + ": W/R/P=" + Str$(c113eW(mpi)) + "/" + Str$(c113eR(mpi)) + "/" + Str$(c113eP(mpi)) + " path=" + Str$(mpPath(mpi)): Gosub STLog
+                Next mpi
+                gameMode$ = "selftest": mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                stMsg$ = "PASS 18a-forest-parse-table (forest01-05 match the locked table; act 1 has few enemies, in packs on the path)"
+                Gosub STLog
+                testPhase = 114: testT0 = Timer: testFlag = 0
             End If
-        Case 114  ' 0.3.0-e.1 18b-forest-chain-topology: the locked-zone probe runs on forest05 ONLY
-                  ' (Table C): gate row y=33 all '#' with the 2-wide '1' at (31,33)+(32,33); BFS with
-                  ' ALL doors closed — the 'b' key is reachable and ZERO cells of the locked zone
-                  ' (north of y=33) are reachable; with the gate open the WHOLE locked zone is
-                  ' reachable; the 'm' musket + 'A' ammo sit inside the locked zone (unreachable
-                  ' closed, reachable open). forest01-04 assert "no locked zone exists": zero door
-                  ' cells in the parsed grid, spKeyN = 0, and BFS from S reaches EVERY open cell
-                  ' (open exploration, no unreachable pockets). forest01: the 'x' crossbow is
-                  ' reachable with all doors closed (the maps are keyless — trivially true, kept
-                  ' as a regression guard).
+        Case 114  ' MAPS V2 18b-cabin: forest05 has the hunter's cabin beside the main path: a door 'd',
+                  ' log walls, a lit window, a plank floor and a wooden roof instead of the open sky, a
+                  ' fire burning inside. The forest around it keeps bark, earth and sky.
             If testFlag = 0 Then
-                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
-                c113i = 0: c113ok = 0
-                testFlag = 1: testT0 = Timer
-            End If
-            If testFlag = 1 Then
-                If c113i > 4 Then
-                    If c113ok = 5 Then
-                        stMsg$ = "PASS 18b-forest-chain-topology (0.3.0-e.1: forest01-04 keyless — 0 door cells, spKeyN=0, BFS from S reaches EVERY open cell; forest05 chain: gate '1' at (31,33)+(32,33), key b reachable closed + 0 zone cells reachable closed, whole zone reachable open, m+A inside the locked zone; forest01 x reachable)"
-                        Gosub STLog
-                        testPhase = 115: testT0 = Timer: testFlag = 0
-                    Else
-                        stMsg$ = "FAIL 18b-forest-chain ok=" + Str$(c113ok) + "/5"
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                    End If
-                Else
-                    mapFile$ = c113f$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' all doors closed, no keys picked up
-                    c113bad = 0
-                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                    If c113i < 4 Then
-                        ' KEYLESS (Table C): no locked zone may exist — no door chars, no keys,
-                        ' and the whole map must be BFS-reachable from S
-                        c113nd = 0
-                        For c113y = 0 To mapH - 1
-                            For c113x = 0 To mapW - 1
-                                c113c$ = CellAt$(c113x, c113y)
-                                If c113c$ = "d" Or c113c$ = "1" Or c113c$ = "2" Or c113c$ = "3" Then c113nd = c113nd + 1
-                            Next c113x
-                        Next c113y
-                        If c113nd <> 0 Or spKeyN <> 0 Then c113bad = 1   ' no locked zone exists
-                        c113un = 0: c113openN = 0
-                        For c113y = 0 To mapH - 1
-                            For c113x = 0 To mapW - 1
-                                If OpenCell%(c113x, c113y) Then
-                                    c113openN = c113openN + 1
-                                    If bfsD(c113x, c113y) < 0 Then c113un = c113un + 1   ' unreachable pocket
-                                End If
-                            Next c113x
-                        Next c113y
-                        If c113un <> 0 Then c113bad = 1   ' whole map reachable from S
-                        If c113i = 0 Then
-                            For c113j = 0 To spWpN - 1
-                                If spWpT(c113j) = WP_CROSSBOW Then
-                                    If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' forest01: crossbow reachable, no doors
-                                End If
-                            Next c113j
-                        End If
-                    Else
-                        ' forest05: the chain probe (the 6d-e pattern)
-                        If CellAt$(31, 33) <> "1" Or CellAt$(32, 33) <> "1" Then c113bad = 1   ' the 2-wide bronze gate
-                        c113zone = 0: c113openN = 0
-                        For c113y = 0 To mapH - 1
-                            For c113x = 0 To mapW - 1
-                                If c113y < 33 And OpenCell%(c113x, c113y) Then c113openN = c113openN + 1
-                                If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone = c113zone + 1
-                            Next c113x
-                        Next c113y
-                        If c113zone <> 0 Then c113bad = 1   ' locked zone fully sealed with doors closed
-                        If bfsD(spKeyX(0), spKeyY(0)) < 0 Then c113bad = 1   ' key 'b' reachable WITHOUT any door
-                        For c113j = 0 To spWpN - 1
-                            If spWpT(c113j) = WP_MUSKET Then
-                                If bfsD(spWpX(c113j), spWpY(c113j)) >= 0 Then c113bad = 1   ' forest05: musket inside the locked zone
-                            End If
-                        Next c113j
-                        For c113j = 0 To spAmN - 1
-                            If spAmT(c113j) = 1 Then
-                                If bfsD(spAmX(c113j), spAmY(c113j)) >= 0 Then c113bad = 1   ' forest05: 'A' ammo inside the locked zone
-                            End If
-                        Next c113j
-                        ' open the gate -> the whole locked zone becomes reachable
-                        doorOpen%(31, 33) = 1: doorOpen%(32, 33) = 1
-                        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                        c113zone2 = 0
-                        For c113y = 0 To mapH - 1
-                            For c113x = 0 To mapW - 1
-                                If c113y < 33 And bfsD(c113x, c113y) >= 0 Then c113zone2 = c113zone2 + 1
-                            Next c113x
-                        Next c113y
-                        If c113zone2 <> c113openN Then c113bad = 1   ' whole locked zone reachable after the gate opens
-                        For c113j = 0 To spWpN - 1
-                            If spWpT(c113j) = WP_MUSKET Then
-                                If bfsD(spWpX(c113j), spWpY(c113j)) < 0 Then c113bad = 1   ' musket reachable after the gate
-                            End If
-                        Next c113j
-                        For c113j = 0 To spAmN - 1
-                            If spAmT(c113j) = 1 Then
-                                If bfsD(spAmX(c113j), spAmY(c113j)) < 0 Then c113bad = 1   ' 'A' reachable after the gate
-                            End If
-                        Next c113j
-                        doorOpen%(31, 33) = 0: doorOpen%(32, 33) = 0
-                    End If
-                    If c113bad = 0 Then c113ok = c113ok + 1
-                    If c113bad = 1 Then
-                        stMsg$ = "FAIL 18b-forest-chain " + c113f$(c113i) + " zoneClosed=" + Str$(c113zone) + " zoneOpen=" + Str$(c113zone2) + "/" + Str$(c113openN) + " unreach=" + Str$(c113un) + " doors=" + Str$(c113nd) + " spKeyN=" + Str$(spKeyN)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                    End If
-                    c113i = c113i + 1
-                End If
+                mapFile$ = "maps/forest05.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                Gosub ExitProbe
+                mpx2 = -1: mpn = 0: mpk = 0: mpj = 0
+                For mpy = 1 To 62: For mpx = 1 To 62
+                    If CellAt$(mpx, mpy) = "d" And mtName$(znWall(znMap%(mpx, mpy))) = "LOG WALL" Then mpx2 = mpx: mpy2 = mpy
+                    If OpenCell%(mpx, mpy) And mtName$(znFl(znMap%(mpx, mpy))) = "CABIN PLANKS" And mtName$(znCe(znMap%(mpx, mpy))) = "CABIN ROOF" Then mpn = mpn + 1
+                    If CellAt$(mpx, mpy) = "#" And mtName$(znWall(znMap%(mpx, mpy))) = "LOG WINDOW" Then mpk = mpk + 1
+                Next mpx: Next mpy
+                For mpi = 0 To spLtN - 1
+                    If spLT(mpi) = LT_FIRE And mtName$(znFl(znMap%(spLX(mpi), spLY(mpi)))) = "CABIN PLANKS" Then mpj = mpj + 1
+                Next mpi
+                If mpx2 < 0 Or mpn < 12 Or mpk < 2 Or mpj < 1 Then epBad$ = epBad$ + " cabin door=" + Str$(mpx2) + " floor=" + Str$(mpn) + " windows=" + Str$(mpk) + " fires=" + Str$(mpj)
+                mpi = znMap%(plStartX, plStartY)
+                If mtName$(znWall(mpi)) <> "BARK" Or mtName$(znFl(mpi)) <> "EARTH AND MOSS" Or mtName$(znCe(mpi)) <> "OPEN SKY" Then epBad$ = epBad$ + " forest-material"
+                If epBad$ <> "" Then stMsg$ = "FAIL 18b-cabin" + epBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 18b-cabin (forest05 cabin door (" + LTrim$(Str$(mpx2)) + "," + LTrim$(Str$(mpy2)) + "), " + LTrim$(Str$(mpn)) + " plank cells under a roof, " + LTrim$(Str$(mpk)) + " lit windows, fire inside)"
+                Gosub STLog
+                mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                testPhase = 115: testT0 = Timer: testFlag = 0
             End If
         Case 115  ' 0.3.0-e 18c-forest-roster-live: on every forest level (real campaign load path) the
                   ' ONLY enemy types that may ever exist are the map-declared W/R/P — across waves AND
@@ -20175,6 +20555,12 @@ SelftestDrive:
                     stMsg$ = "FAIL 18c lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
+                Gosub MapTableRead
+                For mpi = 0 To 4
+                    c113eW(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "W") + 1, 2))
+                    c113eR(mpi) = 0: If InStr(mpRost$(mpi), "R") Then c113eR(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "R") + 1, 2))
+                    c113eP(mpi) = 0: If InStr(mpRost$(mpi), "P") Then c113eP(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "P") + 1, 2))
+                Next mpi
                 c113i = 0: c113ok = 0: c113bad = 0
                 testFlag = 1: testT0 = Timer
             End If
@@ -20185,7 +20571,6 @@ SelftestDrive:
                     mapFile$ = lvlFile$(c113i): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     If lvlProf <> PROFILE_FOREST Or areaProfile <> PROFILE_FOREST Then c113bad = c113bad + 1
                     c113enN = c113eW(c113i) + c113eR(c113i) + c113eP(c113i)
-                    If c113i = 4 And c113enN <> EN_MAX Then c113bad = c113bad + 1   ' 0.3.0-e.1: forest05 declares EXACTLY 16 enemies == the pool cap
                     For c113j = 0 To 2   ' three waves
                         waveNo = c113j: Gosub SpawnEnemies
                         c113alive = 0
@@ -20217,7 +20602,7 @@ SelftestDrive:
                     End If
                     c113i = c113i + 1
                 Else
-                    ' (b) sampled playing frames on forest03 (12 wolves + 1 patrol, 0.3.0-e.1 Table D): no Danish type ever
+                    ' (b) sampled playing frames on forest03 (wolves only): no Danish type ever
                     lvlIdx = 2: mapFile$ = lvlFile$(2): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     waveNo = 0: Gosub SpawnEnemies
                     gameMode$ = "arena"   ' win trigger disarmed while sampling
@@ -20593,11 +20978,9 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 120  ' 0.3.0-e.1 19b-density: ALL FIVE forest maps are HALF-DENSE — solid cells >= 18%
+        Case 120  ' MAPS V2 19b-density: the forest is solid wood with a beaten path cut through it — solid cells >= 60%
                   ' of the 64x64 grid, measured on the PARSED map via Solid% (the single
-                  ' collision/render query). Geometry = clustered tree stands (3x3..5x5) with
-                  ' clearings between them — a tree labyrinth, not a uniform grid, not an open
-                  ' field (the feel is judged by the captain's eye on the moonlight dump).
+                  ' collision/render query).
             If testFlag = 0 Then
                 c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
                 c119ok = 0: c119min! = 99
@@ -20613,7 +20996,7 @@ SelftestDrive:
                     Next c119y
                     c119frac! = c119solid / (mapW * mapH)
                     If c119frac! < c119min! Then c119min! = c119frac!
-                    If c119frac! < 0.18 Then c119bad = 1
+                    If c119frac! < 0.6 Then c119bad = 1
                     If c119bad = 0 Then c119ok = c119ok + 1
                     If c119bad = 1 Then
                         stMsg$ = "FAIL 19b-density " + c113f$(c119i) + " frac=" + LTrim$(Str$(c119frac!)) + " solid=" + Str$(c119solid)
@@ -20622,7 +21005,7 @@ SelftestDrive:
                 Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 If c119ok = 5 Then
-                    stMsg$ = "PASS 19b-density (all five forest maps: solid fraction >= 0.18 of 64x64 after ParseMap; min=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + ")"
+                    stMsg$ = "PASS 19b-density (all five forest maps: solid fraction >= 0.6 of 64x64 after ParseMap; min=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + ")"
                     Gosub STLog
                     testPhase = 121: testT0 = Timer: testFlag = 0
                 Else
@@ -20630,76 +21013,56 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 121  ' 0.3.0-e.1 19c-spread: at spawn the wolves occupy >= 2 distinct quadrants
-                  ' (quadrant = a 32x32 quarter of the 64x64 map) on EVERY forest map — the packs
-                  ' hunt across the map; no single corner holds all the wolves.
+        Case 121  ' MAPS V2 19c-spread: the encounters are spread along the walk: on every forest map
+                  ' the first enemy is more than 12 steps from S and the last one at least 30 steps later.
             If testFlag = 0 Then
-                c113f$(0) = "maps/forest01.map": c113f$(1) = "maps/forest02.map": c113f$(2) = "maps/forest03.map": c113f$(3) = "maps/forest04.map": c113f$(4) = "maps/forest05.map"
-                c119ok = 0
-                For c119i = 0 To 4
-                    mapFile$ = c113f$(c119i): Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                    c119bad = 0: c119qN = 0
-                    For c119q = 0 To 3   ' quadrant q = (x\32) + (y\32)*2
-                        c119hit = 0
-                        For c119j = 0 To spEnN - 1
-                            If spEnT(c119j) = ET_WOLF Then
-                                If (spEnX(c119j) \ 32) + (spEnY(c119j) \ 32) * 2 = c119q Then c119hit = 1
-                            End If
-                        Next c119j
-                        If c119hit = 1 Then c119qN = c119qN + 1
-                    Next c119q
-                    If c119qN < 2 And c119i > 0 Then c119bad = 1   ' 0.4.0: forest01 has 4 wolves = one pack (clusters of 3-6)
-                    If c119bad = 0 Then c119ok = c119ok + 1
-                    If c119bad = 1 Then
-                        stMsg$ = "FAIL 19c-spread " + c113f$(c119i) + " quadrants=" + Str$(c119qN)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                    End If
+                For c119i = 1 To 5
+                    mapFile$ = "maps/forest0" + LTrim$(Str$(c119i)) + ".map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    mpk = 9999: mpn = 0
+                    For c119j = 0 To spEnN - 1
+                        c119d = bfsD(spEnX(c119j), spEnY(c119j))
+                        If c119d < mpk Then mpk = c119d
+                        If c119d > mpn Then mpn = c119d
+                    Next c119j
+                    If mpk <= 12 Or mpn - mpk < 30 Then stMsg$ = "FAIL 19c-spread " + mapFile$ + " first=" + Str$(mpk) + " last=" + Str$(mpn): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                If c119ok = 5 Then
-                    stMsg$ = "PASS 19c-spread (every forest map: wolf spawn cells occupy >= 2 distinct 32x32 quadrants — packs hunt across the map)"
-                    Gosub STLog
-                    testPhase = 122: testT0 = Timer: testFlag = 0
-                Else
-                    stMsg$ = "FAIL 19c-spread ok=" + Str$(c119ok) + "/5"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
+                stMsg$ = "PASS 19c-spread (every forest map: first enemy > 12 steps from S, encounters spread over >= 30 steps)"
+                Gosub STLog
+                testPhase = 122: testT0 = Timer: testFlag = 0
             End If
-        Case 122  ' 0.3.0-e.1 19d-crossbow: forest01's single 'x' HUNTING CROSSBOW sits ON the main
-                  ' path toward the arena: BFS path distance S->'x' within [15,30] cells (a real
-                  ' walkable distance — never at the start, never hidden behind anything), the
-                  ' cell reachable with no doors (the map is keyless), and sitting in a clearing:
-                  ' >= 6 open floor cells in its 5x5 neighborhood (telegraphed, visible approach).
+        Case 122  ' MAPS V2 19d-crossbow: forest01 AND forest02 carry the crossbow 'x' on the main path
+                  ' (at most one cell beside the shortest walk S -> X) before EVERY enemy: whoever
+                  ' walks the path of level 2 holds the crossbow when the bear comes.
             If testFlag = 0 Then
-                mapFile$ = "maps/forest01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                c119bad = 0: c119xw = -1
-                For c119j = 0 To spWpN - 1
-                    If spWpT(c119j) = WP_CROSSBOW Then c119xw = c119j
-                Next c119j
-                If c119xw < 0 Then c119bad = 1
-                If c119xw >= 0 Then
+                c119bad$ = ""
+                For c119i = 1 To 2
+                    mapFile$ = "maps/forest0" + LTrim$(Str$(c119i)) + ".map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    bfsTX = exX: bfsTY = exY: Gosub BFSCompute
+                    For c22y = 0 To 63: For c22x = 0 To 63: c22wd(c22x, c22y) = bfsD(c22x, c22y): Next c22x: Next c22y
                     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+                    c119xw = -1
+                    For c119j = 0 To spWpN - 1
+                        If spWpT(c119j) = WP_CROSSBOW Then c119xw = c119j
+                    Next c119j
+                    If c119xw < 0 Then stMsg$ = "FAIL 19d-crossbow none on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     c119d = bfsD(spWpX(c119xw), spWpY(c119xw))
-                    If c119d < 15 Or c119d > 30 Then c119bad = 1   ' implies reachable (bfsD >= 0) + the walk window
-                    c119open5 = 0
-                    For c119y = spWpY(c119xw) - 2 To spWpY(c119xw) + 2
-                        For c119x = spWpX(c119xw) - 2 To spWpX(c119xw) + 2
-                            If c119x >= 0 And c119x < mapW And c119y >= 0 And c119y < mapH Then
-                                If OpenCell%(c119x, c119y) Then c119open5 = c119open5 + 1
-                            End If
-                        Next c119x
-                    Next c119y
-                    If c119open5 < 6 Then c119bad = 1   ' the clearing
-                End If
+                    If c119d + c22wd(spWpX(c119xw), spWpY(c119xw)) > bfsD(exX, exY) + 2 Then stMsg$ = "FAIL 19d-crossbow off the path on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    mpk = 9999: mpn = 9999
+                    For c119j = 0 To spEnN - 1
+                        mpj = bfsD(spEnX(c119j), spEnY(c119j)): If mpj < mpk Then mpk = mpj
+                        If spEnT(c119j) = ET_BEAR And mpj < mpn Then mpn = mpj
+                    Next c119j
+                    If c119d >= mpk Then stMsg$ = "FAIL 19d-crossbow " + mapFile$ + " x at " + Str$(c119d) + ", first enemy at " + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    c119bad$ = c119bad$ + mapFile$ + ": 'x' (" + LTrim$(Str$(spWpX(c119xw))) + "," + LTrim$(Str$(spWpY(c119xw))) + ") at step " + LTrim$(Str$(c119d)) + ", first enemy at step " + LTrim$(Str$(mpk))
+                    If mpn < 9999 Then c119bad$ = c119bad$ + ", bear at step " + LTrim$(Str$(mpn))
+                    c119bad$ = c119bad$ + "; "
+                Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                If c119bad = 0 Then
-                    stMsg$ = "PASS 19d-crossbow (forest01 'x' at BFS dist " + Str$(c119d) + " from S, within [15,30], reachable keyless, " + Str$(c119open5) + " open cells in its 5x5 — a clearing on the main path)"
-                    Gosub STLog
-                    testPhase = 123: testT0 = Timer: testFlag = 0
-                Else
-                    stMsg$ = "FAIL 19d-crossbow xw=" + Str$(c119xw) + " dist=" + Str$(c119d) + " open5=" + Str$(c119open5)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
+                stMsg$ = "PASS 19d-crossbow (" + c119bad$ + "on the main path)"
+                Gosub STLog
+                testPhase = 123: testT0 = Timer: testFlag = 0
             End If
         Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.45 across ALL
                   ' cells of forest01-05 (effective light =
@@ -20924,25 +21287,25 @@ SelftestDrive:
                 mpi = testFlag: lvlIdx = mpi: mapFile$ = lvlFile$(mpi): Gosub LoadMapAuto
                 Gosub MapCheck
                 If mpBad$ <> "" Then stMsg$ = "FAIL 20b-map " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ", enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the walk line " + LTrim$(Str$(mpT2)) + ", longest run " + LTrim$(Str$(mpBest)) + ")"
+                stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (main path " + LTrim$(Str$(epDist)) + " steps, exit open, enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the path " + LTrim$(Str$(mpT2)) + ", solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ")"
                 Gosub STLog
                 testFlag = testFlag + 1: testT0 = Timer
             Else
                 mpBad$ = ""
                 For mpi = 0 To 26
                     For mpj = 0 To mpi - 1
-                        If mpAct(mpi) = mpAct(mpj) And mpAct(mpi) <> PROFILE_CITADEL Then
+                        If mpAct(mpi) = mpAct(mpj) Then
                             mpn = 0
                             For mpy = 0 To 63: For mpx = 0 To 63
-                                If mpS(mpi, mpx, mpy) > 0 And mpS(mpj, mpx, mpy) > 0 Then mpn = mpn + 1
+                                If mpS(mpi, mpx, mpy) = 0 And mpS(mpj, mpx, mpy) = 0 Then mpn = mpn + 1
                             Next mpx: Next mpy
-                            mpk = mpSolid(mpi): If mpSolid(mpj) < mpk Then mpk = mpSolid(mpj)
+                            mpk = 4096 - mpSolid(mpi): If 4096 - mpSolid(mpj) < mpk Then mpk = 4096 - mpSolid(mpj)
                             If mpn / mpk > 0.6 Then mpBad$ = mpBad$ + " " + mpFile$(mpi) + "/" + mpFile$(mpj) + ":" + Dec2$(mpn / mpk)
                         End If
                     Next mpj
                 Next mpi
                 If mpBad$ <> "" Then stMsg$ = "FAIL 20b-overlap" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                stMsg$ = "PASS 20b-overlap (no two maps of one act share more than 60% of their solid cells)"
+                stMsg$ = "PASS 20b-overlap (no two maps of one act share more than 60% of their open cells)"
                 Gosub STLog
                 testPhase = 128: testT0 = Timer: testFlag = 0
             End If
@@ -21103,17 +21466,11 @@ SelftestDrive:
                 doneScore& = 0: shotsFired = 40: dmgTaken = 12
                 lvlIdx = 25: Gosub LoadLevel: testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And state$ = "playing" Then
-                For mpi = 0 To EN_MAX - 1
-                    If enActive(mpi) Then hitE = mpi: hitDmg = 9999: Gosub EnemyTakeHit
-                Next mpi
-                hp = 100
+                hp = 100: px = exX + 0.5: py = exY + 0.5   ' MAPS V2: reaching the exit clears the level, enemies alive
             ElseIf testFlag = 1 And state$ = "result" Then
                 lvlIdx = 26: Gosub LoadLevel: testFlag = 2: testT0 = Timer
             ElseIf testFlag = 2 And state$ = "playing" Then
-                For mpi = 0 To EN_MAX - 1
-                    If enActive(mpi) Then hitE = mpi: hitDmg = 9999: Gosub EnemyTakeHit
-                Next mpi
-                hp = 100
+                hp = 100: px = exX + 0.5: py = exY + 0.5   ' MAPS V2: reaching the exit clears the level, enemies alive
             ElseIf testFlag = 2 And state$ = "victory" Then
                 testFlag = 3: testT0 = Timer
             ElseIf testFlag = 2 And state$ = "result" Then
@@ -21208,44 +21565,45 @@ DATA LABS,64,72,64,0.28,30,34,32,110,124,110
 DATA TOWER,60,66,92,0.30,24,28,44,120,130,170
 DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100
 
-' MapTableRead (0.4.0): the locked campaign table: file, display name, act, roster (char + two
-' digits each), key-chain map, ammo pickups A + q, solid cells, torches. The last two are measured
-' from the shipped files (phase 40 pins them).
+' MapTableRead (MAPS V2): the locked campaign table: file, display name, act, roster (char + two
+' digits each), length of the main path S -> X, ammo pickups A + q, solid cells (doors shut),
+' torches. Printed from the generated maps by `validate.py --table`; phases 40 and 127 pin it.
 MapTableRead:
     Restore MapTable
     For mpi = 0 To 26
-        Read mpFile$(mpi), mpName$(mpi), mpc$, mpRost$(mpi), mpChain(mpi), mpLad(mpi), mpSolid(mpi), mpTorch(mpi)
+        Read mpFile$(mpi), mpName$(mpi), mpc$, mpRost$(mpi), mpPath(mpi), mpLad(mpi), mpSolid(mpi), mpTorch(mpi)
         mpAct(mpi) = ProfileFromName%(mpc$)
     Next mpi
     Return
 MapTable:
-DATA forest01,The Forest Path,FOREST,W04x01q02M01p01,0,2,925,0
-DATA forest02,The Burned Farms,FOREST,W10R01P01q04M02p02,0,4,925,0
-DATA forest03,The Wolf Dens,FOREST,W12P01q04M02p01,0,4,925,0
-DATA forest04,The Patrol Road,FOREST,W10R01P02q04M02p01,0,4,925,0
-DATA forest05,The Hunter's Cabin,FOREST,W12R02P02q05b01102w01m01A02M03p01,1,7,925,0
-DATA sewers01,The Outfall,SEWERS,r06A03q02M01,0,5,1382,30
-DATA sewers02,The Rats' Warren,SEWERS,r08A04q02M01,0,6,1383,30
-DATA sewers03,The Silver Water,SEWERS,r10A04q02M01,0,6,1381,30
-DATA sewers04,The Old Drains,SEWERS,r12A05q02M02,0,7,1384,30
-DATA sewers05,The Waste Heap,SEWERS,r12Z01b01102A05q02M02,1,7,1376,30
-DATA labyrinth01,The Foundations,LABYRINTH,C05L04A04q02M01,0,6,1621,30
-DATA labyrinth02,The Wells,LABYRINTH,C06L05A04q02M01,0,6,1622,30
-DATA labyrinth03,The Long Dark,LABYRINTH,C06L06A05q02M02,0,7,1468,30
-DATA labyrinth04,The Drowned Vault,LABYRINTH,C05L07A05q02M02,0,7,1622,30
-DATA labyrinth05,The Lost Standard,LABYRINTH,C05L06Y01b01102A06q02M02,1,8,1453,30
-DATA citadel01,The Outskirts,CITADEL,F16,0,8,2268,18
-DATA citadel02,The Smugglers' Cellar,CITADEL,F08O05U03,0,8,2236,17
-DATA citadel03,The Outer Rampart,CITADEL,F08O04U04,0,9,2231,18
-DATA citadel04,The Moat Crossing,CITADEL,F06O05U03K02,0,9,2173,24
-DATA citadel05,The Citadel,CITADEL,F06O04U03K02G01,0,10,2244,18
-DATA hattery01,The Hattery,HATTERY,h08H01b01102A06q03M02,1,9,1212,30
-DATA labs01,The Undercroft,LABS,E06A06q03M01,0,9,1212,30
-DATA labs02,The Still Room,LABS,E08A06q03M01,0,9,1212,30
-DATA labs03,The Vivaria,LABS,E10A07q03M02,0,10,1212,30
-DATA labs04,The Calcination,LABS,E12A07q03M02,0,10,1212,30
-DATA labs05,The Specimen Chamber,LABS,E10V01b01102A07q03M02,1,10,1214,30
-DATA tower01,Uraniborg,TOWER,E06T01k01A08q02M01,0,10,1049,30
+DATA forest01,The Forest Path,FOREST,M01W03X01p06q02x01,77,2,3602,0
+DATA forest02,The Burned Farms,FOREST,M02R01W03X01p06q04x01,92,4,3497,0
+DATA forest03,The Wolf Dens,FOREST,M02W04X01p08q04,92,4,3520,0
+DATA forest04,The Patrol Road,FOREST,M02P01R01W03X01p08q04,100,4,3359,0
+DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R01W04X01b01d01m01p09q05,102,7,3305,0
+DATA sewers01,The Outfall,SEWERS,A03M01X01q02r06,88,5,3684,14
+DATA sewers02,The Rats' Warren,SEWERS,A04M01X01q02r08,107,6,3593,16
+DATA sewers03,The Silver Water,SEWERS,A04M01X01q02r10,113,6,3532,15
+DATA sewers04,The Old Drains,SEWERS,A05M02X01q02r12,129,7,3517,19
+DATA sewers05,The Waste Heap,SEWERS,102A05M02X01Z01b01q02r12,140,7,3452,20
+DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01q02,110,6,3316,17
+DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01q02,110,6,3288,18
+DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02X01q02,132,7,3270,19
+DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02X01q02,122,7,3239,17
+DATA labyrinth05,The Lost Standard,LABYRINTH,102A06C05L06M02X01Y01b01q02,115,8,3134,19
+DATA citadel01,The Outskirts,CITADEL,102A06F16M01X01b01m01q02,110,8,3321,19
+DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01q02s01,104,8,3326,18
+DATA citadel03,The Outer Rampart,CITADEL,102202A07B02C02F08M02O04U04X01b01f01k01q02s01,110,9,3198,18
+DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01q02,119,9,3257,19
+DATA citadel05,The Citadel,CITADEL,202302A08B01C01D03F06G01K02M02O04U03X01c01g01q02s01,110,10,3205,19
+DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08q03,118,9,3187,20
+DATA labs01,The Undercroft,LABS,A06E06M01X01q03,164,9,3131,25
+DATA labs02,The Still Room,LABS,A06E08M01X01q03,156,9,3138,24
+DATA labs03,The Vivaria,LABS,A07E10M02X01q03,194,10,3019,27
+DATA labs04,The Calcination,LABS,A07E12M02X01q03,194,10,3024,28
+DATA labs05,The Specimen Chamber,LABS,102A07E10M02V01X01b01q03,155,10,3094,27
+DATA tower01,Uraniborg,TOWER,A08E06M01T01X01k01q02,211,10,3455,24
+
 
 ' MpBfs (0.4.0): breadth-first walk over map mpi from the queued source cells (mpD = 0), limit
 ' mpLim; doors whose bit is set in mpShut block ('1' = 1, '2' = 2, '3' = 4).
@@ -21273,45 +21631,45 @@ MpBfs:
     Wend
     Return
 
-' MapCheck (0.4.0 phase 127): the loaded campaign map mpi against the locked rules -> mpBad$.
-' Same definitions as tools/genmaps/validate.py.
+' MapCheck (MAPS V2, phases 113 and 127): the loaded campaign map mpi against the locked rules ->
+' mpBad$. The full rule set (weapons before need, campfire chain, cabin, materials) lives in
+' tools/genmaps/validate.py; this is the part the engine has to agree with.
 MapCheck:
     mpBad$ = ""
     If mapValid = 0 Or loadFatal Or mapW <> 64 Or mapH <> 64 Or srcN <> 64 Or mapBadN <> 0 Then mpBad$ = " format": Return
     Select Case mpAct(mpi)
-        Case PROFILE_FOREST: mpWl$ = "#.SWRPMAb1pwxqmt": mpEn$ = "WRP": lpR! = 0.18: lpF! = 0.23
-        Case PROFILE_SEWERS: mpWl$ = "#.SrZMAqtb1": mpEn$ = "rZ": lpR! = 0.26: lpF! = 0.34
-        Case PROFILE_LABYRINTH: mpWl$ = "#.SCLYMAqtb1": mpEn$ = "CLY": lpR! = 0.3: lpF! = 0.4
-        Case PROFILE_HATTERY: mpWl$ = "#.ShHMAqtb1": mpEn$ = "hH": lpR! = 0.24: lpF! = 0.3
-        Case PROFILE_LABS: mpWl$ = "#.SEVMAqtb1p": mpEn$ = "EV": lpR! = 0.24: lpF! = 0.3
-        Case PROFILE_TOWER: mpWl$ = "#.SETkMAqtw": mpEn$ = "ET": lpR! = 0.2: lpF! = 0.26
-        Case Else: mpWl$ = "#.SFOUKGMABCDymfkcbsg123tq": mpEn$ = "FOUKG": lpR! = 0: lpF! = 1   ' citadel: geometry as shipped
+        Case PROFILE_FOREST: mpWl$ = "#.SXWRPMAb1dpwxqmt"
+        Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1"
+        Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1"
+        Case PROFILE_HATTERY: mpWl$ = "#.SXhHMAqtb1"
+        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtb1p"
+        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtw"
+        Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tq"
     End Select
-    ' grid, border, whitelist, one S at (32,59)
-    mpn = 0: mpk = 0: mpj = 0: mpT1 = 0
+    mpn = 0: mpk = 0: mpj = 0: mpT1 = 0: lpN = 0: lpM = 0
     For mpy = 0 To 63
         For mpx = 0 To 63
             mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
             mpS(mpi, mpx, mpy) = 0
-            If mpc$ = "#" Or mpc$ = "t" Then mpS(mpi, mpx, mpy) = 1
-            If mpc$ = "1" Then mpS(mpi, mpx, mpy) = 2
-            If mpc$ = "2" Then mpS(mpi, mpx, mpy) = 3
-            If mpc$ = "3" Then mpS(mpi, mpx, mpy) = 4
+            If InStr("#t", mpc$) Then mpS(mpi, mpx, mpy) = 1
+            If InStr("d123", mpc$) Then mpS(mpi, mpx, mpy) = 2
             If InStr(mpWl$, mpc$) = 0 Then mpBad$ = mpBad$ + " illegal:" + mpc$
             If (mpx = 0 Or mpy = 0 Or mpx = 63 Or mpy = 63) And mpc$ <> "#" Then mpBad$ = mpBad$ + " border"
-            If mpc$ = "S" Then mpk = mpk + 1: If mpx <> 32 Or mpy <> 59 Then mpBad$ = mpBad$ + " S-cell"
+            If mpc$ = "S" Then If mpx <> 32 Or mpy <> 59 Then mpBad$ = mpBad$ + " S-cell"
+            If mpc$ = "X" Then lpM = lpM + 1
             If mpS(mpi, mpx, mpy) Then mpn = mpn + 1
             If (mpS(mpi, mpx, mpy) > 0) <> (Solid%(mpx, mpy) <> 0) Then mpj = mpj + 1   ' file and engine agree on every wall
             If mpc$ = "t" Then mpT1 = mpT1 + 1
+            If mpc$ = "A" Or mpc$ = "q" Then lpN = lpN + 1
         Next mpx
     Next mpy
-    If mpk <> 1 Then mpBad$ = mpBad$ + " S-count"
+    If lpM <> 1 Then mpBad$ = mpBad$ + " exits:" + Str$(lpM)
     If mpj Then mpBad$ = mpBad$ + " engine-walls:" + Str$(mpj)
     If mpn <> mpSolid(mpi) Then mpBad$ = mpBad$ + " solids:" + Str$(mpn)
     If mpT1 <> mpTorch(mpi) Or mpT1 > 30 Then mpBad$ = mpBad$ + " torches:" + Str$(mpT1)
-    If mpn / 4096 < lpR! Or mpn / 4096 > lpF! Then mpBad$ = mpBad$ + " density"
-    ' roster: every listed char exactly, no unlisted entity char
-    lpN = 0
+    If lpN <> mpLad(mpi) Or lpN > 10 Then mpBad$ = mpBad$ + " ammo:" + Str$(lpN)
+    If spEnN > EN_MAX Then mpBad$ = mpBad$ + " EN_MAX"
+    ' roster: every entity char exactly as often as the table says
     For mpj = 1 To Len(mpWl$)
         mpc$ = Mid$(mpWl$, mpj, 1)
         If InStr("#.St", mpc$) = 0 Then
@@ -21320,134 +21678,38 @@ MapCheck:
             Next mpx: Next mpy
             mpk = 0: For mpx = 1 To Len(mpRost$(mpi)) Step 3: If Mid$(mpRost$(mpi), mpx, 1) = mpc$ Then mpk = Val(Mid$(mpRost$(mpi), mpx + 1, 2))
             Next mpx
-            If mpAct(mpi) <> PROFILE_CITADEL Or InStr(mpEn$, mpc$) > 0 Then If mpn <> mpk Then mpBad$ = mpBad$ + " roster:" + mpc$ + Str$(mpn)
-            If mpc$ = "A" Or mpc$ = "q" Then lpN = lpN + mpn
-            If InStr("bsgd123", mpc$) > 0 And mpn > 0 And mpChain(mpi) = 0 And mpAct(mpi) <> PROFILE_CITADEL Then mpBad$ = mpBad$ + " key-chars"
+            If mpn <> mpk Then mpBad$ = mpBad$ + " roster:" + mpc$ + Str$(mpn)
         End If
     Next mpj
-    If lpN <> mpLad(mpi) Or lpN > 10 Then mpBad$ = mpBad$ + " ammo:" + Str$(lpN)
-    If spEnN > EN_MAX Then mpBad$ = mpBad$ + " EN_MAX"
-    ' longest straight open run, rows and columns (doors count as solid)
-    mpBest = 0
-    For mpy = 0 To 63
-        mpRun = 0: mpk = 0
-        For mpx = 0 To 63
-            If mpS(mpi, mpx, mpy) Then mpRun = 0 Else mpRun = mpRun + 1
-            If mpS(mpi, mpy, mpx) Then mpk = 0 Else mpk = mpk + 1
-            If mpRun > mpBest Then mpBest = mpRun
-            If mpk > mpBest Then mpBest = mpk
-        Next mpx
-    Next mpy
-    If mpBest > 10 And mpAct(mpi) <> PROFILE_CITADEL Then mpBad$ = mpBad$ + " run:" + Str$(mpBest)
-    ' the walk line: S, then always the nearest pickup left, then the act boss
-    mpc2$ = "MAqBCDbsgxmyfkc": If mpAct(mpi) = PROFILE_LABYRINTH Then mpc2$ = "MAqb"
-    For mpy = 0 To 63: For mpx = 0 To 63
-        mpDone(mpx, mpy) = 0: mpLine(mpx, mpy) = 0
-        If InStr(mpc2$, Mid$(mapSrc$(mpy), mpx + 1, 1)) Then mpDone(mpx, mpy) = 1
-        If InStr("ZYHVT", Mid$(mapSrc$(mpy), mpx + 1, 1)) Then mpDone(mpx, mpy) = 2
-    Next mpx: Next mpy
-    mpLine(32, 59) = 1: mpx = 32: mpy = 59: lpX1 = 32: lpY1 = 59: lpM = 1
-    Do
-        Gosub MpBfsInit: mpCx = lpX1: mpCy = lpY1: Gosub MpBfsAdd: mpLim = 9999: mpShut = 0: Gosub MpBfs
-        mpk = 9999
-        For mpx = 0 To 63: For mpy = 0 To 63
-            If mpDone(mpx, mpy) = lpM Then If mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpk Then mpk = mpD(mpx, mpy): lpX2 = mpx: lpY2 = mpy
-        Next mpy: Next mpx
-        If mpk < 9999 Then
-            mpDone(lpX2, lpY2) = 0: lpX1 = lpX2: lpY1 = lpY2
-            Do
-                mpLine(lpX2, lpY2) = 1: If mpD(lpX2, lpY2) = 0 Then Exit Do
-                For mpDn = 0 To 3
-                    mpCx = lpX2 + (mpDn = 1) - (mpDn = 0): mpCy = lpY2 + (mpDn = 3) - (mpDn = 2)
-                    If mpD(mpCx, mpCy) = mpD(lpX2, lpY2) - 1 Then Exit For
-                Next mpDn
-                lpX2 = mpCx: lpY2 = mpCy
-            Loop
-        Else
-            lpM = lpM + 1
-        End If
-    Loop Until lpM > 2
-    Gosub MpBfsInit: mpLim = 9999: mpShut = 0
-    For mpy = 0 To 63: For mpx = 0 To 63: If mpLine(mpx, mpy) Then mpCx = mpx: mpCy = mpy: Gosub MpBfsAdd
-    Next mpx: Next mpy
-    Gosub MpBfs
-    mpT2 = 0
+    ' the walk: exit, keys, enemies with every door shut; no sealed cell; length as locked
+    Gosub ExitProbe: mpBad$ = mpBad$ + epBad$
+    If epDist <> mpPath(mpi) Then mpBad$ = mpBad$ + " path:" + Str$(epDist)
+    If epDist < 0 Then Return
+    ' enemies stand on the path: at most 3 steps from the shortest walks S -> X, none within 12 of S
+    bfsTX = exX: bfsTY = exY: Gosub BFSCompute
+    For mpy = 0 To 63: For mpx = 0 To 63: mpD(mpx, mpy) = bfsD(mpx, mpy): Next mpx: Next mpy
+    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+    mpT1 = 999: mpT2 = 0: mpn = 0
     For mpj = 0 To spEnN - 1
-        mpk = mpD(spEnX(mpj), spEnY(mpj)): If mpk < 0 Then mpk = 999
-        If mpk > mpT2 Then mpT2 = mpk
+        mpk = bfsD(spEnX(mpj), spEnY(mpj)): If mpk < mpT1 Then mpT1 = mpk
+        mpk = Int((mpk + mpD(spEnX(mpj), spEnY(mpj)) - epDist + 1) / 2): If mpk > mpT2 Then mpT2 = mpk
     Next mpj
-    If mpT2 > 12 Then mpBad$ = mpBad$ + " encounter:" + Str$(mpT2)
-    ' clusters of 3-6: enemies within BFS 5 of each other hang together
-    For mpj = 0 To spEnN - 1: mpD2(mpj, 0) = mpj: Next mpj
-    For mpj = 0 To spEnN - 1
-        Gosub MpBfsInit: mpCx = spEnX(mpj): mpCy = spEnY(mpj): Gosub MpBfsAdd: mpLim = 5: Gosub MpBfs
-        For mpk = 0 To spEnN - 1
-            If mpD(spEnX(mpk), spEnY(mpk)) >= 0 And mpD2(mpk, 0) <> mpD2(mpj, 0) Then
-                mpx = mpD2(mpk, 0): For mpn = 0 To spEnN - 1: If mpD2(mpn, 0) = mpx Then mpD2(mpn, 0) = mpD2(mpj, 0)
-                Next mpn
-            End If
-        Next mpk
-    Next mpj
-    For mpj = 0 To spEnN - 1
-        mpk = 0: For mpn = 0 To spEnN - 1: If mpD2(mpn, 0) = mpD2(mpj, 0) Then mpk = mpk + 1
-        Next mpn
-        If mpk < 3 Or mpk > 6 Then mpBad$ = mpBad$ + " cluster:" + Str$(mpk)
-    Next mpj
-    ' from S, doors open: no enemy within 12, a pickup within 8, every open cell reachable
-    Gosub MpBfsInit: mpCx = 32: mpCy = 59: Gosub MpBfsAdd: mpLim = 9999: mpShut = 0: Gosub MpBfs
-    mpT1 = 999: mpk = 999: mpn = 0
-    For mpy = 0 To 63: For mpx = 0 To 63
-        mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
-        If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
-        If InStr(mpEn$, mpc$) > 0 And mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpT1 Then mpT1 = mpD(mpx, mpy)
-        If (mpc$ = "A" Or mpc$ = "q") And mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpk Then mpk = mpD(mpx, mpy)
-    Next mpx: Next mpy
-    If mpn Then mpBad$ = mpBad$ + " unreachable:" + Str$(mpn)
     If mpT1 <= 12 Then mpBad$ = mpBad$ + " enemy-near-S:" + Str$(mpT1)
-    If mpk > 8 Then mpBad$ = mpBad$ + " no-ammo-near-S"
-    ' doors closed: collect keys as they come into reach; every door must open in the end
-    mpShut = 7
-    Do
-        mpk = mpShut
-        Gosub MpBfsInit: mpCx = 32: mpCy = 59: Gosub MpBfsAdd: Gosub MpBfs
-        If mpk = 7 And mpChain(mpi) Then
-            mpn = 0   ' key-chain map: only the boss zone is locked
-            For mpy = 0 To 63: For mpx = 0 To 63
-                mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
-                If mpc$ = "b" And mpD(mpx, mpy) < 0 Then mpBad$ = mpBad$ + " key-behind-door"
-                If mpAct(mpi) = PROFILE_FOREST Then
-                    If InStr("RmA", mpc$) > 0 And mpD(mpx, mpy) >= 0 Then mpBad$ = mpBad$ + " open-cabin"
-                    If mpy = 33 And ((mpc$ = "1") <> (mpx = 31 Or mpx = 32) Or InStr("#1", mpc$) = 0) Then mpBad$ = mpBad$ + " gate-row"
-                Else
-                    If InStr("ZYHV", mpc$) > 0 And mpD(mpx, mpy) >= 0 Then mpBad$ = mpBad$ + " open-boss"
-                    If (mpc$ = "A" Or mpc$ = "q") And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
-                End If
-            Next mpx: Next mpy
-            If mpAct(mpi) <> PROFILE_FOREST And mpn < 2 Then mpBad$ = mpBad$ + " boss-ammo"
+    If mpT2 > 4 Then mpBad$ = mpBad$ + " enemy-off-path:" + Str$(mpT2)
+    ' materials: every cell has a zone of its own act
+    For mpy = 0 To 63: For mpx = 0 To 63
+        If znMap%(mpx, mpy) < 1 Then
+            mpn = mpn + 1
+        ElseIf znAct(znMap%(mpx, mpy)) <> mpAct(mpi) Then
+            mpn = mpn + 1
         End If
-        For mpy = 0 To 63: For mpx = 0 To 63
-            If mpD(mpx, mpy) >= 0 Then
-                mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
-                If mpc$ = "b" Then mpShut = mpShut And 6
-                If mpc$ = "s" Then mpShut = mpShut And 5
-                If mpc$ = "g" Then mpShut = mpShut And 3
-            End If
-        Next mpx: Next mpy
-    Loop Until mpShut = mpk
-    mpn = 0
-    For mpy = 0 To 63: For mpx = 0 To 63: If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
     Next mpx: Next mpy
-    If mpn Then mpBad$ = mpBad$ + " softlock:" + Str$(mpn)
-    ' indoor maps: every open cell within BFS 12 of a torch, torches at least 4 apart
+    If mpn Then mpBad$ = mpBad$ + " material-zones:" + Str$(mpn)
+    ' indoor maps: every open cell within BFS 12 of a torch (doors open)
     If mpAct(mpi) <> PROFILE_FOREST Then
         Gosub MpBfsInit: mpLim = 12: mpShut = 0
         For mpj = 0 To spLtN - 1
-            If spLT(mpj) = LT_TORCH Then
-                mpCx = spLX(mpj): mpCy = spLY(mpj): Gosub MpBfsAdd
-                For mpk = 0 To mpj - 1
-                    If spLT(mpk) = LT_TORCH And Abs(spLX(mpk) - spLX(mpj)) < 4 And Abs(spLY(mpk) - spLY(mpj)) < 4 Then mpBad$ = mpBad$ + " torch-gap"
-                Next mpk
-            End If
+            If spLT(mpj) = LT_TORCH Then mpCx = spLX(mpj): mpCy = spLY(mpj): Gosub MpBfsAdd
         Next mpj
         Gosub MpBfs: mpn = 0
         For mpy = 0 To 63: For mpx = 0 To 63: If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
@@ -21457,7 +21719,8 @@ MapCheck:
     Return
 
 ' SceneTable (0.4.0 phase 131): the evidence views. Mode 0 = open moonlight, 1 = fire pool ahead,
-' 2 = torch-lit corridor, 3 = room for the creature in the last column.
+' 2 = torch-lit corridor, 3 = room for the creature in the last column, 4 = the cabin door from
+' outside, 5 = the fire inside the cabin, 6 = the exit ahead.
 SceneTable:
     Restore SceneData: scN = 0
     Do
@@ -21480,6 +21743,9 @@ DATA lost-captain,14,3,11
 DATA hatter,20,3,14
 DATA specimen,25,3,16
 DATA tycho,26,3,17
+DATA cabin-outside,4,4,-1
+DATA cabin-inside,4,5,-1
+DATA exit,1,6,-1
 DATA END
 
 ' SceneFind: best standing cell scBX,scBY + quarter turn scBDir for view scK (scB! < 0 = none).
@@ -21512,9 +21778,48 @@ SceneFind:
                             End If
                 End Select
             Next mpj
+            mpx = scX + scDX * scL: mpy = scY + scDY * scL
+            If scMode(scK) = 4 Then scS! = -1: If CellAt$(mpx, mpy) = "d" And scL < 8 And znCode$ > "" Then scS! = 5
+            If scMode(scK) = 5 Then
+                scS! = -1
+                For mpk = 0 To spLtN - 1
+                    If spLT(mpk) = LT_FIRE And Mid$(znCode$, znMap%(spLX(mpk), spLY(mpk)), 1) = "H" And Mid$(znCode$, znMap%(scX, scY), 1) = "H" Then If (spLX(mpk) - scX) * scDX >= 0 And (spLY(mpk) - scY) * scDY >= 0 And (spLX(mpk) = scX Or spLY(mpk) = scY) Then scS! = scL
+                Next mpk
+            End If
+            If scMode(scK) = 6 Then scS! = -1: If mpx = exBX And mpy = exBY And scL < 8 Then scS! = scL
         End If
         If scS! > scB! Then scB! = scS!: scBX = scX: scBY = scY: scBDir = scDir
     Next scDir: Next scX: Next scY
+    Return
+
+' ExitProbe (MAPS V2): the loaded map's walk rules -> epBad$, epDist = steps S -> X. With every door
+' shut: exit, keys and enemies reachable. With every door open: no sealed cell.
+ExitProbe:
+    epBad$ = "": epDist = -1
+    If exX < 0 Then epBad$ = " no-exit": Return
+    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 0: Next xx: Next yy
+    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+    epDist = bfsD(exX, exY): If epDist < 0 Then epBad$ = epBad$ + " exit-locked"
+    If exBX < 0 Then epBad$ = epBad$ + " exit-wall"
+    epN = 0
+    For epK = 0 To spKeyN - 1
+        If bfsD(spKeyX(epK), spKeyY(epK)) < 0 Then epN = epN + 1
+    Next epK
+    If epN Then epBad$ = epBad$ + " locked-keys:" + Str$(epN)
+    epN = 0
+    For epK = 0 To spEnN - 1
+        If bfsD(spEnX(epK), spEnY(epK)) < 0 Then epN = epN + 1
+    Next epK
+    If epN Then epBad$ = epBad$ + " locked-enemies:" + Str$(epN)
+    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 1: Next xx: Next yy
+    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+    epN = 0
+    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1
+        If OpenCell%(xx, yy) And bfsD(xx, yy) < 0 Then epN = epN + 1
+        doorOpen%(xx, yy) = 0
+    Next xx: Next yy
+    If epN Then epBad$ = epBad$ + " sealed-cells:" + Str$(epN)
+    bfsForX = -1: bfsForY = -1
     Return
 
 ' SceneSave: the current frame at half size -> docs/dumps/0.4.0-<name>.bmp (see EVIDENCE DUMPS).

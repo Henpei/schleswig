@@ -4,13 +4,14 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.4.0 THE FULL CAMPAIGN (parent 68f6b5b = 0.3.0-e.1), card
-docs/cards/0.4.0-FULL-CAMPAIGN.md: the 27-map campaign, a static per-cell
-light engine with seven act profiles, wall torches ('t'), ten new enemy types,
-KRUTAL and the CAMPAIGN COMPLETE screen. See "SCHLESWIG 0.4.0" at the end.
+Working on: MAPS V2 (parent 519c706 = 0.4.0 + LIGHT V2): all 27 maps regenerated
+around one linear main path with voluntary side branches, an EXIT on every map
+(reaching it clears the level), a material layer (walls, floors, ceilings per
+zone), strategic forest campfires, the hunter's cabin. See "MAPS V2" at the end.
+Before it: 0.4.0 THE FULL CAMPAIGN, card docs/cards/0.4.0-FULL-CAMPAIGN.md.
 ROADMAP after 0.4.0: the captain's feel-test of the whole campaign; then the
-exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY register types, exit-door
-machinery) + the score rework, per docs/AREA-BRIEF-FOREST.md section 4; wall
+boss-key machinery (RUSTY IRON KEY / EXIT KEY register types) + the
+"are you sure? pickups left" exit prompt + the score rework, per docs/AREA-BRIEF-FOREST.md section 4; wall
 themes and props per area; the enemy redesign before 1.0.0. Briefs:
 docs/AREA-BRIEF-FOREST.md, docs/GRAPHICS-BRIEF.md, docs/MUSIC-BRIEF.md, canon:
 docs/BACKSTORY.md (never edited by a pass). Work cards live in docs/cards/.
@@ -224,6 +225,7 @@ CASE-SENSITIVE parse — TRAP: 'S' = player start, 's' = silver KEY; uppercase =
 enemies, lowercase = keys:
   '#' wall    '.' floor    ' ' out-of-bounds (wall in BFS/render)
   'S' player start
+  'X' EXIT (MAPS V2): walkable; reaching the cell clears the level. At most one per map
   'F' FOOT  'O' OFFICER  'U' MUSKETEER  'K' CAPTAIN  'G' GENERAL (enemy spawns)
   'W' WOLF  'R' BEAR  'P' FOREST PATROL (0.3.0-c forest enemies)
   'M' medkit   'A' ammo pickup TYPE 1 (musköt)
@@ -254,6 +256,12 @@ chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'q' ammo type 5 (bolts / quarrels, +6 capped at 20 — 0.3.0-d; 'b' was
   impossible: it is already the bronze KEY char)
   ('A' stays ammo type 1 = musköt.)
+MATERIAL LINES (MAPS V2), after the grid rows, any number up to 64:
+  @default <zone>                    the zone of every cell not covered below
+  @zone <zone> <x0> <y0> <x1> <y1>   inclusive rectangle; later lines win
+  A zone is one letter (table in docs/GRAPHICS-BRIEF.md section 5; code: ZoneData)
+  and gives the cell its wall, floor and ceiling material. A map without these
+  lines uses the default zone of its act. Unknown zone / bad line = loud fatal.
 The char whitelist per act is in tools/genmaps/spec.py (WHITELIST), checked by
 tools/genmaps/validate.py and selftest 127 (20b-maps).
 6B CASE-SENSITIVITY (empirically verified — do NOT "fix"): QB64-PE string
@@ -267,7 +275,7 @@ Row length = width, row count = height. Historical maps: at least 64x64
 (shipped test map: schleswig/maps/test64.map; MAP_MAX=128 is only the input
 read cap — the committed arrays are REDIM'd to the real map size in ParseMap).
 5E CHAR SEMANTICS (single source): ParseMap NORMALIZES every spawn/item char
-(S/F/O/U/K/G/W/R/P/M/A/b/s/g/p/w/y/m/f/k/c/B/C/D) to '.' at commit, so a parsed grid only ever contains
+(S/X/F/O/U/K/G/W/R/P/M/A/b/s/g/p/w/y/m/f/k/c/B/C/D) to '.' at commit, so a parsed grid only ever contains
 '#', '.', ' ' (OOB=wall) and door chars. WallChar%/DoorChar% own the meaning of
 a char; Solid% (built on them) is the ONLY collision/render query — render
 DDA, LOS, projectiles, BFS and movement all go through it, so render and
@@ -341,6 +349,10 @@ SPAWN INVARIANT: on every level outside the CITADEL profile only the
 map-declared enemies may exist. SpawnEnemies gates on lvlProf: the Danish
 legacy/mix fill never runs there, and on a FOREST level a fill pick < ET_WOLF is
 converted to ET_WOLF as a second guard (selftest 18c samples waves + frames).
+CLEAR RULE (MAPS V2): a map with an 'X' is cleared by reaching it — open from the
+start, enemies alive or not; killing everything does NOT clear it. The run clock
+stops at the exit. Maps without an 'X' (test64, selftest maps) keep the old
+kill-all rule; the arena never clears.
 Flow: MAP CLEARED on a non-final level -> result screen shows
 "NEXT: LVL <n+1>/<total> <name>" + CONTINUE (click/E) -> pendingNext ->
 LoadLevel: new ParseMap via LoadMapAuto + enemy/wave register reset via the
@@ -358,37 +370,32 @@ HUD mode line (HudLevelTag$): campaign "LVL <n>/<total> <name>  MAP <file>
 #<gridhash>  RESTARTS <r>", single "SINGLE <file> #<hash>", arena
 "ARENA <file> #<hash>".
 
-## Campaign maps (0.4.0: 27 maps)
+## Campaign maps (MAPS V2: 27 maps)
 Ladder (levels.lst): FOREST forest01-05 = 1-5, SEWERS sewers01-05 = 6-10,
-LABYRINTH labyrinth01-05 = 11-15, CITADEL citadel01-05 = 16-20 (the renamed
-level01-05), HATTERY hattery01 = 21, LABS labs01-05 = 22-26, TOWER tower01 = 27.
-MAPS ARE DATA. The game never generates one. tools/genmaps/spec.py holds the
-rosters, whitelists, densities and rules; generate.py writes the maps;
-validate.py checks all 27 (`python3 -B tools/genmaps/validate.py`, must print
-VALIDATOR OK). Selftest 40 pins the solid count of every file, 127 re-checks
-rosters, whitelists, key chains, reachability and torch coverage in the engine.
-RULES: 64x64, sealed border, one 'S' at (32,59) (start faces up); no straight
-open run > 10; every enemy within BFS 12 of the walk line, in clusters of 3-6,
-none within BFS 12 of S; q + A <= 10 per map with one pickup within BFS 8 of S;
-two maps of an act share <= 60% of their solid cells; density per act (FOREST
-18-23%, SEWERS 26-34%, LABYRINTH 30-40%, HATTERY and LABS 24-30%, TOWER
-20-26%). Every reachable open cell of an indoor map is within BFS 12 of a 't';
-torches at least Chebyshev 4 apart, max 30. EXCEPTION: the citadel maps keep
-their shipped geometry, so the run, density and overlap rules do not apply.
-KEYS: all maps are keyless except the citadel (shipped b/s/g + 1/2/3 system) and
-the KEY-CHAIN maps forest05, sewers05, labyrinth05, hattery01, labs05: 'b' is
-reachable with the gate shut, the 2-cell '1' gate locks only the boss zone, and
-with the gate open every open cell is reachable. forest05: gate row y=33 with
-'1' at (31,33)+(32,33), cabin with 'w' (31,14), 'm' (31,11), 'A' (29,10)+(33,10).
-Solid cells (phase 40): forest01-05 925 each; sewers 1382/1383/1381/1384/1376;
-labyrinth 1621/1622/1468/1622/1453; citadel 2268/2236/2231/2173/2244;
-hattery01 1212; labs 1212/1212/1212/1212/1214; tower01 1049.
-Win condition: level clear = all enemies dead. Only declared enemies spawn
-(see the levels.lst section).
+LABYRINTH labyrinth01-05 = 11-15, CITADEL citadel01-05 = 16-20, HATTERY hattery01
+= 21, LABS labs01-05 = 22-26, TOWER tower01 = 27.
+MAPS ARE DATA. The game never generates one, nobody edits one by hand.
+tools/genmaps/spec.py holds rosters, packs, zones and rules; generate.py carves the
+maps (deterministic, `python3 -B tools/genmaps/generate.py maps`); validate.py
+checks all 27 (`python3 -B tools/genmaps/validate.py`, must print VALIDATOR OK);
+`validate.py --table` prints the MapTable DATA lines the selftest pins.
+SHAPE: the map starts solid; one self-avoiding MAIN PATH is carved from 'S' (32,59)
+to 'X', then dead-end SIDE BRANCHES with optional pickups. Unused space stays wall.
+RULES (all in validate.check): exit reachable with every door shut, in a niche with
+three walls; no second route; side branches at most 22 steps deep; enemies stand in
+packs within 3 steps of the path, none within 12 steps of S, the boss last; weapons
+and keys at most 1 step from the path and BEFORE the enemies that need them (the
+crossbow of forest02 before its bear); q + A <= 10; keys open optional vaults only.
+FOREST: a chain of campfires along the path, each in sight of the next, one after
+every pack. INDOOR: every open cell within BFS 12 of a 't', at most 30.
+KEYS: vaults on forest05, sewers05, labyrinth05, citadel01/02/03/05, hattery01,
+labs05. No key and no locked door is ever needed to finish a level.
+ACT 1 ROSTER (thinned in MAPS V2): wolves 3/3/4/3/4, bears 0/1/0/1/1, patrols
+0/0/0/1/2 on forest01-05 (0.4.0 had 58 enemies in the act, now 23).
 
 AMMO LADDER (A + q): forest 2/4/4/4/7, sewers 5/6/6/7/7, labyrinth 6/6/7/7/8,
 citadel 8/8/9/9/10 (plus their shipped B/C/D), hattery 9, labs 9/9/10/10/10,
-tower 10. Weapons: crossbow on forest01, musket in the forest05 cabin, the
+tower 10. Weapons: crossbow on forest01 and forest02, musket at the forest05 cabin, the
 others in the citadel, KRUTAL on tower01. default.map (64x64 TEST ARENA): row 2
 the weapon chars, row 3 B/C/D next to A — the test kitchen; it does not carry
 the 0.4.0 enemies or KRUTAL yet.
@@ -1026,3 +1033,22 @@ COMPLETE, evidence dumps docs/dumps/0.4.0-*). The phase filter skips the highest
 listed phase; list one extra (for example 170) after the ones you want. Phases
 that lean on a neighbour (7, 15, 16, 27, 79) fail when filtered out alone.
 Several probes mix a frozen dt with a wall-clock limit: run them unloaded.
+
+## MAPS V2 — main path, exits, materials
+EXIT: ParseMap records exX/exY; the trigger sits where the kill-all trigger was
+(winNow). FreezeAtLastKill does nothing on a map with an exit; the clock freezes in
+FreezeRunTime at the exit. ExitWall picks the wall opposite the niche's open side;
+its face seen from the exit cell shows the EXIT material (sign, stair, daylight,
+self-lit). Both maps mark the exit green once its cell has been seen.
+MATERIALS: MaterialData (name, pattern, parameter, six colors) and ZoneData (letter,
+act, wall, floor, ceiling) in Schleswig.bas are the only source; InitMaterials paints
+them once. Walls are 32 texel columns stored as vertical color runs; floors and
+ceilings 16x16 texels with four averaged levels, picked by distance. The light, fog
+and side-shade formulas are the 0.4.0 ones; a material only replaces the base color
+(pfWall*/pfGnd*/pfCeil* remain the reference averages). Patterns are pure functions
+(TexHash%, never Rnd). A new material = one DATA line, plus a Case in WallTex% or
+FloorTex% if the pattern is new; a new zone = one ZoneData line + spec.py ZONES.
+BOTS: the campaign bot (phase 25) fights 5 s per level, then walks the last steps
+into the exit with enemies still alive; the audit bot walks to the exit.
+SELFTEST: ExitProbe (exit, keys, enemies reachable with doors shut; nothing sealed) is
+used by phases 25, 92, 113, 114, 127; 114 = the cabin, 122 = crossbow before the bear.

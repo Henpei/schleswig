@@ -1,9 +1,9 @@
 # SCHLESWIG — Vibe's Five Campaign Maps (64x64)
 
-NOTE (0.4.0): these five maps are now citadel01-05.map, campaign positions
-16-20. Geometry and key systems are unchanged; enemies, ammo and torches are
-not. This file is their original design note (level0N = citadel0N). The current
-rosters and rules for all 27 maps are in tools/genmaps/spec.py and AGENTS.md.
+NOTE (MAPS V2): this file is the ORIGINAL design note of five maps that no longer
+exist in this form. citadel01-05.map (campaign positions 16-20) are now generated
+like all other maps: one main path, an open exit, keys for optional vaults only.
+Current rosters and rules: tools/genmaps/spec.py and AGENTS.md.
 
 Design: Vibe | Validated: 64x64, closed border, exactly 1 S per map,
 keys always reachable BEFORE their door, no isolated pockets (flood-fill proven).

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Validates all 27 campaign maps + levels.lst against spec.py (card Tables B/E/F/J/K).
-Usage: validate.py [mapsdir] [name ...]   exit 0 = every rule holds."""
+"""Validates all 27 campaign maps + levels.lst against spec.py (MAPS V2 rules).
+Usage: validate.py [mapsdir] [name ...]   exit 0 = every rule holds.
+       validate.py --table [mapsdir]      prints the MapTable lines for the selftest.
+MAIN PATH = the shortest walk S -> X with every door shut. Everything else is an optional side area."""
 import sys, os
 from collections import Counter, deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,9 +11,16 @@ from spec import *
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 N = 64
 SOLID = "#t"
+LOCKS = "123"
+SHUT = LOCKS + "d"
 
 def load(path):
-    return [list(r) for r in open(path).read().split("\n") if r]
+    """-> (grid, default zone, [(zone, x0, y0, x1, y1)])"""
+    rows = [r for r in open(path).read().split("\n") if r]; dz = None; zs = []
+    for r in rows:
+        if r.startswith("@default "): dz = r.split()[1]
+        elif r.startswith("@zone "): t = r.split(); zs.append((t[1], *map(int, t[2:])))
+    return [list(r) for r in rows if r[0] != "@"], dz, zs
 
 def cells(g, chars):
     return [(x, y) for y in range(N) for x in range(N) if g[y][x] in chars]
@@ -28,30 +37,22 @@ def bfs(g, srcs, closed="", limit=None):
                 d[c] = v; q.append(c)
     return d
 
-def path(d, dst):
-    """shortest path back from dst to the BFS source"""
-    out = [dst]; c = dst
-    while d[c]:
-        c = next(n for n in ((c[0]+a, c[1]+b) for a, b in DIRS) if d.get(n, -1) == d[c] - 1)
-        out.append(c)
+def main_path(g):
+    """cells from S to X; [] = the exit cannot be reached. Straight on where possible, like a player walks."""
+    s = cells(g, "S")[0]; xs = cells(g, EXIT); d = bfs(g, xs, SHUT)
+    if s not in d: return []
+    out = [s]; last = (0, -1)
+    while d[out[-1]]:
+        x, y = out[-1]; opt = [k for k in DIRS if d.get((x+k[0], y+k[1]), 1e9) == d[(x, y)] - 1]
+        last = last if last in opt else opt[0]; out.append((x+last[0], y+last[1]))
     return out
 
-def walk_line(g, act):
-    """The route a player walks: from S, always to the nearest remaining pickup/key/weapon, ending
-    at the boss when the act has one. Doors open. Enemies do NOT shape the line (boss excepted)."""
-    todo = set(cells(g, "MAqBCDbsgxmyfkc" if act != "LABYRINTH" else "MAqb"))
-    cur = cells(g, "S")[0]; line = {cur}
-    while todo:
-        d = bfs(g, [cur])
-        near = [c for c in todo if c in d]
-        if not near: break
-        nxt = min(near, key=lambda c: (d[c], c)); line.update(path(d, nxt)); cur = nxt; todo.discard(nxt)
-    for b in cells(g, BOSS.get(act, "")):
-        d = bfs(g, [cur])
-        if b in d: line.update(path(d, b))
-    return line
+def los(g, a, b):
+    """clear line between two cell centres (every touched cell open)"""
+    n = 4 * max(abs(a[0]-b[0]), abs(a[1]-b[1]), 1)
+    return all(g[int(a[1]+.5+(b[1]-a[1])*i/n)][int(a[0]+.5+(b[0]-a[0])*i/n)] not in SOLID + SHUT for i in range(n+1))
 
-def clusters(g, en):
+def packs(g, en):
     left = set(en); out = []
     while left:
         q = [left.pop()]; comp = list(q)
@@ -68,25 +69,37 @@ def longest_run(g):
         for ln in lines:
             n = 0
             for c in ln:
-                n = 0 if c in "#td123" else n + 1
+                n = 0 if c in SOLID + SHUT else n + 1
                 best = max(best, n)
     return best
 
-def solid_set(g):
-    return {(x, y) for y in range(N) for x in range(N) if g[y][x] in "#td123"}
+def open_set(g):
+    return {(x, y) for y in range(N) for x in range(N) if g[y][x] not in SOLID}
 
-def key_progress(g):
-    """cells reachable while picking up keys as they become reachable; returns (reach, doors never opened)"""
-    pair = {"1": "b", "2": "s", "3": "g"}; have = set(); s = cells(g, "S")[0]
-    while True:
-        shut = "".join(d for d in pair if pair[d] not in have)
-        r = bfs(g, [s], shut)
-        new = {g[y][x] for x, y in r if g[y][x] in "bsg"} - have
-        if not new: return r, [d for d in shut if cells(g, d)]
-        have |= new
+def along(path):
+    """cell -> its position on the path (index of the nearest path cell)"""
+    memo = {}
+    def at(c):
+        if c not in memo: memo[c] = min((abs(c[0]-x)+abs(c[1]-y), i) for i, (x, y) in enumerate(path))[1]
+        return memo[c]
+    return at
 
-def check(name, g):
-    act = PROFILE[name]; bad = []; info = {}; cit = act == "CITADEL"
+def side_areas(g, path):
+    """components of the map outside a 2-cell band around the path -> [(size, first, last path index touched)]"""
+    band = bfs(g, path, limit=2); at = along(path)
+    left = open_set(g) - set(band); out = []
+    while left:
+        q = [left.pop()]; hit = []
+        for x, y in q:
+            for dx, dy in DIRS:
+                c = (x+dx, y+dy)
+                if c in left: left.discard(c); q.append(c)
+                elif c in band: hit.append(at(c))
+        out.append((len(q), min(hit, default=0), max(hit, default=0)))
+    return out
+
+def check(name, g, dz, zs):
+    act = PROFILE[name]; bad = []; info = {}
     def req(ok, msg):
         if not ok: bad.append(msg)
     if len(g) != N or any(len(r) != N for r in g): return ["not 64x64"], info
@@ -94,79 +107,113 @@ def check(name, g):
     req(cells(g, "S") == [START], f"S at {cells(g, 'S')}")
     cnt = Counter(c for r in g for c in r)
     req(not set(cnt) - set(WHITELIST[act]), f"illegal chars {set(cnt) - set(WHITELIST[act])}")
-    info["solid"] = len(solid_set(g)); info["torch"] = cnt["t"]
-    # roster
-    if cit:
-        en = CITADEL_ENEMIES[name]
-        for c in ENEMIES[act]: req(cnt[c] == en.get(c, 0), f"roster {c}={cnt[c]} want {en.get(c, 0)}")
-        req(cnt["A"] + cnt["q"] == CITADEL_AMMO[name], f"ammo A+q={cnt['A'] + cnt['q']} want {CITADEL_AMMO[name]}")
-    else:
-        for c in set(cnt) | set(ROSTER[name]):
-            if c not in "#.St": req(cnt[c] == ROSTER[name].get(c, 0), f"roster {c}={cnt[c]} want {ROSTER[name].get(c, 0)}")
-        if name not in KEYCHAIN: req(not any(cnt[c] for c in "bsgd123"), "keyless map has key/door chars")
+    info["solid"] = sum(c in SOLID + SHUT for r in g for c in r); info["torch"] = cnt["t"]; info["fire"] = cnt["p"]
+    for c in set(cnt) | set(ROSTER[name]):
+        if c not in "#.StXp": req(cnt[c] == ROSTER[name].get(c, 0), f"roster {c}={cnt[c]} want {ROSTER[name].get(c, 0)}")
     req(cnt["A"] + cnt["q"] <= AMMO_CAP, "q+A over cap")
     enemies = cells(g, ENEMIES[act]); req(len(enemies) <= EN_MAX, "over EN_MAX")
-    s = START; dopen = bfs(g, [s])
-    opens = [(x, y) for y in range(N) for x in range(N) if g[y][x] not in SOLID]
-    req(len([c for c in opens if c in dopen]) == len(opens), f"{len(opens) - len([c for c in opens if c in dopen])} unreachable cells (doors open)")
-    info["run"] = longest_run(g)
-    if not cit: req(info["run"] <= RUN_MAX, f"open run {info['run']}")
-    dens = info["solid"] / (N * N); info["dens"] = dens
-    if DENSITY[act]: req(DENSITY[act][0] <= dens <= DENSITY[act][1], f"density {dens:.3f}")
-    # encounter rule
-    ds = min((dopen.get(e, 999) for e in enemies), default=999); info["enemy_s"] = ds
-    req(ds > SAFE_BFS, f"enemy at BFS {ds} from S")
-    line = bfs(g, list(walk_line(g, act))); far = max((line.get(e, 999) for e in enemies), default=0)
-    info["enemy_line"] = far; req(far <= ENC_BFS, f"enemy {far} from walk line")
-    cl = sorted(len(c) for c in clusters(g, enemies)); info["clusters"] = cl
-    req(all(CLUSTER_MIN <= n <= CLUSTER_MAX for n in cl), f"cluster sizes {cl}")
-    req(min((dopen.get(a, 999) for a in cells(g, "Aq")), default=999) <= AMMO_NEAR_S, "no ammo near S")
-    # keys and doors
-    reach, stuck = key_progress(g)
-    req(not stuck, f"softlock: doors {stuck}"); req(len(reach) == len(dopen), "key order leaves cells unreachable")
-    if name in KEYCHAIN:
-        dc = bfs(g, [s], "1"); doors = cells(g, "1"); zone = [c for c in opens if c not in dc and g[c[1]][c[0]] != "1"]
-        info["zone"] = len(zone); inz = Counter(g[y][x] for x, y in zone)
-        req(len(doors) == 2 and abs(doors[0][0]-doors[1][0]) + abs(doors[0][1]-doors[1][1]) == 1, "door is not 2 adjacent cells")
-        req(all(c in dc for c in cells(g, "b")), "key not reachable with the door closed")
-        req(zone, "door locks nothing")
-        if name == "forest05":
-            req(all((g[33][x] == "1") == (x in (31, 32)) and g[33][x] in "#1" for x in range(N)), "gate row y=33")
-            req(all(y < 33 for _, y in zone) and not any(y < 33 for _, y in dc), "locked zone is not the north half")
-            req(g[14][31] == "w" and g[11][31] == "m" and g[10][29] == "A" and g[10][33] == "A", "cabin contents")
-            req(all(g[y][x] == "#" for y in range(8, 15) for x in range(27, 36) if (x in (27, 35) or y in (8, 14)) and (x, y) != (31, 14)), "cabin walls")
-            req(cells(g, "b")[0][1] > 33, "key not south"); req(inz["R"] == 2, "bears not in the zone")
-        else:
-            req(inz[BOSS[act]] == 1, "boss not behind the door")
-            req(inz["A"] + inz["q"] >= 2, "best ammo not behind the door")
-    # torches
-    if act != "FOREST":
+    # exit and main path
+    req(cnt[EXIT] == 1, f"{cnt[EXIT]} exits")
+    if cnt[EXIT] != 1: return bad, info
+    path = main_path(g); req(path, "exit not reachable with the doors shut")
+    if not path: return bad, info
+    ex = path[-1]; req(sum(g[ex[1]+b][ex[0]+a] in SOLID for a, b in DIRS) == 3, "exit is not a doorway niche")
+    info["path"] = len(path) - 1; req(len(path) > ROUTE_MIN, f"main path {len(path)-1}")
+    dp = bfs(g, path); at = along(path)
+    opens = open_set(g); req(opens <= set(dp), f"{len(opens - set(dp))} unreachable cells")
+    info["deep"] = max(dp.values()); req(info["deep"] <= BRANCH_MAX, f"side branch {info['deep']} deep")
+    sides = side_areas(g, path); info["sides"] = sum(n >= 6 for n, _, _ in sides)
+    req(all(b - a <= LOOP_MAX for _, a, b in sides), f"second route: side area joins the path at {max(((b-a, a, b) for _, a, b in sides))}")
+    req(info["sides"] >= 2, "fewer than two side branches")
+    info["run"] = longest_run(g); req(info["run"] <= RUN_MAX[act], f"open run {info['run']}")
+    # enemies on the path
+    ds = bfs(g, [START]); info["enemy_s"] = min((ds.get(e, 999) for e in enemies), default=999)
+    req(info["enemy_s"] > SAFE_BFS, f"enemy at BFS {info['enemy_s']} from S")
+    far = max(dp.get(e, 999) for e in enemies); req(far <= PATH_ENEMY, f"enemy {far} from the main path")
+    pk = packs(g, enemies); info["packs"] = [len(p) for p in sorted(pk, key=lambda p: min(map(at, p)))]
+    req(max(info["packs"]) <= CLUSTER_MAX, f"pack sizes {info['packs']}")
+    req(all(any(dp[e] <= 1 for e in p) for p in pk), "a pack does not stand on the path")
+    for b in cells(g, BOSS.get(act, "")): req(at(b) > len(path) * 0.75, "boss not in front of the exit")
+    # items
+    req(min((ds.get(a, 999) for a in cells(g, "Aq")), default=999) <= AMMO_NEAR_S, "no ammo near S")
+    for c in cells(g, "xmfkcbsg"): req(dp[c] <= PATH_ITEM, f"{g[c[1]][c[0]]} is {dp[c]} from the main path")
+    for w, foes in WEAPON_BEFORE.items():
+        for c in cells(g, w):
+            first = min((at(e) for e in enemies if g[e[1]][e[0]] in foes), default=999)
+            info[w] = (c, at(c), first); req(at(c) < first - 4, f"{w} at path step {at(c)}, first of {foes} at {first}")
+    # locked side rooms: key on the path, room only behind the door
+    shut = bfs(g, [START], LOCKS)
+    for door, key in DOORS.items():
+        dc = cells(g, door); req(bool(dc) == bool(cells(g, key)), f"door {door} without key or key without door")
+        if dc:
+            req(len(dc) == 2 and abs(dc[0][0]-dc[1][0]) + abs(dc[0][1]-dc[1][1]) == 1, f"door {door} is not 2 adjacent cells")
+            req(all(c in shut for c in cells(g, key)), f"key {key} is locked in")
+    vault = [c for c in opens if c not in shut and g[c[1]][c[0]] not in LOCKS]; info["vault"] = len(vault)
+    if any(cells(g, k) for k in LOCKS): req(sum(g[y][x] in "AqBCDM" for x, y in vault) >= 2, "locked room holds no reward")
+    # light
+    if act == "FOREST":
+        cab = [z for z in zs if z[0] == "H"]
+        inside = lambda c: any(z[1] <= c[0] <= z[3] and z[2] <= c[1] <= z[4] for z in cab)
+        fires = sorted((c for c in cells(g, "p") if not inside(c)), key=at); fi = [at(c) for c in fires]; info["fires_at"] = fi
+        req(all(dp[c] <= FIRE_ROUTE for c in fires), "campfire off the main path")
+        req(fires and fi[0] >= 5 and any(los(g, c, fires[0]) for c in path[:3]), "first campfire not visible from the start")
+        for a, b, i, j in zip(fires, fires[1:], fi, fi[1:]):
+            req(8 <= j - i <= FIRE_GAP, f"campfires {j-i} steps apart")
+            req(any(los(g, c, b) for c in path[max(0, i-3):i+4]), f"no line of sight from campfire {i} to the next one {j}")
+        req(len(path) - 1 - fi[-1] <= 14 and any(los(g, c, ex) for c in path[max(0, fi[-1]-3):fi[-1]+4]), "exit not visible from the last campfire")
+        for p in pk: req(any(0 < f - max(map(at, p)) <= FIRE_AFTER_PACK for f in fi), f"no campfire after the pack at {min(map(at, p))}")
+        if name == CABIN_MAP:
+            req(len(cab) == 1, "no hunting cabin")
+            if len(cab) == 1:
+                _, x0, y0, x1, y1 = cab[0]; wall = [(x, y) for x in range(x0, x1+1) for y in range(y0, y1+1) if x in (x0, x1) or y in (y0, y1)]
+                req(sum(g[y][x] == "d" for x, y in wall) == 1 and sum(g[y][x] == "#" for x, y in wall) == len(wall) - 1, "cabin walls")
+                win = [z for z in zs if z[0] == "V"]; req(len(win) >= 3 and all((z[1], z[2]) in wall for z in win), "cabin windows")
+                req(sum(inside(c) for c in cells(g, "p")) == 1, "no fire inside the cabin")
+                dr = next(c for c in wall if g[c[1]][c[0]] == "d"); info["cabin"] = (cab[0][1:], "door", dr, "path distance", dp[dr], "step", at(dr))
+                req(dp[dr] <= 5, "cabin not beside the main path")
+    else:
         tor = cells(g, "t"); req(len(tor) <= TORCH_MAX, f"{len(tor)} torches")
         cheb = min((max(abs(a[0]-b[0]), abs(a[1]-b[1])) for i, a in enumerate(tor) for b in tor[:i]), default=99)
         req(cheb >= TORCH_MIN_CHEB, f"torches {cheb} apart")
         lit = bfs(g, tor, limit=TORCH_BFS); dark = [c for c in opens if c not in lit]
-        info["dark"] = len(dark); req(not dark, f"{len(dark)} cells beyond torch BFS {TORCH_BFS}, e.g. {dark[:4]}")
+        req(not dark, f"{len(dark)} cells beyond torch BFS {TORCH_BFS}, e.g. {dark[:4]}")
+    # materials
+    req(dz == DEFAULT_ZONE[act], f"default material zone {dz}")
+    for z in zs: req(len(z) == 5 and ZONES.get(z[0]) == act and 0 <= z[1] <= z[3] < N and 0 <= z[2] <= z[4] < N, f"material zone {z}")
     return bad, info
 
+def table(d):
+    """the locked map table of the selftest (MapTable in Schleswig.bas), one DATA line per map"""
+    for n, name, act in LEVELS:
+        g, dz, zs = load(os.path.join(d, n + ".map")); c = Counter(ch for r in g for ch in r)
+        ros = "".join(f"{k}{c[k]:02d}" for k in sorted(c) if k not in "#.St")
+        print(f"DATA {n},{name},{act},{ros},{len(main_path(g))-1},{c['A']+c['q']},{sum(c[k] for k in '#t123d')},{c['t']}")
+
 def main():
+    if "--table" in sys.argv:
+        sys.argv.remove("--table"); table(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "maps")); return
     here = os.path.dirname(os.path.abspath(__file__))
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "maps")
-    only = sys.argv[2:]; fails = 0; sol = {}
+    only = sys.argv[2:]; fails = 0; opn = {}
     for name, _, act in LEVELS:
         if only and name not in only: continue
         p = os.path.join(d, name + ".map")
         if not os.path.exists(p): print(f"FAIL {name}: missing"); fails += 1; continue
-        g = load(p); bad, i = check(name, g); sol[name] = solid_set(g)
-        print(f"{'FAIL' if bad else 'ok  '} {name:12s} solid={i.get('solid')} ({i.get('dens', 0):.1%}) run={i.get('run')} t={i.get('torch')} "
-              f"clusters={i.get('clusters')} S-dist={i.get('enemy_s')} line={i.get('enemy_line')} zone={i.get('zone', '-')}")
+        g, dz, zs = load(p); bad, i = check(name, g, dz, zs); opn[name] = open_set(g)
+        print(f"{'FAIL' if bad else 'ok  '} {name:12s} solid={i.get('solid')} path={i.get('path')} sides={i.get('sides')} deep={i.get('deep')} run={i.get('run')} "
+              f"t={i.get('torch')} p={i.get('fire')} packs={i.get('packs')} S-dist={i.get('enemy_s')} vault={i.get('vault')} zones={len(zs)}")
+        for w in "xmfkc":
+            if w in i: print(f"       weapon {w} at {i[w][0]}: path step {i[w][1]}, first enemy that needs it at step {i[w][2]}")
+        if "fires_at" in i: print("       campfires at path steps", i["fires_at"])
+        if "cabin" in i: print("       hunting cabin", *i["cabin"])
         for b in bad: print("       -", b)
         fails += bool(bad)
-    names = list(sol)
+    names = list(opn)
     for k, a in enumerate(names):
         for b in names[:k]:
-            if PROFILE[a] == PROFILE[b] and PROFILE[a] != "CITADEL":
-                o = len(sol[a] & sol[b]) / min(len(sol[a]), len(sol[b]))
-                if o > OVERLAP_MAX: print(f"FAIL {a}/{b}: share {o:.0%} of solid cells"); fails += 1
+            if PROFILE[a] == PROFILE[b]:
+                o = len(opn[a] & opn[b]) / min(len(opn[a]), len(opn[b]))
+                if o > OVERLAP_MAX: print(f"FAIL {a}/{b}: share {o:.0%} of open cells"); fails += 1
     if not only:
         want = "".join(f"{n}.map|{t}|{p}\n" for n, t, p in LEVELS)
         if open(os.path.join(d, "levels.lst")).read() != want: print("FAIL levels.lst"); fails += 1

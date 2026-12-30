@@ -1,4 +1,10 @@
 AREA-BRIEF-FOREST.md — the campaign's opening act: THE FOREST (maps 1-5).
+MAPS V2 NOTE (2026-12-30, supersedes the older text below where they differ): every
+forest map has one main path and an open EXIT, so no key is needed to finish any of
+them. forest02 carries a second crossbow before its bear. The hunter's cabin of map 5
+stands open beside the path, with a door, lit windows and a fire inside; the musket
+lies at its step; the bronze key opens an optional shed. Rosters: tools/genmaps/spec.py.
+
 Status: CANON, REVISED 2026-12-04 (v2: updated to the locked 27-map
 campaign structure, the locked weapon timeline, the locked key chain
 and the one-pass rule; supersedes the 2026-12-03 draft. Swedish

@@ -50,6 +50,9 @@ stay, Swedish terms are glossed inline.
 - 't' is a SOLID wall cell; its campfire burns on the floor at the foot
   of the wall, in each open neighbor cell. Every reachable open cell of an
   indoor map is within BFS 12 of one.
+- FOREST campfires are placed, not scattered (MAPS V2): on or beside the
+  main path, each in sight of the next, one after every encounter. They
+  mark the way, the rest points and the next goal.
 - Forest enemy eyes: 1px RGB(255,220,60).
 - The profiles darken from the forest to the labyrinth, recover in
   the citadel (the human war) and darken again toward the tower.
@@ -103,6 +106,36 @@ stay, Swedish terms are glossed inline.
   showable. Per-area wall themes: the forest = moss/trunk + tarred
   black timber (the hunter's cabin), the citadel = stone, the other
   areas at their briefs.
+- MATERIALS (MAPS V2): every map cell belongs to a ZONE; the zone names
+  the material of its walls, floor and ceiling. Zones are written into
+  the map files by the generator (`@default`, `@zone`); the materials
+  are painted in code, no image files (MaterialData / ZoneData in
+  Schleswig.bas). Light and fog act on top and are unchanged.
+
+| Zone | Act, where | Walls | Floor | Ceiling |
+|---|---|---|---|---|
+| F | FOREST, everywhere | BARK: trunks, dark gaps, moss at the foot | EARTH AND MOSS | OPEN SKY |
+| K | FOREST, the wolf dens | ROCK: rough boulders | ROCK FLOOR | ROCK VAULT |
+| R | FOREST, burned farms, the shed | CHARRED TIMBER: ragged top | ASH | OPEN SKY |
+| H | FOREST, the hunter's cabin | LOG WALL: four round logs, pale chinking, dark eave | CABIN PLANKS | CABIN ROOF: boards and beams |
+| V | FOREST, cabin windows | LOG WINDOW: a lit pane in the log wall | CABIN PLANKS | CABIN ROOF |
+| S | SEWERS, tunnels | SEWER BRICK: brick arch, slime at the foot | WET SETTS | BRICK VAULT |
+| G | SEWERS, silver chambers | CISTERN STONE: silver tide line | SILVER WATER | BRICK VAULT |
+| L | LABYRINTH, walls and pillars | CUT STONE: two courses of squared blocks | FLAGSTONE | STONE SLABS (near black) |
+| C | CITADEL | DRESSED STONE under a wooden beam | CASTLE SLABS | COFFERED WOOD |
+| B | CITADEL, accents | BANNER: red with a white cross | CASTLE SLABS | COFFERED WOOD |
+| A | HATTERY | PLASTER AND TIMBER, plank wainscot | SHOP PLANKS | LOFT BEAMS |
+| D | HATTERY, drying loft | HAT LOFT: planks, a rail of drying hats | SHOP PLANKS | LOFT BEAMS |
+| P | LABS, corridors | METAL PANEL: rivets, green enamel stripe | STEEL FLOOR | DUCT PLATES |
+| T | LABS, rooms | WHITE TILE over a green dado | CHECK TILES | TILE CEILING |
+| U | TOWER | TOWER STONE: narrow courses, upright timber | TOWER BOARDS | TOWER JOISTS |
+| O | TOWER, observatory and accents | OBSERVATORY PANEL: timber, brass bands | TOWER BOARDS | STAR DOME |
+
+  Two more materials belong to no zone: DOOR (planks and iron, tinted
+  wood / bronze / silver / gold) and EXIT (a sign over a stair up to
+  daylight, on the wall behind every exit). The average color of an act's
+  default wall, floor and ceiling stays near its base colors in
+  ProfileData, so the approved light keeps its look.
 - Props system: non-blocking decor sprites (trees/bushes, sewer
   puddles, hattery hats) per area palette; budget per map + distance
   culling (CPU rendering ~80 fps); walk-through convention (bushes

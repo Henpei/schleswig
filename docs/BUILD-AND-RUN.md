@@ -67,7 +67,8 @@ invalid map -> "INVALID MAP: <path> line <r> col <c>: <why>. Press Q to quit."
 
 `schleswig campaign` plays the campaign list maps/levels.lst: one level per
 line, `<file.map>|<display name>|<profile>`; file order = play order and the LAST line
-is the end of the campaign. Clearing a non-final level offers CONTINUE, which
+is the end of the campaign. A level is cleared by reaching its EXIT, which is open
+from the start: enemies do not have to be dead. Clearing a non-final level offers CONTINUE, which
 loads the next level (score carries over, enemy/wave state is fully reset).
 Clearing the last level shows the CAMPAIGN COMPLETE screen (total time,
 shots, damage and score, per-level lines) with PLAY AGAIN / QUIT. Death offers RESTART LEVEL (same
@@ -77,9 +78,10 @@ campaign at list position N (developer tool). A missing/broken levels.lst is
 a loud fatal like map errors: "LEVELS FILE NOT FOUND" /
 "INVALID LEVELS LIST line <r>: <why>". The shipped list has 27 levels: forest01-05,
 sewers01-05, labyrinth01-05, citadel01-05, hattery01, labs01-05 and tower01.
-Maps are data, checked by the committed validator:
+Maps are data, written by the committed generator and checked by the validator:
 
-    python3 -B tools/genmaps/validate.py    # must print VALIDATOR OK
+    python3 -B tools/genmaps/generate.py maps   # rewrites the 27 maps (deterministic)
+    python3 -B tools/genmaps/validate.py        # must print VALIDATOR OK
 
 ## Controls
 
@@ -195,7 +197,7 @@ restart. Score model (6D FIX G): per-level score = 10000 - 5×s - 10×shots
 - 25×damage (min 0, computed from the level segment); the victory screen
 shows the per-level scores and the summed TOTAL; live score = running
 total + current segment; best scores saved to .schleswig_scores.txt.
-Result screen with time/shots/damage/score/best; win screen on kill-all
+Result screen with time/shots/damage/score/best; win screen on reaching the exit
 (click to continue — Wayland locks the mouse on that click).
 
 ## License
@@ -220,7 +222,8 @@ One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key)
 `#` wall, `.` floor, ` ` out-of-bounds, `S` player start,
 `F`/`O`/`U`/`K`/`G` = foot/officer/musketeer/captain/general spawn,
 `W`/`R`/`P` = wolf/bear/forest patrol spawn (0.3.0-c),
-`M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
+`X` exit (reaching it clears the level; a map without one is cleared by killing
+everything), `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
 door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
 `y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/hand cannon),
 `x` = crossbow pickup, `q` = bolt pickup (type 5) (0.3.0-d),
@@ -231,6 +234,10 @@ light, steady) (0.3.0-b light chars; both normalize to floor),
 `r`/`Z`/`C`/`L`/`Y`/`h`/`H`/`E`/`V`/`T` = act 2-7 enemies (table above). Two chars
 depend on the act: `C` is the CRAWLER in the labyrinth, `k` is KRUTAL in the tower.
 See AGENTS.md for the full table.
+
+After the grid rows a map may name its materials: `@default <zone>` and
+`@zone <zone> <x0> <y0> <x1> <y1>`. The zone letters and what they look like are in
+docs/GRAPHICS-BRIEF.md, section 5.
 
 ### Pickup color legend (6D)
 

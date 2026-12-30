@@ -1,17 +1,25 @@
-"""0.4.0 map specification: rosters (Table F), densities (Table E), ladder (Table J).
+"""Campaign map specification (MAPS V2): structure rules, rosters, packs, material zones.
 ONE source for generate.py and validate.py. Maps are DATA: the game never runs any of this."""
 
-RUN_MAX = 10          # longest straight open run, rows and columns
-ENC_BFS = 12          # enemy within this BFS distance of the walk line
+EXIT = "X"            # the level exit: exactly one per map, reachable with every door shut
+RUN_MAX = {"FOREST": 30, "SEWERS": 28, "LABYRINTH": 30, "CITADEL": 30, "HATTERY": 30, "LABS": 52, "TOWER": 30}   # longest straight open run
+ROUTE_MIN = 55        # shortest S -> X walk
+BRANCH_MAX = 22       # deepest cell of a side branch, BFS from the main path
+LOOP_MAX = 26         # a side area may rejoin the main path at most this many steps from where it left
+PATH_ENEMY = 3        # every enemy stands within this BFS distance of the main path
+PATH_ITEM = 1         # weapons and keys: on the path or directly beside it
 SAFE_BFS = 12         # no enemy within this BFS distance of S
-CLUSTER_LINK = 5      # two enemies this close (BFS) belong to the same cluster
-CLUSTER_MIN, CLUSTER_MAX = 3, 6
+CLUSTER_LINK = 5      # two enemies this close (BFS) belong to the same pack
+CLUSTER_MAX = 6
 AMMO_NEAR_S = 8
 AMMO_CAP = 10
 TORCH_BFS = 12
 TORCH_MIN_CHEB = 4
 TORCH_MAX = 30
-OVERLAP_MAX = 0.60
+FIRE_ROUTE = 2        # forest campfires: within this BFS distance of the main path
+FIRE_AFTER_PACK = 16  # a pack is followed by a campfire (rest point) within this many path steps
+FIRE_GAP = 30         # path steps between two campfires
+OVERLAP_MAX = 0.60    # two maps of an act share at most this part of their open cells
 EN_MAX = 16
 START = (32, 59)
 
@@ -19,30 +27,26 @@ ENEMIES = {
     "FOREST": "WRP", "SEWERS": "rZ", "LABYRINTH": "CLY", "CITADEL": "FOUKG",
     "HATTERY": "hH", "LABS": "EV", "TOWER": "ET",
 }
-BOSS = {"SEWERS": "Z", "LABYRINTH": "Y", "HATTERY": "H", "LABS": "V", "TOWER": "T"}
+BOSS = {"SEWERS": "Z", "LABYRINTH": "Y", "CITADEL": "G", "HATTERY": "H", "LABS": "V", "TOWER": "T"}
 WHITELIST = {
-    "FOREST": "#.SWRPMAb1pwxqmt",
-    "SEWERS": "#.SrZMAqtb1",
-    "LABYRINTH": "#.SCLYMAqtb1",
-    "CITADEL": "#.SFOUKGMABCDymfkcbsg123tq",
-    "HATTERY": "#.ShHMAqtb1",
-    "LABS": "#.SEVMAqtb1p",
-    "TOWER": "#.SETkMAqtw",
+    "FOREST": "#.SXWRPMAbd1pxqm",
+    "SEWERS": "#.SXrZMAqtb1",
+    "LABYRINTH": "#.SXCLYMAqtb1",
+    "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tq",
+    "HATTERY": "#.SXhHMAqtb1",
+    "LABS": "#.SXEVMAqtb1",
+    "TOWER": "#.SXETkMAqt",
 }
-DENSITY = {
-    "FOREST": (0.18, 0.23), "SEWERS": (0.26, 0.34), "LABYRINTH": (0.30, 0.40),
-    "CITADEL": None,                      # geometry as shipped
-    "HATTERY": (0.24, 0.30), "LABS": (0.24, 0.30), "TOWER": (0.20, 0.26),
-}
-KEYCHAIN = ("forest05", "sewers05", "labyrinth05", "hattery01", "labs05")
+DOORS = {"1": "b", "2": "s", "3": "g"}     # locked vault doors (always optional side rooms) and their keys
 
-# exact counts of every non-structural char ('#', '.', 't' are not roster items)
+# exact counts of every non-structural char ('#', '.', 'S', 'X', 't', 'p' are not roster items;
+# the campfires of a forest map follow from the FIRE_* rules)
 ROSTER = {
-    "forest01": dict(W=4, x=1, q=2, M=1, p=1),
-    "forest02": dict(W=10, R=1, P=1, q=4, M=2, p=2),
-    "forest03": dict(W=12, P=1, q=4, M=2, p=1),
-    "forest04": dict(W=10, R=1, P=2, q=4, M=2, p=1),
-    "forest05": {"W": 12, "R": 2, "P": 2, "q": 5, "b": 1, "1": 2, "w": 1, "m": 1, "A": 2, "M": 3, "p": 1},
+    "forest01": dict(W=3, x=1, q=2, M=1),
+    "forest02": dict(W=3, R=1, x=1, q=4, M=2),          # the crossbow lies before the bear (validated)
+    "forest03": dict(W=4, q=4, M=2),
+    "forest04": dict(W=3, R=1, P=1, q=4, M=2),
+    "forest05": {"W": 4, "R": 1, "P": 2, "q": 5, "b": 1, "1": 2, "d": 1, "m": 1, "A": 2, "M": 3},
     "sewers01": dict(r=6, A=3, q=2, M=1),
     "sewers02": dict(r=8, A=4, q=2, M=1),
     "sewers03": dict(r=10, A=4, q=2, M=1),
@@ -53,6 +57,11 @@ ROSTER = {
     "labyrinth03": dict(C=6, L=6, A=5, q=2, M=2),
     "labyrinth04": dict(C=5, L=7, A=5, q=2, M=2),
     "labyrinth05": {"C": 5, "L": 6, "Y": 1, "b": 1, "1": 2, "A": 6, "q": 2, "M": 2},
+    "citadel01": {"F": 16, "A": 6, "q": 2, "M": 1, "m": 1, "b": 1, "1": 2},
+    "citadel02": {"F": 8, "O": 5, "U": 3, "A": 6, "q": 2, "B": 4, "M": 2, "f": 1, "s": 1, "2": 2},
+    "citadel03": {"F": 8, "O": 4, "U": 4, "A": 7, "q": 2, "B": 2, "C": 2, "M": 2, "f": 1, "k": 1, "b": 1, "s": 1, "1": 2, "2": 2},
+    "citadel04": {"F": 6, "O": 5, "U": 3, "K": 2, "A": 7, "q": 2, "B": 1, "C": 2, "D": 1, "M": 2, "c": 1},
+    "citadel05": {"F": 6, "O": 4, "U": 3, "K": 2, "G": 1, "A": 8, "q": 2, "B": 1, "C": 1, "D": 3, "M": 2, "c": 1, "s": 1, "g": 1, "2": 2, "3": 2},
     "hattery01": {"h": 8, "H": 1, "b": 1, "1": 2, "A": 6, "q": 3, "M": 2},
     "labs01": dict(E=6, A=6, q=3, M=1),
     "labs02": dict(E=8, A=6, q=3, M=1),
@@ -61,12 +70,30 @@ ROSTER = {
     "labs05": {"E": 10, "V": 1, "b": 1, "1": 2, "A": 7, "q": 3, "M": 2},
     "tower01": dict(E=6, T=1, k=1, A=8, q=2, M=1),
 }
-# citadel01-05: shipped F/O/U/K mix scaled to 16 (largest remainder); G only on citadel05
-CITADEL_ENEMIES = {
-    "citadel01": dict(F=16), "citadel02": dict(F=8, O=5, U=3), "citadel03": dict(F=8, O=4, U=4),
-    "citadel04": dict(F=6, O=5, U=3, K=2), "citadel05": dict(F=6, O=4, U=3, K=2, G=1),
+# packs in path order; the boss pack is last, in front of the exit
+PACKS = {
+    "forest01": ["W", "WW"], "forest02": ["WW", "W", "R"], "forest03": ["W", "W", "WW"],
+    "forest04": ["WW", "P", "RW"], "forest05": ["WW", "P", "WW", "RP"],
+    "sewers01": ["rr", "rr", "rr"], "sewers02": ["rr", "rrr", "rrr"], "sewers03": ["rr", "rrr", "rr", "rrr"],
+    "sewers04": ["rrr", "rrr", "rrr", "rrr"], "sewers05": ["rrr", "rrr", "rrr", "Zrrr"],
+    "labyrinth01": ["CC", "LCC", "LLLC"], "labyrinth02": ["CCC", "LL", "CCC", "LLL"], "labyrinth03": ["CCC", "LLL", "CCC", "LLL"],
+    "labyrinth04": ["CCC", "LLL", "LCC", "LLL"], "labyrinth05": ["CCC", "LLC", "LC", "YLLL"],
+    "citadel01": ["FFF", "FFF", "FFFFF", "FFFFF"], "citadel02": ["FFF", "FOU", "FFOU", "FFOU", "OO"],
+    "citadel03": ["FFO", "FFU", "FOU", "FFUO", "FOU"], "citadel04": ["FFO", "FOU", "KFO", "FOU", "KFOU"],
+    "citadel05": ["FFO", "FOU", "KFO", "FOU", "GKFU"],
+    "hattery01": ["hh", "hhh", "Hhhh"],
+    "labs01": ["EE", "EE", "EE"], "labs02": ["EE", "EEE", "EEE"], "labs03": ["EEE", "EEE", "EEEE"], "labs04": ["EEE", "EEE", "EEE", "EEE"],
+    "labs05": ["EEE", "EEE", "EE", "VEE"], "tower01": ["EE", "EEE", "TE"],
 }
-CITADEL_AMMO = {"citadel01": 8, "citadel02": 8, "citadel03": 9, "citadel04": 9, "citadel05": 10}
+# weapon -> enemies of the same map that must come later on the main path
+WEAPON_BEFORE = {"x": "WRP", "m": "PRG", "f": "OUKG", "k": "KGT", "c": "KG"}
+
+# material zones ("@default Z" / "@zone Z x0 y0 x1 y1" lines after the grid); the engine's MaterialData
+# table turns a zone into wall/floor/ceiling materials
+DEFAULT_ZONE = {"FOREST": "F", "SEWERS": "S", "LABYRINTH": "L", "CITADEL": "C", "HATTERY": "A", "LABS": "P", "TOWER": "U"}
+ZONES = {"F": "FOREST", "K": "FOREST", "R": "FOREST", "H": "FOREST", "V": "FOREST", "S": "SEWERS", "G": "SEWERS", "L": "LABYRINTH",
+         "C": "CITADEL", "B": "CITADEL", "A": "HATTERY", "D": "HATTERY", "P": "LABS", "T": "LABS", "U": "TOWER", "O": "TOWER"}
+CABIN_MAP = "forest05"
 
 LEVELS = [
     ("forest01", "The Forest Path", "FOREST"), ("forest02", "The Burned Farms", "FOREST"),
