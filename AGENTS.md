@@ -4,36 +4,20 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: 0.3.0-e.1 FOREST CONTENT FIX (DONE in this pass, parent 4690a82 =
-0.3.0-e): the 0.3.0-e feel-test correction — (A) FOREST moonlight profile
-retuned (ambient RGB(72,86,128), hard floor 0.30, ceiling RGB(28,38,64), fog
-RGB(104,120,168); 'p' fire pool and 'w' lit window stay warm but are now LOCAL
-r3 accents inside the moonlight; DANISH byte-identical, CITADEL token
-unchanged), (B) a side-profile QUADRUPED wolf sprite (WOLF_* geometry consts;
-snout/ears/tail/4 legs, gray-brown coat with lighter underside, eyes re-pointed
-to the head band via EnemyEyeBand), (C) maps 1-4 KEYLESS (zero key chars, zero
-door chars, whole map BFS-reachable from S; only forest05 keeps the 'b'+'1'
-chain: gate row y=33 with the 2-wide '1' at (31,33)+(32,33), key 'b' at the
-fallen hunter just south of the gate, cabin + 'm'/A x2 inside the locked zone),
-(D) all five forest maps HALF-DENSE (solid cells >= 18% of 64x64, clustered
-3x3..5x5 tree stands with clearings) with the locked Table D rosters
-(forest05 declares exactly 16 enemies = EN_MAX), wolf packs spread over >= 2
-quadrants per map, forest01's single 'x' HUNTING CROSSBOW on the main path at
-BFS distance 15-30 from S in a clearing (>= 6 open cells in its 5x5).
-Selftest phases 113-118 re-pointed + new phases 119-125 (keyless/density/
-spread/crossbow/light-floor/wolf-sprite/moonlight dump). Evidence dumps
-docs/dumps/0.3.0-e1_forest_moonlight.bmp + 0.3.0-e1_wolf.bmp.
-Next: 0.3.0-f — exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY register
-types, exit-door machinery) + the score rework, per docs/AREA-BRIEF-FOREST.md
-section 4. Briefs: docs/AREA-BRIEF-FOREST.md (v2.1, renamed from
-AREA-BRIEF-SKOGEN.md), docs/GRAPHICS-BRIEF.md v2, docs/MUSIC-BRIEF.md v2.1.
+Working on: 0.4.0 THE FULL CAMPAIGN (parent 68f6b5b = 0.3.0-e.1), card
+docs/cards/0.4.0-FULL-CAMPAIGN.md: the 27-map campaign, a static per-cell
+light engine with seven act profiles, wall torches ('t'), ten new enemy types,
+KRUTAL and the CAMPAIGN COMPLETE screen. See "SCHLESWIG 0.4.0" at the end.
+ROADMAP after 0.4.0: the captain's feel-test of the whole campaign; then the
+exit/boss-key machinery (RUSTY IRON KEY / EXIT KEY register types, exit-door
+machinery) + the score rework, per docs/AREA-BRIEF-FOREST.md section 4; wall
+themes and props per area; the enemy redesign before 1.0.0. Briefs:
+docs/AREA-BRIEF-FOREST.md, docs/GRAPHICS-BRIEF.md, docs/MUSIC-BRIEF.md, canon:
+docs/BACKSTORY.md (never edited by a pass). Work cards live in docs/cards/.
 
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
-Easter egg: press F7 while playing (typed "qtd" also works) — see
-"QTD easter egg" below. Intentional easter egg — Swedish by design, keep it.
-Never mentioned in README.
 
 ## Language rules (STRICT)
 - ALL commit messages: English.
@@ -201,6 +185,12 @@ Never mentioned in README.
   it to seconds/dt in the same pass and keep 11a-11e green.
 
 ## FLAKE WATCH LIST
+- fas14c, fas15a, fas15f, fas16d (0.4.0, proven on the unmodified parent
+  68f6b5b with identical messages): TIMING. Timer ticks every ~55 ms and a
+  frame with dt = 0 counts as 1/60 s, so sim time depends on the frame rate;
+  and UpdateProjectiles tests enemies once per frame, after all substeps, so a
+  0.05 s frame can carry a 16 cells/s ball past an enemy. Run the gate on an
+  unloaded machine and rerun. Both causes are open engine issues.
 - 8l, 8g: chronic environmental flakes, load-dependent (proven on the
   unmodified base commit). Interpretation: journal the fall, rerun, do not
   chase.
@@ -241,8 +231,21 @@ enemies, lowercase = keys:
   'b' bronze key   's' silver key   'g' gold key
 0.3.0-b LIGHT CHARS (same normalize-to-'.' rule; recorded in the light list
 spLX/spLY/spLT, lightmap built once in ParseMap via BuildLightmap):
-  'p' FIRE POOL (warm point light RGB(255,140,40), radius 6, flicker ±15% ~7 Hz)
-  'w' LIT WINDOW (amber point light RGB(255,190,90), radius 4, steady)
+  'p' FIRE POOL (warm point light RGB(255,140,40), radius 3, flicker ±15% ~7 Hz;
+      in LABS a brazier with green alchemical fire RGB(120,220,140))
+  'w' LIT WINDOW (amber point light RGB(255,190,90), radius 3, steady; in TOWER
+      a star-lit window RGB(190,210,255))
+  't' TORCH / LANTERN (0.4.0, all profiles): a SOLID wall variant — wall for
+      collision, BFS and DDA; replaces a '#', so solid counts do not change.
+      Light RGB(255,150,50), radius 4, flicker like the fire pool, flame
+      fire at the wall's foot. 't' vs 'T' TYCHO: different chars.
+0.4.0 ENEMY CHARS: 'r' SEWER RAT  'Z' RAT KING  'C' CRAWLER  'L' LOST SOLDIER
+  'Y' LOST CAPTAIN  'h' HATTER'S MAN  'H' THE HATTER  'E' EXPERIMENT
+  'V' THE SPECIMEN  'T' TYCHO
+ACT DIALECTS (0.4.0): two chars were already taken, so the act decides:
+  'C' = CRAWLER in LABYRINTH, ammo type 3 everywhere else;
+  'k' = KRUTAL in TOWER, machine musket everywhere else.
+  'M' is the medkit in every act.
 6A WEAPON/AMMO CHARS (6A — same normalize-to-'.' rule, no collisions with the
 chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' HANDKANON
@@ -251,14 +254,13 @@ chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'q' ammo type 5 (bolts / quarrels, +6 capped at 20 — 0.3.0-d; 'b' was
   impossible: it is already the bronze KEY char)
   ('A' stays ammo type 1 = musköt.)
-Forest maps additionally use W/R/P (enemies), p/w (lights), b/'1' (chain
-stand-ins) — see the campaign-maps section; the full forest char whitelist
-for forest01-05 is enforced by selftest 18a.
+The char whitelist per act is in tools/genmaps/spec.py (WHITELIST), checked by
+tools/genmaps/validate.py and selftest 127 (20b-maps).
 6B CASE-SENSITIVITY (empirically verified — do NOT "fix"): QB64-PE string
 comparisons (=) and Select Case are CASE-SENSITIVE (test program: 'k' matches
 Case "k", not Case "K"; "d" = "D" is FALSE). So the pairs 'k' (weapon) vs 'K'
 (captain) and 'd' (door) vs 'D' (ammo type 4) are distinct by construction;
-selftest 6b-c1/c2 prove both pairs on a temp map AND on level03/default.map.
+selftest 6b-c1/c2 prove both pairs on a temp map AND on citadel03/default.map.
 Weapon pickups render on the floor as small squares in the weapon's register
 color (wpCol&) — 6A originally had no floor sprite for them (invisible pickup).
 Row length = width, row count = height. Historical maps: at least 64x64
@@ -317,10 +319,11 @@ broken levels.lst is the SAME loud fatal as maps: "LEVELS FILE NOT FOUND: ..."
 ## Campaign / levels.lst (Fas 5C + 0.3.0-e)
 File: maps/levels.lst — ONE level per line, format
 `<file.map>|<display name (English)>|<profile>` where profile is one of
-DANISH / FOREST / CITADEL (case-insensitive). The profile field is OPTIONAL:
-a 2-field line defaults to DANISH (backward compatible); an unknown profile
+FOREST / SEWERS / LABYRINTH / CITADEL / HATTERY / LABS / TOWER
+(case-insensitive). The profile field is OPTIONAL: a 2-field line defaults to
+CITADEL; the old DANISH token was retired in 0.4.0 and is unknown; an unknown profile
 string is the SAME loud fatal as an invalid line ("INVALID LEVELS LIST line
-<r>: unknown profile '<p>' (want DANISH|FOREST|CITADEL)"). Blank lines
+<r>: unknown profile '<p>' (want one of the seven)"). Blank lines
 skipped, file order = play order. DECISION: the LAST line of the list = the
 end of the campaign — clearing it shows the victory screen (never a
 CONTINUE). Map paths resolve like map args (as-is, then "schleswig/" prefix).
@@ -328,23 +331,16 @@ Max LVL_MAX = 30 levels (was 20 in 5C; every level array — lvlFile$/lvlName$/
 lvlProfile/lvlTime/lvlScore& — is sized by the Const, the save's svLvl range
 follows it; SAVE_VERSION stays 1, field semantics unchanged). A 30-line list
 parses, a 31-line list fails loudly (selftest 18d).
-PER-LEVEL LIGHT PROFILE (0.3.0-e, retuned 0.3.0-e.1): LoadMapAuto applies the
-campaign level's profile (lvlProfile(lvlIdx) -> lvlProf + areaProfile) BEFORE
-ParseMap / BuildLightmap, so the lightmap and render use the level's profile.
-FOREST = moonlight profile (0.3.0-e.1: ambient RGB(72,86,128), hard floor
-0.30 — a FOREST cell is NEVER darker than 0.30 lit, true black stays reserved
-for the Labyrinth act — ceiling RGB(28,38,64), fog RGB(104,120,168), 'p' fire
-pool RGB(255,140,40) r3 flicker ±15% ~7 Hz as a LOCAL warm accent, 'w' lit
-window RGB(255,190,90) r3 steady, 1px yellow eyes RGB(255,220,60)); DANISH =
-the exact pre-0.3.0-b look (byte-identical, hash-probed); CITADEL is an
-accepted token that renders as DANISH until the citadel rework ships its
-profile. Single-map and ARENA modes always keep the DANISH default.
-FOREST SPAWN INVARIANT (0.3.0-e): on a FOREST-profile level the ONLY enemy
-types that may ever exist are the map-declared W/R/P. Mechanism: SpawnEnemies
-gates on lvlProf — a declared-less forest level spawns nothing from the
-Danish legacy/mix fill (nSlots=0), and any fill pick < ET_WOLF is converted
-to ET_WOLF, so F/O/U/K/G can never materialize on a forest level (selftest
-18c samples waves + playing frames).
+PER-LEVEL PROFILE (0.4.0): LoadMapAuto sets the act (lvlProf + areaProfile)
+BEFORE ParseMap / BuildLightmap: from levels.lst in campaign mode, from the
+file name when a campaign map is opened on its own ("maps/sewers03.map" ->
+SEWERS), CITADEL for every other map (arena, test maps). The values live in ONE
+place, ProfileData in Schleswig.bas (ambient, hard floor, ceiling, fog, wall
+base, floor base); the locked table is in docs/GRAPHICS-BRIEF.md section 2.
+SPAWN INVARIANT: on every level outside the CITADEL profile only the
+map-declared enemies may exist. SpawnEnemies gates on lvlProf: the Danish
+legacy/mix fill never runs there, and on a FOREST level a fill pick < ET_WOLF is
+converted to ET_WOLF as a second guard (selftest 18c samples waves + frames).
 Flow: MAP CLEARED on a non-final level -> result screen shows
 "NEXT: LVL <n+1>/<total> <name>" + CONTINUE (click/E) -> pendingNext ->
 LoadLevel: new ParseMap via LoadMapAuto + enemy/wave register reset via the
@@ -354,98 +350,48 @@ into N+1. Score (shotsFired/dmgTaken/runT0 -> liveScore&) is KEPT across
 levels; each level start snapshots segShots/segDmg/segT0/segStartT.
 Death on level N -> RESTART LEVEL (same level reloaded, segment score
 restored from the snapshot, restarts++ HUD counter) or QUIT — death NEVER
-advances to the next level. Last level cleared -> state "victory": stats
-table (score, killsTotal, per-level times lvlTime(), best) + PLAY AGAIN
-(restart campaign at level 1, score/kills/restarts zeroed) / QUIT.
+advances to the next level. Last level cleared -> state "victory" = the
+CAMPAIGN COMPLETE screen (0.4.0): campaign total time, shots, damage and score,
+per-level lines, best, and "The silver nose remains." + PLAY AGAIN (restart the
+campaign at level 1, score/kills/restarts zeroed) / QUIT.
 HUD mode line (HudLevelTag$): campaign "LVL <n>/<total> <name>  MAP <file>
 #<gridhash>  RESTARTS <r>", single "SINGLE <file> #<hash>", arena
 "ARENA <file> #<hash>".
 
-## Campaign maps (0.3.0-e.1: FOREST five at lst positions 1-5, Danish five at 6-10)
-maps/forest01..05.map are the FOREST act maps (Act 1, brief
-docs/AREA-BRIEF-FOREST.md v2.2; Vibe-designed, machine-validated). All 64x64,
-sealed border, exactly one S at (32,59) (southern third -> start faces up),
-ONLY these chars: # . S W R P M A b 1 d p w x q m — no Danish enemy chars,
-no silver/gold keys. DENSITY (0.3.0-e.1): every forest map is HALF-DENSE —
-solid cells >= 18% of the 64x64 grid (measured on the parsed map, selftest
-19b), clustered tree stands (3x3..5x5 wall clusters) with clearings between
-them — a tree labyrinth, NOT a uniform wall grid, NOT an open field.
-KEYLESS MAPS 1-4 (0.3.0-e.1 locked key progression): forest01-04 contain ZERO
-key chars ('b','s','g') and ZERO door chars ('d','1','2','3') — open
-exploration; with all doors closed (there are none) the WHOLE map is
-BFS-reachable from S, no unreachable pockets (selftest 19a/18b). Win
-condition unchanged: level clear = all enemies dead.
-FOREST05 CHAIN (kept as shipped): gate row y=33 all '#' with a 2-wide bronze
-gate '1' at (31,33)+(32,33); the locked zone = everything north of y=33 (BFS
-with all doors closed: key 'b' reachable, ZERO zone cells reachable; gate
-open: the whole zone reachable — selftest 18b runs on forest05 ONLY). 'b' at
-the fallen hunter just south of the gate; the cabin (tarred-timber rectangle
-with ONE 'w' amber window in its south wall, also the entry) with 'm' musket
-+ A x2 INSIDE the locked zone. The rusty-iron/exit key machinery is pass
-0.3.0-f; the bronze 'b'/'1' remains the stand-in chain.
-  forest01.map|The Forest Path        W x4 (the pack of 3 holds the arena
-                                     clearing + 1 prowler in another
-                                     quadrant), R0 P0 | 'x' crossbow ON the
-                                     main path, BFS distance 15-30 from S,
-                                     in a clearing (>= 6 open cells in its
-                                     5x5) | q x2, M x1, p x1 | KEYLESS.
-  forest02.map|The Burned Farms       W x10 (packs 5+5 in different
-                                     quadrants), R x1 (the bear holds the
-                                     arena), P x1 | q x4, M x2, p x2 | KEYLESS.
-  forest03.map|The Wolf Dens         W x12 (packs 5+4+3; the largest pack
-                                     holds the arena clearing), R0, P x1 |
-                                     q x4, M x2, p x1 | KEYLESS.
-  forest04.map|The Patrol Road        W x10 (packs 5+5), R x1 (the bear holds
-                                     the arena), P x2 | q x4, M x2, p x1 |
-                                     KEYLESS.
-  forest05.map|The Hunter's Cabin     W x12 (packs 4+4+4 across >= 2
-                                     quadrants), R x2 (BOTH bears in the
-                                     locked zone = the arena), P x2 |
-                                     'w' x1 (cabin window), q x5, M x3, p x1 |
-                                     'm' x1 + A x2 inside the locked zone |
-                                     'b' + '1' chain kept. Enemy total = 16
-                                     == EN_MAX exactly.
-Wolf spread (0.3.0-e.1): every forest map has >= 2 wolf spawn clusters in
-DIFFERENT 32x32 quadrants (selftest 19c); pack sizes 3-5 where the count
-allows. Per-map ammo char count <= 10 (the spawn-pool cap; q+A counts:
-2/4/4/4/7). Weapon timeline on the forest maps (locked): maps 1-4 = axe +
-crossbow ONLY (no 'm', no 'A'); map 5 = + musket from the cabin. Ammo
-principle: maps 1-4 carry bolts 'q' only, map 5 carries 'q' + 'A'. Enemy
-spawn invariant: only the declared W/R/P ever spawn (see the levels.lst
-section). Win condition UNCHANGED: level clear = all enemies dead.
-maps/level01..05.map are the DANISH maps (6C v1.0 / 6D v1.2 — REAL,
-Vibe-designed, machine-validated; design doc:
-maps/SCHLESWIG-CAMPAIGN-MAPS-README.md), now at lst positions 6-10, profile
-DANISH. All 64x64, sealed border, exactly one S, ONLY existing chars
-(# . S F O U K G M A B C D y m f k c b s g 1 2 3). levels.lst (positions
-6-10):
-  level01.map|The Outskirts          v1.2 (6D): LOCKED HALVES — wall row y=33 with a
-                                     2-wide bronze gate '1' at (31,33)+(32,33) (+ bonus
-                                     shed door '1' at (40,44)); S=(32,59), bronze key
-                                     'b'=(32,40) on the south street; musket 'm'=(31,30)
-                                     and F x2 NORTH (18,17),(46,26), F x1 south (19,45);
-                                     A x4, M x1, doors '1' x3. Clearing REQUIRES opening
-                                     the gate (selftest 6d-e: BFS with doors closed
-                                     reaches 0 cells north of y=33 and neither northern
-                                     F; key b reachable south without doors; gate open
-                                     -> >100 north cells reachable).
-  level02.map|The Smugglers' Cellar  v1.2 (6D): LOCKED HALVES — wall row y=33, 2-wide
-                                     silver gate '2' at (31,33)+(32,33) (+ '2' at
-                                     (53,16) north); S=(32,59), silver key 's'=(17,45)
-                                     south; blunderbuss 'f'=(31,30) + F(18,22) + O x2 +
-                                     U x1 NORTH, F x2 south; B x4 A x3 M x2, doors '2' x3.
-  level03.map|The Outer Rampart      F x4 O x2 U x2, 'k', A/B/C
-  level04.map|The Moat Crossing      F x4 O x3 U x2 K x1, 'c', A/B/C/D
-  level05.map|The Citadel            F x5 O x3 U x3 K x2 G x1, gold 'g' + doors '3' x2,
-                                     G+Kx2 inuti guld-sanktuarium, D-ammo rik (x3)
-Ammo principle: every level carries ammo for ALL weapons ownable at that point
-(L1 A / L2 A+B / L3 A+B+C / L4 A+B+C+D / L5 D-rich). Keys are always reachable
-BEFORE their door (flood-fill/BFS proven; selftest 6c-a re-proves per map with
-doors closed). level05's general G is the campaign finale; his death registers
-in killsTotal (selftest 6c-c1). Edge note: a locked door without its key stays
-shut ("NEED ... KEY") — by design the key is always reachable first, so no
-lockout is possible. default.map (64x64 TEST ARENA) is untouched: row 2 all
-five weapon chars, row 3 B/C/D next to A — the test kitchen.
+## Campaign maps (0.4.0: 27 maps)
+Ladder (levels.lst): FOREST forest01-05 = 1-5, SEWERS sewers01-05 = 6-10,
+LABYRINTH labyrinth01-05 = 11-15, CITADEL citadel01-05 = 16-20 (the renamed
+level01-05), HATTERY hattery01 = 21, LABS labs01-05 = 22-26, TOWER tower01 = 27.
+MAPS ARE DATA. The game never generates one. tools/genmaps/spec.py holds the
+rosters, whitelists, densities and rules; generate.py writes the maps;
+validate.py checks all 27 (`python3 -B tools/genmaps/validate.py`, must print
+VALIDATOR OK). Selftest 40 pins the solid count of every file, 127 re-checks
+rosters, whitelists, key chains, reachability and torch coverage in the engine.
+RULES: 64x64, sealed border, one 'S' at (32,59) (start faces up); no straight
+open run > 10; every enemy within BFS 12 of the walk line, in clusters of 3-6,
+none within BFS 12 of S; q + A <= 10 per map with one pickup within BFS 8 of S;
+two maps of an act share <= 60% of their solid cells; density per act (FOREST
+18-23%, SEWERS 26-34%, LABYRINTH 30-40%, HATTERY and LABS 24-30%, TOWER
+20-26%). Every reachable open cell of an indoor map is within BFS 12 of a 't';
+torches at least Chebyshev 4 apart, max 30. EXCEPTION: the citadel maps keep
+their shipped geometry, so the run, density and overlap rules do not apply.
+KEYS: all maps are keyless except the citadel (shipped b/s/g + 1/2/3 system) and
+the KEY-CHAIN maps forest05, sewers05, labyrinth05, hattery01, labs05: 'b' is
+reachable with the gate shut, the 2-cell '1' gate locks only the boss zone, and
+with the gate open every open cell is reachable. forest05: gate row y=33 with
+'1' at (31,33)+(32,33), cabin with 'w' (31,14), 'm' (31,11), 'A' (29,10)+(33,10).
+Solid cells (phase 40): forest01-05 925 each; sewers 1382/1383/1381/1384/1376;
+labyrinth 1621/1622/1468/1622/1453; citadel 2268/2236/2231/2173/2244;
+hattery01 1212; labs 1212/1212/1212/1212/1214; tower01 1049.
+Win condition: level clear = all enemies dead. Only declared enemies spawn
+(see the levels.lst section).
+
+AMMO LADDER (A + q): forest 2/4/4/4/7, sewers 5/6/6/7/7, labyrinth 6/6/7/7/8,
+citadel 8/8/9/9/10 (plus their shipped B/C/D), hattery 9, labs 9/9/10/10/10,
+tower 10. Weapons: crossbow on forest01, musket in the forest05 cabin, the
+others in the citadel, KRUTAL on tower01. default.map (64x64 TEST ARENA): row 2
+the weapon chars, row 3 B/C/D next to A — the test kitchen; it does not carry
+the 0.4.0 enemies or KRUTAL yet.
 
 ## Ammo balance (5E + 6A + 6H + 6L-B)
 Const startAmmo = 15. 6A: ammo is PER TYPE — ammoN(1..4). 6H: per-type pickup
@@ -456,8 +402,8 @@ Pickup chars: A=+10 typ1, B=+4 typ2, C=+12 typ3, D=+2 typ4 (capped).
 6L-B: cap visibility — pool already at cap -> "<NAME> AMMO FULL"; partial
 truncation -> "+<actual gain> <NAME> AMMO (FULL: +<lost> lost)"; normal pickup
 without truncation -> the unchanged 6L message (always the pickup's amount).
-6C real maps (measured char counts, selftest 6b-f re-proves >= principle):
-level01 A x3 M x1; level02 A x3 B x3 M x2; level03 A x5 B x2 C x2 M x2;
+The Danish maps as shipped before 0.4.0 (level01-05, now citadel01-05; the
+current totals are in the ammo ladder above): level01 A x3 M x1; level02 A x3 B x3 M x2; level03 A x5 B x2 C x2 M x2;
 level04 A x6 B x1 C x2 D x1 M x2; level05 A x4 B x1 C x1 D x3 M x2 — every
 level carries ammo for ALL weapons ownable at that point (L1 A / L2 A+B /
 L3 A+B+C / L4 A+B+C+D / L5 D-rich + A+B+C+M). (The old 5E placeholder counts
@@ -468,9 +414,9 @@ walks over from S=(32,59) — on L3/L4/L5 (L4: also removed A(57,30)/B(57,34),
 which the spAmN<10 spawn cap silently dropped, and one redundant D(19,52),
 so the new A stays within the 10-pickup cap). Audit x2 after the change:
 L3/L4/L5 poolMin A = 8..28, starveEvents = 0 on all levels.
-NOTE: the ammo spawn pool caps at 10 per map (spAmN < 10 in ParseMap) —
-ammo chars beyond the first 10 in row-major order are normalized but never
-spawn; keep per-map ammo char count <= 10.
+NOTE: the ammo spawn pool holds 16 pickups per map (0.4.0, was 10: the citadel
+maps carry B/C/D on top of the ladder). Further ammo chars are normalized to
+floor but never spawn.
 
 ## Weapon system (6A) — data-driven register
 Same pattern as the enemy register (InitEnemyTypes -> InitWeapons fills
@@ -536,7 +482,7 @@ WP_BLUNDER=2, WP_MG=3, WP_CANNON=4 (WP_COUNT=5).
 Ammo model: ammoN(AMMO_N) per type (ammoN(1) = the old 'ammo' musket pool).
 HUD: ammo box shows the CURRENT weapon's ammo (magazine "n/m" for the
 blunderbuss, pool count otherwise, "--" for the axe); weapon list row above
-the HP box shows only OWNED weapons "1:AXE*" (selected marked *), QTD badge.
+the HP box shows only OWNED weapons "1:AXE*" (selected marked *).
 Controls: digit 1-5 = select owned weapon (unowned = NOP), [ ] = prev/next
 owned. Weapon switch plays a ~0.15 s lowering animation (wpSwitchT!).
 PERSISTENCE DECISION: LoadLevel (CONTINUE / RESTART LEVEL) does NOT touch
@@ -551,23 +497,10 @@ Viewmodels: gunBuf&(WP_COUNT) — ONE procedural sprite buffer per weapon
 (wpRecoil!) and shake (wpShake!): axe swing, blunderbuss wide kick, MG small
 quick kicks, cannon heavy screen shake.
 
-## QTD easter egg (6A — PERMANENT official joke feature, fixed in 0.2.0-d.3/e)
-Real-play trigger: F7 (Chr$(0)+"A") while playing; the typed "qtd" path
-(last-3-keys buffer qtdBuf$) is kept; the replay/selftest trigger (msg=QUANTUM)
-is unchanged. -> quantum mode for qtdDur! = 60 s: HUD message "QUANTUM MODE
-ENGAGED — danskarnas osäkerhetsprincip är DIN" (the message is Swedish BY
-DESIGN — intentional easter egg, keep it; never mentioned in README).
-0.2.0-e: the mode is AUTONOMOUS — every active enemy teleports sideways on
-its own every ~0.3-0.5 s (seeded AiRnd# per enemy, desynchronized), open
-cells only, never the player's cell; on-hit dodge threshold becomes a
-UNIVERSAL dth! = 0.9 for the duration. QTD mode overrides AI asymmetry by
-design (tribute to the original foot-dodge bug). Auto-off after 60 s.
-
 ## Dodge = glide, not teleport (6A)
 EnemyDodge now sets a glide target (enDodgeSX!/SY! -> TX!/TY!, 0.2 s) instead
 of teleporting; pass 2 interpolates in <=0.3-cell sub-steps with OpenCell%
 checks (monotonic, never inside a wall, never a >0.5-cell frame hop).
-Exception: QTD quantum mode teleports (the joke).
 
 ## Enemy AI rules (detection / fire / aggro — 6M consolidated)
 - Detection: pass 1 sets enSeen(i)=losOK at any distance, but PATROLL->JAKT
@@ -890,7 +823,7 @@ Selftest phases 40-44 (chain 39->40->41->42->43->44->12); suite 181 PASS / 0 FAI
   overlay. No stuck state.
 - 44 (7e-w1-wallclip, COMBAT-BRIEF W1 investigation ONLY — the fix itself is pass
   0.2.0-c): enemy adjacent to wall cell (7,13), dodge forced TOWARD the wall with
-  seeded DodgeRnd#: 3 glides + 2 QTD teleports, Solid%(Int(enX),Int(enY))=0 EVERY
+  seeded DodgeRnd#: 3 glides + 2 teleports, Solid%(Int(enX),Int(enY))=0 EVERY
   frame, all 5 dodges executed. W1 answers: (a) LOSCheck never tests the START
   cell, only cells stepped into — measured (3,2)->(2,2)=1 (open neighbor) vs
   (12,2)->(11,2)=0 (wall neighbor): an in-wall enemy WOULD get losOK and pass the
@@ -948,8 +881,7 @@ JOB 3 (start angle faces UP — RULE, not constant): new shared init
   pixel probe (tick endpoint white) on level01 (up) and test64 (down);
   chain 44 -> 45 -> 12.
 JOB 4 (dodge doc): README "What's inside" gained one factual line: enemies
-  dodge incoming shots. The QTD easter egg stays undocumented as working
-  (known-broken, still queued for 0.2.0).
+  dodge incoming shots.
 
 ## SCHLESWIG 0.2.0-c — COMBAT (fire discipline, readable fights, player dodge)
 JOB 1 (W1 closure): LOSCheck now tests the START cell too — an in-wall unit
@@ -1055,3 +987,42 @@ No new map chars.
   tree), so 54(c) is self-contained; and the musketeer does NOT sustain fire
   while closing to melee in open terrain (etHold is only a BFS tie-break) —
   flagged for the later balance pass, not fixed here.
+
+## SCHLESWIG 0.4.0 — THE FULL CAMPAIGN
+LIGHT ENGINE: BuildLightmap runs once per map load and never reads the player
+position. light!(cell) = profile floor + the sum of (1 - d/radius) for every
+'p'/'w'/'t' that reaches the cell; d is always light cell -> shaded cell, and a
+DDA (LightLOS) stops the light at walls and closed doors. The map is static: a
+door opened later does not change it. Walls sample the hit cell per rendered column; floor and
+ceiling project every screen position to its map cell. Flicker modulates each
+light's CONTRIBUTION, never the profile floor, from a seeded LCG per light, so
+selftest frames are deterministic. Old single-color floor path: deleted.
+CAMPFIRES (LIGHT V2, final decision by the captain): the campfire is the diegetic
+light of the game. EVERY source draws one (ProjectCampfires / DrawCampfire,
+billboard kind 8, procedural, flames driven by the light's flicker step). The map
+char is the type field. Fires are NON-SOLID. 'p'/'w' burn in their own cell; 't'
+stays a solid wall cell and its fire burns on the floor at the foot of that wall,
+one per open neighbor cell. Never draw rings or decals at a light origin.
+BESTIARY: one DATA line per type (BestiaryData), including buffer size, eye dots
+and colors. Bipeds and beasts with ET >= ET_RAT, the wolf and the bear are drawn
+by DrawBeast in their own buffers; the older Danes keep DrawEnemySprite.
+  | char | type | HP | speed | melee | zig | dodge |
+  | r | SEWER RAT | 1 | 0.70 | 4 | 3 | 0.20 |
+  | C | CRAWLER (blind, no eye dots) | 1 | 0.80 | 5 | 3 | 0.10 |
+  | L | LOST SOLDIER | 6 | 0.30 | 10 | 0 | 0 |
+  | Y | LOST CAPTAIN (boss, labyrinth05) | 15 | 0.35 | 15 | 1 | 0.10 |
+  | Z | RAT KING (boss, sewers05) | 25 | 0.45 | 18 | 2 | 0.10 |
+  | h | HATTER'S MAN | 4 | 0.45 | 8 | 2 | 0.30 |
+  | H | THE HATTER (boss, hattery01) | 20 | 0.50 | 14 | 2 | 0.40 |
+  | E | EXPERIMENT | 8 | 0.40 | 10 | 1 | 0.20 |
+  | V | THE SPECIMEN (boss, labs05) | 30 | 0.35 | 20 | 1 | 0.10 |
+  | T | TYCHO (boss, tower01; balls dmg 12, 1.0 s) | 40 | 0.45 | 12 | 2 | 0.30 |
+KRUTAL (WP_KRUTAL, 'k' on tower01): the player side of the mortar path, 6 flasks
+and no other ammo, splash radius 1.5, at least 12 damage anywhere in the splash
+(kills every regular enemy). Slot 4 toggles with the machine musket; key 7 also
+selects it. The save format follows WP_COUNT, so older saves are INCOMPATIBLE.
+SELFTEST: phases 126-131 (registers, 27 maps, light engine, KRUTAL, CAMPAIGN
+COMPLETE, evidence dumps docs/dumps/0.4.0-*). The phase filter skips the highest
+listed phase; list one extra (for example 170) after the ones you want. Phases
+that lean on a neighbour (7, 15, 16, 27, 79) fail when filtered out alone.
+Several probes mix a frozen dt with a wall-clock limit: run them unloaded.

@@ -21,25 +21,43 @@ stay, Swedish terms are glossed inline.
 - All graphics procedurally painted in code, no image files (except
   the LiberationMono font in the repo root).
 
-## 2. Light profiles (canon 2026-12-04)
+## 2. Light profiles (locked 0.4.0; one source in code: ProfileData)
 
-- **The forest maps 1-5: moonlight** (FOREST profile: cold blue base
-  RGB(26,32,52), hard floor 0.10 = never true black, ceiling
-  RGB(8,12,24), fog RGB(40,52,80), warm fire pools/windows as
-  islands, enemy eyes as 1px yellow dots RGB(255,220,60)). Moonlight
-  is the only ambient light allowed without a visible source.
-- **ALL other maps: their own type of light** — every non-forest map
-  has its own light source/profile. THE CITADEL (maps 16-20):
-  near-black base + warm lanterns. THE HATTERY (map 21, its own
-  map): its profile follows the same rule (its own visible sources)
-  and is decided at the hattery brief — nothing is locked yet.
-  Labyrinth / sewers / laboratories / tower: their own dark themes
-  at their briefs.
-- Rule: no light without a visible source (hearth decal, window
-  glow, lantern sprite, wall torch). Wall torches are LIGHT, nothing
-  else; the torch itself is a thrown weapon (F) whose burning fire
-  pool lights — and damages — where it lands. The hand-cannon
-  explosion gives transient light (a banked rider).
+| Act (maps) | Ambient | Hard floor | Ceiling | Fog | Visible sources |
+|---|---|---|---|---|---|
+| FOREST (1-5) | 116,132,180 | 0.45 | 56,68,100 | 158,172,220 | moonlight, fire pools, windows |
+| SEWERS (6-10) | 40,48,44 | 0.24 | 20,26,24 | 72,88,80 | torches |
+| LABYRINTH (11-15) | 16,18,22 | 0.10 | 8,10,12 | 32,36,44 | torches; the TRUE BLACK act |
+| CITADEL (16-20) | 88,76,60 | 0.30 | 40,36,30 | 150,132,100 | 't' reads as a warm lantern |
+| HATTERY (21) | 96,80,56 | 0.32 | 44,38,28 | 160,136,96 | lanterns |
+| LABS (22-26) | 64,72,64 | 0.28 | 30,34,32 | 110,124,110 | torches, green braziers |
+| TOWER (27) | 60,66,92 | 0.30 | 24,28,44 | 120,130,170 | candle stands, star-lit windows |
+
+| Source | Map char | Color | Radius | Behavior |
+|---|---|---|---|---|
+| Fire pool | `p` | 255,140,40 | 3 | flicker ±15%, ~7 Hz |
+| Alchemical brazier (LABS) | `p` | 120,220,140 | 3 | flicker as the fire pool |
+| Window | `w` | 255,190,90 | 3 | steady |
+| Star-lit window (TOWER) | `w` | 190,210,255 | 3 | steady |
+| Wall torch / lantern | `t` | 255,150,50 | 4 | flicker as the fire pool |
+
+- The light is a static per-cell map: profile floor + the sum of
+  (1 - d/radius) from every source that sees the cell. d is measured
+  from the light's cell, never from the player.
+- LIGHT V2: every source, whatever its map char, is drawn as a small
+  procedural campfire (logs, embers, flickering flames). Campfires are
+  the diegetic light concept of the game and are never solid.
+- 't' is a SOLID wall cell; its campfire burns on the floor at the foot
+  of the wall, in each open neighbor cell. Every reachable open cell of an
+  indoor map is within BFS 12 of one.
+- Forest enemy eyes: 1px RGB(255,220,60).
+- The profiles darken from the forest to the labyrinth, recover in
+  the citadel (the human war) and darken again toward the tower.
+- Moonlight is the only ambient light allowed without a visible
+  source. Rule: no light without a visible source. Wall torches are
+  LIGHT, nothing else; the thrown torch (F), whose burning fire pool
+  lights and damages where it lands, is a separate weapon idea. The
+  hand-cannon explosion gives transient light (a banked rider).
 
 ## 3. Enemy sprites — current locked palette (the e.3/e.4 final table)
 
@@ -89,8 +107,8 @@ stay, Swedish terms are glossed inline.
   puddles, hattery hats) per area palette; budget per map + distance
   culling (CPU rendering ~80 fps); walk-through convention (bushes
   natural, trees few/thin).
-- Map lighting via 'p' (fire pool) / 'w' (window) in the map data +
-  a visible emitter.
+- Map lighting via 'p' (fire pool) / 'w' (window) / 't' (torch) in the
+  map data + a visible emitter.
 
 ## 6. Steam assets (the 1.0 track)
 

@@ -3,8 +3,25 @@ forest02.map|The Burned Farms|FOREST
 forest03.map|The Wolf Dens|FOREST
 forest04.map|The Patrol Road|FOREST
 forest05.map|The Hunter's Cabin|FOREST
-level01.map|The Outskirts|DANISH
-level02.map|The Smugglers' Cellar|DANISH
-level03.map|The Outer Rampart|DANISH
-level04.map|The Moat Crossing|DANISH
-level05.map|The Citadel|DANISH
+sewers01.map|The Outfall|SEWERS
+sewers02.map|The Rats' Warren|SEWERS
+sewers03.map|The Silver Water|SEWERS
+sewers04.map|The Old Drains|SEWERS
+sewers05.map|The Waste Heap|SEWERS
+labyrinth01.map|The Foundations|LABYRINTH
+labyrinth02.map|The Wells|LABYRINTH
+labyrinth03.map|The Long Dark|LABYRINTH
+labyrinth04.map|The Drowned Vault|LABYRINTH
+labyrinth05.map|The Lost Standard|LABYRINTH
+citadel01.map|The Outskirts|CITADEL
+citadel02.map|The Smugglers' Cellar|CITADEL
+citadel03.map|The Outer Rampart|CITADEL
+citadel04.map|The Moat Crossing|CITADEL
+citadel05.map|The Citadel|CITADEL
+hattery01.map|The Hattery|HATTERY
+labs01.map|The Undercroft|LABS
+labs02.map|The Still Room|LABS
+labs03.map|The Vivaria|LABS
+labs04.map|The Calcination|LABS
+labs05.map|The Specimen Chamber|LABS
+tower01.map|Uraniborg|TOWER

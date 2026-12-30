@@ -5,11 +5,12 @@
 Skåne, autumn 1676 — in an alternative reality. The Danish army is at the
 walls. You have a musket, an axe, and a fortress to hold.
 
-This beta opens with THE FOREST — five moonlit maps of wolves, a bear and
-Danish patrols, where you earn the hunting crossbow on the first path —
-followed by the five Danish siege maps from The Outskirts to The Citadel
-(10 levels total). The core loop: explore, fight, find the keys, break the
-siege line.
+The v0.2.0-beta release is the five Danish siege maps, from The Outskirts to
+The Citadel. The source in this repository has since grown into the full
+campaign: 27 maps in seven acts — the moonlit forest, the sewers, the pitch-black
+labyrinth, the citadel, the hattery, the laboratories and, at the top, Uraniborg.
+The core loop: explore, fight, find the keys, bring down what waits behind the
+door.
 
 ## Play it
 
@@ -36,9 +37,13 @@ folder and the font resolve.
 
 ## What's inside
 - Software raycaster written in modern QB64 BASIC (`Schleswig.bas`, single source file)
-- Six weapons: axe (melee), hunting crossbow (silent bolts), musket
+- Seven weapons: axe (melee), hunting crossbow (silent bolts), musket
   (magazine + reload cycle), blunderbuss, machine musket, hand cannon
-  (lobbed splash) — per-type ammo pools, caps and an N/M HUD readout
+  (lobbed splash) and the experimental KRUTAL — per-type ammo pools, caps and
+  an N/M HUD readout
+- 27 maps, 18 enemy types and a boss at the end of most acts
+- Per-cell lighting: every campfire flickers and lights its own corner,
+  and every act has its own mood
 - Smarter Danes: they hunt where your shot came from, a woken Dane roars
   and nearby Danes hunt the sound, and every attack is telegraphed — the
   windup is visible before the shot
@@ -52,7 +57,7 @@ folder and the font resolve.
 - Title screen: animated fire, menu blips, GET PSYCHED load screen
 - Unified depth-sorted renderer (walls, sprites, projectiles, pickups)
 - Procedural enemy sprites and procedural sound (no binary assets, no audio files)
-- 244-phase self-test suite, all green at release (v0.2.0-beta)
+- Scripted self-test suite: @@PASS@@ checks, all green
 
 ### Pickup color legend
 

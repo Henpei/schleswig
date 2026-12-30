@@ -48,7 +48,7 @@ injected variables do NOT cover the real `_KeyDown` pipeline (6G regression).
 ## Running from the QB64 IDE
 
 F5 on Schleswig.bas (no command-line argument) opens the START MENU:
-`[1] CAMPAIGN` (maps/levels.lst from level 1, HUD: LVL 1/5 ... — this is the
+`[1] CAMPAIGN` (maps/levels.lst from level 1, HUD: LVL 1/27 ... — this is the
 DEFAULT highlighted row) or `[2] TEST ARENA` (maps/default.map, HUD: ARENA).
 Press 1 or 2, or move the highlight with W/S / arrow keys (W/up = row 1,
 S/down = row 2) and confirm with ENTER or E.
@@ -66,18 +66,20 @@ invalid map -> "INVALID MAP: <path> line <r> col <c>: <why>. Press Q to quit."
 ## Campaign (maps/levels.lst)
 
 `schleswig campaign` plays the campaign list maps/levels.lst: one level per
-line, `<file.map>|<display name>`; file order = play order and the LAST line
+line, `<file.map>|<display name>|<profile>`; file order = play order and the LAST line
 is the end of the campaign. Clearing a non-final level offers CONTINUE, which
 loads the next level (score carries over, enemy/wave state is fully reset).
-Clearing the last level shows the victory screen (score, total kills,
-per-level times) with PLAY AGAIN / QUIT. Death offers RESTART LEVEL (same
+Clearing the last level shows the CAMPAIGN COMPLETE screen (total time,
+shots, damage and score, per-level lines) with PLAY AGAIN / QUIT. Death offers RESTART LEVEL (same
 level, per-segment score restored, restart counter in the HUD) / QUIT —
 death never advances to the next level. `schleswig --level N` starts the
 campaign at list position N (developer tool). A missing/broken levels.lst is
 a loud fatal like map errors: "LEVELS FILE NOT FOUND" /
-"INVALID LEVELS LIST line <r>: <why>". The shipped maps/level01..05.map are
-placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
-(clearing REQUIRES opening the gate) — see AGENTS.md.
+"INVALID LEVELS LIST line <r>: <why>". The shipped list has 27 levels: forest01-05,
+sewers01-05, labyrinth01-05, citadel01-05, hattery01, labs01-05 and tower01.
+Maps are data, checked by the committed validator:
+
+    python3 -B tools/genmaps/validate.py    # must print VALIDATOR OK
 
 ## Controls
 
@@ -90,7 +92,7 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
 - Mouse: look around. NOTE (Wayland): pointer lock engages on the first mouse
   click in game (the protocol requires a user gesture)
 - Left mouse button: attack / shoot (per weapon)
-- Digit keys 1-6: select owned weapon (unowned = nothing happens); [ and ]: previous/next owned weapon.
+- Digit keys 1-7: select owned weapon (unowned = nothing happens); [ and ]: previous/next owned weapon.
   Switching weapons CANCELS an ongoing reload (magazine stays as it is).
 - R: manual reload (6H) — starts a reload if the current weapon's magazine isn't full
   and its ammo pool > 0. Firing with an empty magazine also auto-starts a reload.
@@ -100,7 +102,9 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
   (arcing grenade, splash damage), `x` HUNTING CROSSBOW (0.3.0-d:
   damage 4, cooldown 1.75 s, visible bolt projectile — slower and straighter
   than a musket ball, SILENT: neither the shot nor a bolt hit triggers the
-  roar-aggro wake channel). A weapon pickup grants the weapon with a FULL magazine.
+  roar-aggro wake channel), and `k` on tower01 is KRUTAL (0.4.0: arcing splash
+  shot, 6 flasks, no other ammo; key 7, or key 4, which toggles between it and
+  the machine musket). A weapon pickup grants the weapon with a FULL magazine.
 
   | Weapon | Magazine | Reload | Pool cap |
   |---|---|---|---|
@@ -110,6 +114,7 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
   | MACHINE MUSKET (`k`) | 8 | 2.5 s | 48 |
   | HAND CANNON (`c`) | 1 | 2.2 s | 12 |
   | HUNTING CROSSBOW (`x`) | per the weapon register | per the weapon register | 20 |
+  | KRUTAL (`k` on tower01) | 6 | — | — |
 
   (The crossbow's magazine/reload values follow the weapon register — see
   AGENTS.md for the full table; its ammo is bolts, type 5.)
@@ -124,8 +129,6 @@ placeholder campaign levels — level01/02 are the v1.2 locked-gate maps
 - R (on the death screen): restart (campaign: RESTART LEVEL = same level; arena/single: full restart to menu)
 - G: debug, -5 HP (locked to move to F8 when the grenade pass ships — G becomes the grenade key)
 - ESC: pause/quit
-- Easter egg: press F7 while playing (typing `qtd` also works) for 60 s of QUANTUM MODE (the Danes'
-  uncertainty principle is YOURS) — see AGENTS.md
 
 ### Enemy types — who shoots (6F-FULL FIX D)
 
@@ -157,15 +160,33 @@ legend below.
 - Shared: 4-frame death animation; corpses persist as floor decals
   (cap 20) under the sprites, FOREST-shaded; 1px dot eyes (the halo is gone).
 
+### Act 2-7 enemies (0.4.0)
+
+All melee except TYCHO, who fires musket balls. Values live in one register
+(`BestiaryData` in Schleswig.bas).
+
+| Char | Type | Act | HP | Melee damage |
+|---|---|---|---|---|
+| `r` | SEWER RAT | sewers | 1 | 4 |
+| `Z` | RAT KING (boss) | sewers05 | 25 | 18 |
+| `C` | CRAWLER (blind) | labyrinth | 1 | 5 |
+| `L` | LOST SOLDIER | labyrinth | 6 | 10 |
+| `Y` | LOST CAPTAIN (boss) | labyrinth05 | 15 | 15 |
+| `h` | HATTER'S MAN | hattery01 | 4 | 8 |
+| `H` | THE HATTER (boss) | hattery01 | 20 | 14 |
+| `E` | EXPERIMENT | labs, tower | 8 | 10 |
+| `V` | THE SPECIMEN (boss) | labs05 | 30 | 20 |
+| `T` | TYCHO (boss) | tower01 | 40 | 12, balls 12 every 1.0 s |
+
 ## Status
 
 In active development. **v0.2.0-beta released 2026-11-27**: the five
 Citadel levels + corner minimap + full map with fog-of-war, dodge,
 telegraphed enemies, checkpoint saves, the MADNESS OF URANIBORG title
-screen. The 0.3.0 forest act is being built on top: the light engine
-(static lightmap + flicker, FOREST moonlight profile), the forest
-enemies (wolf/bear/patrol) and the HUNTING CROSSBOW are shipped at
-HEAD ca7c7d4; the scripted self-test suite reports **270 PASS / 0 FAIL**
+screen. Since then, unreleased: the forest act and the HUNTING CROSSBOW
+(0.3.0), and the full 27-map campaign with the per-cell light engine, seven
+act profiles, wall torches, ten new enemy types and KRUTAL (0.4.0). The
+scripted self-test suite reports **@@PASS@@ PASS / 0 FAIL**
 (log: /tmp/schleswig_selftest.log).
 Enemy AI: patrol / hunt / attack state machine with LOS detection and a
 BFS flow field; procedural sound (shot/hit/enemy death/pickup/hurt/
@@ -193,7 +214,7 @@ straight street, and at least one spawn of every enemy type (the Danish
 F/O/U/K/G and the forest W/R/P since 0.3.0-c).
 It exists for combat-logic testing (mortar arcs, projectile flight, dodge,
 sightlines), not for story. When a new enemy type is added to the register,
-add a spawn of it to this map.
+add a spawn of it to this map (the 0.4.0 enemies are not there yet).
 
 One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key):
 `#` wall, `.` floor, ` ` out-of-bounds, `S` player start,
@@ -204,9 +225,11 @@ door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
 `y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/hand cannon),
 `x` = crossbow pickup, `q` = bolt pickup (type 5) (0.3.0-d),
 `B`/`C`/`D` = ammo pickups types 2/3/4,
-`p` = fire pool (warm point light, flicker), `w` = lit window (amber point
-light, steady) (0.3.0-b light chars; both normalize to floor, recorded in
-the light list, lightmap built once in ParseMap).
+`p` = campfire (warm point light, flicker), `w` = window light (amber point
+light, steady) (0.3.0-b light chars; both normalize to floor),
+`t` = wall-side light (0.4.0: a solid wall cell; its campfire burns at the wall's foot),
+`r`/`Z`/`C`/`L`/`Y`/`h`/`H`/`E`/`V`/`T` = act 2-7 enemies (table above). Two chars
+depend on the act: `C` is the CRAWLER in the labyrinth, `k` is KRUTAL in the tower.
 See AGENTS.md for the full table.
 
 ### Pickup color legend (6D)

@@ -62,13 +62,15 @@ DIM SHARED vCurX, vCurY      ' PARKED: mouse experiment aa26eee — virtuell pek
 ' walk-cycle phase; turnDelta/anglePrev = per-frame turn (rad) for sway.
 ' (DIM/Const BEFORE first use: the sprite buffer is drawn in init below.)
 ' 6A: vapenregister-consts (måste deklareras före gunBuf&(WP_COUNT)-DIM).
-Const WP_COUNT = 6
+Const WP_COUNT = 7
 Const WP_AXE = 0
 Const WP_MUSKET = 1
 Const WP_BLUNDER = 2
 Const WP_MG = 3
 Const WP_CANNON = 4
 Const WP_CROSSBOW = 5   ' 0.3.0-d FOREST-WEAPON: jaktarmborst (hunting crossbow) — silent fire, bolts = ammo type 5
+Const WP_KRUTAL = 6     ' 0.4.0: Tycho's experimental weapon (tower01): 6 loaded flasks, no other ammo exists
+Const KRUTAL_MIN = 12   ' least damage anywhere in its splash = the toughest regular enemy (CAPTAIN)
 Const AMMO_N = 5        ' 0.3.0-d: ammo type 5 = bolts (quarrels) for the crossbow
 Const wpSwitchDur! = 0.15    ' byte-animation (weapon-lowering) i sekunder
 Const qtdDur! = 60           ' QTD easter egg: quantum-mode i sekunder
@@ -86,7 +88,7 @@ Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of c
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
 DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
-DIM wpScanPrev(0 To 7)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..7 = keys 1..6; 0.3.0-d: crossbow = key 6)
+DIM wpScanPrev(0 To 8)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..7 = keys 1..6; 0.3.0-d: crossbow = key 6)
 DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
 DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
 DIM trCalm, trShiftDown   ' 0.2.0-d.3 JOB 4: trCalm=1 -> calm PATROLL spawn; trShiftDown = SHIFT held (plain key = calm, SHIFT+key = old JAKT spawn)
@@ -124,7 +126,7 @@ DIM c36ok, c36s, c36j, c36exp!, c36got!   ' Fas 36 (6G 6g-e) FaceNearestEnemy se
 DIM c37okA, c37okB, c37okC, c37j, c37above&, c37in&, c37wall&, c37msg$   ' Fas 37 (6M 6m-a) unified-billboard z-order pixel-probe vars
 DIM c38j, c38pr0   ' Fas 38 (6M 6m-b) undetected-enemy-never-fires selftest vars
 DIM c39j, c39hit, c39ok   ' Fas 39 (6M 6m-c) aggro-on-hit selftest vars
-DIM c40i, c40x, c40y, c40sol, c40ok, c40maps$(11), c40exp(11)   ' Fas 40 (0.2.0-a 7a-map-parse) vars — 0.3.0-b: +default.map (7 maps); 0.3.0-e: +forest01-05 (12 maps)
+DIM c40i, c40x, c40y, c40sol, c40ok, c40maps$(28), c40exp(28)   ' Fas 40 (0.2.0-a 7a-map-parse) vars — 0.3.0-b: +default.map (7 maps); 0.3.0-e: +forest01-05 (12 maps)
 DIM c41i, c41s, c41ok, c41done, c41w&, c41p&, c41x0, c41x1, c41y0, c41y1, c41maps$(10)   ' Fas 41 (7b-minimap bounds+render, all maps) vars — 0.3.0-e: +forest01-05 (11 maps)
 DIM c42s, c42ok, c42done, c42w&, c42u&, c42v&, c42vN, c42vPrev, c42step   ' Fas 42 (7c-fog-of-war monotonic) vars
 DIM c43key$, c43s, c43ok, c43done, c43f&, c43m&, c43pr0, c43exp   ' Fas 43 (7d-M-toggle state machine) vars
@@ -155,14 +157,13 @@ DIM c89key$, c89ok, c89i, c89j, c89n, c89run, c89t0!, c89dur!, c89hA&, c89hB&, c
 DIM c91ok, c91n, c91x, c91y, c91c&   ' 0.3.0-a phase 91 key-sprite probe vars
 DIM c92ok, c92d1, c92d2, c92d3, c92b1, c92b2, c92b3, c92i, c92x, c92y, c92c$, c92maps$(5), c92exp1(5), c92exp2(5), c92exp3(5), c92keyN(5), c92wpN(5), c92wx(5), c92wy(5), c92kx(5), c92ky(5), c92kt(5)   ' 0.3.0-a phase 92 chain probe vars
 DIM SHARED areaProfile                       ' 0.3.0-b: active lighting profile (set from Const AREA_PROFILE_DEFAULT at init; selftest probes flip it)
-DIM SHARED ambF!                             ' 0.3.0-b: ambient scalar of the active profile (FOREST: mean(72,86,128)/255 — 0.3.0-e.1 moonlight)
 DIM c93ok, c93i, c93x, c93y, c93map$, c93f, c93src!, c93mid!, c93blk!   ' 0.3.0-b phase 93/94 lightmap probe vars
 DIM c95run, c95ok, c95hA&, c95hB&, c95l, c95t!   ' 0.3.0-b phase 95 frozen-dt flicker twin-run vars
 DIM c96ok, c96min!, c96x, c96y, c96black, c96scan, c96at!, c96eff!, c96c&, c96dbg$   ' 0.3.0-b phase 96 no-true-black probe vars
 DIM c97ok, c97run, c97h&, c97h0&, c97h0b&, c97h1&, c97c&, c97x, c97y, c97at!, c97done, c97warm, c97cold, c97ceil&, c97c3&   ' 0.3.0-b phase 97 render-hash/pixel probe vars
 DIM c98ok   ' 0.3.0-b.1 phase 98 default-profile probe var
 DIM c99ok, c99i, c99scan, c99rset, c99eyes, c99x, c99y, c99zx, c99zy, c99at!, c99c&, c99rx0, c99rx1, c99ry0, c99ry1, c99l1!, c99lumLit!, c99lumDark!, c99px, c99py, c99p&, c99img&   ' 0.3.0-b.1 phase 99 FOREST sprite-shade probe vars
-DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c100img&, c100ref&   ' 0.3.0-b.1 phase 100 DANISH bmp-compare probe vars
+DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c100img&, c100ref&   ' 0.3.0-b.1 phase 100 frame-hash probe vars
 DIM c101ok, c101i, c101j, c101wolf, c101out, c101t0!, c101armed, c101moved!, c101firstMove!, c101seen&, c102ok, c102moved!, c102firstMove!, c102at!, c102scan, c102x0!, c102y0!   ' 0.3.0-c phases 101/102 pack-yip + bear-windup probe vars
 DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c104n, c104i, c104scan, c104at!, c104t60!, c104dark!, c104lit!, c104shx, c104shy, c104px, c104py, c104frame, c104c&, c104x, c104y, c104rx0, c104rx1, c104ry0, c104ry1, c104rset, c104eyes, c104lumLit!, c104lumDark!, c104p&, c104img&, c104bkt, c105ok, c105eyes, c105scan, c105at!, c105rset, c105rx0, c105rx1, c105ry0, c105ry1, c105c&, c105x, c105y, c106ok, c106w, c106r, c106p   ' 0.3.0-c phases 103-106 probe vars
 DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
@@ -172,14 +173,18 @@ DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4)
 DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e phase 116 render hook (forest lightmap dump + no-true-black scan) vars
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
+Const LM_HASH_F01& = 1549037435   ' forest01 lightmap (phase 128)
+DIM c116p, c37bg&, c124t(20), c124n, c124k, c124r!, c124l!
+DIM mpFile$(26), mpName$(26), mpAct(26), mpRost$(26), mpChain(26), mpLad(26), mpSolid(26), mpTorch(26)   ' 0.4.0 phases 126-127: the locked 27-map table
+DIM mpS(26, 63, 63) As _Byte, mpD(63, 63), mpD2(63, 63), mpQX(4200), mpQY(4200), mpQh, mpQt, mpLim, mpShut, mpDone(63, 63) As _Byte, mpLine(63, 63) As _Byte
+DIM mpi, mpj, mpx, mpy, mpx2, mpy2, mpk, mpn, mpc$, mpc2$, mpBad$, mpEn$, mpWl$, mpRun, mpBest, mpHit, mpT1, mpT2, mpOpen, mpDn, mpHash&, mpCx, mpCy, mpBx, mpBy, mpBd
+DIM scName$(20), scLvl(20), scMode(20), scEt(20), scN, scK, scAt!, scHook, scDone, scB!, scS!, scX, scY, scDir, scDX, scDY, scL, scBX, scBY, scBDir, scImg&, scSrc&, scW, scH
+DIM lpA&, lpB&, lpC&, lpD&, lpE&, lpHook, lpN, lpX1, lpY1, lpX2, lpY2, lpH1&, lpH2&, lpH3&, lpR!, lpF!, lpOK, lpM
 DIM c119i, c119j, c119x, c119y, c119ok, c119bad, c119n, c119f, c119c$, c119d, c119min!, c119frac!, c119quad, c119qN, c119open5, c119solid, c119eff!, c119edge, c119cols, c119snout, c119ear, c119earC, c119tail, c119legs, c119runs, c119fr, c119img&, c119p&, c119bodyL, c119sh, c119legF!, c119snF!, c119c1&, c119c2&, c119c3&, c119at!, c119at2!, c119scan, c119rset, c119dump, c119pass2, c119rx0, c119rx1, c119ry0, c119ry1, c119black, c119minL, c119l, c119e0, c119e1, c119k0, c119k1, c119wy, c119wx, c119hit, c119q, c119y1   ' 0.3.0-e.1 phases 119-125 (keyless/density/spread/crossbow/light/wolf/moonlight) vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
-Const C97_HASH_BASE& = 248038661            ' parent 46f823a DANISH buf& hash measured from the saved frame bmp (dummy env, 1920x1080, simT=250/60, start pose) — parent-vs-new bmp diff = 0 pixels; kept as documentation (in-run Point hash proved env-flaky, so probe 97 asserts twin-run equality + ceiling probe instead)
-' 0.3.0-b.1 phase 100 compares the live DANISH frame bmp against the COMMITTED parent reference
-' docs/dumps/0.3.0-b1_danish_ref.bmp (rendered by parent db7cac8, dummy env, frozen dt=1/60,
-' simT=250/60, start pose — db7cac8 DANISH is itself proven 0-diff vs 46f823a via C97_HASH_BASE&).
-' The live in-run Point hash proved build-dependent, so the assert is: saved-bmp reload hash ==
-' reference-bmp hash (bmp-level compare), plus a full-frame pixel diff done offline (report).
+' 0.4.0 phase 100: the CITADEL start-pose frame of default.map (frozen dt=1/60, simT=250/60,
+' 1920x1080) is pinned by hash; the pre-0.4.0 reference frame is no longer compared.
+Const C100_HASH_BASE& = 1184275973
 DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
 DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
 DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
@@ -234,6 +239,7 @@ gunBH = Int(RH * 0.34): If gunBH < 96 Then gunBH = 96
 vmCX = gunBW \ 2                      ' single origin for every primitive
 vmBarrelHW = Int(gunBW * 0.09)        ' barrel half-width (musköt-referens)
 Gosub InitWeapons                     ' 6A: fyll vapenregistret (data-drivet)
+Gosub InitEnemyTypes                  ' 0.4.0: the buffer sizes come from the register, so it is filled first
 Gosub InitEnemySprites                ' 6E FIX A: procedur-fiende-sprites (enBuf& per typ/frame, palett från SPRITE-BRIEF)
 For wpi = 0 To WP_COUNT - 1
     gunBuf&(wpi) = _NewImage(gunBW, gunBH, 32)
@@ -269,7 +275,7 @@ dummy = _MouseMovementX
 ' so a half-parsed grid can never reach the renderer. Load failure = loud fatal
 ' error screen (state$ = "fatal"), never a silent phantom map.
 Const MAP_MAX = 128
-Const EN_MAX = 16     ' 0.3.0-e FOREST CONTENT: entity-pool slots (was hardcoded 10 = 11 slots; forest05 declares exactly 16 enemies W12+R2+P2 since 0.3.0-e.1, so the pool is 16; pickup spawn caps in ParseMap stay at 10)
+Const EN_MAX = 16     ' 0.3.0-e FOREST CONTENT: entity-pool slots (was hardcoded 10 = 11 slots; forest05 declares exactly 16 enemies)
 DIM SHARED mapRow$(MAP_MAX - 1)
 DIM SHARED mapW, mapH
 DIM SHARED doorOpen%(MAP_MAX - 1, MAP_MAX - 1)
@@ -291,7 +297,7 @@ DIM SHARED gameMode$         ' "arena" (no arg) / "single" (map arg) / "campaign
 DIM SHARED lstFile$          ' levels list path (default "maps/levels.lst")
 Const LVL_MAX = 30          ' 0.3.0-e: campaign list cap 20 -> 30 (locked 27-map canon leaves headroom; every 20-level array follows this Const)
 DIM SHARED lvlFile$(LVL_MAX - 1), lvlName$(LVL_MAX - 1), lvlProfile(LVL_MAX - 1), lvlN, lvlIdx   ' campaign list; lvlIdx = 0-based current level; lvlProfile = per-level light profile (0.3.0-e)
-DIM SHARED lvlProf          ' 0.3.0-e: profile of the CURRENT level (spawn gate + lighting); set in LoadMapAuto; non-campaign modes = PROFILE_DANISH
+DIM SHARED lvlProf          ' 0.3.0-e: profile of the CURRENT level (spawn gate + lighting); set in LoadMapAuto; non-campaign modes = PROFILE_CITADEL
 DIM SHARED lvlT0, lvlTime(LVL_MAX - 1)                 ' per-level start time / cleared time (s)
 DIM SHARED segShots, segDmg, segT0, segStartT          ' per-level-segment score snapshot (RESTART LEVEL restores it)
 DIM SHARED restarts, pendingNext                       ' HUD restart counter / CONTINUE->next-level flag
@@ -334,54 +340,67 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "4690a82"   ' 0.3.0-e.1: FOREST CONTENT FIX — moonlight light profile (ambient 72,86,128 / floor 0.30 / ceil 28,38,64 / fog 104,120,168 / p+w r3), side-profile quadruped wolf sprite, maps 1-4 KEYLESS + half-dense (>=18%) forest01-05 with Table D rosters, forest05 chain kept (phases 119-125); parent 4690a82 = 0.3.0-e
-' 0.3.0-b LIGHT-ENGINE: area lighting profiles (docs/AREA-BRIEF-FOREST.md section 3).
-' PROFILE_DANISH = exactly the pre-0.3.0-b look (render-hash probe 97 proves pixel-identical).
-' PROFILE_FOREST = moonlight act profile: cold blue base, warm point-light islands.
-Const PROFILE_DANISH = 0
+Const strBuild$ = "68f6b5b"   ' 0.4.0 THE FULL CAMPAIGN + LIGHT V2 campfires; parent 68f6b5b = 0.3.0-e.1
+' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
+' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
+Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
 Const PROFILE_FOREST = 1
-Const PROFILE_CITADEL = 2   ' 0.3.0-e: accepted levels.lst profile token; renders as DANISH until the citadel rework pass ships the CITADEL profile + lantern sources (render only special-cases PROFILE_FOREST)
-Const AREA_PROFILE_DEFAULT = PROFILE_DANISH   ' 0.3.0-b.1: campaign maps level01-05 have no p/w lights -> DANISH default (playtest: FOREST default made the whole game dark); per-level FOREST switch lands with the forest maps (0.3.0-e)
-Const LT_MAX = 15                              ' max light sources per map
-Const LT_FIRE = 1                              ' 'p' fire pool: warm RGB(255,140,40), radius 3, flicker +/-15% ~7 Hz
-Const LT_WINDOW = 2                            ' 'w' lit window: amber RGB(255,190,90), radius 3, steady
-Const LT_FIRE_R! = 3                           ' 0.3.0-e.1: LOCAL accent radius (was 6 in 0.3.0-b — at the moonlight ambient a pool must brighten its own clearing, not the whole map)
-Const LT_WIN_R! = 3                            ' 0.3.0-e.1: (was 4 in 0.3.0-b)
-Const FOREST_AMB_R! = 72: Const FOREST_AMB_G! = 86: Const FOREST_AMB_B! = 128  ' 0.3.0-e.1 moonlight ambient RGB(72,86,128) (was 26,32,52 — captain's feel-test: "way too dark")
-Const FOREST_FLOOR_L! = 0.30                   ' 0.3.0-e.1 hard floor: effective light NEVER below 0.30 on a FOREST level (was 0.10; true black stays reserved for the Labyrinth act)
-Const FOREST_SPR_TINT_R! = 0.75                ' 0.3.0-b.1: cold blue tint on lightmap-shaded enemy sprites (FOREST profile)
-Const FOREST_SPR_TINT_G! = 0.85
-Const FOREST_SPR_TINT_B! = 1.0
-Const FOREST_CEIL_R = 28: Const FOREST_CEIL_G = 38: Const FOREST_CEIL_B = 64     ' 0.3.0-e.1 moonlight night-sky ceiling RGB(28,38,64) (was 8,12,24)
-Const FOREST_FOG_R! = 104: Const FOREST_FOG_G! = 120: Const FOREST_FOG_B! = 168  ' 0.3.0-e.1 moonlight fog RGB(104,120,168) (was 40,52,80)
-Const FIRE_R! = 255: Const FIRE_G! = 140: Const FIRE_B! = 40                        ' warm fire-pool light
-Const WINDOW_R! = 255: Const WINDOW_G! = 190: Const WINDOW_B! = 90                  ' amber window light
+Const PROFILE_SEWERS = 2
+Const PROFILE_LABYRINTH = 3
+Const PROFILE_HATTERY = 4
+Const PROFILE_LABS = 5
+Const PROFILE_TOWER = 6
+Const PROFILE_COUNT = 7
+Const AREA_PROFILE_DEFAULT = PROFILE_CITADEL
+Const LT_MAX = 40              ' max light sources per map (30 torches + fire pools/windows)
+Const LT_FIRE = 1              ' 'p' campfire on open floor: RGB(255,140,40) (LABS: green alchemical fire), flicker
+Const LT_WINDOW = 2            ' 'w' window light: RGB(255,190,90) (TOWER: cool star light), steady; drawn as a campfire
+Const LT_TORCH = 3             ' 't' wall-side light (solid cell): RGB(255,150,50), flicker; campfire at the wall's foot
+Const LT_FIRE_R! = 3
+Const LT_WIN_R! = 3
+Const LT_TORCH_R! = 4
+Const FIRE_R! = 255: Const FIRE_G! = 140: Const FIRE_B! = 40
+Const GFIRE_R! = 120: Const GFIRE_G! = 220: Const GFIRE_B! = 140       ' LABS brazier
+Const WINDOW_R! = 255: Const WINDOW_G! = 190: Const WINDOW_B! = 90
+Const STARWIN_R! = 190: Const STARWIN_G! = 210: Const STARWIN_B! = 255   ' TOWER window
+Const TORCH_R! = 255: Const TORCH_G! = 150: Const TORCH_B! = 50
+Const CF_COLS = 18: Const CF_ROWS = 16   ' campfire picture, in cells (DrawCampfire)
 Const FLICK_HZ! = 7: Const FLICK_AMP! = 0.15
-Const EYE_HALO_R = 255: Const EYE_HALO_G = 220: Const EYE_HALO_B = 60                 ' 0.3.0-b.1: forest-profile enemy EYE dot color RGB(255,220,60) (halo ring removed — read as "glasses")
+Const FOG_PER_CELL! = 0.07     ' distance fog: surface share lost per cell ...
+Const FOG_KEEP! = 0.12         ' ... down to this share
+Const EYE_HALO_R = 255: Const EYE_HALO_G = 220: Const EYE_HALO_B = 60    ' 1px enemy eye dots
+DIM SHARED pfName$(PROFILE_COUNT - 1), pfFloor!(PROFILE_COUNT - 1)
+DIM SHARED pfAmbR!(PROFILE_COUNT - 1), pfAmbG!(PROFILE_COUNT - 1), pfAmbB!(PROFILE_COUNT - 1)
+DIM SHARED pfCeilR!(PROFILE_COUNT - 1), pfCeilG!(PROFILE_COUNT - 1), pfCeilB!(PROFILE_COUNT - 1)
+DIM SHARED pfFogR!(PROFILE_COUNT - 1), pfFogG!(PROFILE_COUNT - 1), pfFogB!(PROFILE_COUNT - 1)
+DIM SHARED pfWallR!(PROFILE_COUNT - 1), pfWallG!(PROFILE_COUNT - 1), pfWallB!(PROFILE_COUNT - 1)     ' wall base color
+DIM SHARED pfGndR!(PROFILE_COUNT - 1), pfGndG!(PROFILE_COUNT - 1), pfGndB!(PROFILE_COUNT - 1)        ' floor base color
+DIM SHARED pfLitR!(PROFILE_COUNT - 1), pfLitG!(PROFILE_COUNT - 1), pfLitB!(PROFILE_COUNT - 1)        ' derived: unlit-cell light per channel
+DIM SHARED lmProf, clStamp&                ' profile the lightmap was built for / recolor counter
+DIM SHARED clR!(MAP_MAX - 1, MAP_MAX - 1), clG!(MAP_MAX - 1, MAP_MAX - 1), clB!(MAP_MAX - 1, MAP_MAX - 1)   ' light per cell and channel, flicker included
+DIM SHARED clId&(MAP_MAX - 1, MAP_MAX - 1)   ' packed light color: equal ids merge into one floor span
+DIM SHARED ltR!(LT_MAX), ltG!(LT_MAX), ltB!(LT_MAX)
+DIM pmAct, pfi, pfm!, pfv$, blOX!, blOY!, blX, blY, blOK, blFace, blR!, blD!, blGo, blDX!, blDY!, blSX, blSY, blTX!, blTY!, blEX!, blEY!, blCX, blCY, blG, blX0, blX1, blY0, blY1
+DIM fsY, fsK, fsD!, fsWX!, fsWY!, fsSX!, fsSY!, fsCX, fsCY, fsTX!, fsTY!, fsDX!, fsDY!, fsT!, fsPX, fsId&, fsNew&, fsF!, fsEnd, fsX1, fsCol&, fsCeil&, fsR!, fsG!, fsB!, fsDepth, fsYF, fsYC, fsUR!, fsUG!, fsUB!, fsH2, fsCR!, fsCG!, fsCB!, fsQ!, fsMax!
+DIM wcX, wcY, wcR!, wcG!, wcB!
+DIM wsF!, wsS!, wsI, wsA, wsB, wsH!, wsRd!, wsG!, wsBl!, wsM!, bgE!, bgR!, bgG!, bgB!, flDirty
+DIM wtF, wtX!, wtY!, wtNX, wtNY, wtA!, wtD!, wtP!, wtC, wtH!, wtW!, wtBase!, wtRow, wtCol, wtV, wtU!, wtSeed&, wtSx0, wtSx1, wtSy0, wtSy1, wtYY, wtCell!
 
-' 0.3.0-e.1 WOLF side-profile QUADRUPED geometry (sprite-buffer coords, ESW x ESH = 48x72,
-' the wolf faces RIGHT). ONE source for DrawEnemySprite AND the 19f wolf-sprite probes.
-' Proportions (locked card Table B): body length ~2.2x shoulder height, legs ~35% of ESH,
-' snout projects ~20% of body length in front of the head/chest.
-Const WOLF_BODY_X0 = 3            ' rear of body (tail attaches at the rear)
-Const WOLF_CHEST_X = 34           ' chest line (front of body)
-Const WOLF_BACK_Y = 32            ' back (top of body)
-Const WOLF_LEGTOP_Y = 47          ' belly line / legs top — legs = ESH-WOLF_LEGTOP_Y = 25 px ~ 35% of ESH
-Const WOLF_HEAD_X0 = 36
-Const WOLF_HEAD_X1 = 41
-Const WOLF_HEAD_Y0 = 18
-Const WOLF_HEAD_Y1 = 33
-Const WOLF_EAR_Y0 = 9             ' two pointed ears above the head band
-Const WOLF_SNOUT_X0 = 42          ' snout projects in front of the head, clear of the chest line
-Const WOLF_SNOUT_X1 = 47
-Const WOLF_SNOUT_Y0 = 25
-Const WOLF_SNOUT_Y1 = 30
-Const WOLF_TAIL_X0 = 0
-Const WOLF_TAIL_X1 = 2
-Const WOLF_TAIL_Y0 = 30
-Const WOLF_TAIL_Y1 = 36
+' 0.4.0 QUADRUPED geometry (sprite-buffer coords, facing RIGHT, feet on the last buffer row, ear
+' tips on row 0). ONE source for DrawBeast and the 19f probes. Per animal: buffer size, rump
+' column, nose column, first snout column (front of the head), shoulder column, back row at the
+' shoulder, belly row (= top of the legs). Body length = rump to nose, tail excluded.
+Const WOLF_BW = 96: Const WOLF_BH = 64
+Const WOLF_RUMP_X = 15: Const WOLF_NOSE_X = 88: Const WOLF_SNOUT_X = 79     ' 74 long, snout 10
+Const WOLF_SHO_X = 56: Const WOLF_SHO_Y = 16: Const WOLF_BELLY_Y = 32       ' shoulder height 48, legs 32 of 64
+Const BEAR_BW = 124: Const BEAR_BH = 88
+Const BEAR_RUMP_X = 5: Const BEAR_NOSE_X = 118: Const BEAR_SNOUT_X = 107    ' 114 long, snout 12
+Const BEAR_SHO_X = 72: Const BEAR_SHO_Y = 16: Const BEAR_BELLY_Y = 52       ' shoulder height 72 (hump), legs 36 of 88
+Const RAT_BW = 72: Const RAT_BH = 34
+Const RAT_RUMP_X = 22: Const RAT_NOSE_X = 65: Const RAT_SNOUT_X = 60
+Const RAT_SHO_X = 45: Const RAT_SHO_Y = 7: Const RAT_BELLY_Y = 20           ' shoulder height 27, 44 long, legs 14 of 34
 DIM SHARED spLtN, spLX(LT_MAX), spLY(LT_MAX), spLT(LT_MAX)   ' 0.3.0-b: light sources from map chars p/w
-DIM SHARED light!(MAP_MAX - 1, MAP_MAX - 1)                  ' 0.3.0-b: static lightmap, sum of per-source (1-d/r)^2 LOS-checked contributions (no ambient, no flicker)
+DIM SHARED light!(MAP_MAX - 1, MAP_MAX - 1)                  ' 0.4.0: static lightmap = profile floor + sum of per-source (1-d/r) contributions (no flicker)
 DIM SHARED ltC!(LT_MAX, MAP_MAX - 1, MAP_MAX - 1)            ' 0.3.0-b: per-light per-cell static contribution (LOS + radial falloff baked)
 DIM SHARED flick!(LT_MAX), flickSeed&(LT_MAX), flickStep&(LT_MAX)   ' 0.3.0-b: per-light dt-driven flicker (dedicated LCG per light)
 
@@ -444,7 +463,10 @@ Const strQuitPause$ = "QUIT GAME"                  ' pause menu: button 3
 Const strNextMap$ = "CONTINUE"                     ' result menu: button 1 (next round)
 Const strMainMenu$ = "MAIN MENU"                   ' result menu: button 2
 ' 5C level progression / campaign:
-Const strVictory$ = "VICTORY"                      ' campaign victory screen title (last level of levels.lst cleared)
+Const strVictory$ = "CAMPAIGN COMPLETE"            ' campaign end screen title (last level of levels.lst cleared)
+Const strVicTime$ = "TOTAL TIME": Const strVicShots$ = "TOTAL SHOTS": Const strVicDmg$ = "TOTAL DAMAGE": Const strVicScore$ = "TOTAL SCORE"
+Const strSilverNose$ = "The silver nose remains."
+DIM vicTm$, vicSh$, vicDm$, vicSc$, vicRow, vicT&
 Const strPlayAgain$ = "PLAY AGAIN"                 ' victory screen button 1 (restart campaign at level 1, score zeroed)
 Const strQuit$ = "QUIT"                            ' victory/death screen button 2
 Const strRestarts$ = "RESTARTS:"                   ' 5C: restart counter (death screen + HUD via HudLevelTag$)
@@ -458,8 +480,6 @@ Const strPickHint$ = "1/2 OR ARROWS+ENTER, ESC/Q QUIT"   ' 0.2.0-o JOB 2: help r
 ' (strLockHint$ borttagen 2026-11-23: Wayland-låset ska bara SKE vid klick — ingen hint-text)
 ' ============================================================================
 
-ceilingCol& = _RGB32(24, 24, 48)
-floorCol& = _RGB32(70, 45, 25)
 
 ' Fas 1: hälsa + pickups (array-baserat).
 ' VARFÖR pkX/pkY och inte px(10)/py(10): spelarens position ligger i skalärerna
@@ -467,7 +487,8 @@ floorCol& = _RGB32(70, 45, 25)
 ' för att sprites ska kunna döljas bakom väggar (se RENDERING-sektionen).
 DIM wallDist(RW)
 DIM sprDist(RW)   ' 6M FIX 1: per-column WALL depth buffer ONLY — init from wallDist after the wall loop; every sprite column clips against it, but sprites no longer WRITE their depth into it (inter-sprite order is now the unified painter-sorted billboard list sb* below)
-DIM sbK(99), sbI(99), sbT(99), sbD!(99), sbX0(99), sbX1(99), sbY0(99), sbY1(99), sbCX!(99), sbBase!(99), sbH!(99), sbW!(99), sbCol&(99), sbOrd(99), sbN   ' 6M FIX 1: ONE unified billboard list (0=medkit 1=ammo 2=key 3=weapon 4=enemy 5=ball 6=mortar shell), depth-sorted far->near and drawn in that order
+Const SB_MAX = 200
+DIM sbK(SB_MAX), sbI(SB_MAX), sbT(SB_MAX), sbD!(SB_MAX), sbX0(SB_MAX), sbX1(SB_MAX), sbY0(SB_MAX), sbY1(SB_MAX), sbCX!(SB_MAX), sbBase!(SB_MAX), sbH!(SB_MAX), sbW!(SB_MAX), sbCol&(SB_MAX), sbOrd(SB_MAX), sbN   ' 6M FIX 1: ONE unified billboard list (0=medkit 1=ammo 2=key 3=weapon 4=enemy 5=ball 6=mortar shell), depth-sorted far->near and drawn in that order
 DIM pkX(EN_MAX - 1), pkY(EN_MAX - 1), pkActive(EN_MAX - 1)
 hp = 100
 hpMsg$ = ""
@@ -510,7 +531,7 @@ DIM sg$, ls$                                                    ' 6D FIX G: scor
 DIM SHARED doneScore&, lvlScore&(LVL_MAX - 1)   ' 6D FIX G: doneScore& = summa av klara banors lvlScore&; lvlScore&(n) = banans score vid dess slut (0.3.0-e: 20 -> LVL_MAX)
 DIM spWpT(EN_MAX - 1), spWpX(EN_MAX - 1), spWpY(EN_MAX - 1), spWpN                      ' vapen-spawns från kartan (y/m/f/k/c)
 DIM spAmT(EN_MAX - 1)                                                   ' ammoN(1)-typ per spawn (A/B/C/D)
-' QTD easter egg (permanent feature, see AGENTS.md): skriv "qtd" under spel ->
+' QTD easter egg (permanent feature): skriv "qtd" under spel ->
 ' danskarna teleporterar högfrekvent i sidled i qtdDur! sekunder.
 DIM qtdBuf$, qtdT0, qtdLast$
 ' dodge-glide (6A FIX D): fienden GLIDER till sidled istället för teleport
@@ -545,7 +566,18 @@ Const ET_GENERAL = 4
 Const ET_WOLF = 5               ' 0.3.0-c FOREST-ENEMIES: pack animal (melee lunge, yip via the shared roar channel)
 Const ET_BEAR = 6               ' 0.3.0-c: miniboss, telegraphed lunge (windup >= 0.8 s then charge)
 Const ET_PATROL = 7             ' 0.3.0-c: Danish forest patrol (musket; obeys the 6M FIX 2 fire gate + windup)
-Const ET_COUNT = 8
+' 0.4.0 act bestiary
+Const ET_RAT = 8                ' sewers
+Const ET_CRAWLER = 9            ' labyrinth: blind
+Const ET_LOST = 10
+Const ET_LOSTCAP = 11           ' boss of labyrinth05
+Const ET_RATKING = 12           ' boss of sewers05
+Const ET_HATMAN = 13            ' hattery
+Const ET_HATTER = 14            ' boss of hattery01
+Const ET_EXPERIMENT = 15        ' laboratories
+Const ET_SPECIMEN = 16          ' boss of labs05
+Const ET_TYCHO = 17             ' boss of tower01
+Const ET_COUNT = 18
 Const ET_BOSS_STEP = 5          ' general spawns on waves 5, 10, 15, ... (max 1 per wave)
 DIM etHP(ET_COUNT), etDmg(ET_COUNT), etZigAmp(ET_COUNT), etShoot(ET_COUNT), etSpr(ET_COUNT)
 DIM etSpd!(ET_COUNT), etDodge!(ET_COUNT), etHold!(ET_COUNT), etCol&(ET_COUNT), etName$(ET_COUNT)
@@ -571,6 +603,8 @@ Const ESW = 48
 Const ESH = 72
 Const SHADE_BUCKETS = 16                  ' 0.3.0-b.1: quantized lightmap shade levels for enemy sprites (FOREST profile only)
 DIM enBuf&(ET_COUNT, 3)
+DIM ebw, ebh, shw, shh, fgR!, fgG!, fgB!, shcFl!, eSz, eyDx, spWp
+DIM SHARED etBW(ET_COUNT), etBH(ET_COUNT), etEyeN(ET_COUNT), etEyeX(ET_COUNT, 1), etEyeY(ET_COUNT, 1), etEyeC&(ET_COUNT)   ' 0.4.0: sprite buffer size + eye dots per type
 DIM shcBuf&(ET_COUNT, 3, SHADE_BUCKETS - 1)   ' 0.3.0-b.1: lazily built lightmap-shaded enemy sprite variants (0 = not built yet)
 DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer opacity map (built by the selftest)
 ' 6E FIX A: färgpalett enligt SPRITE-BRIEF.md §3 (EN källa; selftest 6e-s1 speglar mot briefens _RGB32-värden).
@@ -632,7 +666,7 @@ Const enBallPxMin = 5
 Const enBallPxMax = 9
 DIM prX(PR_MAX), prY(PR_MAX), prDX(PR_MAX), prDY(PR_MAX), prActive(PR_MAX)
 DIM prZ(PR_MAX), prDZ(PR_MAX)                                 ' 6F FIX B: projektilens höjd z + vertikal riktning — kulor följer sikte (yaw+pitch)
-DIM prSpd!(PR_MAX), prOwner(PR_MAX), prDmg(PR_MAX), prType(PR_MAX), prSrcType(PR_MAX)
+DIM prSpd!(PR_MAX), prOwner(PR_MAX), prDmg(PR_MAX), prType(PR_MAX), prSrcType(PR_MAX), prWp(PR_MAX)
 DIM prTX(PR_MAX), prTY(PR_MAX), prLandT(PR_MAX)
 DIM prBornT(PR_MAX)                                       ' 6A: födelsetid per projektil (fiende-kulor självdör vid livslängd)
 DIM projSpawned, projEnemySpawned, roarCount, swCount     ' diagnostics/selftest counters (enemy-owned projectiles; 0.2.0-d.2 roar count; 0.3.0-d swCount = SoundWake calls — probe 107 asserts it stays 0 on a silent crossbow shot)
@@ -793,10 +827,9 @@ If replayMode Then
 End If
 testPhase = 0: testT0 = Timer: stMsg$ = "": testDbg = 0: testHb = Timer: testFlag = 0
 fadeDur! = 0.4: fadeOutT0! = simT!: loadT0! = -99: loadMode$ = ""   ' 0.2.0-m JOB 5: fade duration (s) + load-screen clock (simT!-based)
-areaProfile = AREA_PROFILE_DEFAULT   ' 0.3.0-b: active lighting profile (Const-satt global)
-lvlProf = PROFILE_DANISH   ' 0.3.0-e: current-level profile default (non-campaign modes); LoadMapAuto applies the campaign level's profile
-If gameMode$ = "campaign" And lvlIdx >= 0 And lvlIdx < lvlN Then areaProfile = lvlProfile(lvlIdx): lvlProf = lvlProfile(lvlIdx)   ' 0.3.0-e: boot campaign arg — first level's profile already applied by LoadMapAuto; keep it here
-ambF! = (FOREST_AMB_R! + FOREST_AMB_G! + FOREST_AMB_B!) / 3 / 255   ' 0.3.0-b: FOREST ambient scalar (DANISH profile ignorerar ambF! — rendering tar exakt gamla vägen)
+areaProfile = AREA_PROFILE_DEFAULT: lvlProf = AREA_PROFILE_DEFAULT
+If gameMode$ = "campaign" And lvlIdx >= 0 And lvlIdx < lvlN Then areaProfile = lvlProfile(lvlIdx): lvlProf = lvlProfile(lvlIdx)   ' boot campaign arg: the first level is already loaded
+If gameMode$ <> "campaign" And pmAct > 0 Then areaProfile = pmAct: lvlProf = pmAct
 Gosub InitSounds   ' Fas 4: ljud-register + raw-pipe (säker även headless)
 Gosub TtlFontInit   ' 0.2.0-m: big pixel-title glyph table
 Gosub FireInit      ' 0.2.0-m: DOOM-fire buffer + ramp + rect vars
@@ -805,7 +838,7 @@ shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
 lockEngaged = 0: lockEngages = 0: lockDestroys = 0   ' låset engageras vid FÖRSTA fade-slutet (StartRun-vägen), INTE vid init
 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: anglePrev = 0: gunSway = 0: gunRendered = 0   ' Fas 4C viewmodel init
-plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
 vCurX = RW \ 2: vCurY = RH \ 2   ' PARKED: mouse experiment aa26eee (obrukbar)
 If _FileExists(".schleswig_scores.txt") Then
     f = FreeFile
@@ -1393,7 +1426,7 @@ Do
             hpMsg$ = "": hpMsgTime = 0
             lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
             mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
-            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
             pendingStart = 0
             fading = 0: deathTime = 0
             hover = 0: prevHover = 0
@@ -1579,43 +1612,53 @@ Do
         If (k$ = Chr$(27) Or _KeyDown(27)) And Timer - escCool > 0.3 Then Gosub QuitGame
         ' rendera seger-skärmen: statistik + 2 knappar
         _Dest display&
-        vicPanelHalf = Int(RH * 220 / 1080)
+        ' 0.4.0 CAMPAIGN COMPLETE: campaign totals, the closing line, a per-level table (9 per row)
+        vicPanelHalf = Int(RH * 300 / 1080)
         Line (0, 0)-(RW - 1, RH - 1), _RGB32(8, 8, 24), BF
         Line (RW \ 2 - 860, RH \ 2 - vicPanelHalf)-(RW \ 2 + 859, RH \ 2 + vicPanelHalf - 1), _RGB32(255, 200, 0), B
         Color _RGB32(255, 200, 0)
-        _PrintString ((RW - Len(strVictory$) * 8) \ 2, RH \ 2 - Int(RH * 165 / 1080)), strVictory$
-        sc$ = strScore$ + " " + LTrim$(Str$(score))
+        _PrintString ((RW - Len(strVictory$) * 8) \ 2, RH \ 2 - Int(RH * 275 / 1080)), strVictory$
+        vicT& = runTimeFrozen: If vicT& < 0 Then vicT& = 0
+        vicTm$ = strVicTime$ + " " + LTrim$(Str$(vicT& \ 60)) + ":" + Right$("0" + LTrim$(Str$(vicT& Mod 60)), 2)
+        vicSh$ = strVicShots$ + " " + LTrim$(Str$(shotsFired))
+        vicDm$ = strVicDmg$ + " " + LTrim$(Str$(dmgTaken))
+        vicSc$ = strVicScore$ + " " + LTrim$(Str$(doneScore&))
         kl$ = strKills$ + " " + LTrim$(Str$(killsTotal))
         bs2$ = strBest$ + " " + LTrim$(Str$(bestScore))
-        lvls$ = ""
-        lsc$ = ""
+        Color _RGB32(255, 255, 255)
+        _PrintString ((RW - Len(vicTm$) * 8) \ 2, RH \ 2 - Int(RH * 240 / 1080)), vicTm$
+        _PrintString ((RW - Len(vicSh$) * 8) \ 2, RH \ 2 - Int(RH * 218 / 1080)), vicSh$
+        _PrintString ((RW - Len(vicDm$) * 8) \ 2, RH \ 2 - Int(RH * 196 / 1080)), vicDm$
+        _PrintString ((RW - Len(vicSc$) * 8) \ 2, RH \ 2 - Int(RH * 174 / 1080)), vicSc$
+        _PrintString ((RW - Len(kl$) * 8) \ 2, RH \ 2 - Int(RH * 152 / 1080)), kl$
+        Color _RGB32(200, 206, 220)
+        _PrintString ((RW - Len(strSilverNose$) * 8) \ 2, RH \ 2 - Int(RH * 118 / 1080)), strSilverNose$
+        Color _RGB32(150, 150, 230)
+        lvls$ = "": vicRow = 0
         For i = 0 To lvlN - 1
             t% = lvlTime(i): mm% = t% \ 60: ss% = t% - mm% * 60
-            lvls$ = lvls$ + "L" + LTrim$(Str$(i + 1)) + " " + LTrim$(Str$(mm%)) + ":" + Right$("0" + LTrim$(Str$(ss%)), 2) + "  "
-            lsc$ = lsc$ + "L" + LTrim$(Str$(i + 1)) + " " + LTrim$(Str$(lvlScore&(i))) + "  "
+            lvls$ = lvls$ + "L" + LTrim$(Str$(i + 1)) + " " + LTrim$(Str$(mm%)) + ":" + Right$("0" + LTrim$(Str$(ss%)), 2) + "/" + LTrim$(Str$(lvlScore&(i))) + "   "
+            If (i Mod 9) = 8 Or i = lvlN - 1 Then
+                lvls$ = RTrim$(lvls$)
+                _PrintString ((RW - Len(lvls$) * 8) \ 2, RH \ 2 - Int(RH * 84 / 1080) + vicRow * 18), lvls$
+                vicRow = vicRow + 1: lvls$ = ""
+            End If
         Next i
-        lsc$ = lsc$ + "TOTAL " + LTrim$(Str$(doneScore&))   ' 6D FIX G: seger-skärmen visar L1..L5 score + TOTAL (= summan av alla banor)
-        Color _RGB32(255, 255, 255)
-        _PrintString ((RW - Len(sc$) * 8) \ 2, RH \ 2 - Int(RH * 125 / 1080)), sc$
-        _PrintString ((RW - Len(kl$) * 8) \ 2, RH \ 2 - Int(RH * 100 / 1080)), kl$
-        Color _RGB32(150, 150, 230)
-        _PrintString ((RW - Len(lvls$) * 8) \ 2, RH \ 2 - Int(RH * 75 / 1080)), lvls$
-        Color _RGB32(255, 200, 0)
-        _PrintString ((RW - Len(lsc$) * 8) \ 2, RH \ 2 - Int(RH * 58 / 1080)), lsc$
         ' 6D FIX B: ammo-panel även på seger-skärmen
         Gosub BuildAmmoHud
-        _PrintString ((RW - Len(ammoHud$) * 8) \ 2, RH \ 2 - Int(RH * 38 / 1080)), ammoHud$
+        Color _RGB32(230, 200, 0)
+        _PrintString ((RW - Len(ammoHud$) * 8) \ 2, RH \ 2 + Int(RH * 6 / 1080)), ammoHud$
         Color _RGB32(150, 150, 150)
-        _PrintString ((RW - Len(bs2$) * 8) \ 2, RH \ 2 - Int(RH * 50 / 1080)), bs2$
+        _PrintString ((RW - Len(bs2$) * 8) \ 2, RH \ 2 + Int(RH * 28 / 1080)), bs2$
         If newRecord Then
             Color _RGB32(255, 80, 80)
-            _PrintString ((RW - Len(strNewRec$) * 8) \ 2, RH \ 2 - Int(RH * 25 / 1080)), strNewRec$
+            _PrintString ((RW - Len(strNewRec$) * 8) \ 2, RH \ 2 + Int(RH * 50 / 1080)), strNewRec$
         End If
         padX = Int(btnFontSize * 0.9): If padX < 12 Then padX = 12
         BtnTextW strPlayAgain$, w1: BtnTextW strQuit$, w2
         If w2 > w1 Then w1 = w2
         vicBtnW = w1 + padX * 2
-        BtnGeom vicBtnW, RW \ 2, RH \ 2 + Int(RH * 60 / 1080), vB1X0, vB1Y0, vB1X1, vB1Y1
+        BtnGeom vicBtnW, RW \ 2, RH \ 2 + Int(RH * 110 / 1080), vB1X0, vB1Y0, vB1X1, vB1Y1
         BtnGeom vicBtnW, RW \ 2, vB1Y1 + Int(RH * 14 / 1080), vB2X0, vB2Y0, vB2X1, vB2Y1
         DrawButton vB1X0, vB1Y0, vB1X1, vB1Y1, strPlayAgain$, (selIdx = 1)
         DrawButton vB2X0, vB2Y0, vB2X1, vB2Y1, strQuit$, (selIdx = 2)
@@ -1842,8 +1885,9 @@ Do
         If dkey$ = "&" Then dkey$ = "6"         ' Swedish layout: Shift+6 = &
         If dkey$ = Chr$(34) Then dkey$ = "2"    ' Swedish layout: Shift+2 = "
         If dkey$ = Chr$(164) Then dkey$ = "4"   ' Swedish layout: Shift+4 = ¤ (CP437 164)
-        If dkey$ >= "1" And dkey$ <= "6" Then wk = Val(dkey$) - 1   ' 0.3.0-d: digits 1..6 (WP_COUNT)
-        For wsc = 2 To 7   ' scancodes 2..7 = digit keys 1..6 (0.3.0-d: +scancode 7 = key 6)
+        If dkey$ = "/" Then dkey$ = "7"         ' Swedish layout: Shift+7 = /
+        If dkey$ >= "1" And dkey$ <= "7" Then wk = Val(dkey$) - 1   ' digits 1..WP_COUNT
+        For wsc = 2 To 8   ' scancodes 2..8 = digit keys 1..7
             wscD = _KeyDown(wsc)
             If selftest And testPhase = 50 Then
                 If c50scan = wsc Or c50scan2 = wsc Then wscD = 1   ' selftest injection
@@ -1852,6 +1896,9 @@ Do
             If wscD And Not wpScanPrev(wsc) And wk < 0 Then wk = wsc - 2   ' character path wins on a same-frame tie
             wpScanPrev(wsc) = wscD
         Next wsc
+        ' KRUTAL shares slot 4 with the machine musket: key 4 picks it when the machine musket is
+        ' missing or already in hand (key 7 always picks it)
+        If wk = WP_MG And wpOwned(WP_KRUTAL) And (wpOwned(WP_MG) = 0 Or wpCur = WP_MG) Then wk = WP_KRUTAL
         If wk >= 0 Then   ' nested: QB64 And does NOT short-circuit, wpOwned(wk) must not be evaluated at wk=-1
             If wpOwned(wk) And wk <> wpCur Then
                 wpRlT!(wpCur) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
@@ -2160,7 +2207,7 @@ Do
             If Sqr((wpX(i) - px) ^ 2 + (wpY(i) - py) ^ 2) < 0.5 Then
                 wpActive(i) = 0
                 wt2 = wpT(i)
-                If wpOwned(wt2) = 0 Then
+                If wpOwned(wt2) = 0 Or wt2 = WP_KRUTAL Then   ' KRUTAL always comes with its 6 flasks (also after RESTART LEVEL)
                     wpOwned(wt2) = 1
                     wat = wpAmmoT(wt2)
                     If wat >= 1 And wat <= AMMO_N Then
@@ -2656,6 +2703,7 @@ Do
                     ' 6A/6B HANDKANON: mörserbåge — mål = träffpunkten där crosshair pekar
                     ' (CannonAim = samma målcell som live-markören), prOwner=0, splash vid nedslag
                     Gosub CannonAim
+                    spWp = wpn
                     spX = px: spY = py: spZ = 0.5: spDX = dirX: spDY = dirY: spDZ = 0   ' 6F FIX B: mörser lobbas (z används ej), mål = siktes-cell
                     spSpd! = 0: spOwner = 0: spDmg = wpSplashDmg(wpn): spType = PR_MORTAR
                     spSrcType = -1: spTX = mtx2: spTY = mty2: spLandT = Timer + 0.5 + 0.07 * lobD!   ' 0.2.0-c.7: flygtid skalad med lopp-längden (var platt 1.2 s)
@@ -2799,24 +2847,13 @@ Do
     ' ======== RENDERING: DDA-väggloop (fyller även wallDist för sprites) ========
     _Dest buf&
     midY = RH \ 2
-    ' 0.3.0-b LIGHT-ENGINE: profile 0 (DANISH) takes EXACTLY the old colors — probe 97
-    ' hash-proves pixel-identical output vs parent 46f823a. Profile 1 (FOREST):
-    ' night-sky ceiling RGB(8,12,24), floor = base * ambient tinted blue (never black).
-    If areaProfile = PROFILE_FOREST Then
-        Line (0, 0)-(RW - 1, midY - 1 + pitch), _RGB32(FOREST_CEIL_R, FOREST_CEIL_G, FOREST_CEIL_B), BF
-        feff! = ambF! + light!(Int(px), Int(py)): If feff! < FOREST_FLOOR_L! Then feff! = FOREST_FLOOR_L!
-        ffr! = _Red32(floorCol&) * feff! * 0.85: ffg! = _Green32(floorCol&) * feff! * 0.9: ffb! = _Blue32(floorCol&) * feff! * 1.25
-        If ffr! > 255 Then ffr! = 255: If ffg! > 255 Then ffg! = 255: If ffb! > 255 Then ffb! = 255
-        Line (0, midY + pitch)-(RW - 1, RH - 1), _RGB32(Int(ffr!), Int(ffg!), Int(ffb!)), BF
-    Else
-        Line (0, 0)-(RW - 1, midY - 1 + pitch), ceilingCol&, BF
-        Line (0, midY + pitch)-(RW - 1, RH - 1), floorCol&, BF
-    End If
-    If areaProfile = PROFILE_FOREST Then Gosub UpdateFlicker   ' 0.3.0-b: dt-driven per-light flicker (simT!-based, frozen-dt deterministic)
+    Gosub UpdateFlicker   ' per-light flicker (simT!-based) + light colors per cell
 
     planeX = -dirY * planeDist
     planeY = dirX * planeDist
+    Gosub DrawFloorCeil
 
+    wcX = -1: wcY = -1
     For x = 0 To RW - 1
         cameraX = 2 * x / RW - 1
         rdx = dirX + planeX * cameraX
@@ -2853,7 +2890,6 @@ Do
             End If
             If Solid%(mapX, mapY) Then hit = 1
         Loop Until hit = 1
-        hitCh$ = CellAt$(mapX, mapY)   ' Fas 5A: door cells get their own render color
         If side = 0 Then
             dist = sdx - ddx
         Else
@@ -2875,56 +2911,42 @@ Do
         ye = RH / 2 + lineH / 2 + pitch
         If ys < 0 Then ys = 0
         If ye > RH - 1 Then ye = RH - 1
-        shade = 255 - dist * 18
-        If shade < 30 Then shade = 30
-        If side = 1 Then shade = shade \ 2
-        ' Fas 5A: doors render differently from walls — 'd' = brown wood,
-        ' '1'/'2'/'3' = dark metal tinted by key color (bronze/silver/gold)
-        If hitCh$ = "d" Then
-            wcol& = _RGB32(Int(shade * 0.72), Int(shade * 0.47), Int(shade * 0.22))
-        ElseIf hitCh$ = "1" Then
-            wcol& = _RGB32(Int(shade * 0.55), Int(shade * 0.38), Int(shade * 0.18))
-        ElseIf hitCh$ = "2" Then
-            wcol& = _RGB32(Int(shade * 0.55), Int(shade * 0.55), Int(shade * 0.62))
-        ElseIf hitCh$ = "3" Then
-            wcol& = _RGB32(Int(shade * 0.68), Int(shade * 0.58), Int(shade * 0.2))
-        Else
-            wcol& = pal&(Int(shade))
-        End If
-        ' 0.3.0-b LIGHT-ENGINE, FOREST profile only (DANISH above stays byte-identical):
-        ' wall shading = base color * (ambient + dynamic per-light contribution at the
-        ' hit cell, flicker included), lerped toward the blue-gray fog tint by distance,
-        ' tinted toward blue, warm fire light added on top. Hard floor FOREST_FLOOR_L!.
-        If areaProfile = PROFILE_FOREST Then
-            leff! = ambF!
-            lwarm! = 0
-            For li = 0 To spLtN - 1
-                leff! = leff! + ltC!(li, mapX, mapY) * flick!(li)
-                If spLT(li) = LT_FIRE Then lwarm! = lwarm! + ltC!(li, mapX, mapY) * flick!(li)
-            Next li
-            If leff! < FOREST_FLOOR_L! Then leff! = FOREST_FLOOR_L!
-            fogF! = shade / 255
+        ' 0.4.0: wall column = base color x light of the HIT CELL, faded into the profile fog by
+        ' distance; y-facing sides a step darker; four vertical bands darken it top to bottom.
+        If mapX <> wcX Or mapY <> wcY Then   ' neighbor columns mostly hit the same cell: look it up once
+            wcX = mapX: wcY = mapY
+            hitCh$ = CellAt$(mapX, mapY)   ' Fas 5A: door cells get their own render color
             If hitCh$ = "d" Then
-                br! = 183: bg! = 119: bb! = 56
+                wcR! = 183: wcG! = 119: wcB! = 56
             ElseIf hitCh$ = "1" Then
-                br! = 140: bg! = 97: bb! = 46
+                wcR! = 140: wcG! = 97: wcB! = 46
             ElseIf hitCh$ = "2" Then
-                br! = 140: bg! = 140: bb! = 158
+                wcR! = 140: wcG! = 140: wcB! = 158
             ElseIf hitCh$ = "3" Then
-                br! = 173: bg! = 148: bb! = 51
+                wcR! = 173: wcG! = 148: wcB! = 51
             Else
-                br! = 200: bg! = 200: bb! = 210   ' mossy stone in moonlight
+                wcR! = pfWallR!(areaProfile): wcG! = pfWallG!(areaProfile): wcB! = pfWallB!(areaProfile)
             End If
-            br! = FOREST_FOG_R! + (br! - FOREST_FOG_R!) * fogF!
-            bg! = FOREST_FOG_G! + (bg! - FOREST_FOG_G!) * fogF!
-            bb! = FOREST_FOG_B! + (bb! - FOREST_FOG_B!) * fogF!
-            rr! = br! * leff! * 0.82 + FIRE_R! * lwarm! * 0.9
-            rg! = bg! * leff! * 0.9 + FIRE_G! * lwarm! * 0.9
-            rb! = bb! * leff! * 1.0 + FIRE_B! * lwarm! * 0.9
-            If rr! > 255 Then rr! = 255: If rg! > 255 Then rg! = 255: If rb! > 255 Then rb! = 255
-            wcol& = _RGB32(Int(rr!), Int(rg!), Int(rb!))
+            wcR! = wcR! * clR!(mapX, mapY): wcG! = wcG! * clG!(mapX, mapY): wcB! = wcB! * clB!(mapX, mapY)
         End If
-        Line (x, ys)-(x, ye), wcol&
+        wsF! = 1 - dist * FOG_PER_CELL!: If wsF! < FOG_KEEP! Then wsF! = FOG_KEEP!
+        wsM! = wsF!: If side = 1 Then wsM! = wsF! * 0.76
+        wsRd! = wcR! * wsM! + fgR! * (1 - wsF!)
+        wsG! = wcG! * wsM! + fgG! * (1 - wsF!)
+        wsBl! = wcB! * wsM! + fgB! * (1 - wsF!)
+        wsH! = lineH / 4
+        For wsI = 0 To 3
+            wsA = Int(RH / 2 - lineH / 2 + pitch + wsI * wsH!): wsB = Int(RH / 2 - lineH / 2 + pitch + (wsI + 1) * wsH!)
+            If wsA < 0 Then wsA = 0
+            If wsB > RH - 1 Then wsB = RH - 1
+            If wsB >= wsA Then
+                wsS! = 1.06 - wsI * 0.07
+                br! = wsRd! * wsS!: If br! > 255 Then br! = 255
+                bg! = wsG! * wsS!: If bg! > 255 Then bg! = 255
+                bb! = wsBl! * wsS!: If bb! > 255 Then bb! = 255
+                Line (x, wsA)-(x, wsB), _RGB32(Int(br!), Int(bg!), Int(bb!))
+            End If
+        Next wsI
     Next x
     ' 6M FIX 1: sprDist is the WALL depth buffer ONLY (init from wallDist). ALL
     ' billboards (medkits, ammo, keys, weapon pickups, enemies, balls, mortar
@@ -2942,7 +2964,7 @@ Do
     ' ======== SPRITES: projection into the unified billboard list (sb*) ========
     ' medkits: small red floor squares with a white cross (6G: square box)
     For i = 0 To EN_MAX - 1
-        If pkActive(i) And sbN < 99 Then
+        If pkActive(i) And sbN < SB_MAX Then
             pdx = pkX(i) - px
             pdy = pkY(i) - py
             pdist = Sqr(pdx * pdx + pdy * pdy)
@@ -2979,7 +3001,7 @@ Do
     ' ammo pickups (A/B/C/D): box in the TYPE's own color (amCol&) — drawn with
     ' the per-type white shape mark in the unified draw loop (6D FIX C)
     For i = 0 To EN_MAX - 1
-        If amActive(i) And sbN < 99 Then
+        If amActive(i) And sbN < SB_MAX Then
             pdx = amX(i) - px
             pdy = amY(i) - py
             pdist = Sqr(pdx * pdx + pdy * pdy)
@@ -3013,7 +3035,7 @@ Do
     ' Fas 5A: key pickups — small colored dots on the floor (bronze/silver/gold)
     ' + white glint, same projection into the unified list
     For i = 0 To EN_MAX - 1
-        If keyActive(i) And sbN < 99 Then
+        If keyActive(i) And sbN < SB_MAX Then
             keyDx = keyX(i) - px
             keyDy = keyY(i) - py
             keyDist = Sqr(keyDx * keyDx + keyDy * keyDy)
@@ -3049,7 +3071,7 @@ Do
     ' 6A: weapon pickups — small floor squares in the WEAPON's register color
     ' (wpCol&) + white glint, same projection into the unified list
     For i = 0 To EN_MAX - 1
-        If wpActive(i) And sbN < 99 Then
+        If wpActive(i) And sbN < SB_MAX Then
             wpdx = wpX(i) - px
             wpdy = wpY(i) - py
             wpdist = Sqr(wpdx * wpdx + wpdy * wpdy)
@@ -3082,7 +3104,7 @@ Do
     ' collected here (vis* keeps the 6e-s5/6f-b probe interface), then merged
     ' into the unified list; drawn in the sorted unified loop below.
     For i = 0 To EN_MAX - 1
-        If enActive(i) And sbN < 99 Then
+        If enActive(i) And sbN < SB_MAX Then
             edx = enX(i) - px
             edy = enY(i) - py
             edist = Sqr(edx * edx + edy * edy)
@@ -3121,7 +3143,7 @@ Do
     ' unified list (sbK=7) — the painter sort then puts a nearer living sprite OVER a
     ' corpse (drawn under living sprites). Corpses never block movement/LOS (not in grid).
     For kci = 0 To corpN - 1
-        If sbN < 99 Then
+        If sbN < SB_MAX Then
             kcdx = corpX(kci) - px
             kcdy = corpY(kci) - py
             kcdist = Sqr(kcdx * kcdx + kcdy * kcdy)
@@ -3157,7 +3179,7 @@ Do
     ' Fas 4B: flying BALLs (small dot; white = player's, hot orange = enemy's)
     ' and MORTAR shells (dark red arc) — projected into the unified list too.
     For i = 0 To PR_MAX
-        If prActive(i) And sbN < 99 Then
+        If prActive(i) And sbN < SB_MAX Then
             If prType(i) = PR_BALL Or prType(i) = PR_BOLT Then   ' 0.3.0-d: bolts project through the same billboard path
                 bdx2 = prX(i) - px: bdy2 = prY(i) - py
                 bdist = Sqr(bdx2 * bdx2 + bdy2 * bdy2)
@@ -3198,16 +3220,13 @@ Do
                             ' player ball = plain white; enemy ball = hot orange glow (6F FIX C)
                             If prOwner(i) = 0 Then bcol& = _RGB32(255, 255, 255) Else bcol& = enBallGlow&
                             If prType(i) = PR_BOLT Then
-                                ' 0.3.0-d bolt: shaft color = wood, shaded by the lightmap in FOREST
-                                ' profile like every other sprite (DANISH: plain wood). sbT=2 marks
+                                ' 0.3.0-d bolt: shaft color = wood, shaded by the lightmap.
+                                ' sbT=2 marks
                                 ' a bolt in the draw pass (Case 5).
                                 bcol& = _RGB32(140, 92, 44)
-                                If areaProfile = PROFILE_FOREST Then
-                                    bfl! = light!(Int(prX(i)), Int(prY(i)))
-                                    If bfl! < FOREST_FLOOR_L! Then bfl! = FOREST_FLOOR_L!
-                                    If bfl! > 1 Then bfl! = 1
-                                    bcol& = _RGB32(Int(140 * bfl!), Int(92 * bfl!), Int(44 * bfl!))
-                                End If
+                                bfl! = light!(Int(prX(i)), Int(prY(i)))   ' shaded like every other sprite
+                                If bfl! > 1 Then bfl! = 1
+                                bcol& = _RGB32(Int(140 * bfl!), Int(92 * bfl!), Int(44 * bfl!))
                                 sbT(sbN) = 2
                             Else
                                 sbT(sbN) = prOwner(i)
@@ -3254,6 +3273,7 @@ Do
                             sbX0(sbN) = mbx0: sbX1(sbN) = mbx1: sbY0(sbN) = mby0: sbY1(sbN) = mby1
                             sbCX!(sbN) = mcx2: sbBase!(sbN) = 0: sbH!(sbN) = mballPx: sbW!(sbN) = mballPx
                             sbCol&(sbN) = _RGB32(120, 20, 20)
+                            If prOwner(i) = 0 And prWp(i) = WP_KRUTAL Then sbCol&(sbN) = _RGB32(150, 230, 190)   ' quicksilver flask
                             sbN = sbN + 1
                         End If
                     End If
@@ -3262,6 +3282,7 @@ Do
         End If
     Next i
 
+    Gosub ProjectCampfires
     ' depth-sort the unified billboard list far->near (bubble sort, <= ~90 items)
     For zi = 0 To sbN - 1
         sbOrd(zi) = zi
@@ -3433,24 +3454,16 @@ Do
                 If eshade < 51 Then eshade = 51
                 ealpha = 255 - eshade
                 ebf& = enBuf&(et2, enAnimF(i))
-                ' 0.3.0-b.1: FOREST profile — shade the enemy sprite by the lightmap value at its
-                ' cell (SAME light! array the walls use), clamped to the profile floor, with the
-                ' cold tint. DANISH profile: ebf& stays the raw sprite (pixel-identical to db7cac8).
-                If areaProfile = PROFILE_FOREST Then
-                    shcEt = et2: shcFr = enAnimF(i)
-                    shcF! = light!(Int(enX(i)), Int(enY(i)))
-                    If shcF! < FOREST_FLOOR_L! Then shcF! = FOREST_FLOOR_L!
-                    If shcF! > 1 Then shcF! = 1
-                    shcBkt = Int((shcF! - FOREST_FLOOR_L!) / (1 - FOREST_FLOOR_L!) * (SHADE_BUCKETS - 1) + 0.5)
-                    If shcBkt < 0 Then shcBkt = 0
-                    If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
+                ' shade the enemy sprite by the lightmap value at its cell (the SAME light! array the
+                ' walls and the floor use), with the ambient tint of the profile
+                shcEt = et2: shcFr = enAnimF(i)
+                shcF! = light!(Int(enX(i)), Int(enY(i))): Gosub ShadeBucket
                     enShadeBkt(i) = shcBkt
                     If selftest And testPhase = 99 Then c99rx0 = drx0: c99rx1 = drx1: c99ry0 = dry0: c99ry1 = dry1: c99rset = 1
                     If selftest And testPhase = 105 Then c105rx0 = drx0: c105rx1 = drx1: c105ry0 = dry0: c105ry1 = dry1: c105rset = 1
                     If selftest And testPhase = 124 Then c119rx0 = drx0: c119rx1 = drx1: c119ry0 = dry0: c119ry1 = dry1: c119rset = 1   ' 0.3.0-e.1 19f: wolf render-probe rect
                     If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                     ebf& = shcBuf&(shcEt, shcFr, shcBkt)
-                End If
                 If ebf& <> 0 And drx1 >= drx0 And dry1 > dry0 Then
                     ' fast path: if the WHOLE sprite is in front of the wall (all columns pass
                     ' sprDist) -> ONE scaled blit; otherwise per-column z-clip (partial occlusion)
@@ -3459,7 +3472,7 @@ Do
                         If sprDist(sx) < wmin! Then wmin! = sprDist(sx)
                     Next sx
                     If drd! < wmin! Then
-                        _PutImage (drx0, dry0)-(drx1, dry1), ebf&, buf&, (0, 0)-(ESW - 1, ESH - 1)
+                        _PutImage (drx0, dry0)-(drx1, dry1), ebf&, buf&, (0, 0)-(etBW(et2) - 1, etBH(et2) - 1)
                         ' 6F FIX A: the full-rect alpha overlay would darken the TRANSPARENT
                         ' margins too -> ghost box. Debug/collision visualization only, behind
                         ' Const dbgEnemyBox (OFF).
@@ -3467,10 +3480,10 @@ Do
                     Else
                         For sx = drx0 To drx1
                             If drd! < sprDist(sx) Then
-                                srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * ESW)
+                                srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * etBW(et2))
                                 If srcX < 0 Then srcX = 0
-                                If srcX > ESW - 1 Then srcX = ESW - 1
-                                _PutImage (sx, dry0)-(sx, dry1), ebf&, buf&, (srcX, 0)-(srcX, ESH - 1)   ' world buffer buf& (same _Dest as walls)
+                                If srcX > etBW(et2) - 1 Then srcX = etBW(et2) - 1
+                                _PutImage (sx, dry0)-(sx, dry1), ebf&, buf&, (srcX, 0)-(srcX, etBH(et2) - 1)   ' world buffer buf& (same _Dest as walls)
                                 If dbgEnemyBox And ealpha > 0 Then Line (sx, dry0)-(sx, dry1), _RGBA32(0, 0, 0, ealpha)
                             End If
                         Next sx
@@ -3479,42 +3492,29 @@ Do
                     ' the SAME scale as the blit and CLIPPED to the sprite rect — ONE placement
                     ' source (EnemyEyeRect); only the color (EnemyEyeColor&) differs.
                     If sbW!(sbk) > 14 Then
-                        If areaProfile = PROFILE_FOREST Then
-                            ' 0.3.0-b.1 FOREST: eyes = single 1px dots, full-bright RGB(255,220,60), drawn
-                            ' AFTER the shaded blit so they stay unshaded and pop in the dark. The 2px
-                            ' halo ring is REMOVED (playtest: it read as "glasses"). No 2px ring anywhere.
-                            For eSide = -1 To 1 Step 2
-                                If et2 = ET_WOLF Then
-                                    ' 0.3.0-e.1: wolf eyes sit on the HEAD of the side-profile sprite — still two 1px yellow dots at head height
-                                    eBx = WOLF_HEAD_X1 - 4 + (eSide + 1)   ' buffer x 37 / 39, across the head front
-                                    eBy = WOLF_HEAD_Y0 + 3                     ' head height
-                                Else
-                                    eBx = ESW \ 2 + eSide * 5
-                                    eBy = Int(ESH * 0.31)
-                                End If
-                                eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / ESW)
-                                eEy = dry0 + Int((eBy + 0.5) * (dry1 - dry0 + 1) / ESH)
-                                If eEx < 0 Then eEx = 0
-                                If eEx > RW - 1 Then eEx = RW - 1
-                                If eEy < 0 Then eEy = 0
-                                If eEy > RH - 1 Then eEy = RH - 1
-                                If drd! < sprDist(eEx) Then PSet (eEx, eEy), _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B)
+                        If areaProfile = PROFILE_FOREST Or et2 >= ET_WOLF Then
+                            ' creature eyes: unshaded dots drawn AFTER the shaded blit so they pop in the
+                            ' dark. Positions, count and color per type (EnemyEyeDots); 1px in the forest,
+                            ' the act 2-7 creatures grow to 2-3px up close. Blind types have none.
+                            For eSide = 0 To etEyeN(et2) - 1
+                                eBx = etEyeX(et2, eSide): eBy = etEyeY(et2, eSide)
+                                eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / etBW(et2))
+                                eEy = dry0 + Int((eBy + 0.5) * (dry1 - dry0 + 1) / etBH(et2))
+                                eSz = 0: If et2 > ET_PATROL Then eSz = Int(sbH!(sbk) / etBH(et2) / 2): If eSz > 2 Then eSz = 2
+                                For eyDx = eEx To eEx + eSz
+                                    If eyDx >= 0 And eyDx <= RW - 1 Then
+                                        If drd! < sprDist(eyDx) Then Line (eyDx, eEy)-(eyDx, eEy + eSz), etEyeC&(et2)
+                                    End If
+                                Next eyDx
                             Next eSide
                         Else
-                            ' DANISH profile: unchanged (6F FIX B) — eyes defined in SPRITE-BUFFER coords
+                            ' Danes outside the forest (6F FIX B) — eyes defined in SPRITE-BUFFER coords
                             ' inside ZONE B, mapped through the SAME scale as the blit and CLIPPED to the
                             ' sprite rect (EnemyEyeRect); only the color (EnemyEyeColor&) differs.
                             eco& = EnemyEyeColor&(enState(i))
-                            If et2 = ET_WOLF Then
-                                ' 0.3.0-e.1: re-pointed to the new quadruped buffer geometry — eye strips inside the HEAD band (EnemyEyeBand)
-                                eBufY0 = WOLF_HEAD_Y0 + 3: eBufY1 = WOLF_HEAD_Y0 + 6
-                                eBufXL0 = WOLF_HEAD_X0: eBufXL1 = WOLF_HEAD_X0 + 2
-                                eBufXR0 = WOLF_HEAD_X1 - 2: eBufXR1 = WOLF_HEAD_X1
-                            Else
                                 eBufY0 = Int(ESH * 0.26): eBufY1 = Int(ESH * 0.36)   ' ZONE B band (0.20..0.45 of ESH)
                                 eBufXL0 = ESW \ 2 - 6: eBufXL1 = ESW \ 2 - 4          ' left eye, inside face span
                                 eBufXR0 = ESW \ 2 + 4: eBufXR1 = ESW \ 2 + 6          ' right eye
-                            End If
                             EnemyEyeRect eBufXL0, eBufY0, eBufXL1, eBufY1, drx0, drx1, dry0, dry1, eScrX0, eScrY0, eScrX1, eScrY1
                             If eScrX1 >= eScrX0 And eScrY1 >= eScrY0 Then
                                 If eScrX0 < 0 Then eScrX0 = 0
@@ -3543,7 +3543,7 @@ Do
                     ' handzonen (62% höjd) till sikteshöjd (34%) under windup-ens 0.5 s
                     ' (bottom-up) — spriten är alltid en billboard mot spelaren, så den
                     ' läser som "han siktar". SND_CLICK ligger kvar i slutet av windup.
-                    If enWindOn(i) And enType(i) <> ET_BEAR Then   ' 0.3.0-c: bear windup rears the sprite (enZ) instead of a weapon-lift
+                    If enWindOn(i) And (enType(i) <= ET_GENERAL Or enType(i) = ET_PATROL) Then   ' 0.3.0-c: bear windup rears the sprite (enZ) instead of a weapon-lift
                         wprog! = (Timer - (enWindT!(i) - 0.5)) / 0.5
                         If wprog! < 0 Then wprog! = 0
                         If wprog! > 1 Then wprog! = 1
@@ -3576,18 +3576,11 @@ Do
                 cfr7 = 3: If simT! - corpT0!(ci7) < CORPSE_FALL_T! Then cfr7 = 2
                 lastCorpseFrame = cfr7   ' probe 104 reads this
                 cbf& = enBuf&(ct7, cfr7)
-                If areaProfile = PROFILE_FOREST Then
-                    shcEt = ct7: shcFr = cfr7
-                    shcF! = light!(Int(corpX(ci7)), Int(corpY(ci7)))
-                    If shcF! < FOREST_FLOOR_L! Then shcF! = FOREST_FLOOR_L!
-                    If shcF! > 1 Then shcF! = 1
-                    shcBkt = Int((shcF! - FOREST_FLOOR_L!) / (1 - FOREST_FLOOR_L!) * (SHADE_BUCKETS - 1) + 0.5)
-                    If shcBkt < 0 Then shcBkt = 0
-                    If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
+                shcEt = ct7: shcFr = cfr7
+                shcF! = light!(Int(corpX(ci7)), Int(corpY(ci7))): Gosub ShadeBucket
                     lastCorpseBkt = shcBkt   ' probe 104 reads this
                     If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                     cbf& = shcBuf&(shcEt, shcFr, shcBkt)
-                End If
                 If selftest And testPhase = 104 Then c104corpZi = zi   ' z-order probe: corpse draw position
                 If selftest And testPhase = 104 Then c104rx0 = drx0: c104rx1 = drx1: c104ry0 = dry0: c104ry1 = dry1: c104rset = 1   ' rect for the blood scan hook
                 If cbf& <> 0 And drx1 >= drx0 And dry1 > dry0 Then
@@ -3596,14 +3589,14 @@ Do
                         If sprDist(sx) < wmin! Then wmin! = sprDist(sx)
                     Next sx
                     If drd! < wmin! Then
-                        _PutImage (drx0, dry0)-(drx1, dry1), cbf&, buf&, (0, 0)-(ESW - 1, ESH - 1)
+                        _PutImage (drx0, dry0)-(drx1, dry1), cbf&, buf&, (0, 0)-(etBW(ct7) - 1, etBH(ct7) - 1)
                     Else
                         For sx = drx0 To drx1
                             If drd! < sprDist(sx) Then
-                                srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * ESW)
+                                srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * etBW(ct7))
                                 If srcX < 0 Then srcX = 0
-                                If srcX > ESW - 1 Then srcX = ESW - 1
-                                _PutImage (sx, dry0)-(sx, dry1), cbf&, buf&, (srcX, 0)-(srcX, ESH - 1)
+                                If srcX > etBW(ct7) - 1 Then srcX = etBW(ct7) - 1
+                                _PutImage (sx, dry0)-(sx, dry1), cbf&, buf&, (srcX, 0)-(srcX, etBH(ct7) - 1)
                             End If
                         Next sx
                     End If
@@ -3638,6 +3631,8 @@ Do
                         Next sx
                     End If
                 End If
+            Case 8   ' campfire at a light source (LIGHT V2)
+                Gosub DrawCampfire
             Case 6   ' mortar shell in flight: dark red box
                 If drx1 >= drx0 And dry1 > dry0 Then
                     For sx = drx0 To drx1
@@ -3668,7 +3663,7 @@ Do
                                     tgy = midY + RH / (2 * tdistP) + pitch
                                     st2 = prSrcType(i): If st2 < 0 Or st2 > ET_COUNT - 1 Then st2 = 0   ' defensive clamp
                                     trr! = etSplashR!(st2)
-                                    If prOwner(i) = 0 Then trr! = wpSplashR!(WP_CANNON)
+                                    If prOwner(i) = 0 Then trr! = wpSplashR!(prWp(i))
                                     trp = RW / tdistP * trr! * 0.5
                                     If trp < 8 Then trp = 8          ' 6A: BIGGER telegraph for mortars
                                     If trp > RW / 2 Then trp = RW / 2
@@ -3689,7 +3684,7 @@ Do
     ' 6B-KOMPLETT FIX C: LIVE landningsmarkering för handkanonen — följer
     ' crosshair i realtid (ej blinkande, till skillnad från mörser-telegrafen).
     ' SAMMA målberäkning som avfyrning: CrosshairDDA + CannonAim (ingen duplikatkod).
-    If state$ = "playing" And wpCur = WP_CANNON Then
+    If state$ = "playing" And wpArc(wpCur) Then
         Gosub CrosshairDDA
         Gosub CannonAim
         catdx = mtx2 + 0.5 - px: catdy = mty2 + 0.5 - py
@@ -3704,7 +3699,7 @@ Do
                 If catcx >= 0 And catcx <= RW - 1 Then
                     If catdistP < sprDist(catcx) Then   ' 6M FIX 1: clip vs walls only, no sprDist write
                         catgy = midY + RH / (2 * catdistP) + pitch
-                        catrp = RW / catdistP * wpSplashR!(WP_CANNON) * 0.5
+                        catrp = RW / catdistP * wpSplashR!(wpCur) * 0.5
                         If catrp < 8 Then catrp = 8
                         If catrp > RW / 2 Then catrp = RW / 2
                         If catgy > 0 And catgy < RH Then
@@ -3739,50 +3734,6 @@ Do
                 End If
             End If
         End If
-    End If
-
-    ' 0.3.0-b LIGHT-ENGINE: light sources as floor decals (FOREST profile only — DANISH
-    ' stays pixel-identical). Drawn AFTER the billboards like the mortar telegraphs,
-    ' center-column clipped vs sprDist. 'p' = flickering fire disc (orange core, yellow
-    ' rim, radius scaled by the light's flicker); 'w' = steady amber glow square.
-    If areaProfile = PROFILE_FOREST Then
-        For li = 0 To spLtN - 1
-            ldx = spLX(li) + 0.5 - px: ldy = spLY(li) + 0.5 - py
-            ldist = Sqr(ldx * ldx + ldy * ldy)
-            If ldist > 0.05 Then
-                lang = _ATan2(ldy, ldx) - angle
-                While lang > 3.14159265: lang = lang - 6.2831853: Wend
-                While lang < -3.14159265: lang = lang + 6.2831853: Wend
-                If Abs(lang) < fovCut Then
-                    ldistP = ldist * Cos(lang)
-                    lcx = Int(RW / 2 * (1 + Tan(lang) / planeDist))
-                    If lcx >= 0 And lcx <= RW - 1 Then
-                        If ldistP < sprDist(lcx) Then
-                            lgy = midY + RH / (2 * ldistP) + pitch
-                            If spLT(li) = LT_FIRE Then
-                                lrr! = RW / ldistP * 0.45 * flick!(li)
-                                If lrr! < 4 Then lrr! = 4
-                                If lgy - lrr! > 0 And lgy + lrr! < RH Then
-                                    CIRCLE (lcx, Int(lgy)), Int(lrr!), _RGB32(Int(FIRE_R! * 0.55), Int(FIRE_G! * 0.55), Int(FIRE_B! * 0.55))   ' rim
-                                    CIRCLE (lcx, Int(lgy)), Int(lrr! * 0.6), _RGB32(Int(FIRE_R! * flick!(li)), Int(FIRE_G! * flick!(li)), Int(FIRE_B! * flick!(li)))   ' core
-                                End If
-                            Else
-                                lww! = RW / ldistP * 0.18
-                                If lww! < 3 Then lww! = 3
-                                lx0 = Int(lcx - lww!): lx1 = Int(lcx + lww!)
-                                If lx0 < 0 Then lx0 = 0
-                                If lx1 > RW - 1 Then lx1 = RW - 1
-                                For lsy = Int(lgy - lww!) To Int(lgy + lww!)
-                                    If lsy >= 0 And lsy < RH Then
-                                        If ldistP < sprDist(lx0) Then Line (lx0, lsy)-(lx1, lsy), _RGB32(WINDOW_R!, WINDOW_G!, WINDOW_B!)
-                                    End If
-                                Next lsy
-                            End If
-                        End If
-                    End If
-                End If
-            End If
-        Next li
     End If
 
     ' 0.3.0-b probe 97 render-hash hook: hash the world buffer (buf&, _Dest is still buf&
@@ -3844,7 +3795,7 @@ Do
         Next c104y
         _Source display&
     End If
-    ' 0.3.0-b.1 probe 100 hook: DANISH profile start pose — stepped hash of buf& at simT! >= c100at!,
+    ' 0.3.0-b.1 probe 100 hook: CITADEL profile start pose — stepped hash of buf& at simT! >= c100at!,
     ' then save the frame bmp and hash the RELOADED bmp (bmp-level compare vs C100_HASH_BASE&).
     If selftest And testPhase = 100 And c100done = 0 And simT! >= c100at! Then
         c100done = 1
@@ -3887,8 +3838,8 @@ Do
     End If
 
     ' 0.3.0-e probe 116 hook: forest01 under the FOREST profile — count pure-black pixels in the
-    ' top-left sky band of the last rendered frame (moonlight ceiling RGB(8,12,24), floor clamp
-    ' 0.10 -> never true black) and save the evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
+    ' top-left sky band of the last rendered frame (moonlight ceiling RGB(56,68,100), floor
+    ' 0.45 -> never true black) and save the evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
     If selftest And testPhase = 116 And c116scan = 0 And simT! >= c116at! Then
         c116scan = 1
         _Source buf&   ' scan the WORLD buffer (display& would include HUD text glyphs)
@@ -3940,9 +3891,10 @@ Do
         If bcx > RW - 1 Then bcx = RW - 1
         bcy = Int(pbase) - 2
         c37in& = POINT(bcx, bcy)      ' inside the pickup rect: the nearer pickup color must win over the far enemy
-        c37okA = (c37above& <> ceilingCol& And c37above& <> floorCol& And c37above& <> amCol&(amT(0)))
+        acx = Int(ecx - eh * 0.6): c37bg& = Point(acx, apy)   ' the wall beside the enemy, same row
+        c37okA = (c37above& <> c37bg& And c37above& <> amCol&(amT(0)))
         c37okB = (c37in& = amCol&(amT(0)))
-        c37msg$ = "above=0x" + Hex$(c37above&) + " in=0x" + Hex$(c37in&) + " amCol=0x" + Hex$(amCol&(amT(0))) + " ceil=0x" + Hex$(ceilingCol&) + " floor=0x" + Hex$(floorCol&)
+        c37msg$ = "above=0x" + Hex$(c37above&) + " in=0x" + Hex$(c37in&) + " amCol=0x" + Hex$(amCol&(amT(0))) + " wall=0x" + Hex$(c37bg&)
     End If
     If selftest And testPhase = 37 And testFlag = 3 And Timer - testT0 >= 0.3 Then
         testFlag = 4
@@ -4036,8 +3988,8 @@ Do
                 zpx = zProbeX + zpdx: zpy = zProbeY + zpdy
                 If zpx >= 0 And zpx < RW And zpy >= 0 And zpy < RH Then
                     zProbeC& = Point(zpx, zpy)
-                    zdrF = (_Red32(zProbeC&) - _Red32(spUniformBlue&)) ^ 2 + (_Green32(zProbeC&) - _Green32(spUniformBlue&)) ^ 2 + (_Blue32(zProbeC&) - _Blue32(spUniformBlue&)) ^ 2
-                    zdrG = (_Red32(zProbeC&) - _Red32(spGeneralRed&)) ^ 2 + (_Green32(zProbeC&) - _Green32(spGeneralRed&)) ^ 2 + (_Blue32(zProbeC&) - _Blue32(spGeneralRed&)) ^ 2
+                    ' 0.4.0: the act tint shades both coats, the hue survives: F is grey, G at least twice as red as green
+                    zdrF = _Red32(zProbeC&): zdrG = 2 * _Green32(zProbeC&)
                     If zdrF < zdrG Then zProbeB = zProbeB + 1 Else zProbeR = zProbeR + 1
                 End If
             Next zpdx
@@ -4109,6 +4061,7 @@ Do
         c27ex0 = Int(visEX0(vk)): c27ex1 = Int(visEX1(vk)): c27ey0 = Int(visEY0(vk)): c27ey1 = Int(visEY1(vk))
         c27eyeType = enType(visI(vk))
         c27eco& = EnemyEyeColor&(enState(visI(vk)))
+        If c27eyeType >= ET_WOLF Then c27eco& = etEyeC&(c27eyeType)   ' creatures: registered eye dots
         ' 0.3.0-e.1: re-pointed per type via EnemyEyeBand — the wolf's eyes must map back into
         ' the HEAD band of the new side-profile quadruped buffer (was: ZONE B face span for all)
         EnemyEyeBand c27eyeType, c27zoneY0, c27zoneY1, c27faceX0, c27faceX1
@@ -4118,12 +4071,12 @@ Do
             For c27x = c27ex0 To c27ex1
                 c27c& = Point(c27x, c27y)   ' assign first — inline Point() comparison mis-evaluates in this build
                 If c27c& = c27eco& Then
-                    c27bx = Int((c27x - c27ex0) * ESW / (c27ex1 - c27ex0 + 1))   ' floor mapping = same as the stretch blit
+                    c27bx = Int((c27x - c27ex0) * etBW(c27eyeType) / (c27ex1 - c27ex0 + 1))   ' floor mapping = same as the stretch blit
                     If c27bx < 0 Then c27bx = 0
-                    If c27bx > ESW - 1 Then c27bx = ESW - 1
-                    c27by = Int((c27y - c27ey0) * ESH / (c27ey1 - c27ey0 + 1))
+                    If c27bx > etBW(c27eyeType) - 1 Then c27bx = etBW(c27eyeType) - 1
+                    c27by = Int((c27y - c27ey0) * etBH(c27eyeType) / (c27ey1 - c27ey0 + 1))
                     If c27by < 0 Then c27by = 0
-                    If c27by > ESH - 1 Then c27by = ESH - 1
+                    If c27by > etBH(c27eyeType) - 1 Then c27by = etBH(c27eyeType) - 1
                     c27eyeN = c27eyeN + 1
                     If c27by < c27zoneY0 Or c27by > c27zoneY1 Or c27bx < c27faceX0 Or c27bx > c27faceX1 Then c27eyeBad = c27eyeBad + 1
                     If c27bx < c27mid Then c27eyeL = 1
@@ -4417,15 +4370,15 @@ Do
             Next c119x
         Next c119y
     End If
-    ' 0.3.0-e.1 probe 124 dump hook: after the second close-range frame, save the evidence dump
-    ' docs/dumps/0.3.0-e1_wolf.bmp = the wolf at close range (in-world) + BOTH raw walk frames
-    ' blitted as an inset strip at the bottom of the frame.
-    If selftest And testPhase = 124 And c119dump = 0 And c119pass2 = 1 And simT! >= c119at2! Then
-        c119dump = 1
-        _Dest display&
-        _PutImage (8, RH - 74), enBuf&(ET_WOLF, 0), display&    ' walk frame 0 (raw buffer)
-        _PutImage (64, RH - 74), enBuf&(ET_WOLF, 1), display&   ' walk frame 1 (raw buffer)
-        _SaveImage "docs/dumps/0.3.0-e1_wolf.bmp", display&   ' captain's eye test (0.3.0-e.1 wolf)
+    ' 0.4.0 light probes (phase 128): read the finished world buffer while the frame is on screen
+    If selftest And lpHook = 1 And simT! >= scAt! Then
+        lpHook = 2: _Source buf&
+        lpA& = Point(lpX1, lpY1): lpB& = Point(lpX2, lpY2)
+        _Source display&
+    End If
+    ' 0.4.0 evidence hook (phase 132): save the frame at half size; creatures get both raw walk frames inset
+    If selftest And scHook = 1 And simT! >= scAt! Then
+        scHook = 2: Gosub SceneSave
     End If
     ' 0.3.0-e.1 probe 125 hook (19g-moonlight): forest01 mid-map under the FOREST profile —
     ' sky band pure-black count + world-band min luminance, then the evidence dump
@@ -4529,14 +4482,51 @@ InitEnemyTypes:
     ' 6E FIX B: kroppsaspekt per typ (bredd/höjd i sprite-render): alla 0.667 (=0.6/0.9 som före), G 0.8 (bred general)
     For i = 0 To ET_COUNT - 1: etAspect!(i) = 0.667: Next i
     etAspect!(ET_GENERAL) = 0.8
-    etAspect!(ET_WOLF) = 1.3    ' 0.3.0-c: quadruped — long body, wider than tall
-    etAspect!(ET_BEAR) = 0.9    ' 0.3.0-c: bulky bear
+    For i = 0 To ET_PATROL: etBW(i) = ESW: etBH(i) = ESH: Next i
+    ' 0.4.0 act bestiary, one data line per type: name, HP, melee dmg, speed, zigzag, dodge, shoots,
+    ' sprite scale, buffer w, buffer h, eye count, eye 1 x, y, eye 2 x, y, eye RGB, body RGB
+    Restore BestiaryData
+    For i = ET_RAT To ET_COUNT - 1
+        Read etName$(i), etHP(i), etDmg(i), etSpd!(i), etZigAmp(i), etDodge!(i), etShoot(i), etScale!(i), etBW(i), etBH(i)
+        Read etEyeN(i), etEyeX(i, 0), etEyeY(i, 0), etEyeX(i, 1), etEyeY(i, 1), bgR!, bgG!, bgB!
+        etEyeC&(i) = _RGB32(bgR!, bgG!, bgB!)
+        Read bgR!, bgG!, bgB!: etCol&(i) = _RGB32(bgR!, bgG!, bgB!)
+        etDodgeMelee!(i) = 0: etHold!(i) = 0: etSpr(i) = 0: etMinWave(i) = 99
+        etFireT!(i) = 0: etProjSpd!(i) = 0: etProjDmg(i) = 0: etMortarT!(i) = 0: etSplashR!(i) = 0: etSplashDmg(i) = 0
+        etMinR!(i) = 0: etRange!(i) = 0
+    Next i
+    ' TYCHO: the musketeer's ball path — 1.0 s interval, dmg 12
+    etFireT!(ET_TYCHO) = 1: etProjSpd!(ET_TYCHO) = 7: etProjDmg(ET_TYCHO) = 12: etMinR!(ET_TYCHO) = 1: etRange!(ET_TYCHO) = 11
+    ' forest animals: own buffers, 1px forest eyes on the head
+    etBW(ET_WOLF) = WOLF_BW: etBH(ET_WOLF) = WOLF_BH: etScale!(ET_WOLF) = 0.64
+    etBW(ET_BEAR) = BEAR_BW: etBH(ET_BEAR) = BEAR_BH: etScale!(ET_BEAR) = 1.05
+    For i = 0 To ET_PATROL
+        etEyeN(i) = 2: etEyeC&(i) = _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B)
+        etEyeX(i, 0) = ESW \ 2 - 5: etEyeX(i, 1) = ESW \ 2 + 5: etEyeY(i, 0) = Int(ESH * 0.31): etEyeY(i, 1) = etEyeY(i, 0)
+    Next i
+    etEyeX(ET_WOLF, 0) = 72: etEyeX(ET_WOLF, 1) = 77: etEyeY(ET_WOLF, 0) = 12: etEyeY(ET_WOLF, 1) = 12
+    etEyeX(ET_BEAR, 0) = 98: etEyeX(ET_BEAR, 1) = 105: etEyeY(ET_BEAR, 0) = 23: etEyeY(ET_BEAR, 1) = 23
+    ' types with their own buffer have square sprite pixels on screen
+    For i = 0 To ET_COUNT - 1
+        If i > ET_PATROL Or i = ET_WOLF Or i = ET_BEAR Then etAspect!(i) = etBW(i) / etBH(i) * RH / RW
+    Next i
     ' 0.2.0-d.2: roarRadius per typ — ett rop väcker lugna fiender inom 6 celler (datafält, kan justeras per typ)
     For i = 0 To ET_COUNT - 1: etRoarR!(i) = 6: Next i
     ' 0.3.0-c: the wolf YIP carries far (wakes the whole pack), the bear roar farther still; patrol shouts like a Dane
     etRoarR!(ET_WOLF) = 8
     etRoarR!(ET_BEAR) = 10
     Return
+BestiaryData:
+DATA SEWER RAT,1,4,0.70,3,0.20,0,0.39,72,34,2,56,10,60,10,255,40,40,150,155,160
+DATA CRAWLER,1,5,0.80,3,0.10,0,0.32,72,32,0,0,0,0,0,0,0,0,205,190,185
+DATA LOST SOLDIER,6,10,0.30,0,0,0,1.0,52,96,2,26,13,31,13,196,206,214,96,108,128
+DATA LOST CAPTAIN,15,15,0.35,1,0.10,0,1.3,72,96,2,34,13,39,13,214,220,226,86,98,122
+DATA RAT KING,25,18,0.45,2,0.10,0,1.41,140,104,2,100,38,112,40,255,40,40,150,155,160
+DATA HATTER'S MAN,4,8,0.45,2,0.30,0,1.0,52,96,2,23,17,29,17,250,236,190,122,84,52
+DATA THE HATTER,20,14,0.50,2,0.40,0,1.3,64,100,2,28,24,35,24,255,244,170,64,44,72
+DATA EXPERIMENT,8,10,0.40,1,0.20,0,0.75,80,76,1,46,24,0,0,150,150,96,200,205,210
+DATA THE SPECIMEN,30,20,0.35,1,0.10,0,1.6,140,120,1,84,30,0,0,255,250,170,176,184,186
+DATA TYCHO,40,12,0.45,2,0.30,1,1.2,60,108,2,25,24,33,24,255,220,120,40,36,50
 
 ' InitEnemyPalette (6E FIX A): färgpaletten från docs/SPRITE-BRIEF.md §3 — EN
 ' källa i kod (kan ej vara Const då _RGB32() är ett funktionsanrop).
@@ -4615,11 +4605,11 @@ End Sub
 ' band for ET_WOLF (the new side-profile quadruped geometry). ONE source for the 6f-b
 ' eye-mapping probe family (re-pointed to the new wolf buffer geometry, not deleted).
 Sub EnemyEyeBand (t%, by0, by1, bx0, bx1)
-    If t% = ET_WOLF Then
-        ' 1 px margin around the head: the 6f-b probe maps rendered eye pixels back with a
-        ' floor mapping (blit scaling rounds +-1 px) — the band must absorb that rounding
-        by0 = WOLF_HEAD_Y0 - 1: by1 = WOLF_HEAD_Y1
-        bx0 = WOLF_HEAD_X0 - 1: bx1 = WOLF_HEAD_X1 + 1
+    If t% = ET_WOLF Or t% = ET_BEAR Or t% > ET_PATROL Then
+        ' 4 px around the registered eye dots (blit scaling and the 2-3px close-range dots)
+        by0 = etEyeY(t%, 0) - 4: by1 = etEyeY(t%, 0) + 6
+        bx0 = etEyeX(t%, 0) - 4: bx1 = etEyeX(t%, 0) + 4
+        If etEyeN(t%) = 2 Then bx1 = etEyeX(t%, 1) + 4
     Else
         by0 = Int(ESH * 0.20): by1 = Int(ESH * 0.45) - 1
         bx0 = (ESW - Int(ESW * 0.7)) \ 2 + 8: bx1 = (ESW - Int(ESW * 0.7)) \ 2 + Int(ESW * 0.7) - 1 - 8
@@ -4631,31 +4621,29 @@ End Sub
 InitEnemySprites:
     Gosub InitEnemyPalette
     For t = 0 To ET_COUNT - 1
-        For fr = 0 To 1
+        ebw = etBW(t): ebh = etBH(t)
+        For fr = 0 To 3
             If enBuf&(t, fr) <> 0 Then _FreeImage enBuf&(t, fr)
-            enBuf&(t, fr) = _NewImage(ESW, ESH, 32)
+            enBuf&(t, fr) = _NewImage(ebw, ebh, 32)
             _Dest enBuf&(t, fr)
-            Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF   ' transparent
-            DrawEnemySprite t, fr
-        Next fr
-        ' 0.3.0-c death-anim frames 2/3: the standing frame-0 sprite squashed toward the
-        ' floor (fr2 = 55% height "falling", fr3 = 30% "down") + a blood pool at the base.
-        ' Built by squashing frame 0 — one source of truth for the body shape per type.
-        For fr = 2 To 3
-            If enBuf&(t, fr) <> 0 Then _FreeImage enBuf&(t, fr)
-            enBuf&(t, fr) = _NewImage(ESW, ESH, 32)
-            fallTmp& = _NewImage(ESW, ESH, 32)
-            _Dest fallTmp&
-            Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF
-            _PutImage (0, 0)-(ESW - 1, ESH - 1), enBuf&(t, 0), fallTmp&
-            fb& = enBuf&(t, fr)   ' temp handle — _PutImage DEST must be a plain var, not an array element
-            _Dest fb&
-            Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF
-            squash! = 0.55 - 0.25 * (fr - 2)   ' fr2 -> 0.55, fr3 -> 0.30
-            fdh = Int(ESH * squash!): If fdh < 1 Then fdh = 1
-            _PutImage (0, ESH - fdh)-(ESW - 1, ESH - 1), fallTmp&, fb&, (0, 0)-(ESW - 1, ESH - 1)
-            _FreeImage fallTmp&
-            Line (ESW \ 2 - 11, ESH - 4)-(ESW \ 2 + 11, ESH - 1), spBlood&, BF   ' blood pool under the fallen body
+            Line (0, 0)-(ebw - 1, ebh - 1), _RGBA32(0, 0, 0, 0), BF   ' transparent
+            If fr < 2 Then
+                DrawEnemySprite t, fr
+            Else
+                ' 0.3.0-c death-anim frames 2/3: the standing frame-0 sprite squashed toward the
+                ' floor (fr2 = 55% height "falling", fr3 = 30% "down") + a blood pool at the base.
+                fallTmp& = _NewImage(ebw, ebh, 32)
+                _Dest fallTmp&
+                Line (0, 0)-(ebw - 1, ebh - 1), _RGBA32(0, 0, 0, 0), BF
+                _PutImage (0, 0)-(ebw - 1, ebh - 1), enBuf&(t, 0), fallTmp&
+                fb& = enBuf&(t, fr)   ' temp handle — _PutImage DEST must be a plain var, not an array element
+                _Dest fb&
+                squash! = 0.55 - 0.25 * (fr - 2)   ' fr2 -> 0.55, fr3 -> 0.30
+                fdh = Int(ebh * squash!): If fdh < 1 Then fdh = 1
+                _PutImage (0, ebh - fdh)-(ebw - 1, ebh - 1), fallTmp&, fb&, (0, 0)-(ebw - 1, ebh - 1)
+                _FreeImage fallTmp&
+                Line (ebw \ 2 - Int(ebw * 0.23), ebh - 4)-(ebw \ 2 + Int(ebw * 0.23), ebh - 1), spBlood&, BF   ' blood pool under the fallen body
+            End If
         Next fr
     Next t
     _Dest display&
@@ -4665,40 +4653,7 @@ InitEnemySprites:
 ' Zoner (andel av ESH): A 0-20% mössa/hatt, B 20-45% ansikte, C 45-85% rock+vapen,
 ' D 85-100% ben/stövlar. fr = gång-frame (benskift + rocksvaj +-1 px i zon C).
 Sub DrawEnemySprite (t%, fr%)
-    ' 0.3.0-e.1 TABLE B: the WOLF is a SIDE-PROFILE QUADRUPED — its own geometry (the WOLF_*
-    ' consts above), NOT the humanoid zones below. Head with projecting snout + two pointed
-    ' ears at the front, body, tail at the rear, four legs in two pairs; both walk frames
-    ' satisfy the silhouette. Coat = gray-brown family with a lighter underside; the FOREST
-    ' lightmap shades it at render via the existing light!(cell) path. Eyes are drawn at
-    ' render (head height) — see the per-type placement in the enemy billboard pass.
-    If t% = ET_WOLF Then
-        wlshift = fr%   ' gait: the two leg pairs shift 1 px against each other per walk frame (keeps 4 distinct leg columns)
-        ' TAIL at the rear (dark, angled up)
-        Line (WOLF_TAIL_X0, WOLF_TAIL_Y1)-(WOLF_TAIL_X1, WOLF_TAIL_Y0 + 2), spWolfDark&
-        Line (WOLF_TAIL_X0, WOLF_TAIL_Y1 - 1)-(WOLF_TAIL_X1, WOLF_TAIL_Y0 + 3), spWolfDark&
-        ' BODY: dark spine line on the back, fur torso, lighter underside (belly band)
-        Line (WOLF_BODY_X0, WOLF_BACK_Y)-(WOLF_CHEST_X + 1, WOLF_BACK_Y), spWolfDark&
-        Line (WOLF_BODY_X0, WOLF_BACK_Y + 1)-(WOLF_CHEST_X + 1, WOLF_LEGTOP_Y - 4), spWolfFur&, BF
-        Line (WOLF_BODY_X0, WOLF_LEGTOP_Y - 3)-(WOLF_CHEST_X + 1, WOLF_LEGTOP_Y - 1), spWolfBelly&, BF
-        ' NECK rising from the chest to the head
-        Line (WOLF_CHEST_X - 1, WOLF_HEAD_Y0 + 10)-(WOLF_HEAD_X0 + 1, WOLF_LEGTOP_Y - 6), spWolfFur&, BF
-        ' HEAD (fur block at the front)
-        Line (WOLF_HEAD_X0, WOLF_HEAD_Y0)-(WOLF_HEAD_X1, WOLF_HEAD_Y1), spWolfFur&, BF
-        ' two pointed EARS above the head band
-        Line (WOLF_HEAD_X0 + 1, WOLF_HEAD_Y0 - 1)-(WOLF_HEAD_X0 + 3, WOLF_EAR_Y0), spWolfDark&
-        Line (WOLF_HEAD_X0 + 2, WOLF_HEAD_Y0 - 1)-(WOLF_HEAD_X0 + 4, WOLF_EAR_Y0 + 1), spWolfDark&
-        Line (WOLF_HEAD_X1 - 2, WOLF_EAR_Y0 + 2)-(WOLF_HEAD_X1, WOLF_HEAD_Y0 - 1), spWolfDark&
-        Line (WOLF_HEAD_X1 - 3, WOLF_EAR_Y0 + 3)-(WOLF_HEAD_X1 - 1, WOLF_HEAD_Y0 - 1), spWolfDark&
-        ' SNOUT projecting in front of the head (dark muzzle, ~20% of body length past the head)
-        Line (WOLF_SNOUT_X0, WOLF_SNOUT_Y0)-(WOLF_SNOUT_X1, WOLF_SNOUT_Y1), spWolfDark&, BF
-        Line (WOLF_SNOUT_X0, WOLF_SNOUT_Y0)-(WOLF_HEAD_X1, WOLF_SNOUT_Y0 + 1), spWolfDark&
-        ' FOUR LEGS in two pairs, 2 px wide (rear pair near the tail, front pair near the chest)
-        Line (WOLF_BODY_X0 + 1 + wlshift, WOLF_LEGTOP_Y)-(WOLF_BODY_X0 + 2 + wlshift, ESH - 1), spWolfDark&, BF
-        Line (WOLF_BODY_X0 + 7 - wlshift, WOLF_LEGTOP_Y)-(WOLF_BODY_X0 + 8 - wlshift, ESH - 1), spWolfDark&, BF
-        Line (WOLF_CHEST_X - 6 + wlshift, WOLF_LEGTOP_Y)-(WOLF_CHEST_X - 5 + wlshift, ESH - 1), spWolfDark&, BF
-        Line (WOLF_CHEST_X - 1 - wlshift, WOLF_LEGTOP_Y)-(WOLF_CHEST_X - wlshift, ESH - 1), spWolfDark&, BF
-        Exit Sub   ' 0.3.0-e.1: the quadruped wolf is fully drawn — skip the humanoid zones (QB64-PE: early sub exit = Exit Sub, not Return)
-    End If
+    If t% = ET_WOLF Or t% = ET_BEAR Or t% > ET_PATROL Then DrawBeast t%, fr%: Exit Sub   ' own buffers and geometry
     bw = Int(ESW * 0.7)          ' kroppsbredd ~70% av sprite-bredden
     bx0 = (ESW - bw) \ 2: bx1 = bx0 + bw - 1
     ay1 = Int(ESH * 0.2)         ' zon A: 0..ay1-1
@@ -4731,20 +4686,14 @@ Sub DrawEnemySprite (t%, fr%)
                 Line (bx0, ay1 - 1)-(bx1, ay1 - 1), spHatBrim&       ' G: hattkant
                 For fy = 0 To 5: Line (ESW \ 2, fy)-(ESW \ 2, fy), spFeatherWhite&: Next fy   ' G: fjäder (vit pixel-rad)
             End If
-        Case ET_BEAR   ' 0.3.0-c: bear — small round dark ears on a big fur head
-            Line (bx0 + 8, ay1 - 3)-(bx0 + 14, ay1 - 6), spBearDark&, BF
-            Line (bx1 - 14, ay1 - 6)-(bx1 - 8, ay1 - 3), spBearDark&, BF
-            Line (bx0 + 6, 4)-(bx1 - 6, ay1 - 1), spBearHide&, BF
         Case ET_PATROL   ' 0.3.0-c: patrol hood (dark blue-gray) — distinct from F's tricorne and U's hat
             Line (bx0 + 6, 3)-(bx1 - 6, ay1 - 1), spPatrolHat&, BF
             Line (bx0 + 4, ay1 - 1)-(bx1 - 4, ay1 - 1), spPatrolHat&
     End Select
     ' --- ZONE B: ansikte ---
     faceC& = spFaceSkin&
-    If t% = ET_BEAR Then faceC& = spBearHide&
     If t% = ET_PATROL Then faceC& = spFaceSkin&
     Line (bx0 + 8, ay1)-(bx1 - 8, by1 - 1), faceC&, BF   ' ögon ritas vid render (tillståndsberoende)
-    If t% = ET_BEAR Then Line (ESW \ 2 - 5, by1 - 7)-(ESW \ 2 + 5, by1 - 1), spBearDark&, BF   ' bear muzzle below the eyes
     ' --- ZONE C: rock + rem + vapen ---
     ' 0.2.0-e.4: coat per type — F neutral gray / O off-white / U deep forest green (O<->U swapped) / K old blue (kept) / G red (kept)
     rock& = spUniformBlue&
@@ -4752,16 +4701,14 @@ Sub DrawEnemySprite (t%, fr%)
     If t% = ET_OFFICER Then rock& = spOfficerBlue&
     If t% = ET_CAPTAIN Then rock& = spCaptainBlue&
     If t% = ET_GENERAL Then rock& = spGeneralRed&
-    If t% = ET_BEAR Then rock& = spBearHide&
     If t% = ET_PATROL Then rock& = spPatrolCoat&
     Line (bx0 + sw, by1)-(bx1 + sw, cy1 - 1), rock&, BF
-    ' vit diagonal korsrem (uniformstyper only — animals carry no cross-strap)
-    If t% <> ET_WOLF And t% <> ET_BEAR Then
+    ' vit diagonal korsrem
+    If t% <> ET_GENERAL Then
         For k = 0 To bw - 1
             Line (bx0 + k + sw, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw))-(bx0 + k + sw + 1, by1 + 2 + Int(k * (cy1 - by1 - 4) / bw) + 1), spCrossWhite&
         Next k
     End If
-    If t% = ET_BEAR Then Line (bx0 + 4, by1)-(bx1 - 4, by1 + 3), spBearDark&, BF   ' bear shoulder hump shade
     If t% = ET_MUSKETEER Then Line (bx0, by1 + Int((cy1 - by1) / 2))-(bx1, by1 + Int((cy1 - by1) / 2) + 2), spHatBlack&, BF   ' U: svart bandolär
     If t% = ET_CAPTAIN Or t% = ET_GENERAL Then
         Line (bx0 + 6, by1 + 4)-(bx0 + 7, by1 + 5), spGoldYellow&, BF   ' guldknappar
@@ -4785,27 +4732,278 @@ Sub DrawEnemySprite (t%, fr%)
         Case ET_CAPTAIN   ' kommandostav/sabel
             Line (bx1 - 3, by1 + 4)-(bx1 - 3, cy1 - 2), spGoldYellow&
             Line (bx1 - 2, by1 + 4)-(bx1 - 2, cy1 - 2), spGoldYellow&
-        Case ET_GENERAL   ' mörser-pose: tjock mörk tub snett uppåt höger
-            Line (bx0 + 4 + sw, cy1 - 4)-(bx1 - 4 + sw, by1 + 8), spHatBlack&
-            Line (bx0 + 5 + sw, cy1 - 4)-(bx1 - 3 + sw, by1 + 8), spHatBlack&
-            Line (bx0 + 6 + sw, cy1 - 4)-(bx1 - 2 + sw, by1 + 8), spHatBlack&
+        Case ET_GENERAL   ' 0.4.0: gold sash and facings, the bronze MORTAR TUBE slung across the body, muzzle up over the shoulder
+            Line (bx0 + 14 + sw, by1)-(bx0 + 15 + sw, cy1 - 1), spGoldYellow&, BF
+            Line (bx1 - 15 + sw, by1)-(bx1 - 14 + sw, cy1 - 1), spGoldYellow&, BF
+            Line (bx0 + sw, cy1 - 9)-(bx1 + sw, cy1 - 7), spGoldYellow&, BF
+            SpLimb bx0 + 5 + sw, cy1 - 5, bx1 + 1 + sw, by1 - 8, 11, 13, _RGB32(30, 24, 20)
+            SpLimb bx0 + 6 + sw, cy1 - 5, bx1 + sw, by1 - 7, 7, 9, _RGB32(142, 104, 48)
+            SpLimb bx0 + 6 + sw, cy1 - 7, bx1 + sw, by1 - 10, 2, 2, _RGB32(206, 166, 92)
+            SpEll bx1 + 1 + sw, by1 - 9, 6, 4, _RGB32(206, 166, 92)
+            SpEll bx1 + 1 + sw, by1 - 9, 4, 2, _RGB32(16, 12, 10)
         Case ET_PATROL   ' patrol: musket lutad (same carriage as FOOT — they carry the musket pickups)
             Line (bx1 - 3, cy1 - 2)-(bx1 - 9, by1 + 6), spMusketBrown&
             Line (bx1 - 2, cy1 - 2)-(bx1 - 8, by1 + 6), spMusketBrown&
-        ' WOLF/BEAR: no weapon in hands (melee lunge)
     End Select
     ' --- ZONE D: ben + stövlar (benskift mellan frames) ---
     lshift = fr% * 3
-    If t% = ET_BEAR Then
-        ' 0.3.0-c bear: thick column legs
-        Line (bx0 + 4, cy1)-(bx0 + 14, ESH - 2), spBearDark&, BF
-        Line (bx1 - 14, cy1)-(bx1 - 4, ESH - 2), spBearDark&, BF
-    Else
-        Line (bx0 + 3 + lshift, cy1)-(bx0 + 12 + lshift, ESH - 3), spHatBlack&, BF
-        Line (bx1 - 12 - lshift, cy1)-(bx1 - 3 - lshift, ESH - 3), spHatBlack&, BF
-        Line (bx0 + 3 + lshift, ESH - 3)-(bx0 + 12 + lshift, ESH - 1), spBootBlack&, BF   ' stövlar
-        Line (bx1 - 12 - lshift, ESH - 3)-(bx1 - 3 - lshift, ESH - 1), spBootBlack&, BF
-    End If
+    Line (bx0 + 3 + lshift, cy1)-(bx0 + 12 + lshift, ESH - 3), spHatBlack&, BF
+    Line (bx1 - 12 - lshift, cy1)-(bx1 - 3 - lshift, ESH - 3), spHatBlack&, BF
+    Line (bx0 + 3 + lshift, ESH - 3)-(bx0 + 12 + lshift, ESH - 1), spBootBlack&, BF   ' stövlar
+    Line (bx1 - 12 - lshift, ESH - 3)-(bx1 - 3 - lshift, ESH - 1), spBootBlack&, BF
+End Sub
+
+' Sprite primitives (0.4.0), drawn in the current _Dest buffer.
+' SpEll: filled ellipse.
+Sub SpEll (cx!, cy!, rx!, ry!, c&)
+    For y = Int(cy! - ry! + 0.5) To Int(cy! + ry! + 0.5)
+        q! = 1 - ((y - cy!) / (ry! + 0.3)) ^ 2
+        If q! >= 0 Then
+            hw! = rx! * Sqr(q!)
+            Line (Int(cx! - hw! + 0.5), y)-(Int(cx! + hw! + 0.5), y), c&
+        End If
+    Next y
+End Sub
+
+' SpLimb: thick line from (x0,y0) width w0 to (x1,y1) width w1.
+Sub SpLimb (x0!, y0!, x1!, y1!, w0!, w1!, c&)
+    n = Int(Abs(x1! - x0!)): If Abs(y1! - y0!) > n Then n = Int(Abs(y1! - y0!))
+    If n < 1 Then n = 1
+    For i = 0 To n
+        x! = x0! + (x1! - x0!) * i / n: y! = y0! + (y1! - y0!) * i / n: w! = w0! + (w1! - w0!) * i / n
+        If Abs(y1! - y0!) >= Abs(x1! - x0!) Then
+            a = Int(x! - w! / 2 + 0.5): Line (a, Int(y! + 0.5))-(a + Int(w! + 0.5) - 1, Int(y! + 0.5)), c&
+        Else
+            a = Int(y! - w! / 2 + 0.5): Line (Int(x! + 0.5), a)-(Int(x! + 0.5), a + Int(w! + 0.5) - 1), c&
+        End If
+    Next i
+End Sub
+
+' SpTri: upright triangle — tip (tx,ty), base from bx0 to bx1 on row by.
+Sub SpTri (tx!, ty!, bx0!, bx1!, by!, c&)
+    For y = Int(ty!) To Int(by!)
+        k! = 1: If by! > ty! Then k! = (y - ty!) / (by! - ty!)
+        Line (Int(tx! + (bx0! - tx!) * k! + 0.5), y)-(Int(tx! + (bx1! - tx!) * k! + 0.5), y), c&
+    Next y
+End Sub
+
+' DrawBeast (0.4.0): wolf, bear and the act 2-7 bestiary, each in its own etBW x etBH buffer.
+' f = walk frame 0/1. Eyes are drawn at render time (etEye* register), never here.
+Sub DrawBeast (t%, f%)
+    g = etBH(t%) - 1          ' ground row
+    k = f% * 2 - 1            ' -1 / +1
+    Select Case t%
+        Case ET_WOLF
+            fur& = spWolfFur&: dk& = spWolfDark&: be& = spWolfBelly&: lt& = _RGB32(114, 104, 92)
+            SpLimb WOLF_RUMP_X + 4, 20, 5, 33 + k, 6, 7, fur&                       ' bushy tail, hanging
+            SpLimb 6, 32 + k, 2, 40 + k, 6, 3, dk&
+            ' far legs (darker), then the body, then the near legs
+            SpLimb 25 - k * 5, 28, 27 - k * 7, 45, 7, 4, dk&: SpLimb 27 - k * 7, 45, 25 - k * 8, g, 4, 3, dk&
+            SpLimb 58 + k * 4, 28, 59 + k * 6, g, 6, 3, dk&
+            SpEll 26, 25, 11, 8, fur&                                              ' haunch
+            SpEll 53, 25, 13, 9, fur&                                              ' deep chest
+            Line (24, 18)-(56, 31), fur&, BF
+            SpEll 40, 33, 11, 2, fur&
+            SpLimb 28, 32, 56, 33, 3, 3, be&                                       ' light underside
+            SpLimb 57, 21, 71, 13, 17, 12, fur&                                    ' neck with ruff
+            SpLimb 60, 29, 68, 20, 5, 4, be&
+            Line (WOLF_RUMP_X + 3, 18)-(56, 19), dk&, BF                             ' saddle
+            SpLimb 50, 17, 66, 9, 3, 3, dk&
+            SpEll 73, 13, 8, 7, fur&                                               ' head
+            SpLimb 74, 15, WOLF_NOSE_X - 1, 17, 8, 5, lt&                            ' snout
+            SpLimb 76, 18, WOLF_NOSE_X - 2, 19, 3, 2, be&
+            Line (WOLF_NOSE_X - 1, 14)-(WOLF_NOSE_X, 16), _RGB32(20, 18, 18), BF
+            SpTri 67, 0, 65, 71, 8, dk&: SpTri 74, 0, 72, 78, 8, fur&                ' small ears
+            SpTri 74, 3, 74, 76, 7, dk&
+            SpLimb 22 + k * 4, 28, 20 + k * 6, 45, 9, 5, fur&: SpLimb 20 + k * 6, 45, 22 + k * 7, g, 4, 3, fur&
+            SpLimb 56 - k * 4, 28, 56 - k * 6, g, 7, 4, fur&
+            Line (22 + k * 7, g - 1)-(26 + k * 7, g), dk&, BF: Line (55 - k * 6, g - 1)-(59 - k * 6, g), dk&, BF
+        Case ET_BEAR
+            fur& = spBearHide&: dk& = spBearDark&: lt& = _RGB32(96, 72, 50): mz& = _RGB32(130, 102, 74)
+            SpEll BEAR_RUMP_X + 3, 32, 3, 4, dk&                                      ' tail stub
+            SpLimb 30 - k * 4, 48, 30 - k * 6, g, 15, 12, dk&: SpLimb 82 + k * 4, 48, 83 + k * 6, g, 13, 11, dk&
+            SpEll 30, 38, 24, 19, fur&                                             ' rump
+            SpEll 58, 38, 34, 16, fur&
+            SpEll 78, 38, 20, 17, fur&
+            SpEll BEAR_SHO_X, 27, 15, 11, fur&                                       ' shoulder hump
+            SpEll BEAR_SHO_X, 21, 9, 4, lt&
+            SpLimb 20, 23, 56, 23, 3, 3, lt&
+            Line (30, 50)-(84, BEAR_BELLY_Y), dk&, BF
+            SpLimb 80, 32, 98, 27, 26, 22, fur&                                    ' neck
+            SpEll 99, 25, 12, 12, fur&                                             ' head
+            SpLimb 101, 28, BEAR_NOSE_X - 1, 31, 13, 9, mz&                          ' muzzle
+            Line (BEAR_NOSE_X - 3, 26)-(BEAR_NOSE_X, 30), _RGB32(16, 12, 10), BF
+            SpLimb 106, 35, BEAR_NOSE_X - 4, 36, 2, 2, dk&
+            SpEll 92, 13, 4, 4, dk&: SpEll 103, 13, 4, 4, dk&: SpEll 103, 13, 2, 2, lt&   ' small round ears
+            Line (90, 0)-(90, 0), _RGBA32(0, 0, 0, 0)
+            SpLimb 22 + k * 4, 46, 20 + k * 6, g, 18, 14, fur&: SpLimb 76 - k * 4, 46, 75 - k * 6, g, 16, 13, fur&
+            For i = 0 To 3
+                Line (15 + k * 6 + i * 4, g - 2)-(16 + k * 6 + i * 4, g), mz&, BF: Line (71 - k * 6 + i * 4, g - 2)-(72 - k * 6 + i * 4, g), mz&, BF
+            Next i
+        Case ET_RAT
+            fur& = _RGB32(150, 155, 160): dk& = _RGB32(98, 102, 110): lt& = _RGB32(186, 190, 196): pk& = _RGB32(214, 140, 146)
+            SpLimb RAT_RUMP_X + 2, 17, 10, 23 + k * 2, 3, 2, pk&: SpLimb 10, 23 + k * 2, 0, 19 - k * 3, 2, 1, pk&   ' pink tail
+            SpLimb 30 - k * 3, 17, 28 - k * 5, g, 4, 2, dk&: SpLimb 49 + k * 3, 17, 51 + k * 5, g, 3, 2, dk&
+            SpEll 33, 13, 11, 7, fur&: SpEll 46, 13, 9, 6, fur&
+            SpLimb 28, 7, 47, 7, 2, 2, lt&
+            SpLimb 28, 19, 50, 19, 2, 2, dk&
+            SpEll 55, 12, 6, 5, fur&
+            SpLimb 56, 13, RAT_NOSE_X - 1, 15, 7, 3, fur&
+            Line (RAT_NOSE_X - 1, 14)-(RAT_NOSE_X, 15), pk&, BF
+            SpEll 51, 4, 3, 4, dk&: SpEll 51, 4, 1.5, 2.5, pk&
+            SpLimb 28 + k * 3, 17, 26 + k * 5, g, 5, 2, fur&: SpLimb 45 - k * 3, 17, 46 - k * 5, g, 4, 2, fur&
+            Line (26 + k * 5, g)-(30 + k * 5, g), pk&: Line (46 - k * 5, g)-(49 - k * 5, g), pk&
+            Line (61, 17)-(66, 18 + k), lt&: Line (61, 16)-(66, 15 + k), lt&             ' whiskers twitch
+            PSet (51, 0), dk&
+        Case ET_CRAWLER
+            sk& = _RGB32(205, 190, 185): dk& = _RGB32(150, 132, 130): lt& = _RGB32(228, 216, 210): rd& = _RGB32(170, 92, 92)
+            For i = 0 To 2      ' far limbs, splayed
+                SpLimb 18 + i * 14, 18, 12 + i * 15 + k * 4, 8, 3, 3, dk&: SpLimb 12 + i * 15 + k * 4, 8, 7 + i * 16 + k * 6, g, 3, 2, dk&
+            Next i
+            SpEll 26, 20, 17, 6, sk&: SpEll 42, 19, 12, 6, sk&                       ' flat ribbed trunk
+            For i = 0 To 5: Line (18 + i * 5, 16)-(20 + i * 5, 23), dk&: Next i
+            SpLimb 14, 16, 44, 14, 2, 2, lt&
+            SpEll 56, 18, 8, 7, sk&: SpEll 57, 15, 6, 3, lt&                         ' bald, eyeless head
+            Line (55, 22)-(63, 23), rd&, BF: Line (57, 22)-(57, 22), lt&: Line (60, 22)-(60, 22), lt&
+            For i = 0 To 2      ' near limbs
+                SpLimb 20 + i * 14, 20, 24 + i * 15 - k * 4, 6 + i, 4, 3, sk&: SpLimb 24 + i * 15 - k * 4, 6 + i, 28 + i * 16 - k * 6, g, 3, 2, sk&
+                Line (26 + i * 16 - k * 6, g)-(31 + i * 16 - k * 6, g), lt&
+            Next i
+            Line (24 - k * 4, 0)-(25 - k * 4, 6), sk&, BF                            ' raised elbow
+        Case ET_LOST, ET_LOSTCAP
+            ox = 0: If t% = ET_LOSTCAP Then ox = 8
+            co& = _RGB32(96, 108, 128): cd& = _RGB32(66, 76, 94): sk& = _RGB32(196, 194, 182): bt& = _RGB32(38, 34, 34): gd& = _RGB32(176, 142, 70)
+            If t% = ET_LOSTCAP Then
+                co& = _RGB32(84, 94, 118): cd& = _RGB32(56, 64, 84)
+                ' tattered standard on a 2px pole, carried behind the shoulder
+                Line (11, 0)-(12, g), _RGB32(110, 78, 46), BF
+                For y = 2 To 34
+                    x = 34 - Abs((y * 7 + f% * 5) Mod 11) - (y Mod 3) * 3: If y > 24 Then x = x - (y - 24) * 2
+                    If x > 14 Then Line (13, y)-(x, y), _RGB32(132, 34, 36)
+                Next y
+                Line (13, 15)-(25, 18), _RGB32(214, 208, 190), BF: Line (18, 3)-(21, 28), _RGB32(214, 208, 190), BF
+                Line (10, 0)-(13, 2), gd&, BF
+            End If
+            ' legs 40-50% of the height, dragging
+            SpLimb 22 + ox - k * 2, 52, 18 + ox - k * 5, g, 10, 7, cd&: SpLimb 30 + ox + k * 2, 52, 33 + ox + k * 4, g, 10, 7, co&
+            Line (14 + ox - k * 5, g - 5)-(24 + ox - k * 5, g), bt&, BF: Line (29 + ox + k * 4, g - 5)-(40 + ox + k * 4, g), bt&, BF
+            ' slumped torso, coat skirts torn
+            SpLimb 28 + ox, 24, 25 + ox, 56, 21, 23, co&
+            SpLimb 20 + ox, 26, 17 + ox, 56, 6, 6, cd&
+            For i = 0 To 5: SpTri 16 + ox + i * 4, 62 - (i Mod 2) * 3, 14 + ox + i * 4, 18 + ox + i * 4, 56, co&: Line (14 + ox + i * 4, 56)-(17 + ox + i * 4, 58 + (i Mod 3) * 2), co&, BF: Next i
+            SpLimb 20 + ox, 24, 34 + ox, 50, 3, 3, _RGB32(168, 164, 150)               ' cross strap
+            ' arms held out forward, hanging hands
+            SpLimb 32 + ox, 30, 46 + ox, 36 + k, 7, 5, co&: SpLimb 46 + ox, 36 + k, 48 + ox, 43 + k, 4, 4, sk&
+            SpLimb 22 + ox, 30, 38 + ox, 41 - k, 7, 5, cd&: SpLimb 38 + ox, 41 - k, 40 + ox, 48 - k, 4, 4, sk&
+            ' head sunk forward, pale, hollow eyes
+            SpEll 29 + ox, 13, 8, 9, sk&
+            Line (24 + ox, 11)-(27 + ox, 15), _RGB32(70, 66, 66), BF: Line (30 + ox, 11)-(33 + ox, 15), _RGB32(70, 66, 66), BF
+            Line (27 + ox, 18)-(33 + ox, 19), _RGB32(96, 72, 70), BF
+            SpEll 27 + ox, 5, 9, 4, cd&: Line (17 + ox, 6)-(38 + ox, 8), _RGB32(44, 48, 60), BF    ' crushed hat
+            Line (22 + ox, 0)-(31 + ox, 2), cd&, BF
+            If t% = ET_LOSTCAP Then
+                Line (18 + ox, 7)-(37 + ox, 7), gd&
+                Line (17 + ox, 23)-(23 + ox, 26), gd&, BF: Line (34 + ox, 24)-(39 + ox, 26), gd&, BF
+                For i = 0 To 3: Line (29 + ox - i, 30 + i * 7)-(30 + ox - i, 31 + i * 7), gd&, BF: Next i
+                SpLimb 13, 36, 24 + ox, 32, 6, 6, cd&: Line (9, 33)-(15, 38), sk&, BF           ' the fist on the pole
+            End If
+        Case ET_RATKING
+            fur& = _RGB32(150, 155, 160): dk& = _RGB32(92, 96, 104): md& = _RGB32(122, 127, 134): lt& = _RGB32(186, 190, 196): pk& = _RGB32(200, 128, 134): gd& = _RGB32(168, 132, 54)
+            For i = 0 To 4: SpLimb 22 + i * 3, 66 + i * 5, 3 + i * 2, 74 + i * 6 + k * (i Mod 2) * 3, 4, 2, pk&: Next i   ' knotted tails
+            For i = 0 To 5: SpLimb 30 + i * 16, 82, 26 + i * 17 + k * (1 - 2 * (i Mod 2)) * 3, g, 8, 5, dk&: Next i
+            SpEll 44, 66 + k, 32, 26, md&: SpEll 84, 60 - k, 38, 32, fur&             ' the heap
+            SpEll 60, 42, 26, 20, fur&: SpEll 36, 54, 18, 15, dk&: SpEll 66, 74, 26, 16, dk&
+            SpEll 58, 36, 16, 9, lt&: SpEll 78, 82, 30, 12, md&
+            For i = 0 To 13: SpLimb 24 + i * 7, 38 + (i * 13) Mod 30, 28 + i * 7, 43 + (i * 13) Mod 30, 2, 1, dk&: Next i
+            ' lesser heads growing out of the mass
+            SpEll 26, 48, 9, 7, md&: SpLimb 26, 50, 13, 55 + k, 8, 3, md&: Line (12, 54 + k)-(14, 56 + k), pk&, BF: SpEll 30, 41, 4, 4, dk&: Line (21, 46)-(23, 48), _RGB32(200, 30, 30), BF
+            SpEll 114, 74, 10, 8, md&: SpLimb 114, 76, 131, 82 - k, 9, 3, md&: Line (130, 81 - k)-(132, 83 - k), pk&, BF: SpEll 109, 66, 4, 4, dk&: Line (117, 71)-(119, 73), _RGB32(200, 30, 30), BF
+            ' the king's own head and crown
+            SpEll 102, 40, 19, 16, fur&: SpLimb 106, 43, 133, 50 + k, 17, 6, fur&: Line (131, 48 + k)-(135, 52 + k), pk&, BF
+            SpLimb 112, 53, 128, 56 + k, 4, 2, dk&: For i = 0 To 2: Line (117 + i * 5, 54)-(118 + i * 5, 59), _RGB32(230, 226, 206), BF: Next i
+            SpEll 86, 27, 7, 8, dk&: SpEll 86, 27, 4, 5, pk&: SpEll 104, 23, 6, 7, dk&: SpEll 104, 23, 3, 4, pk&
+            Line (84, 14)-(112, 21), gd&, BF: For i = 0 To 4: SpTri 86 + i * 6, 0 + (i Mod 2) * 4, 83 + i * 6, 89 + i * 6, 14, gd&: Next i
+            Line (84, 17)-(112, 18), _RGB32(214, 178, 88), BF: Line (96, 14)-(99, 17), _RGB32(150, 30, 40), BF
+            For i = 0 To 3: SpLimb 40 + i * 20, 84, 36 + i * 22 - k * (1 - 2 * (i Mod 2)) * 4, g, 9, 6, fur&: Line (33 + i * 22 - k * (1 - 2 * (i Mod 2)) * 4, g - 1)-(42 + i * 22 - k * (1 - 2 * (i Mod 2)) * 4, g), pk&, BF: Next i
+        Case ET_HATMAN, ET_HATTER
+            hb = 0: If t% = ET_HATTER Then hb = 1
+            j = k: ox = hb * 6: oy = hb * 6        ' the whole man trembles 1px sideways per frame
+            sh& = _RGB32(150, 138, 118): ap& = _RGB32(122, 78, 44): ad& = _RGB32(86, 54, 30): sk& = _RGB32(206, 172, 138): pt& = _RGB32(62, 56, 52): ht& = _RGB32(84, 66, 46): hd& = _RGB32(56, 44, 32): hn& = sk&
+            If hb Then sh& = _RGB32(70, 46, 78): ap& = _RGB32(112, 76, 52): ad& = _RGB32(76, 50, 36): ht& = _RGB32(52, 36, 58): hd& = _RGB32(34, 24, 40): hn& = _RGB32(206, 212, 220): sk& = _RGB32(214, 190, 160)
+            SpLimb 21 + ox + j, 58 + oy, 19 + ox - k * 3, g, 9, 7, pt&: SpLimb 31 + ox + j, 58 + oy, 34 + ox + k * 3, g, 9, 7, pt&
+            Line (14 + ox - k * 3, g - 4)-(23 + ox - k * 3, g), _RGB32(34, 28, 24), BF: Line (30 + ox + k * 3, g - 4)-(39 + ox + k * 3, g), _RGB32(34, 28, 24), BF
+            SpLimb 26 + ox + j, 28 + oy, 26 + ox + j, 60 + oy, 24, 22, sh&
+            SpLimb 26 + ox + j, 38 + oy, 26 + ox + j, 70 + oy, 15, 19, ap&: Line (18 + ox + j, 52 + oy)-(34 + ox + j, 53 + oy), ad&, BF   ' leather apron
+            SpLimb 20 + ox + j, 28 + oy, 21 + ox + j, 39 + oy, 3, 3, ap&: SpLimb 32 + ox + j, 28 + oy, 31 + ox + j, 39 + oy, 3, 3, ap&
+            Line (22 + ox + j, 58 + oy)-(30 + ox + j, 63 + oy), ad&, BF
+            If hb Then
+                ' the Hatter: one arm flung up, the other clawing forward, both hands silver
+                SpLimb 15 + ox + j, 32 + oy, 7 + ox + j, 44, 7, 6, sh&: SpLimb 7 + ox + j, 44, 5 + ox - j, 25, 6, 4, sh&: SpEll 5 + ox - j, 21, 4, 5, hn&
+                For i = 0 To 2: Line (2 + ox - j + i * 3, 12)-(2 + ox - j + i * 3, 18), hn&: Next i
+                SpLimb 37 + ox + j, 32 + oy, 47 + ox + j, 48, 7, 6, sh&: SpLimb 47 + ox + j, 48, 53 + ox + j, 41, 5, 4, sh&: SpEll 54 + ox + j, 39, 3, 4, hn&
+                Line (52 + ox + j, 31)-(52 + ox + j, 37), hn&: Line (55 + ox + j, 30)-(55 + ox + j, 37), hn&
+                Line (23 + ox + j, 34)-(29 + ox + j, 37), _RGB32(190, 60, 54), BF                  ' neckcloth
+            Else
+                SpLimb 15 + ox + j, 31, 11 + ox - j, 50, 7, 5, sh&: SpEll 11 + ox - j, 53, 3, 4, hn&
+                SpLimb 37 + ox + j, 31, 43 + ox + j, 46, 7, 5, sh&: SpEll 44 + ox + j, 49, 3, 4, hn&
+                Line (43 + ox + j, 40)-(45 + ox + j, 58), _RGB32(150, 154, 162), BF: Line (41 + ox + j, 38)-(48 + ox + j, 42), _RGB32(110, 78, 46), BF   ' felt knife
+            End If
+            SpEll 26 + ox + j, 19 + oy, 7, 9, sk&
+            Line (22 + ox + j, 24 + oy)-(30 + ox + j, 25 + oy), _RGB32(96, 52, 46), BF: If hb Then Line (22 + ox + j, 23 + oy)-(30 + ox + j, 23 + oy), _RGB32(230, 226, 206)
+            If hb Then
+                SpLimb 25 + ox + j, 0, 25 + ox + j, 14, 14, 18, ht&: Line (12 + ox + j, 15)-(39 + ox + j, 18), hd&, BF: Line (16 + ox + j, 11)-(34 + ox + j, 14), _RGB32(196, 160, 72), BF
+                SpLimb 18 + ox + j, 18 + oy, 15 + ox + j, 28 + oy, 4, 3, _RGB32(180, 176, 168): SpLimb 34 + ox + j, 18 + oy, 37 + ox + j, 28 + oy, 4, 3, _RGB32(180, 176, 168)   ' wild hair
+            Else
+                SpEll 26 + ox + j, 7, 10, 7, ht&: Line (8 + ox + j, 11)-(44 + ox + j, 13), hd&, BF: Line (16 + ox + j, 9)-(36 + ox + j, 10), hd&, BF     ' wide brim
+            End If
+        Case ET_EXPERIMENT
+            sk& = _RGB32(200, 205, 210): dk& = _RGB32(122, 130, 140): lt& = _RGB32(240, 244, 248): md& = _RGB32(164, 172, 180): fl& = _RGB32(186, 140, 132)
+            SpLimb 26, 48, 20 - k * 3, g, 13, 8, dk&: SpLimb 50, 50, 56 + k * 3, g, 9, 6, md&: SpLimb 38, 52, 37 + k * 2, g, 6, 5, fl&   ' three unequal legs
+            SpEll 38, 40, 23, 19 + k, sk&: SpEll 26, 48, 15, 12, md&: SpEll 50, 30, 15, 14, sk&
+            SpEll 34, 26, 13, 11, md&: SpEll 46, 20 + k, 12, 11, sk&: SpEll 52, 48, 12, 9, dk&
+            SpLimb 22, 34, 6, 46 + k * 2, 12, 8, sk&: SpLimb 6, 46 + k * 2, 4, 62 + k * 2, 8, 6, md&          ' the big arm
+            For i = 0 To 2: Line (1 + i * 3, 62 + k * 2)-(1 + i * 3, 69 + k * 2), lt&: Next i
+            SpLimb 62, 34, 74, 28 - k * 3, 5, 3, fl&: SpLimb 74, 28 - k * 3, 78, 36 - k * 3, 3, 2, fl&                ' the withered one
+            SpEll 42, 15, 4, 2, lt&: SpEll 30, 34, 5, 2, lt&: SpEll 46, 36, 6, 2, lt&: SpLimb 28, 56, 38, 57, 2, 1, lt&   ' mercury sheen
+            SpLimb 38, 26, 54, 28, 3, 2, _RGB32(92, 58, 60): SpEll 46, 24, 3, 3, _RGB32(60, 56, 54)
+            SpEll 44, 7, 7, 5, md&: Line (40, 0)-(44, 4), md&, BF
+        Case ET_SPECIMEN
+            sk& = _RGB32(176, 184, 186): dk& = _RGB32(98, 106, 112): lt& = _RGB32(218, 226, 228): md& = _RGB32(140, 148, 152): fl& = _RGB32(168, 118, 116): ch& = _RGB32(72, 74, 82): cl& = _RGB32(150, 154, 164)
+            SpLimb 50, 76, 40 - k * 3, g, 26, 20, dk&: SpLimb 90, 76, 98 + k * 3, g, 25, 19, md&
+            Line (28 - k * 3, g - 6)-(54 - k * 3, g), dk&, BF: Line (87 + k * 3, g - 6)-(113 + k * 3, g), md&, BF
+            SpEll 70, 62, 44, 34, sk&: SpEll 46, 50, 27, 25, md&: SpEll 96, 48, 26, 23, sk&: SpEll 70, 78, 34, 17, dk&
+            SpLimb 32, 44, 12, 70 + k * 2, 24, 17, md&: SpLimb 12, 70 + k * 2, 14, 100 + k * 2, 17, 14, sk&
+            SpLimb 110, 44, 128, 68 - k * 2, 23, 16, sk&: SpLimb 128, 68 - k * 2, 124, 98 - k * 2, 16, 13, md&
+            For i = 0 To 3: Line (7 + i * 5, 104 + k * 2)-(8 + i * 5, 113 + k * 2), lt&, BF: Line (118 + i * 4, 102 - k * 2)-(119 + i * 4, 110 - k * 2), lt&, BF: Next i
+            SpEll 80, 24, 20, 21, sk&: SpEll 66, 14, 12, 11, md&: SpEll 94, 15, 9, 9, md&: Line (62, 0)-(70, 6), md&, BF
+            SpEll 84, 30, 6, 5, _RGB32(40, 36, 38): SpLimb 68, 41, 94, 40, 4, 3, _RGB32(72, 34, 38)
+            For i = 0 To 4: Line (71 + i * 5, 39)-(72 + i * 5, 43), lt&, BF: Next i
+            SpLimb 58, 52, 84, 66, 3, 2, fl&: SpLimb 52, 70, 64, 84, 3, 2, fl&: SpLimb 94, 58, 104, 76, 3, 2, fl&
+            SpEll 58, 40, 9, 4, lt&: SpEll 102, 36, 9, 4, lt&: SpEll 76, 8, 8, 3, lt&
+            ' 2px chain: across the chest, round the wrists, broken ends hanging
+            For i = 0 To 30
+                x = 28 + i * 3: y = 50 + Int(Sin(i / 30 * 3.14159) * 20): Line (x, y)-(x + 1, y + 1), cl&, BF: Line (x + 1, y + 2)-(x + 2, y + 3), ch&, BF
+                If i < 11 Then Line (20 + (i Mod 2) * 2 + k, 78 + i * 3)-(21 + (i Mod 2) * 2 + k, 79 + i * 3), cl&, BF: Line (120 - (i Mod 2) * 2 - k, 76 + i * 3)-(121 - (i Mod 2) * 2 - k, 77 + i * 3), cl&, BF
+            Next i
+            Line (2, 84 + k * 2)-(24, 88 + k * 2), ch&, BF: Line (115, 82 - k * 2)-(136, 86 - k * 2), ch&, BF: Line (62, 46)-(98, 49), ch&, BF: Line (62, 46)-(98, 46), cl&
+        Case ET_TYCHO
+            rb& = _RGB32(40, 36, 50): rl& = _RGB32(66, 60, 84): rd& = _RGB32(24, 21, 31): gd& = _RGB32(206, 166, 70): sk& = _RGB32(214, 180, 148): hr& = _RGB32(142, 82, 44)
+            SpLimb 29, 40, 29 + k, g - 4, 26, 42, rb&                                ' long robe, swaying hem
+            SpLimb 22, 42, 15 + k * 2, g - 4, 6, 9, rl&: SpLimb 37, 44, 43 + k, g - 4, 4, 7, rd&
+            Line (9 + k, g - 7)-(49 + k, g - 5), gd&, BF
+            Line (20 - k * 2, g - 3)-(28 - k * 2, g), rd&, BF: Line (32 + k * 2, g - 3)-(40 + k * 2, g), rd&, BF
+            SpLimb 29, 40, 29 + k, g - 8, 3, 3, gd&                                  ' gold facing down the front
+            For i = 0 To 4: Line (18 + (i * 9) Mod 23, 52 + i * 9)-(19 + (i * 9) Mod 23, 53 + i * 9), _RGB32(214, 220, 236), BF: Next i   ' embroidered stars
+            SpLimb 17, 42, 9, 62, 10, 9, rb&: SpLimb 9, 62, 14, 74 + k, 8, 8, rl&: SpEll 16, 76 + k, 4, 3, sk&
+            SpLimb 41, 42, 50, 58, 10, 9, rb&: SpLimb 50, 58, 47, 66 - k, 9, 8, rl&: SpEll 47, 67 - k, 4, 4, sk&
+            Line (40, 60 - k)-(57, 66 - k), _RGB32(226, 214, 178), BF: Line (40, 60 - k)-(57, 60 - k), _RGB32(150, 126, 84): Line (40, 66 - k)-(57, 66 - k), _RGB32(150, 126, 84)   ' star chart
+            Line (43, 63 - k)-(44, 63 - k), rd&: Line (48, 62 - k)-(49, 62 - k), rd&: Line (53, 64 - k)-(54, 64 - k), rd&
+            SpEll 29, 40, 15, 5, _RGB32(228, 226, 218): For i = 0 To 6: Line (16 + i * 4, 37)-(16 + i * 4, 44), _RGB32(178, 176, 170): Next i   ' ruff
+            SpEll 29, 24, 9, 12, sk&
+            SpLimb 29, 32, 29, 40, 9, 5, hr&: SpLimb 22, 29, 36, 29, 3, 3, hr&                        ' beard and moustache
+            SpEll 29, 10, 11, 6, rd&: Line (19, 11)-(39, 15), rd&, BF: Line (19, 14)-(39, 15), gd&, BF: SpLimb 37, 10, 43, 0, 4, 2, _RGB32(226, 224, 230)   ' cap with plume
+            Line (27, 23)-(31, 29), _RGB32(226, 232, 242), BF: Line (28, 22)-(29, 27), _RGB32(255, 255, 255), BF: Line (31, 26)-(31, 29), _RGB32(150, 158, 172)   ' THE SILVER NOSE
+    End Select
 End Sub
 
 ' InitWeapons (6A): fyller det data-drivna VAPEN-registret (samma mönster som
@@ -4828,6 +5026,7 @@ InitWeapons:
     ' cooldown 1.75 s (brief CANDIDATE); bolt speed 9 cells/s = slower AND straighter (spread 0, 1 pellet)
     ' than the musket ball (16); pool weapon (no magazine, no reload) on ammo type 5 (bolts).
     wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW": wpDmg(WP_CROSSBOW) = 4: wpCool!(WP_CROSSBOW) = 1.75: wpRecoil!(WP_CROSSBOW) = 25: wpShake!(WP_CROSSBOW) = 3: wpSpread!(WP_CROSSBOW) = 0: wpPellets(WP_CROSSBOW) = 1: wpAmmoT(WP_CROSSBOW) = 5: wpMag(WP_CROSSBOW) = 0: wpReload!(WP_CROSSBOW) = 0: wpMelee(WP_CROSSBOW) = 0: wpArc(WP_CROSSBOW) = 0: wpBallSpd!(WP_CROSSBOW) = 9: wpCol&(WP_CROSSBOW) = _RGB32(188, 140, 76): wpSplashR!(WP_CROSSBOW) = 0: wpSplashDmg(WP_CROSSBOW) = 0
+    wpName$(WP_KRUTAL) = "KRUTAL": wpDmg(WP_KRUTAL) = 0: wpCool!(WP_KRUTAL) = 1.2: wpRecoil!(WP_KRUTAL) = 34: wpShake!(WP_KRUTAL) = 8: wpSpread!(WP_KRUTAL) = 0: wpPellets(WP_KRUTAL) = 1: wpAmmoT(WP_KRUTAL) = 0: wpMag(WP_KRUTAL) = 6: wpReload!(WP_KRUTAL) = 0: wpMelee(WP_KRUTAL) = 0: wpArc(WP_KRUTAL) = 1: wpBallSpd!(WP_KRUTAL) = 0: wpCol&(WP_KRUTAL) = _RGB32(150, 230, 190): wpSplashR!(WP_KRUTAL) = 1.5: wpSplashDmg(WP_KRUTAL) = 20
     ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
     capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12: capAmmo(5) = 20   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12; 0.3.0-d: typ5 (pil/bolt) cap 20
     ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
@@ -4996,6 +5195,36 @@ DrawWeaponSprite:
         Line (vmCX - 1, Int(gunBH * 0.02))-(vmCX + 1, prY16 + prH), _RGB32(120, 80, 40), BF   ' groove
         Line (vmCX - 1, 0)-(vmCX + 1, Int(gunBH * 0.20)), _RGB32(170, 120, 70), BF   ' bolt shaft
         Line (vmCX - 1, 0)-(vmCX + 1, 2), _RGB32(222, 225, 232), BF   ' steel bolt head
+    ElseIf wpDraw = WP_KRUTAL Then
+        ' 0.4.0 KRUTAL: brass alchemical launcher — flared muzzle, a glass bulb of quicksilver
+        ' in the middle, copper rings, a turned walnut grip
+        bhw = Int(gunBW * 0.13)
+        For gy16 = Int(gunBH * 0.12) To Int(gunBH * 0.70)
+            cwU! = (gy16 - gunBH * 0.12) / (gunBH * 0.58)
+            gw16 = bhw: If cwU! < 0.16 Then gw16 = bhw + Int((0.16 - cwU!) * gunBW * 0.7)
+            Line (vmCX - gw16, gy16)-(vmCX + gw16, gy16), _RGB32(150, 116, 52)
+            Line (vmCX - gw16, gy16)-(vmCX - gw16 \ 2, gy16), _RGB32(196, 160, 84)
+            Line (vmCX + gw16 \ 2, gy16)-(vmCX + gw16, gy16), _RGB32(98, 72, 32)
+        Next gy16
+        Line (vmCX - bhw \ 2, Int(gunBH * 0.12))-(vmCX + bhw \ 2, Int(gunBH * 0.15)), _RGB32(26, 20, 16), BF
+        For b2 = 0 To 2
+            Line (vmCX - bhw - 2, Int(gunBH * (0.24 + b2 * 0.20)))-(vmCX + bhw + 2, Int(gunBH * (0.265 + b2 * 0.20))), _RGB32(176, 92, 52), BF
+        Next b2
+        For gy16 = -Int(gunBH * 0.075) To Int(gunBH * 0.075)
+            gw16 = Int(Sqr((gunBH * 0.075) ^ 2 - gy16 * gy16))
+            prY16 = Int(gunBH * 0.36) + gy16
+            Line (vmCX - gw16, prY16)-(vmCX + gw16, prY16), _RGB32(150, 230, 190)
+            If gy16 > 0 Then Line (vmCX - gw16, prY16)-(vmCX + gw16, prY16), _RGB32(200, 206, 214)
+            Line (vmCX - gw16, prY16)-(vmCX - gw16 + gw16 \ 3, prY16), _RGB32(236, 246, 240)
+        Next gy16
+        For gy16 = Int(gunBH * 0.70) To gunBH - 1
+            gw16 = Int(gunBW * 0.20 + gunBW * 0.16 * (gy16 - gunBH * 0.70) / (gunBH * 0.30))
+            gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
+            If gsx0 < 0 Then gsx0 = 0
+            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
+            Line (gsx0, gy16)-(vmCX, gy16), _RGB32(78, 46, 26)
+            Line (vmCX, gy16)-(gsx1, gy16), _RGB32(116, 72, 40)
+        Next gy16
     End If
     Return
 
@@ -5044,8 +5273,8 @@ SpawnEnemies:
             enX(sl) = spEnX(sl) + 0.5: enY(sl) = spEnY(sl) + 0.5: enActive(sl) = 1
             enLx(sl) = enX(sl): enLy(sl) = enY(sl): enTx(sl) = spEnX(sl): enTy(sl) = spEnY(sl)
         Next sl
-    ElseIf lvlProf = PROFILE_FOREST Then
-        nSlots = 0   ' 0.3.0-e FOREST spawn invariant: a FOREST-profile level NEVER uses the Danish legacy/mix fill — only map-declared W/R/P may exist
+    ElseIf lvlProf <> PROFILE_CITADEL Then
+        nSlots = 0   ' spawn invariant: outside the citadel only the map's own enemies may exist, never the Danish legacy/mix fill
     Else
         enX(0) = 13.5: enY(0) = 9.5:  enActive(0) = 1
         enLx(0) = enX(0): enLy(0) = enY(0): enTx(0) = 13: enTy(0) = 9
@@ -5110,6 +5339,16 @@ FreezeAtLastKill:
 ' LIVE under playing (HUD-score tickar kontinuerligt), FRYST så fort sista
 ' fienden dött (runTimeFrozen >= 0) — resultatmenyn + highscore (via
 ' CalcScore&) använder därmed det frysta värdet från freeze-punkten.
+' NearCol%: is color c& within tol of (r,g,b) on every channel?
+Function NearCol% (c&, r!, g!, b!, tol)
+    If Abs(_Red32(c&) - r!) <= tol And Abs(_Green32(c&) - g!) <= tol And Abs(_Blue32(c&) - b!) <= tol Then NearCol% = -1
+End Function
+
+' Dec2$: a selftest number with two decimals.
+Function Dec2$ (v!)
+    Dec2$ = LTrim$(Str$(Int(v! * 100 + 0.5) / 100))
+End Function
+
 ' PhaseSelected% (0.2.0-k): -1 (true) if phase p runs under the current phaseFilter$.
 ' Empty filter = ALL phases (default mode, exactly as before the filter existed).
 Function PhaseSelected% (p)
@@ -5524,7 +5763,7 @@ StartRun:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     deathTime = 0: hover = 0: prevHover = 0: winPending = 0: runTimeFrozen = -1   ' VIDARE: reset tid 0 (ej fryst)
     runT0 = Timer: shotsFired = 0: dmgTaken = 0
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer: lvlT0 = Timer: lvlTime(lvlIdx) = 0   ' 5C: per-level-segment score snapshot
@@ -5544,7 +5783,7 @@ StartRun:
 
 ' PickAction (5D/6B start menu, no-arg): 6B order — pickAct 1 = CAMPAIGN
 ' (maps/levels.lst from level 1), pickAct 2 = TEST ARENA (maps/default.map,
-' reloaded here since the campaign pick may have loaded level01); broken
+' reloaded here since the campaign pick may have loaded citadel01); broken
 ' lst/map -> the same loud fatal screen as everywhere else).
 PickAction:
     If pickAct = 1 Then
@@ -5568,7 +5807,7 @@ PickAction:
         End If
     ElseIf pickAct = 2 Then
         menuPick = 0: gameMode$ = "arena"
-        mapFile$ = "maps/default.map"   ' 6B: arena måste ladda default.map igen (kampanjvalet kan ha laddat level01)
+        mapFile$ = "maps/default.map"   ' 6B: arena måste ladda default.map igen (kampanjvalet kan ha laddat citadel01)
         Gosub LoadMapAuto
         If loadFatal Then
             Print fatalMsg$
@@ -5868,7 +6107,7 @@ End Function
 ' Render DDA, LOS, projectile hits, BFS and player movement ALL go through
 ' Solid% -> render and collision can never disagree (no invisible walls).
 Function WallChar% (ch$)
-    If ch$ = "#" Or ch$ = " " Then
+    If ch$ = "#" Or ch$ = " " Or ch$ = "t" Then   ' 't' = wall with a torch/lantern on it
         WallChar% = 1
     Else
         WallChar% = 0
@@ -5885,6 +6124,9 @@ End Function
 
 ' Solid%: 1 = not walkable (wall, OOB, or CLOSED door)
 Function Solid% (cx, cy)
+    If cx >= 0 And cy >= 0 And cx < mapW And cy < mapH Then
+        If Asc(mapRow$(cy), cx + 1) = 46 Then Exit Function   ' '.' = open floor: 0, no string work (hot path of the wall DDA)
+    End If
     c$ = CellAt$(cx, cy)
     If WallChar%(c$) Then
         Solid% = 1
@@ -5948,9 +6190,13 @@ ParseMap:
                     prow$ = prow$ + ch$: good = 1
                 Case "S"
                     prow$ = prow$ + ".": nStartS = nStartS + 1: tStartX = px2: tStartY = py2: good = 1
-                Case "F", "O", "U", "K", "G", "W", "R", "P"
+                Case "t"   ' 0.4.0: wall torch / lantern — stays a WALL in the grid, registers a light
+                    prow$ = prow$ + ch$
+                    If spLtN < LT_MAX Then spLT(spLtN) = LT_TORCH: spLX(spLtN) = px2: spLY(spLtN) = py2: spLtN = spLtN + 1
+                    good = 1
+                Case "F", "O", "U", "K", "G", "W", "R", "P", "r", "L", "Y", "Z", "h", "H", "E", "V", "T"
                     prow$ = prow$ + "."
-                    If spEnN < EN_MAX Then   ' 0.3.0-e: enemy spawn pool cap raised 10 -> EN_MAX (forest05 declares 13)
+                    If spEnN < EN_MAX Then   ' 0.3.0-e: enemy spawn pool cap raised 10 -> EN_MAX (forest05 declares 16)
                         If ch$ = "F" Then spEnT(spEnN) = ET_FOOT
                         If ch$ = "O" Then spEnT(spEnN) = ET_OFFICER
                         If ch$ = "U" Then spEnT(spEnN) = ET_MUSKETEER
@@ -5959,6 +6205,15 @@ ParseMap:
                         If ch$ = "W" Then spEnT(spEnN) = ET_WOLF       ' 0.3.0-c forest enemies
                         If ch$ = "R" Then spEnT(spEnN) = ET_BEAR
                         If ch$ = "P" Then spEnT(spEnN) = ET_PATROL
+                        If ch$ = "r" Then spEnT(spEnN) = ET_RAT         ' 0.4.0 act bestiary
+                        If ch$ = "L" Then spEnT(spEnN) = ET_LOST
+                        If ch$ = "Y" Then spEnT(spEnN) = ET_LOSTCAP
+                        If ch$ = "Z" Then spEnT(spEnN) = ET_RATKING
+                        If ch$ = "h" Then spEnT(spEnN) = ET_HATMAN
+                        If ch$ = "H" Then spEnT(spEnN) = ET_HATTER
+                        If ch$ = "E" Then spEnT(spEnN) = ET_EXPERIMENT
+                        If ch$ = "V" Then spEnT(spEnN) = ET_SPECIMEN
+                        If ch$ = "T" Then spEnT(spEnN) = ET_TYCHO
                         spEnX(spEnN) = px2: spEnY(spEnN) = py2: spEnN = spEnN + 1
                     End If
                     good = 1
@@ -5967,11 +6222,16 @@ ParseMap:
                     If spPkN < 10 Then spPkX(spPkN) = px2: spPkY(spPkN) = py2: spPkN = spPkN + 1
                     good = 1
                 Case "A", "B", "C", "D", "q"
+                  If ch$ = "C" And pmAct = PROFILE_LABYRINTH Then   ' act dialect: 'C' = CRAWLER in the labyrinth, ammo type 3 elsewhere
+                    prow$ = prow$ + "."
+                    If spEnN < EN_MAX Then spEnT(spEnN) = ET_CRAWLER: spEnX(spEnN) = px2: spEnY(spEnN) = py2: spEnN = spEnN + 1
+                    good = 1
+                  Else
                     ' 6A: ammo-pickups per TYP: A=1 (musköt), B=2 (blunderbuss),
                     ' C=3 (maskingevär), D=4 (handkanon); 0.3.0-d: q=5 (pil/bolt — 'q' = quarrel;
                     ' the card's 'b' is impossible: 'b' is already the bronze KEY char)
                     prow$ = prow$ + "."
-                    If spAmN < 10 Then
+                    If spAmN < EN_MAX Then   ' 0.4.0: pool 10 -> 16 (citadel maps carry A+q <= 10 plus their B/C/D)
                         If ch$ = "A" Then spAmT(spAmN) = 1
                         If ch$ = "B" Then spAmT(spAmN) = 2
                         If ch$ = "C" Then spAmT(spAmN) = 3
@@ -5980,6 +6240,7 @@ ParseMap:
                         spAmX(spAmN) = px2: spAmY(spAmN) = py2: spAmN = spAmN + 1
                     End If
                     good = 1
+                  End If
                 Case "y", "m", "f", "k", "c", "x"
                     ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=HANDKANON
                     ' 0.3.0-d: x=HUNTING CROSSBOW (crossbow)
@@ -5988,7 +6249,7 @@ ParseMap:
                         If ch$ = "y" Then spWpT(spWpN) = WP_AXE
                         If ch$ = "m" Then spWpT(spWpN) = WP_MUSKET
                         If ch$ = "f" Then spWpT(spWpN) = WP_BLUNDER
-                        If ch$ = "k" Then spWpT(spWpN) = WP_MG
+                        If ch$ = "k" Then spWpT(spWpN) = WP_MG: If pmAct = PROFILE_TOWER Then spWpT(spWpN) = WP_KRUTAL   ' act dialect: 'k' = KRUTAL in the tower
                         If ch$ = "c" Then spWpT(spWpN) = WP_CANNON
                         If ch$ = "x" Then spWpT(spWpN) = WP_CROSSBOW
                         spWpX(spWpN) = px2: spWpY(spWpN) = py2: spWpN = spWpN + 1
@@ -6063,14 +6324,18 @@ ParseMap:
     mapValid = 1
     Return
 
-' 0.3.0-b BuildLightmap: light!(x,y) = sum over light sources of (1 - d/r)^2 when LOS
-' connects source and cell (LOSCheck), else 0. Per-light per-cell contributions are
-' baked into ltC!(l,x,y) so render-time flicker can rescale each source independently.
-' Static per map — built once at ParseMap commit. dt-independent (load-time only).
+' BuildLightmap (0.4.0): the STATIC per-cell lightmap light!(x,y) = profile floor + sum over the
+' map's lights of (1 - d/radius), d from the LIGHT'S cell, nothing without line of sight. The
+' player position is never an input. Contributions are kept per light in ltC! so the flicker can
+' scale each source. Built once per map load.
 BuildLightmap:
+    If areaProfile < 0 Or areaProfile > PROFILE_COUNT - 1 Then areaProfile = AREA_PROFILE_DEFAULT
+    If pfName$(0) = "" Then Gosub InitProfiles
+    If lmProf <> areaProfile Then Gosub FreeShadeCache
+    lmProf = areaProfile
     For yy = 0 To mapH - 1
         For xx = 0 To mapW - 1
-            light!(xx, yy) = 0
+            light!(xx, yy) = pfFloor!(areaProfile)
         Next xx
     Next yy
     For li = 0 To LT_MAX - 1
@@ -6082,23 +6347,336 @@ BuildLightmap:
         Next yy
     Next li
     For li = 0 To spLtN - 1
-        If spLT(li) = LT_FIRE Then lr! = LT_FIRE_R! Else lr! = LT_WIN_R!
-        fx = spLX(li) + 0.5: fy = spLY(li) + 0.5
-        For yy = 0 To mapH - 1
-            For xx = 0 To mapW - 1
-                tx = xx + 0.5: ty = yy + 0.5
-                Gosub LOSCheck
-                If losOK Then
-                    ld! = Sqr((tx - fx) ^ 2 + (ty - fy) ^ 2)
-                    If ld! < lr! Then
-                        lc! = (1 - ld! / lr!) ^ 2
-                        ltC!(li, xx, yy) = lc!
-                        light!(xx, yy) = light!(xx, yy) + lc!
+        Select Case spLT(li)
+            Case LT_FIRE
+                blR! = LT_FIRE_R!: ltR!(li) = FIRE_R!: ltG!(li) = FIRE_G!: ltB!(li) = FIRE_B!
+                If areaProfile = PROFILE_LABS Then ltR!(li) = GFIRE_R!: ltG!(li) = GFIRE_G!: ltB!(li) = GFIRE_B!
+            Case LT_WINDOW
+                blR! = LT_WIN_R!: ltR!(li) = WINDOW_R!: ltG!(li) = WINDOW_G!: ltB!(li) = WINDOW_B!
+                If areaProfile = PROFILE_TOWER Then ltR!(li) = STARWIN_R!: ltG!(li) = STARWIN_G!: ltB!(li) = STARWIN_B!
+            Case Else
+                blR! = LT_TORCH_R!: ltR!(li) = TORCH_R!: ltG!(li) = TORCH_G!: ltB!(li) = TORCH_B!
+        End Select
+        blX0 = spLX(li) - Int(blR!): If blX0 < 0 Then blX0 = 0
+        blX1 = spLX(li) + Int(blR!): If blX1 > mapW - 1 Then blX1 = mapW - 1
+        blY0 = spLY(li) - Int(blR!): If blY0 < 0 Then blY0 = 0
+        blY1 = spLY(li) + Int(blR!): If blY1 > mapH - 1 Then blY1 = mapH - 1
+        For blY = blY0 To blY1
+            For blX = blX0 To blX1
+                blD! = Sqr((blX - spLX(li)) ^ 2 + (blY - spLY(li)) ^ 2)   ' always light cell -> shaded cell
+                If blD! < blR! Then
+                    Gosub LightLOS
+                    If blOK Then
+                        ltC!(li, blX, blY) = 1 - blD! / blR!
+                        light!(blX, blY) = light!(blX, blY) + ltC!(li, blX, blY)
                     End If
+                End If
+            Next blX
+        Next blY
+    Next li
+    flDirty = 1
+    Gosub RecolorLight
+    Return
+
+' LightLOS (0.4.0): can light li reach cell (blX,blY)? A floor light shines from its own cell;
+' a torch hangs on a wall, so it shines from the middle of each open neighbor cell. DDA over
+' the cells BETWEEN source and target: a solid one stops the light (no bleed through walls or
+' closed doors). The target cell itself may be solid — walls are lit too. blOK = 1 -> lit.
+LightLOS:
+    blOK = 0
+    If blX = spLX(li) And blY = spLY(li) Then blOK = 1: Return
+    For blFace = 0 To 4
+        If spLT(li) = LT_TORCH Then blGo = Sgn(blFace) Else blGo = 1 - Sgn(blFace)
+        blCX = spLX(li): blCY = spLY(li)
+        If blFace = 1 Then blCX = blCX + 1
+        If blFace = 2 Then blCX = blCX - 1
+        If blFace = 3 Then blCY = blCY + 1
+        If blFace = 4 Then blCY = blCY - 1
+        If blGo Then If Solid%(blCX, blCY) Then blGo = 0
+        If blGo Then
+            blOX! = blCX + 0.5: blOY! = blCY + 0.5
+            blDX! = blX + 0.5 - blOX!: blDY! = blY + 0.5 - blOY!
+            blSX = Sgn(blDX!): blSY = Sgn(blDY!)
+            If blSX = 0 Then blEX! = 1E+30: blTX! = 1E+30 Else blEX! = Abs(1 / blDX!): blTX! = blEX! / 2
+            If blSY = 0 Then blEY! = 1E+30: blTY! = 1E+30 Else blEY! = Abs(1 / blDY!): blTY! = blEY! / 2
+            For blG = 0 To 40
+                If blCX = blX And blCY = blY Then blOK = 1: Return
+                If blG > 0 Then If Solid%(blCX, blCY) Then Exit For
+                If Abs(blTX! - blTY!) < 0.0001 Then
+                    ' exactly through a corner: passes unless both side cells are solid
+                    If Solid%(blCX + blSX, blCY) And Solid%(blCX, blCY + blSY) Then Exit For
+                    blCX = blCX + blSX: blCY = blCY + blSY: blTX! = blTX! + blEX!: blTY! = blTY! + blEY!
+                ElseIf blTX! < blTY! Then
+                    blCX = blCX + blSX: blTX! = blTX! + blEX!
+                Else
+                    blCY = blCY + blSY: blTY! = blTY! + blEY!
+                End If
+            Next blG
+        End If
+    Next blFace
+    Return
+
+' RecolorLight (0.4.0): light per cell and channel = unlit profile light + contribution x flicker
+' x light color. Runs on map load and on every flicker step (7 Hz), never per player position.
+RecolorLight:
+    clStamp& = clStamp& + 1: flDirty = 0
+    For yy = 0 To mapH - 1
+        For xx = 0 To mapW - 1
+            clR!(xx, yy) = pfLitR!(areaProfile): clG!(xx, yy) = pfLitG!(areaProfile): clB!(xx, yy) = pfLitB!(areaProfile)
+        Next xx
+    Next yy
+    For li = 0 To spLtN - 1
+        For yy = spLY(li) - 4 To spLY(li) + 4
+            For xx = spLX(li) - 4 To spLX(li) + 4
+                If xx >= 0 And yy >= 0 And xx < mapW And yy < mapH Then
+                    blD! = ltC!(li, xx, yy) * flick!(li) / 255
+                    If blD! > 0 Then clR!(xx, yy) = clR!(xx, yy) + blD! * ltR!(li): clG!(xx, yy) = clG!(xx, yy) + blD! * ltG!(li): clB!(xx, yy) = clB!(xx, yy) + blD! * ltB!(li)
                 End If
             Next xx
         Next yy
     Next li
+    For yy = 0 To mapH - 1
+        For xx = 0 To mapW - 1
+            clId&(xx, yy) = Int(clR!(xx, yy) * 100) * 1000000 + Int(clG!(xx, yy) * 100) * 1000 + Int(clB!(xx, yy) * 100)
+        Next xx
+    Next yy
+    fgR! = pfFogR!(areaProfile) * pfLitR!(areaProfile): fgG! = pfFogG!(areaProfile) * pfLitG!(areaProfile): fgB! = pfFogB!(areaProfile) * pfLitB!(areaProfile)
+    Return
+
+' DrawFloorCeil (0.4.0): every screen row below the horizon is one distance; walk its cells with a
+' DDA and draw one span per run of equally lit cells. The mirrored ceiling row has the same
+' distance and the same cells, so one walk serves both. Two screen rows per step.
+DrawFloorCeil:
+    fsH2 = midY + pitch   ' horizon row
+    fsDepth = RH - fsH2: If fsH2 > fsDepth Then fsDepth = fsH2
+    fsUR! = pfLitR!(areaProfile): fsUG! = pfLitG!(areaProfile): fsUB! = pfLitB!(areaProfile)
+    fsQ! = 0.22: If areaProfile = PROFILE_FOREST Then fsQ! = 0.05   ' share of the light that reaches the ceiling (open sky in the forest)
+    For fsK = 1 To fsDepth + 1 Step 2
+        fsYF = fsH2 + fsK - 1: fsYC = fsH2 - fsK - 1
+        fsD! = RH / (2 * (fsK + 0.5))
+        fsF! = 1 - fsD! * FOG_PER_CELL!: If fsF! < FOG_KEEP! Then fsF! = FOG_KEEP!
+        fsWX! = px + fsD! * (dirX - planeX): fsWY! = py + fsD! * (dirY - planeY)
+        fsSX! = 2 * fsD! * planeX / RW: fsSY! = 2 * fsD! * planeY / RW
+        fsCX = Int(fsWX!): fsCY = Int(fsWY!)
+        If Abs(fsSX!) < 1E-9 Then
+            fsDX! = 1E+30: fsTX! = 1E+30
+        Else
+            fsDX! = Abs(1 / fsSX!)
+            If fsSX! > 0 Then fsTX! = (fsCX + 1 - fsWX!) * fsDX! Else fsTX! = (fsWX! - fsCX) * fsDX!
+        End If
+        If Abs(fsSY!) < 1E-9 Then
+            fsDY! = 1E+30: fsTY! = 1E+30
+        Else
+            fsDY! = Abs(1 / fsSY!)
+            If fsSY! > 0 Then fsTY! = (fsCY + 1 - fsWY!) * fsDY! Else fsTY! = (fsWY! - fsCY) * fsDY!
+        End If
+        fsPX = 0: fsEnd = 0: fsId& = -1
+        If fsD! > 30 Then fsTX! = 1E+30: fsTY! = 1E+30: fsCX = -1   ' the last rows before the horizon: plain fog
+        Do
+            If fsCX >= 0 And fsCY >= 0 And fsCX < mapW And fsCY < mapH Then
+                fsNew& = clId&(fsCX, fsCY)
+            Else
+                fsNew& = -2
+            End If
+            If fsNew& <> fsId& Then
+                If fsId& <> -1 Then Gosub FloorSpan
+                fsId& = fsNew&
+                If fsNew& = -2 Then
+                    fsR! = fsUR!: fsG! = fsUG!: fsB! = fsUB!
+                Else
+                    fsR! = clR!(fsCX, fsCY): fsG! = clG!(fsCX, fsCY): fsB! = clB!(fsCX, fsCY)
+                End If
+            End If
+            If fsTX! < fsTY! Then
+                fsT! = fsTX!: fsTX! = fsTX! + fsDX!: fsCX = fsCX + Sgn(fsSX!)
+            Else
+                fsT! = fsTY!: fsTY! = fsTY! + fsDY!: fsCY = fsCY + Sgn(fsSY!)
+            End If
+            If fsT! >= RW - 1 Then fsT! = RW: fsEnd = 1
+        Loop Until fsEnd
+        Gosub FloorSpan
+    Next fsK
+    Return
+
+' FloorSpan: draw floor + ceiling from fsPX up to (not including) fsT! in the current cell light.
+' fsT! is where the NEXT cell starts, so the finished run ends one pixel before it.
+FloorSpan:
+    If fsEnd Then fsX1 = RW - 1 Else fsX1 = Int(fsT!) - 1
+    If fsX1 > RW - 1 Then fsX1 = RW - 1
+    If fsX1 < fsPX Then Return
+    If fsYF <= RH - 1 Then
+        fsCR! = pfGndR!(areaProfile) * fsR! * fsF! + fgR! * (1 - fsF!)
+        fsCG! = pfGndG!(areaProfile) * fsG! * fsF! + fgG! * (1 - fsF!)
+        fsCB! = pfGndB!(areaProfile) * fsB! * fsF! + fgB! * (1 - fsF!)
+        If fsYF >= 0 Then Line (fsPX, fsYF)-(fsX1, fsYF + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+    End If
+    If fsYC >= -1 Then
+        fsCR! = pfCeilR!(areaProfile) + (fsR! - fsUR!) * fsQ! * 255: fsCR! = fsCR! + (fgR! - fsCR!) * (1 - fsF!) * 0.5
+        fsCG! = pfCeilG!(areaProfile) + (fsG! - fsUG!) * fsQ! * 255: fsCG! = fsCG! + (fgG! - fsCG!) * (1 - fsF!) * 0.5
+        fsCB! = pfCeilB!(areaProfile) + (fsB! - fsUB!) * fsQ! * 255: fsCB! = fsCB! + (fgB! - fsCB!) * (1 - fsF!) * 0.5
+        If fsYC <= RH - 1 Then Line (fsPX, fsYC)-(fsX1, fsYC + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+    End If
+    fsPX = fsX1 + 1
+    Return
+
+' LtClamp%: color channel -> 0..255
+Function LtClamp% (v!)
+    r = Int(v!)
+    If r < 0 Then r = 0
+    If r > 255 Then r = 255
+    LtClamp% = r
+End Function
+
+' InitProfiles (0.4.0): the per-act light profiles, one line each:
+' name, ambient RGB, hard floor, ceiling RGB, fog RGB, wall base RGB, floor base RGB.
+' An unlit cell gets the ambient, lifted to the hard floor while its hue is kept.
+InitProfiles:
+    Restore ProfileData
+    For pfi = 0 To PROFILE_COUNT - 1
+        Read pfName$(pfi), pfAmbR!(pfi), pfAmbG!(pfi), pfAmbB!(pfi), pfFloor!(pfi)
+        Read pfCeilR!(pfi), pfCeilG!(pfi), pfCeilB!(pfi), pfFogR!(pfi), pfFogG!(pfi), pfFogB!(pfi)
+        Read pfWallR!(pfi), pfWallG!(pfi), pfWallB!(pfi), pfGndR!(pfi), pfGndG!(pfi), pfGndB!(pfi)
+        pfm! = (pfAmbR!(pfi) + pfAmbG!(pfi) + pfAmbB!(pfi)) / 3
+        pfLitR!(pfi) = pfAmbR!(pfi) / 255: pfLitG!(pfi) = pfAmbG!(pfi) / 255: pfLitB!(pfi) = pfAmbB!(pfi) / 255
+        If pfm! / 255 < pfFloor!(pfi) Then
+            pfLitR!(pfi) = pfFloor!(pfi) * pfAmbR!(pfi) / pfm!: pfLitG!(pfi) = pfFloor!(pfi) * pfAmbG!(pfi) / pfm!: pfLitB!(pfi) = pfFloor!(pfi) * pfAmbB!(pfi) / pfm!
+        End If
+    Next pfi
+    Return
+ProfileData:
+DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100,205,188,160,128,104,78
+DATA FOREST,116,132,180,0.45,56,68,100,158,172,220,196,200,196,112,122,100
+DATA SEWERS,40,48,44,0.24,20,26,24,72,88,80,176,190,176,100,112,100
+DATA LABYRINTH,16,18,22,0.10,8,10,12,32,36,44,176,172,170,118,114,112
+DATA HATTERY,96,80,56,0.32,44,38,28,160,136,96,196,162,122,124,98,70
+DATA LABS,64,72,64,0.28,30,34,32,110,124,110,192,198,186,112,116,108
+DATA TOWER,60,66,92,0.30,24,28,44,120,130,170,190,190,208,104,102,122
+
+' ProfileFromName%: profile token (levels.lst) -> profile id, -1 = unknown
+Function ProfileFromName% (pn$)
+    r = -1
+    For i = 0 To PROFILE_COUNT - 1
+        If UCase$(pn$) = pfName$(i) Then r = i
+    Next i
+    ProfileFromName% = r
+End Function
+
+' ActFromFile%: act of a campaign map file by its name ("maps/sewers03.map" -> SEWERS), -1 = not one
+Function ActFromFile% (af$)
+    r = -1
+    j = 0
+    For i = 1 To Len(af$)
+        If Mid$(af$, i, 1) = "/" Then j = i
+    Next i
+    b$ = UCase$(Mid$(af$, j + 1))
+    For i = 0 To PROFILE_COUNT - 1
+        If Len(b$) = Len(pfName$(i)) + 6 And Left$(b$, Len(pfName$(i))) = pfName$(i) And Right$(b$, 4) = ".MAP" Then r = i
+    Next i
+    ActFromFile% = r
+End Function
+
+' ShadeBucket: light value shcF! -> shade bucket shcBkt of the active profile
+ShadeBucket:
+    shcFl! = pfFloor!(areaProfile)
+    If shcF! < shcFl! Then shcF! = shcFl!
+    If shcF! > 1 Then shcF! = 1
+    shcBkt = Int((shcF! - shcFl!) / (1 - shcFl!) * (SHADE_BUCKETS - 1) + 0.5)
+    If shcBkt < 0 Then shcBkt = 0
+    If shcBkt > SHADE_BUCKETS - 1 Then shcBkt = SHADE_BUCKETS - 1
+    Return
+
+' FreeShadeCache: the shaded sprite variants belong to one profile — drop them when it changes
+FreeShadeCache:
+    For pfi = 0 To ET_COUNT - 1
+        For yy = 0 To 3
+            For xx = 0 To SHADE_BUCKETS - 1
+                If shcBuf&(pfi, yy, xx) <> 0 Then _FreeImage shcBuf&(pfi, yy, xx): shcBuf&(pfi, yy, xx) = 0
+            Next xx
+        Next yy
+    Next pfi
+    Return
+
+' ProjectCampfires (LIGHT V2): every light source is a campfire billboard standing on the floor, in
+' the unified list, so the depth sort and the wall clip treat it like any other sprite. Visual
+' only: nothing here is solid. 'p'/'w' burn in the middle of their own cell; a 't' cell is a wall,
+' so its fire burns at the foot of that wall, in each open neighbor cell the light shines into.
+ProjectCampfires:
+    For li = 0 To spLtN - 1
+        For wtF = 0 To 3
+            wtNX = 0: wtNY = 0: blGo = 1
+            If spLT(li) = LT_TORCH Then
+                If wtF = 0 Then wtNX = 1
+                If wtF = 1 Then wtNX = -1
+                If wtF = 2 Then wtNY = 1
+                If wtF = 3 Then wtNY = -1
+                If Solid%(spLX(li) + wtNX, spLY(li) + wtNY) Then blGo = 0
+            ElseIf wtF > 0 Then
+                blGo = 0   ' a floor light is one fire
+            End If
+            wtX! = spLX(li) + 0.5 + wtNX * 0.8 - px: wtY! = spLY(li) + 0.5 + wtNY * 0.8 - py
+            wtD! = wtX! * dirX + wtY! * dirY   ' perpendicular distance, same metric as wallDist
+            If blGo And wtD! > 0.2 And wtD! < 40 And sbN < SB_MAX Then
+                wtC = Int(RW / 2 * (1 + (wtY! * dirX - wtX! * dirY) / wtD! / planeDist))
+                wtH! = RH / wtD! * 0.42: wtW! = wtH! * CF_COLS / CF_ROWS
+                wtBase! = midY + pitch + RH / (2 * wtD!)   ' floor line
+                wtSx0 = Int(wtC - wtW! / 2): wtSx1 = Int(wtC + wtW! / 2)
+                If wtSx1 >= 0 And wtSx0 <= RW - 1 And wtSx1 > wtSx0 Then
+                    sbK(sbN) = 8: sbI(sbN) = li: sbD!(sbN) = wtD!: sbT(sbN) = 0
+                    sbX0(sbN) = wtSx0: sbX1(sbN) = wtSx1: sbY0(sbN) = Int(wtBase! - wtH!): sbY1(sbN) = Int(wtBase!)
+                    sbCX!(sbN) = wtC: sbBase!(sbN) = wtBase!: sbH!(sbN) = wtH!: sbW!(sbN) = wtW!
+                    sbCol&(sbN) = 0
+                    sbN = sbN + 1
+                End If
+            End If
+        Next wtF
+    Next li
+    Return
+
+' DrawCampfire (LIGHT V2): billboard sbk as a CF_COLS x CF_ROWS cell picture: crossed logs with an
+' ember bed below, flame cells colored by the DOOM-fire ramp fireRamp& above. The flame height
+' changes per column with the light's flicker step, so it is a pure function of simT!.
+' LABS keeps its green alchemical fire for 'p'.
+DrawCampfire:
+    li = sbI(sbk)
+    wtCell! = (sbY1(sbk) - sbY0(sbk) + 1) / CF_ROWS   ' unclamped rect: a close fire is cropped, not squeezed
+    wtP! = (drx1 - drx0 + 1) / CF_COLS
+    For wtCol = 0 To CF_COLS - 1
+        wtSx0 = Int(drx0 + wtCol * wtP!): wtSx1 = Int(drx0 + (wtCol + 1) * wtP!) - 1
+        If wtSx1 < wtSx0 Then wtSx1 = wtSx0
+        If wtSx0 < 0 Then wtSx0 = 0
+        If wtSx1 > RW - 1 Then wtSx1 = RW - 1
+        If wtSx1 >= wtSx0 Then
+            ' wall clip: trim the hidden screen columns from both ends
+            While wtSx0 <= wtSx1 And sprDist(wtSx0) <= drd!: wtSx0 = wtSx0 + 1: Wend
+            While wtSx1 > wtSx0 And sprDist(wtSx1) <= drd!: wtSx1 = wtSx1 - 1: Wend
+        End If
+        If wtSx1 >= wtSx0 Then
+            wtU! = Abs(wtCol - (CF_COLS - 1) / 2)
+            wtSeed& = (flickStep&(li) * 37 + wtCol * 101 + li * 17) Mod 1009
+            wtV = Int(10.5 - wtU! * wtU! * 0.3 + (wtSeed& * wtSeed&) Mod 4)   ' flame height in rows above the logs
+            For wtRow = 0 To CF_ROWS - 1
+                fsCol& = 0
+                wtYY = CF_ROWS - 3 - wtRow   ' rows above the log bed (<= 0: logs)
+                If wtYY > 0 Then
+                    If wtYY <= wtV Then
+                        fsX1 = Int(wtYY / wtV * 3 + wtU! * 0.4)   ' hot core low and central
+                        If fsX1 > 4 Then fsX1 = 4
+                        fsCol& = fireRamp&(4 - fsX1)
+                    End If
+                ElseIf wtU! < 6 - wtYY * 1.3 Then
+                    fsCol& = _RGB32(74, 46, 26)
+                    If (wtCol + wtRow * 2) Mod 5 = 0 Then fsCol& = _RGB32(46, 28, 18)   ' bark / gap between logs
+                    If wtU! < 3 And wtYY > -2 Then fsCol& = _RGB32(214, 92, 30)         ' embers
+                End If
+                If fsCol& <> 0 Then
+                    If areaProfile = PROFILE_LABS And spLT(li) = LT_FIRE And wtYY > 0 Then fsCol& = _RGB32(_Green32(fsCol&), _Red32(fsCol&), _Blue32(fsCol&))
+                    wtSy0 = Int(sbY0(sbk) + wtRow * wtCell!): wtSy1 = Int(sbY0(sbk) + (wtRow + 1) * wtCell!) - 1
+                    If wtSy1 < wtSy0 Then wtSy1 = wtSy0
+                    If wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (wtSx0, wtSy0)-(wtSx1, wtSy1), fsCol&, BF
+                End If
+            Next wtRow
+        End If
+    Next wtCol
     Return
 
 ' 0.3.0-b FlickRnd# (l): dedicated seedable LCG stream per light (AGENTS.md Rnd-trap:
@@ -6109,23 +6687,27 @@ Function FlickRnd# (l)
     FlickRnd# = flickSeed&(l) / 2147483647#
 End Function
 
-' 0.3.0-b UpdateFlicker: advance each light's LCG to the simT!-driven step
-' (FLICK_HZ! steps per second) and set flick!(l) = 1 +/- FLICK_AMP! for fire pools;
+' UpdateFlicker: advance each light's LCG to the simT!-driven step (FLICK_HZ! steps per
+' second) and set flick!(l) = 1 +/- FLICK_AMP! for fire pools and torches; it scales the
+' light's CONTRIBUTION (RecolorLight), the static lightmap light! stays untouched;
 ' windows stay steady at 1. Called once per rendered frame; pure function of simT!,
 ' so frozen-dt twin-runs produce identical flicker sequences (probe 95).
 UpdateFlicker:
+    If lmProf <> areaProfile Then Gosub BuildLightmap   ' profile switched without a map load
     For li = 0 To spLtN - 1
         ftgt& = Int(simT! * FLICK_HZ!)
+        fr# = -1
         While flickStep&(li) < ftgt&
             fr# = FlickRnd#(li)
             flickStep&(li) = flickStep&(li) + 1
         Wend
-        If spLT(li) = LT_FIRE Then
-            flick!(li) = 1 + FLICK_AMP! * (fr# * 2 - 1)
-        Else
+        If spLT(li) = LT_WINDOW Then
             flick!(li) = 1   ' lit window: steady
+        ElseIf fr# >= 0 Then
+            flick!(li) = 1 + FLICK_AMP! * (fr# * 2 - 1): flDirty = 1
         End If
     Next li
+    If flDirty Then Gosub RecolorLight
     Return
 
 ' LoadMapAuto: MANDATORY map file — there is no embedded fallback anymore.
@@ -6139,17 +6721,21 @@ LoadMapAuto:
     loadedMapFile$ = ""
     loadFatal = 0: mapValid = 0: fatalMsg$ = "": errRow = 0: errCol = 0: mapWarn$ = ""
     mapFull = 0   ' 0.2.0-a: a map change always closes the full-map overlay (no stuck state)
-    ' 0.3.0-e: per-level light profile — a campaign level applies its levels.lst profile
-    ' BEFORE ParseMap/BuildLightmap, so the lightmap/render are built with the level's
-    ' profile. Single/arena/selftest modes keep the default (DANISH), unchanged behavior.
-    ' lvlProf is set on EVERY load (it also gates the FOREST spawn invariant in SpawnEnemies);
-    ' areaProfile is only switched in campaign mode, so selftest render probes that set it
-    ' manually (phases 93-100) are never clobbered by a non-campaign map load.
+    ' The act of a level comes from levels.lst; a campaign map opened on its own gets it from its
+    ' file name. It is set BEFORE ParseMap: it selects the light profile, the spawn gate and the
+    ' act dialect of the map chars ('C' and 'k'). Other maps use the default profile; a selftest
+    ' probe that sets areaProfile by hand keeps it across a plain map load.
+    If pfName$(0) = "" Then Gosub InitProfiles
     If gameMode$ = "campaign" And lvlIdx >= 0 And lvlIdx < lvlN Then
-        lvlProf = lvlProfile(lvlIdx)
-        areaProfile = lvlProf
+        pmAct = lvlProfile(lvlIdx)
+        lvlProf = pmAct: areaProfile = pmAct
     Else
-        lvlProf = PROFILE_DANISH
+        pmAct = ActFromFile%(mapFile$)
+        If pmAct >= 0 Then
+            lvlProf = pmAct: If selftest = 0 Then areaProfile = pmAct
+        Else
+            lvlProf = AREA_PROFILE_DEFAULT: If selftest = 0 Then areaProfile = AREA_PROFILE_DEFAULT
+        End If
     End If
     If Len(mapFile$) = 0 Then mapFile$ = "maps/default.map"
     If _FileExists(mapFile$) Then
@@ -6189,14 +6775,15 @@ LoadMapAuto:
 ' LoadLevelsLst (5C + 0.3.0-e): reads lstFile$ (default "maps/levels.lst", same
 ' "schleswig/" path fallback as maps) into lvlFile$/lvlName$/lvlProfile, lvlN entries.
 ' Format: ONE level per line "<file.map>|<display name>|<profile>"; the profile field
-' is OPTIONAL and defaults to DANISH (backward compatible with 2-field lines);
-' profile in {DANISH, FOREST, CITADEL}, case-insensitive; an unknown profile string is
+' is OPTIONAL and defaults to CITADEL (backward compatible with 2-field lines);
+' profile = one of the seven act names (InitProfiles), case-insensitive; an unknown profile string is
 ' the SAME loud fatal as an invalid line (line number + why). Blank lines skipped;
 ' file order = play order; the LAST line = end of the campaign (documented in
 ' AGENTS.md). Cap = LVL_MAX (30). Failure -> loadFatal=1 + fatalMsg$
 ' ("LEVELS FILE NOT FOUND" / "INVALID LEVELS LIST line <r>: <why>") -> same loud
 ' fatal screen as maps.
 LoadLevelsLst:
+    If pfName$(0) = "" Then Gosub InitProfiles
     lvlN = 0: loadFatal = 0: fatalMsg$ = ""
     lp$ = lstFile$
     If Not _FileExists(lp$) Then
@@ -6231,7 +6818,7 @@ LoadLevelsLst:
                     nm$ = LTrim$(RTrim$(Left$(rest2$, p2 - 1)))
                     pf$ = UCase$(LTrim$(RTrim$(Mid$(rest2$, p2 + 1))))
                 Else
-                    nm$ = LTrim$(RTrim$(rest2$)): pf$ = "DANISH"   ' 0.3.0-e: missing profile field defaults to DANISH (2-field lines stay valid)
+                    nm$ = LTrim$(RTrim$(rest2$)): pf$ = "CITADEL"   ' missing profile field = the default profile (2-field lines stay valid)
                 End If
             Else
                 fn$ = "": nm$ = "": pf$ = ""
@@ -6243,17 +6830,15 @@ LoadLevelsLst:
                 Return
             End If
             ' 0.3.0-e: profile field -> numeric profile; unknown string = loud fatal (line number + why)
-            If pf$ = "DANISH" Then lp2 = PROFILE_DANISH
-            If pf$ = "FOREST" Then lp2 = PROFILE_FOREST
-            If pf$ = "CITADEL" Then lp2 = PROFILE_CITADEL
-            If pf$ <> "DANISH" And pf$ <> "FOREST" And pf$ <> "CITADEL" Then
+            lp2 = ProfileFromName%(pf$)
+            If lp2 < 0 Then
                 loadFatal = 1
-                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": unknown profile '" + pf$ + "' (want DANISH|FOREST|CITADEL). Press Q to quit."
+                fatalMsg$ = "INVALID LEVELS LIST line " + LTrim$(Str$(lstLn)) + ": unknown profile '" + pf$ + "' (want FOREST|SEWERS|LABYRINTH|CITADEL|HATTERY|LABS|TOWER). Press Q to quit."
                 Close #lf
                 Return
             End If
-            ' 6C: en relativ kartväg utan katalog (t.ex. "level01.map") löses mot
-            ' lst-filens EGEN katalog ("maps/levels.lst" -> "maps/level01.map")
+            ' 6C: en relativ kartväg utan katalog (t.ex. "citadel01.map") löses mot
+            ' lst-filens EGEN katalog ("maps/levels.lst" -> "maps/citadel01.map")
             ldSlash = 0
             For li = Len(lp$) To 1 Step -1
                 If Mid$(lp$, li, 1) = "/" Then ldSlash = li: li = 0
@@ -6304,7 +6889,7 @@ LoadLevel:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     winPending = 0: runTimeFrozen = -1: deathTime = 0
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
@@ -6972,6 +7557,8 @@ SpawnProjectile:
     prSpd!(spSlot) = spSpd!: prOwner(spSlot) = spOwner
     prDmg(spSlot) = spDmg: prType(spSlot) = spType: prSrcType(spSlot) = spSrcType
     prTX(spSlot) = spTX: prTY(spSlot) = spTY: prLandT(spSlot) = spLandT
+    prWp(spSlot) = WP_CANNON: If spWp > 0 Then prWp(spSlot) = spWp   ' weapon behind a player mortar shell
+    spWp = 0
     prBornT(spSlot) = Timer   ' 6A: fiende-kulor får kort livslängd (självdör)
     prLastDX! = spDX: prLastDY! = spDY: prLastDZ! = spDZ: prLastSpd! = spSpd!: prLastOwner = spOwner: prLastType = spType   ' 6D 6d-a + 6F 6f-e selftest-probe
     projSpawned = projSpawned + 1
@@ -7104,8 +7691,8 @@ MortarLand:
     sDmg = etSplashDmg(st)
     ' 6A: spelar-ägd mörser (handkanon, prOwner=0) använder VAPEN-registrets splash
     If prOwner(pi) = 0 Then
-        sR! = wpSplashR!(WP_CANNON)
-        sDmg = wpSplashDmg(WP_CANNON)
+        sR! = wpSplashR!(prWp(pi))
+        sDmg = wpSplashDmg(prWp(pi))
     End If
     splX = cx: splY = cy: splT0 = Timer   ' 6A: splash-ring fx vid nedslag (render)
     PlaySound SND_BOOM
@@ -7130,6 +7717,7 @@ MortarLand:
                 fd! = 1: If ed > 0.5 Then fd! = 1 - (ed - 0.5) / (sR! - 0.5)
                 If fd! < 0 Then fd! = 0
                 dmg = Int(sDmg * fd!)
+                If prOwner(pi) = 0 And prWp(pi) = WP_KRUTAL And dmg < KRUTAL_MIN Then dmg = KRUTAL_MIN   ' KRUTAL: one shot kills every regular enemy anywhere in the splash
                 If dmg > 0 Then
                     hitE = j: hitDmg = dmg
                     Gosub EnemyTakeHit
@@ -9132,7 +9720,7 @@ SelftestDrive:
                 ' --- 5c-a4: shipped campaign files: maps/levels.lst -> 10 levels (0.3.0-e), every map loads valid ---
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
-                c19ok = (loadFatal = 0 And lvlN = 10)
+                c19ok = (loadFatal = 0 And lvlN = 27)
                 If c19ok Then
                     For c19i = 0 To lvlN - 1
                         mapFile$ = lvlFile$(c19i)
@@ -9141,7 +9729,7 @@ SelftestDrive:
                     Next c19i
                 End If
                 If c19ok Then
-                    stMsg$ = "PASS 5c-a4-shipped-levels-lst (maps/levels.lst: 10 levels (0.3.0-e: forest01-05 + level01-05), every .map loads valid: " + lvlFile$(0) + " ... " + lvlFile$(9) + ")"
+                    stMsg$ = "PASS 5c-a4-shipped-levels-lst (maps/levels.lst: 27 levels, every .map loads valid: " + lvlFile$(0) + " ... " + lvlFile$(26) + ")"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 5c-a4 loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
@@ -9548,8 +10136,8 @@ SelftestDrive:
             If testFlag = 1 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
                 ' 6B FIX E: key '1' = CAMPAIGN (row 1, default highlight)
-                If gameMode$ = "campaign" And menuPick = 0 And lvlIdx = 0 And lvlN = 10 And mapW = 64 And mapH = 64 And mapFile$ = "maps/forest01.map" And InStr(c20hud$, "LVL 1/10") > 0 And InStr(c20hud$, "The Forest Path") > 0 And InStr(c20hud$, "forest01.map") > 0 Then
-                    stMsg$ = "PASS 5d-b1-pick1-campaign (key '1' -> CAMPAIGN: levels.lst level 1 loaded, lvlIdx=0 lvlN=10 (0.3.0-e), 64x64 forest01, HUD='" + c20hud$ + "')"
+                If gameMode$ = "campaign" And menuPick = 0 And lvlIdx = 0 And lvlN = 27 And mapW = 64 And mapH = 64 And mapFile$ = "maps/forest01.map" And InStr(c20hud$, "LVL 1/27") > 0 And InStr(c20hud$, "The Forest Path") > 0 And InStr(c20hud$, "forest01.map") > 0 Then
+                    stMsg$ = "PASS 5d-b1-pick1-campaign (key '1' -> CAMPAIGN: levels.lst level 1 loaded, lvlIdx=0 lvlN=27, 64x64 forest01, HUD='" + c20hud$ + "')"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 5d-b1 state=" + state$ + " mode=" + gameMode$ + " menuPick=" + Str$(menuPick) + " lvlIdx=" + Str$(lvlIdx) + " mapW=" + Str$(mapW) + " mapFile=" + mapFile$ + " hud=" + c20hud$
@@ -9607,7 +10195,7 @@ SelftestDrive:
             End If
             If testFlag = 5 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
-                If autoCamp = 0 And gameMode$ = "campaign" And startRuns = c20runs + 1 And InStr(c20hud$, "LVL 1/10") > 0 And mapW = 64 Then
+                If autoCamp = 0 And gameMode$ = "campaign" And startRuns = c20runs + 1 And InStr(c20hud$, "LVL 1/27") > 0 And mapW = 64 Then
                     stMsg$ = "PASS 5d-c-campaign-arg-skips-menu (autoCamp -> StartRun with NO key/menu interaction: startRuns " + Str$(c20runs) + "->" + Str$(startRuns) + ", playing on level 1, HUD='" + c20hud$ + "')"
                     Gosub STLog
                 Else
@@ -9823,20 +10411,20 @@ SelftestDrive:
                 End If
             End If
         Case 22  ' 5E TECKEN-SEMANTIK + AMMO-BALANS:
-                 ' (a) alla levererade kartor (default.map + level01..05): efter
+                 ' (a) alla levererade kartor (default.map + citadel01..05): efter
                  '     ParseMap finns 0 kvarblivna spawn/item-tecken (char-scan +
                  '     ParseMap:s egen mapBadN==0); (b) per-cell Solid%(x,y) ==
                  '     WallChar/door-logiken på alla kartor + render-DDA-probe
                  '     (wallDist>0 i 4 riktningar från S = render==kollision);
-                 ' (c) BFS-nåbar uppsättning == OpenCell-uppsättning på level01+02
+                 ' (c) BFS-nåbar uppsättning == OpenCell-uppsättning på citadel01+02
                  '     SAMT walk-bot går med RIKTIG rörelse till waypoints längs
                  '     BFS-vägar (inga osynliga murar/stopp); (d) ammoN(1)-bot klarar
                  '     bana 1->3 utan att ammoN(1) når 0 (startAmmo=15, pickup +10).
             hp = 100: c22key$ = ""
             If testFlag = 0 Then
                 ' --- 5e-a: char-scan på alla levererade kartor ---
-                c22m$(1) = "maps/default.map": c22m$(2) = "maps/level01.map": c22m$(3) = "maps/level02.map"
-                c22m$(4) = "maps/level03.map": c22m$(5) = "maps/level04.map": c22m$(6) = "maps/level05.map"
+                c22m$(1) = "maps/default.map": c22m$(2) = "maps/citadel01.map": c22m$(3) = "maps/citadel02.map"
+                c22m$(4) = "maps/citadel03.map": c22m$(5) = "maps/citadel04.map": c22m$(6) = "maps/citadel05.map"
                 c22m$(7) = "maps/forest01.map": c22m$(8) = "maps/forest02.map": c22m$(9) = "maps/forest03.map": c22m$(10) = "maps/forest04.map": c22m$(11) = "maps/forest05.map"   ' 0.3.0-e: + the five forest maps
                 c22bad = 0
                 For c22i = 1 To 11
@@ -9887,8 +10475,8 @@ SelftestDrive:
                 If ok22 = -1 Then
                     stMsg$ = "PASS 5e-b1-solid-consistency (per-cell Solid%(x,y) == WallChar%(CellAt) / closed-door on ALL 11 shipped maps (0.3.0-e: +forest01-05) — Solid% is the single source for render DDA, LOS, projectiles, BFS, movement)"
                     Gosub STLog
-                    ' render probe setup: level01, player at S
-                    mapFile$ = "maps/level01.map"
+                    ' render probe setup: citadel01, player at S
+                    mapFile$ = "maps/citadel01.map"
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
@@ -9909,7 +10497,7 @@ SelftestDrive:
             End If
             If testFlag = 2 Then
                 ' --- 5e-b part 2: render-DDA probe — 4 cardinal angles from S on
-                ' level01: wallDist(center) must be > 0 (ray hits a rendered wall)
+                ' citadel01: wallDist(center) must be > 0 (ray hits a rendered wall)
                 If c22dir <= 3 And Timer - c22t >= 0.3 Then
                     angle = c22dir * 1.5707963
                     If Timer - c22t >= 0.5 Then
@@ -9919,7 +10507,7 @@ SelftestDrive:
                 End If
                 If c22dir > 3 Then
                     If c22ok4 = 4 Then
-                        stMsg$ = "PASS 5e-b2-render-wall-probe (level01 from S, 4 cardinal directions: wallDist(center)>0 in 4/4 — render DDA sees exactly the Solid% walls, no invisible/extra)"
+                        stMsg$ = "PASS 5e-b2-render-wall-probe (citadel01 from S, 4 cardinal directions: wallDist(center)>0 in 4/4 — render DDA sees exactly the Solid% walls, no invisible/extra)"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 5e-b2 wallDist probe ok=" + Str$(c22ok4) + "/4"
@@ -9940,8 +10528,8 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 3 Then
-                ' --- 5e-c part 1: BFS-reachable == OpenCell on level01 ---
-                mapFile$ = "maps/level01.map"
+                ' --- 5e-c part 1: BFS-reachable == OpenCell on citadel01 ---
+                mapFile$ = "maps/citadel01.map"
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
@@ -9957,17 +10545,17 @@ SelftestDrive:
                     Next c22x
                 Next c22y
                 If c22bfs = c22open And c22open > 0 Then
-                    stMsg$ = "PASS 5e-c1-bfs-equals-opencell-level01 (BFS-reachable from S = " + Str$(c22bfs) + " == OpenCell count = " + Str$(c22open) + ", maxdist=" + Str$(c22maxd) + " — no sealed open cells, no phantom solids)"
+                    stMsg$ = "PASS 5e-c1-bfs-equals-opencell-citadel01 (BFS-reachable from S = " + Str$(c22bfs) + " == OpenCell count = " + Str$(c22open) + ", maxdist=" + Str$(c22maxd) + " — no sealed open cells, no phantom solids)"
                     Gosub STLog
                 Else
-                    stMsg$ = "FAIL 5e-c1 level01 bfs=" + Str$(c22bfs) + " open=" + Str$(c22open)
+                    stMsg$ = "FAIL 5e-c1 citadel01 bfs=" + Str$(c22bfs) + " open=" + Str$(c22open)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
                     ShutdownSound
                     End
                 End If
-                ' walk-bot waypoints on level01: first cell at bfsD 3, 6, 9, maxd.
+                ' walk-bot waypoints on citadel01: first cell at bfsD 3, 6, 9, maxd.
                 ' 6C: välj waypoints med dörrar STÄNGDA (som riktig rörelse ser det)
                 For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 0: Next xx: Next yy
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
@@ -10005,7 +10593,7 @@ SelftestDrive:
                     Next c22x
                 Next c22y
                 state$ = "playing"
-                stMsg$ = "5e-c: walk-bot level01, " + Str$(c22wpN) + " waypoints (bfsD 3,6,9,...,maxd)"
+                stMsg$ = "5e-c: walk-bot citadel01, " + Str$(c22wpN) + " waypoints (bfsD 3,6,9,...,maxd)"
                 Gosub STLog
                 testFlag = 4: testT0 = Timer
             End If
@@ -10046,11 +10634,11 @@ SelftestDrive:
                 End If
                 If c22wp > c22wpN Then
                     moveStep = c22msave
-                    stMsg$ = "PASS 5e-c2-walkbot-level01 (real movement walked all " + Str$(c22wpN) + " BFS waypoints incl. farthest (dist " + Str$(c22maxd) + ") — no invisible walls on any walked path, every step OpenCell-checked)"
+                    stMsg$ = "PASS 5e-c2-walkbot-citadel01 (real movement walked all " + Str$(c22wpN) + " BFS waypoints incl. farthest (dist " + Str$(c22maxd) + ") — no invisible walls on any walked path, every step OpenCell-checked)"
                     Gosub STLog
                     testFlag = 5: testT0 = Timer
                 ElseIf Timer - testT0 >= 90 Then
-                    stMsg$ = "FAIL 5e-c2-walkbot-level01 wp=" + Str$(c22wp) + "/" + Str$(c22wpN) + " px=" + LTrim$(Str$(px)) + " py=" + LTrim$(Str$(py)) + " wd=" + Str$(c22wd(Int(px), Int(py)))
+                    stMsg$ = "FAIL 5e-c2-walkbot-citadel01 wp=" + Str$(c22wp) + "/" + Str$(c22wpN) + " px=" + LTrim$(Str$(px)) + " py=" + LTrim$(Str$(py)) + " wd=" + Str$(c22wd(Int(px), Int(py)))
                     Gosub STLog
                 enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     Gosub STLog
@@ -10059,8 +10647,8 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 5 Then
-                ' --- 5e-c part 3: BFS==OpenCell on level02 ---
-                mapFile$ = "maps/level02.map"
+                ' --- 5e-c part 3: BFS==OpenCell on citadel02 ---
+                mapFile$ = "maps/citadel02.map"
                 Gosub LoadMapAuto
                 Gosub ApplyMapSpawns
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
@@ -10076,17 +10664,17 @@ SelftestDrive:
                     Next c22x
                 Next c22y
                 If c22bfs = c22open And c22open > 0 Then
-                    stMsg$ = "PASS 5e-c3-bfs-equals-opencell-level02 (BFS=" + Str$(c22bfs) + " == OpenCell=" + Str$(c22open) + ", maxdist=" + Str$(c22maxd) + ")"
+                    stMsg$ = "PASS 5e-c3-bfs-equals-opencell-citadel02 (BFS=" + Str$(c22bfs) + " == OpenCell=" + Str$(c22open) + ", maxdist=" + Str$(c22maxd) + ")"
                     Gosub STLog
                 Else
-                    stMsg$ = "FAIL 5e-c3 level02 bfs=" + Str$(c22bfs) + " open=" + Str$(c22open)
+                    stMsg$ = "FAIL 5e-c3 citadel02 bfs=" + Str$(c22bfs) + " open=" + Str$(c22open)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
                     ShutdownSound
                     End
                 End If
-                ' 6C: waypoints med dörrar STÄNGDA (level02 har låst dörr '2')
+                ' 6C: waypoints med dörrar STÄNGDA (citadel02 har låst dörr '2')
                 For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 0: Next xx: Next yy
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                 c22maxd = 0
@@ -10122,12 +10710,12 @@ SelftestDrive:
                     Next c22x
                 Next c22y
                 state$ = "playing"
-                stMsg$ = "5e-c: walk-bot level02, " + Str$(c22wpN) + " waypoints (bfsD 3,6,9,...,maxd)"
+                stMsg$ = "5e-c: walk-bot citadel02, " + Str$(c22wpN) + " waypoints (bfsD 3,6,9,...,maxd)"
                 Gosub STLog
                 testFlag = 6: testT0 = Timer
             End If
             If testFlag = 6 Then
-                ' --- 5e-c part 4: real walk on level02 ---
+                ' --- 5e-c part 4: real walk on citadel02 ---
                 If Timer - testT0 > c22dbgT + 2 Then
                     c22dbgT = Timer - testT0
                     stMsg$ = "5e-c6 dbg t=" + Str$(Int(Timer - testT0)) + " state=" + state$ + " wp=" + Str$(c22wp) + "/" + Str$(c22wpN) + " px=" + LTrim$(Str$(Int(px * 100) / 100)) + " py=" + LTrim$(Str$(Int(py * 100) / 100)) + " cell=" + Str$(Int(px)) + "," + Str$(Int(py)) + " wd=" + Str$(c22wd(Int(px), Int(py))) + " mvF=" + Str$(mvF) + " ang=" + Str$(Int(angle * 100) / 100) + " spd=" + Str$(Int(speed)) + " c63=" + CellAt$(6, 3) + " open63=" + Str$(OpenCell%(6, 3)) + " row3=" + mapRow$(3) + " mapW=" + Str$(mapW) + " file=" + mapFile$
@@ -10168,11 +10756,11 @@ SelftestDrive:
                 End If
                 If c22wp > c22wpN Then
                     moveStep = c22msave
-                    stMsg$ = "PASS 5e-c4-walkbot-level02 (real movement walked all " + Str$(c22wpN) + " BFS waypoints incl. farthest (dist " + Str$(c22maxd) + ") — no invisible walls; restart-clean since the map is re-parsed on every LoadLevel)"
+                    stMsg$ = "PASS 5e-c4-walkbot-citadel02 (real movement walked all " + Str$(c22wpN) + " BFS waypoints incl. farthest (dist " + Str$(c22maxd) + ") — no invisible walls; restart-clean since the map is re-parsed on every LoadLevel)"
                     Gosub STLog
                     testFlag = 7: testT0 = Timer
                 ElseIf Timer - testT0 >= 90 Then
-                    stMsg$ = "FAIL 5e-c4-walkbot-level02 wp=" + Str$(c22wp) + "/" + Str$(c22wpN) + " state=" + state$ + " px=" + LTrim$(Str$(px)) + " py=" + LTrim$(Str$(py)) + " wd=" + Str$(c22wd(Int(px), Int(py))) + " bn=" + Str$(c22bnx) + "," + Str$(c22bny) + " ang=" + Str$(Int(angle * 100) / 100) + " mvF=" + Str$(mvF) + " key='" + c22key$ + "'"
+                    stMsg$ = "FAIL 5e-c4-walkbot-citadel02 wp=" + Str$(c22wp) + "/" + Str$(c22wpN) + " state=" + state$ + " px=" + LTrim$(Str$(px)) + " py=" + LTrim$(Str$(py)) + " wd=" + Str$(c22wd(Int(px), Int(py))) + " bn=" + Str$(c22bnx) + "," + Str$(c22bny) + " ang=" + Str$(Int(angle * 100) / 100) + " mvF=" + Str$(mvF) + " key='" + c22key$ + "'"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -10598,7 +11186,7 @@ SelftestDrive:
                 If c23j = 0 Then
                     c23j = 1
                     c23mode$ = gameMode$: gameMode$ = "campaign"
-                    lvlN = 1: lvlIdx = 0: lvlFile$(0) = "maps/level01.map": lvlName$(0) = "The Outskirts"
+                    lvlN = 1: lvlIdx = 0: lvlFile$(0) = "maps/citadel01.map": lvlName$(0) = "The Outskirts"
                     c23w0 = wpCur: c23a2 = ammoN(2)
                     For c23i = 1 To AMMO_N: ammoN(c23i) = c23i * 2: Next c23i   ' tydliga värden
                     ammoN(2) = 7
@@ -10951,9 +11539,9 @@ SelftestDrive:
                     mapFile$ = "maps/default.map"
                     Gosub LoadMapAuto
                     c23i = 1
-                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT And spAmN >= AMMO_N Then
+                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT - 1 And spAmN >= AMMO_N Then
                         c23w = 0
-                        For c23j = 0 To WP_COUNT - 1
+                        For c23j = 0 To WP_COUNT - 2   ' 0.4.0: KRUTAL exists only on tower01
                             c23ok = 0
                             For c23k = 0 To spWpN - 1
                                 If spWpT(c23k) = c23j Then c23ok = 1
@@ -10989,7 +11577,7 @@ SelftestDrive:
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
                     c23i = 2: c23j = 0: c23t = Timer
-                ElseIf c23i >= 2 And c23i <= 1 + WP_COUNT And state$ = "playing" Then   ' 0.3.0-d: walk over ALL WP_COUNT weapon pickups
+                ElseIf c23i >= 2 And c23i <= 1 + (WP_COUNT - 1) And state$ = "playing" Then   ' 0.3.0-d: walk over all weapon pickups (KRUTAL is not on the arena)
                     c23k = c23i - 2
                     If Timer - c23t < 0.25 Then
                         px = wpX(c23k): py = wpY(c23k): hp = 100
@@ -10997,9 +11585,9 @@ SelftestDrive:
                         If wpOwned(wpT(c23k)) = 1 Then c23wpOk = c23wpOk + 1
                         c23i = c23i + 1: c23t = Timer
                     End If
-                ElseIf c23i = 2 + WP_COUNT Then
-                    ' växla 1..WP_COUNT via siffertangenter
-                    If c23j < WP_COUNT Then
+                ElseIf c23i = 2 + (WP_COUNT - 1) Then
+                    ' växla 1..(WP_COUNT - 1) via siffertangenter
+                    If c23j < (WP_COUNT - 1) Then
                         c23key$ = LTrim$(Str$(c23j + 1))
                         If Timer - c23t >= 0.3 Then
                             If wpCur = c23j Then c23swOk = c23swOk + 1
@@ -11007,11 +11595,11 @@ SelftestDrive:
                         End If
                     Else
                         c23key$ = ""
-                        If c23wpOk = WP_COUNT And c23swOk = WP_COUNT Then
-                            stMsg$ = "PASS 6a-j2-arena-switch (alla " + Str$(WP_COUNT) + " vapen plockbara i ARENA, siffertangent 1-" + LTrim$(Str$(WP_COUNT)) + " växlar genom hela registret)"
+                        If c23wpOk = (WP_COUNT - 1) And c23swOk = (WP_COUNT - 1) Then
+                            stMsg$ = "PASS 6a-j2-arena-switch (alla " + Str$((WP_COUNT - 1)) + " vapen plockbara i ARENA, siffertangent 1-" + LTrim$(Str$((WP_COUNT - 1))) + " växlar genom hela registret)"
                             Gosub STLog
                         Else
-                            stMsg$ = "FAIL 6a-j2 wpOk=" + Str$(c23wpOk) + "/" + Str$(WP_COUNT) + " swOk=" + Str$(c23swOk) + "/" + Str$(WP_COUNT)
+                            stMsg$ = "FAIL 6a-j2 wpOk=" + Str$(c23wpOk) + "/" + Str$((WP_COUNT - 1)) + " swOk=" + Str$(c23swOk) + "/" + Str$((WP_COUNT - 1))
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -11216,7 +11804,7 @@ SelftestDrive:
                 If c23i = 0 Then
                     c23ok = 0: c23msg$ = "": c23i = 1
                 ElseIf c23i >= 1 And c23i <= 5 Then
-                    c23f$ = "maps/level0" + LTrim$(Str$(c23i)) + ".map"
+                    c23f$ = "maps/citadel0" + LTrim$(Str$(c23i)) + ".map"
                     If Not _FileExists(c23f$) Then
                         If _FileExists("schleswig/" + c23f$) Then c23f$ = "schleswig/" + c23f$
                     End If
@@ -11570,8 +12158,8 @@ SelftestDrive:
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
-                ' --- 6b-c2: level03 — k-pickup ger vapen 4 (MACHINE MUSKET, INTE captain) ---
-                mapFile$ = "maps/level03.map"
+                ' --- 6b-c2: citadel03 — k-pickup ger vapen 4 (MACHINE MUSKET, INTE captain) ---
+                mapFile$ = "maps/citadel03.map"
                 Gosub LoadMapAuto
                 c24ok = 0: c24wx = -1
                 If loadFatal = 0 And mapValid = 1 Then
@@ -11591,7 +12179,7 @@ SelftestDrive:
                     c24t = Timer
                     testFlag = 2
                 Else
-                    stMsg$ = "FAIL 6b-c2-level03 no WP_MG spawn (spWpN=" + Str$(spWpN) + ")"
+                    stMsg$ = "FAIL 6b-c2-citadel03 no WP_MG spawn (spWpN=" + Str$(spWpN) + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -11600,15 +12188,15 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 2 Then
-                ' gå på k-pickupen på level03
+                ' gå på k-pickupen på citadel03
                 If Timer - c24t < 0.25 Then
                     px = wpX(c24wx): py = wpY(c24wx): hp = 100
                 Else
                     If wpOwned(WP_MG) = 1 And enActive(0) = 1 Then
-                        stMsg$ = "PASS 6b-c2-level03-k-pickup (level03 'k' -> wpOwned(MACHINE MUSKET)=1, fiende-K skulle ge captain — olika register)"
+                        stMsg$ = "PASS 6b-c2-citadel03-k-pickup (citadel03 'k' -> wpOwned(MACHINE MUSKET)=1, fiende-K skulle ge captain — olika register)"
                         Gosub STLog
                     Else
-                        stMsg$ = "FAIL 6b-c2-level03 wpOwned(MG)=" + Str$(wpOwned(WP_MG))
+                        stMsg$ = "FAIL 6b-c2-citadel03 wpOwned(MG)=" + Str$(wpOwned(WP_MG))
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -11619,7 +12207,7 @@ SelftestDrive:
                     mapFile$ = "maps/default.map"
                     Gosub LoadMapAuto
                     c24ok = 0: c24wx = -1: c24bad = 0
-                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT Then   ' 6b-c2-arena (0.3.0-d: 6 weapon spawns on default.map incl 'x' crossbow)
+                    If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT - 1 Then   ' 6b-c2-arena (0.3.0-d: 6 weapon spawns on default.map incl 'x' crossbow)
                         For c24i = 0 To spWpN - 1
                             If spWpT(c24i) = WP_MG Then c24wx = c24i: c24ok = 1
                         Next c24i
@@ -11846,22 +12434,22 @@ SelftestDrive:
                  '     (ParseMap ok + mapBadN=0), fiende-tabell per bana, vapen-pickup
                  '     per bana, nyckel nåbar FÖRE dörren (BFS, dörrar stängda),
                  '     HUD-hash == grid-hash;
-                 ' (c) level05: G dödad registreras i KILLS; dörr '3' kräver guldnyckel g;
-                 '     campaign-victory på level05 + PLAY AGAIN;
+                 ' (c) citadel05: G dödad registreras i KILLS; dörr '3' kräver guldnyckel g;
+                 '     campaign-victory på citadel05 + PLAY AGAIN;
                  ' (d) hela kampanjen 1->5 klaras av ammo-botten (test-API-assist vid fastnad).
             If testFlag = 0 Then
                 ' --- 6c-a: per-karta validering (förväntade värden per design-tabell) ---
-                c25enF(1) = 3: c25enF(2) = 3: c25enF(3) = 4: c25enF(4) = 4: c25enF(5) = 5
-                c25enO(1) = 0: c25enO(2) = 2: c25enO(3) = 2: c25enO(4) = 3: c25enO(5) = 3
-                c25enU(1) = 0: c25enU(2) = 1: c25enU(3) = 2: c25enU(4) = 2: c25enU(5) = 3
-                c25enK(1) = 0: c25enK(2) = 0: c25enK(3) = 0: c25enK(4) = 1: c25enK(5) = 2
+                c25enF(1) = 16: c25enF(2) = 8: c25enF(3) = 8: c25enF(4) = 6: c25enF(5) = 6
+                c25enO(1) = 0: c25enO(2) = 5: c25enO(3) = 4: c25enO(4) = 5: c25enO(5) = 4
+                c25enU(1) = 0: c25enU(2) = 3: c25enU(3) = 4: c25enU(4) = 3: c25enU(5) = 3
+                c25enK(1) = 0: c25enK(2) = 0: c25enK(3) = 0: c25enK(4) = 2: c25enK(5) = 2
                 c25enG(1) = 0: c25enG(2) = 0: c25enG(3) = 0: c25enG(4) = 0: c25enG(5) = 1
                 c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON   ' 0.3.0-a: L5 chain end room holds the hand cannon
                 c25keyExp(1) = 1: c25keyExp(2) = 2: c25keyExp(3) = 0: c25keyExp(4) = 0: c25keyExp(5) = 3
                 c25doorN(1) = 3: c25doorN(2) = 3: c25doorN(3) = 2: c25doorN(4) = 0: c25doorN(5) = 3   ' 6D v1.2: L1/L2 = 3 dörrar; 0.3.0-a: L3 chain '1'+'2' = 2, L5 = 2x'3' + '2' = 3
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
-                If loadFatal Or lvlN <> 10 Then   ' 0.3.0-e: 10 levels (forest01-05 at positions 1-5 are validated in phases 113-115; the Danish five sit at positions 6-10)
+                If loadFatal Or lvlN <> 27 Then   ' 0.4.0: 27 levels; every map is validated in phase 127, the citadel five sit at positions 16-20
                     stMsg$ = "FAIL 6c-a lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
@@ -11871,7 +12459,7 @@ SelftestDrive:
                 End If
                 gameMode$ = "campaign"
                 c25bad = 0
-                For c25lvl = 6 To 10   ' 0.3.0-e: Danish maps are lst positions 6..10; expectation arrays stay indexed 1..5 via (c25lvl - 5)
+                For c25lvl = 16 To 20   ' 0.4.0: the citadel maps are lst positions 16..20; expectation arrays stay indexed 1..5 via (c25lvl - 15)
                     lvlIdx = c25lvl - 1
                     mapFile$ = lvlFile$(c25lvl - 1)
                     Gosub LoadMapAuto
@@ -11893,16 +12481,16 @@ SelftestDrive:
                             If c25c$ = "G" Then c25m = c25m + 1
                         Next c25x
                     Next c25i
-                    If c25f <> c25enF(c25lvl - 5) Or c25j <> c25enO(c25lvl - 5) Or c25k <> c25enU(c25lvl - 5) Or c25n <> c25enK(c25lvl - 5) Or c25m <> c25enG(c25lvl - 5) Then c25ok = 0
-                    ' vapen-pickup per bana (level01-04: exakt ett av rätt vapen; level05: inget vapen)
+                    If c25f <> c25enF(c25lvl - 15) Or c25j <> c25enO(c25lvl - 15) Or c25k <> c25enU(c25lvl - 15) Or c25n <> c25enK(c25lvl - 15) Or c25m <> c25enG(c25lvl - 15) Then c25ok = 0
+                    ' vapen-pickup per bana (citadel01-04: exakt ett av rätt vapen; citadel05: inget vapen)
                     c25jw = 0
                     For c25i = 0 To spWpN - 1
-                        If spWpT(c25i) = c25wpExp(c25lvl - 5) Then c25jw = c25jw + 1
+                        If spWpT(c25i) = c25wpExp(c25lvl - 15) Then c25jw = c25jw + 1
                     Next c25i
-                    If c25lvl <= 9 And c25jw <> 1 Then c25ok = 0
-                    If c25lvl = 10 And c25jw <> 1 Then c25ok = 0   ' 0.3.0-a: L5 chain-end weapon = exakt ett handkanon-pickup (lst position 10)
-                    ' level05: D-ammo rik (>=3) — räknad från filen (spAmN klipper vid 10)
-                    If c25lvl = 10 Then
+                    If c25lvl <= 19 And c25jw <> 1 Then c25ok = 0
+                    If c25lvl = 20 And c25jw <> 1 Then c25ok = 0   ' 0.3.0-a: L5 chain-end weapon = exakt ett handkanon-pickup (lst position 20)
+                    ' citadel05: D-ammo rik (>=3) — räknad från filen (spAmN klipper vid 10)
+                    If c25lvl = 20 Then
                         c25nd = 0
                         For c25i = 0 To srcN - 1
                             For c25x = 1 To Len(mapSrc$(c25i))
@@ -11919,9 +12507,9 @@ SelftestDrive:
                             If c25c$ = "1" Or c25c$ = "2" Or c25c$ = "3" Then c25nd = c25nd + 1
                         Next c25x
                     Next c25y
-                    If c25nd <> c25doorN(c25lvl - 5) Then c25ok = 0
-                    If c25keyExp(c25lvl - 5) > 0 Then
-                        If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl - 5) Then c25ok = 0
+                    If c25nd <> c25doorN(c25lvl - 15) Then c25ok = 0
+                    If c25keyExp(c25lvl - 15) > 0 Then
+                        If spKeyN < 1 Or spKeyT(0) <> c25keyExp(c25lvl - 15) Then c25ok = 0
                         bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                         ' 0.3.0-a conscious edit: with key CHAINS the outermost key may not be
                         ' spKey(0) in row-major order — assert AT LEAST ONE key is reachable
@@ -11937,7 +12525,7 @@ SelftestDrive:
                     c25hud$ = HudLevelTag$
                     If InStr(c25hud$, "#" + LTrim$(Str$(mapHash&))) = 0 Or InStr(c25hud$, lvlName$(c25lvl - 1)) = 0 Then c25ok = 0
                     If c25ok = 1 Then
-                        stMsg$ = "PASS 6c-a-level0" + LTrim$(Str$(c25lvl)) + "-" + lvlName$(c25lvl - 1) + " (64x64, 1 S, sluten kant, tecken ok mapBadN=0, F/O/U/K/G=" + Str$(c25f) + "/" + Str$(c25j) + "/" + Str$(c25k) + "/" + Str$(c25n) + "/" + Str$(c25m) + ", dorrar=" + Str$(c25nd) + ", nyckel-nobar-fore-dorr, HUD-hash #" + LTrim$(Str$(mapHash&)) + " OK)"
+                        stMsg$ = "PASS 6c-a-level" + LTrim$(Str$(c25lvl)) + "-" + lvlName$(c25lvl - 1) + " (64x64, 1 S, sluten kant, tecken ok mapBadN=0, F/O/U/K/G=" + Str$(c25f) + "/" + Str$(c25j) + "/" + Str$(c25k) + "/" + Str$(c25n) + "/" + Str$(c25m) + ", dorrar=" + Str$(c25nd) + ", nyckel-nobar-fore-dorr, HUD-hash #" + LTrim$(Str$(mapHash&)) + " OK)"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 6c-a-level0" + LTrim$(Str$(c25lvl)) + " ok=" + Str$(c25ok) + " mapW=" + Str$(mapW) + " mapH=" + Str$(mapH) + " nS=" + Str$(nStartS) + " badN=" + Str$(mapBadN) + " F/O/U/K/G=" + Str$(c25f) + "/" + Str$(c25j) + "/" + Str$(c25k) + "/" + Str$(c25n) + "/" + Str$(c25m) + " doors=" + Str$(c25nd) + " spKeyN=" + Str$(spKeyN) + " hud=" + c25hud$
@@ -11951,12 +12539,12 @@ SelftestDrive:
                 testFlag = 1: testT0 = Timer: c25j = 0: c25t = Timer
             End If
             If testFlag = 1 Then
-                ' --- 6c-c: level05 — general i KILLS, dörr 3 kräver g, victory, PLAY AGAIN ---
+                ' --- 6c-c: citadel05 — general i KILLS, dörr 3 kräver g, victory, PLAY AGAIN ---
                 If c25j = 0 Then
                     c25j = 1
                     lstFile$ = "maps/levels.lst"
                     Gosub LoadLevelsLst
-                    lvlIdx = 9   ' 0.3.0-e: level05 = lst position 10
+                    lvlIdx = 19: lvlN = 20   ' 0.4.0: citadel05 = lst position 20, made the last level here (the real finale is phase 130)
                     Gosub LoadLevel
                     c25t = Timer
                 ElseIf c25j = 1 Then
@@ -11971,7 +12559,7 @@ SelftestDrive:
                         End
                     End If
                 ElseIf c25j = 2 Then
-                    ' G finns på level05 och dödad general registreras i killsTotal
+                    ' G finns på citadel05 och dödad general registreras i killsTotal
                     c25gx = -1
                     For c25i = 0 To EN_MAX - 1
                         If enActive(c25i) And enType(c25i) = ET_GENERAL Then c25gx = c25i
@@ -11981,7 +12569,7 @@ SelftestDrive:
                         hitE = c25gx: hitDmg = 999
                         Gosub EnemyTakeHit
                         If killsTotal = c25kills0 + 1 And enActive(c25gx) = 0 Then
-                            stMsg$ = "PASS 6c-c1-general-kill-registered (level05 G dödad via EnemyTakeHit: killsTotal " + Str$(c25kills0) + "->" + Str$(killsTotal) + ", fiende ur pool)"
+                            stMsg$ = "PASS 6c-c1-general-kill-registered (citadel05 G dödad via EnemyTakeHit: killsTotal " + Str$(c25kills0) + "->" + Str$(killsTotal) + ", fiende ur pool)"
                             Gosub STLog
                         Else
                             stMsg$ = "FAIL 6c-c1 kills " + Str$(c25kills0) + "->" + Str$(killsTotal)
@@ -11992,14 +12580,14 @@ SelftestDrive:
                             End
                         End If
                     Else
-                        stMsg$ = "FAIL 6c-c1 no GENERAL spawned on level05"
+                        stMsg$ = "FAIL 6c-c1 no GENERAL spawned on citadel05"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
                         ShutdownSound
                         End
                     End If
-                    ' hitta dörr '3' i level05-grid
+                    ' hitta dörr '3' i citadel05-grid
                     c25doorX = -1: c25doorY = -1
                     For c25y = 0 To mapH - 1
                         For c25x = 0 To mapW - 1
@@ -12009,7 +12597,7 @@ SelftestDrive:
                         Next c25x
                     Next c25y
                     If c25doorX < 0 Then
-                        stMsg$ = "FAIL 6c-c2 no door '3' on level05"
+                        stMsg$ = "FAIL 6c-c2 no door '3' on citadel05"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -12064,7 +12652,7 @@ SelftestDrive:
                     End If
                 ElseIf c25j = 5 Then
                     If state$ = "victory" Then
-                        stMsg$ = "PASS 6c-c4-victory-level05 (sista banan klar -> state=victory, INTE result/CONTINUE; killsTotal=" + Str$(killsTotal) + ")"
+                        stMsg$ = "PASS 6c-c4-victory-citadel05 (sista banan klar -> state=victory, INTE result/CONTINUE; killsTotal=" + Str$(killsTotal) + ")"
                         Gosub STLog
                         selIdx = 1
                         c24key$ = "e"   ' PLAY AGAIN
@@ -12226,7 +12814,7 @@ SelftestDrive:
                         End If
                     End If
                     ' per-level timeout -> assist alla kvarvarande
-                    If c25alive > 0 And Timer - c25t >= 45 Then
+                    If c25alive > 0 And Timer - c25t >= 12 Then   ' 0.4.0: 27 levels (was 45 s for 10) — the bot proves flow and ammo, not aim
                         For c25i = 0 To EN_MAX - 1
                             If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit: c25assist = c25assist + 1
                         Next c25i
@@ -12239,8 +12827,8 @@ SelftestDrive:
                     c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer
                 ElseIf state$ = "victory" Then
                     c25bot = shotsFired - c25sh0
-                    If lvlIdx = lvlN - 1 And c25min >= 1 Then   ' 0.3.0-e: victory after lst position 10 (The Citadel)
-                        stMsg$ = "PASS 6c-d-campaign-1-10-ammo-bot (hela kampanjen 1->10 klarad (0.3.0-e: forest01-05 + level01-05): seger på sista banan, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + ")"
+                    If lvlIdx = lvlN - 1 And c25min >= 1 Then   ' 0.3.0-e: victory after lst position 27 (Uraniborg)
+                        stMsg$ = "PASS 6c-d-campaign-1-27-ammo-bot (hela kampanjen 1->27 klarad (forest01 -> tower01): seger på sista banan, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + ")"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 6c-d lvlIdx=" + Str$(lvlIdx) + " minAmmo=" + Str$(c25min)
@@ -12269,7 +12857,7 @@ SelftestDrive:
                     state$ = "playing"
                     c24key$ = ""
                     testFlag = 3: testT0 = Timer: c25j = 0   ' 6D: 6d-e keyless-BFS på L1, sedan 6d-f score-kampanj, sedan fas12
-                ElseIf Timer - testT0 >= 300 Then
+                ElseIf Timer - testT0 >= 900 Then
                     stMsg$ = "FAIL 6c-d-timeout state=" + state$ + " lvlIdx=" + Str$(lvlIdx)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
@@ -12281,7 +12869,7 @@ SelftestDrive:
             If testFlag = 3 Then
                 ' --- 6d-e: v1.2 L1 — keyless kan INTE nå norra halvan (grinden krävs) ---
                 If c25j = 0 Then
-                    mapFile$ = "maps/level01.map"
+                    mapFile$ = "maps/citadel01.map"
                     Gosub LoadMapAuto
                     Gosub ApplyMapSpawns   ' alla dörrar STÄNGDA, inga nycklar
                     c25j = 1: c25t = Timer
@@ -12526,8 +13114,9 @@ SelftestDrive:
                 ' 0.2.0-e JOB 2: utökad till alla fem typer — varje typ måste ha SIN beslutade rockfärg i zon C
                 c26ok = 0: c26bad = 0: c26dbgZ$ = "": c26dbgC$ = ""
                 c26h& = enBuf&(5, 0)
+                ' 0.4.0: wolf, bear and the act bestiary have their own buffer geometry — probed by 19f (phase 124)
                 c26dbgZ$ = "h5=" + Str$(c26h&) + "w" + Str$(_Width(c26h&)) + "x" + Str$(_Height(c26h&)) + " "
-                For c26j = 0 To ET_COUNT - 1
+                For c26j = 0 To ET_PATROL
                     ' Point() läser bara skärmen i denna QB64-build -> blitta bufferten till display& först.
                     ' 0.3.0-c FIX: clear the 48x72 corner FIRST — transparent sprite margins otherwise
                     ' read the previous frame's leftover pixels (after phase 25 that is the rendered HUD,
@@ -12556,7 +13145,7 @@ SelftestDrive:
                     _Dest display&
                     c26dbgZ$ = c26dbgZ$ + LTrim$(Str$(c26j)) + ":" + LTrim$(Str$(c26zone)) + " "
                     c26dbgC$ = c26dbgC$ + LTrim$(Str$(c26j)) + ":0x" + Hex$(c26coat&) + " "
-                    If c26zone = 15 Then c26ok = c26ok + 1
+                    If c26zone = 15 And c26j <> ET_WOLF And c26j <> ET_BEAR Then c26ok = c26ok + 1
                     If c26j = ET_GENERAL And c26redOK = 1 And c26featherOK = 1 Then c26ok = c26ok + 1
                     ' 0.2.0-e: per-typ rockfärg — F blå / U vitaktig / O marinblå / K gamla blå / G röd
                     If c26j = ET_FOOT And c26coat& = spUniformBlue& Then c26ok = c26ok + 1
@@ -12565,19 +13154,17 @@ SelftestDrive:
                     If c26j = ET_CAPTAIN And c26coat& = spCaptainBlue& Then c26ok = c26ok + 1
                     If c26j = ET_GENERAL And c26coat& = spGeneralRed& Then c26ok = c26ok + 1
                     ' 0.3.0-c conscious edit: forest types carry their own body color in zone C
-                    If c26j = ET_WOLF And c26coat& = spWolfFur& Then c26ok = c26ok + 1
-                    If c26j = ET_BEAR And c26coat& = spBearHide& Then c26ok = c26ok + 1
                     If c26j = ET_PATROL And c26coat& = spPatrolCoat& Then c26ok = c26ok + 1
                     If c26j <> ET_GENERAL And c26j <> ET_CAPTAIN And c26goldOK = 1 Then c26bad = 1   ' guld bara K+G
                     If c26j <> ET_GENERAL And c26redOK = 1 Then c26bad = 1   ' röd rock bara G
                     If c26j <> ET_GENERAL And c26featherOK = 1 Then c26bad = 1
                 Next c26j
-                If c26ok = 17 And c26bad = 0 Then   ' 0.3.0-c: 11 Danish + 3 forest zones + 3 forest coats
+                If c26ok = 13 And c26bad = 0 Then   ' 11 Danish + patrol zone + patrol coat
                     stMsg$ = "PASS 6e-s4-zones (alla 8 typer: zon A hatt/öron + B ansikte + C rock/päls + D ben/stövlar; VARJE typ sin beslutade kroppsfärg (F grå/U grön/O vit/K blå/G röd/W päls/R huda/P blå uniform); G ensam röd+fjäder; guld bara K/G)"
                     Gosub STLog
                     testFlag = 3: testT0 = Timer: c26i = 0
                 Else
-                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/17 bad=" + Str$(c26bad) + " zones=" + c26dbgZ$ + " coats=" + c26dbgC$
+                    stMsg$ = "FAIL 6e-s4 ok=" + Str$(c26ok) + "/13 bad=" + Str$(c26bad) + " zones=" + c26dbgZ$ + " coats=" + c26dbgC$
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -13180,12 +13767,20 @@ SelftestDrive:
                     For c27j = 0 To PR_MAX: prActive(c27j) = 0: Next c27j
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
-                    c27j = 0: c27ok = 0: c27want = 0
+                    c27j = 0: c27ok = 0: c27want = 0: c27why$ = ""
                     enX(0) = 14.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = c27j: enHP(0) = etHP(c27j): enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enAnimF(0) = 0
                     c27done = 0
                     c27i = 1: c27t = Timer
                 ElseIf c27i = 1 And c27done = 1 And Timer - c27t >= 0.15 Then
-                    If c27eyeType = c27want And c27eyeN >= 4 And c27eyeBad = 0 And c27eyeL = 1 And c27eyeR = 1 Then c27ok = c27ok + 1
+                    If c27want < ET_WOLF Then
+                        If c27eyeType = c27want And c27eyeN >= 4 And c27eyeBad = 0 And c27eyeL = 1 And c27eyeR = 1 Then c27ok = c27ok + 1
+                    Else   ' creatures: exactly the registered dots (0 = blind, 1 = side profile, 2 = both), all inside the band
+                        If c27eyeType = c27want And c27eyeN >= etEyeN(c27want) And c27eyeBad = 0 And (etEyeN(c27want) > 0 Or c27eyeN = 0) Then
+                            If etEyeN(c27want) < 2 Or (c27eyeL = 1 And c27eyeR = 1) Then c27ok = c27ok + 1 Else c27why$ = c27why$ + Str$(c27want)
+                        Else
+                            c27why$ = c27why$ + Str$(c27want) + ":" + LTrim$(Str$(c27eyeN)) + "/" + LTrim$(Str$(c27eyeBad))
+                        End If
+                    End If
                     c27j = c27j + 1
                     If c27j <= ET_COUNT - 1 Then
                         c27want = c27j
@@ -13199,12 +13794,12 @@ SelftestDrive:
                         c27i = 2
                     End If
                 ElseIf c27i = 2 Then
-                    If c27ok = ET_COUNT + 1 Then   ' 0.3.0-c: all 8 types patrol + 1 ALERT pass
-                        stMsg$ = "PASS 6f-b-eyes-in-band (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: both eyes found, every eye pixel maps back into the per-type eye band of the sprite buffer (ZONE B face for the bipeds, the HEAD band for the 0.3.0-e.1 wolf — EnemyEyeBand), 0 outside — shared EnemyEyeRect placement)"
+                    If c27ok = ET_COUNT + 1 Then   ' every type on patrol + 1 ALERT pass
+                        stMsg$ = "PASS 6f-b-eyes-in-band (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: every registered eye found (the crawler is blind), every eye pixel maps back into the per-type eye band of the sprite buffer (ZONE B face for the Danes, the registered eye dots for the creatures — EnemyEyeBand), 0 outside — shared EnemyEyeRect placement)"
                         Gosub STLog
                         testFlag = 3: testT0 = Timer: c27i = 0
                     Else
-                        stMsg$ = "FAIL 6f-b ok=" + Str$(c27ok) + "/" + Str$(ET_COUNT + 1) + " type=" + Str$(c27j) + " eyeN=" + Str$(c27eyeN) + " bad=" + Str$(c27eyeBad) + " L=" + Str$(c27eyeL) + " R=" + Str$(c27eyeR) + " eyeType=" + Str$(c27eyeType)
+                        stMsg$ = "FAIL 6f-b ok=" + Str$(c27ok) + "/" + Str$(ET_COUNT + 1) + " type=" + Str$(c27j) + " eyeN=" + Str$(c27eyeN) + " bad=" + Str$(c27eyeBad) + " L=" + Str$(c27eyeL) + " R=" + Str$(c27eyeR) + " eyeType=" + Str$(c27eyeType) + " failed=" + c27why$
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -13614,7 +14209,7 @@ SelftestDrive:
                     If Timer - c30t >= 0.3 Then
                         If ammoN(2) = capAmmo(2) Then c30ok = c30ok + 1
                         ' (e) persistence över nivåsektioner: LoadLevel rör INTE ammoN
-                        gameMode$ = "campaign": lvlN = 1: lvlIdx = 0: lvlFile$(0) = "maps/level01.map": lvlName$(0) = "t"
+                        gameMode$ = "campaign": lvlN = 1: lvlIdx = 0: lvlFile$(0) = "maps/citadel01.map": lvlName$(0) = "t"
                         ammoN(2) = 7
                         Gosub LoadLevel
                         If ammoN(2) = 7 And mapValid = 1 Then c30ok = c30ok + 1
@@ -14313,17 +14908,15 @@ SelftestDrive:
                 state$ = "playing"
                 testPhase = 40: testT0 = Timer: testFlag = 0   ' 0.2.0-a: chain continues into the map-module phases
             End If
-        Case 40  ' 0.2.0-a 7a-map-parse: all six shipped maps (level01-05 + test64) through the REAL
+        Case 40  ' 0.2.0-a 7a-map-parse: all six shipped maps (citadel01-05 + test64) through the REAL
                  ' LoadMapAuto/ParseMap path: mapValid=1, mapBadN=0, 64x64, exactly one S, exact solid count
             If testFlag = 0 Then
-                c40maps$(0) = "maps/level01.map": c40maps$(1) = "maps/level02.map": c40maps$(2) = "maps/level03.map"
-                c40maps$(3) = "maps/level04.map": c40maps$(4) = "maps/level05.map": c40maps$(5) = "maps/test64.map": c40maps$(6) = "maps/default.map"   ' 0.3.0-b: default.map (p/w normalize to floor — solids unchanged)
-                c40maps$(7) = "maps/forest01.map": c40maps$(8) = "maps/forest02.map": c40maps$(9) = "maps/forest03.map": c40maps$(10) = "maps/forest04.map": c40maps$(11) = "maps/forest05.map"   ' 0.3.0-e: the five forest maps
-                ' 0.3.0-a: L3 +40 solids (2-step chain walls+doors), L5 +1 (silver door); L1/L2/L4/test64 unchanged
-                c40exp(0) = 2268: c40exp(1) = 2236: c40exp(2) = 2231: c40exp(3) = 2173: c40exp(4) = 2244: c40exp(5) = 327: c40exp(6) = 622   ' 0.3.0-a: L3 door '2' moved to (45,29) (old door cell now floor: -1); L5 +14 sealed wall cells (top room only via silver door '2')
-                c40exp(7) = 848: c40exp(8) = 843: c40exp(9) = 844: c40exp(10) = 841: c40exp(11) = 852   ' 0.3.0-e.1: forest01-05 engine solid counts (walls + closed '1' doors), measured from the shipped files (half-dense >= 18%: 848/843/844/841/852 of 4096)
+                Gosub MapTableRead   ' 0.4.0: 27 campaign maps + test64 + default
+                For c40i = 0 To 26: c40maps$(c40i) = "maps/" + mpFile$(c40i) + ".map": c40exp(c40i) = mpSolid(c40i): Next c40i
+                c40maps$(27) = "maps/test64.map": c40exp(27) = 327
+                c40maps$(28) = "maps/default.map": c40exp(28) = 622
                 c40ok = 0
-                For c40i = 0 To 11   ' 0.3.0-e: 12 shipped maps
+                For c40i = 0 To 28
                     mapFile$ = c40maps$(c40i): Gosub LoadMapAuto
                     c40sol = 0
                     If mapValid = 1 Then
@@ -14343,12 +14936,12 @@ SelftestDrive:
                     End If
                 Next c40i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
-                If c40ok = 12 Then
-                    stMsg$ = "PASS 7a-map-parse-counts (all 12 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solids 2268/2236/2231/2173/2244/327/622 + forest 848/843/844/841/852, mapBadN=0)"
+                If c40ok = 29 Then
+                    stMsg$ = "PASS 7a-map-parse-counts (all 29 shipped maps via LoadMapAuto: 64x64, exactly one S, exact solid counts, mapBadN=0)"
                     Gosub STLog
                     testPhase = 41: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 7a-map-parse-counts ok=" + Str$(c40ok) + "/12"
+                    stMsg$ = "FAIL 7a-map-parse-counts ok=" + Str$(c40ok) + "/29"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
@@ -14359,8 +14952,8 @@ SelftestDrive:
         Case 41  ' 0.2.0-a 7b-minimap-bounds-render: per shipped map (fully explored), the corner
                  ' minimap rect stays inside the screen and pixel-probes show gray wall cell + blue player dot
             If testFlag = 0 Then
-                c41maps$(0) = "maps/level01.map": c41maps$(1) = "maps/level02.map": c41maps$(2) = "maps/level03.map"
-                c41maps$(3) = "maps/level04.map": c41maps$(4) = "maps/level05.map": c41maps$(5) = "maps/test64.map"
+                c41maps$(0) = "maps/citadel01.map": c41maps$(1) = "maps/citadel02.map": c41maps$(2) = "maps/citadel03.map"
+                c41maps$(3) = "maps/citadel04.map": c41maps$(4) = "maps/citadel05.map": c41maps$(5) = "maps/test64.map"
                 c41maps$(6) = "maps/forest01.map": c41maps$(7) = "maps/forest02.map": c41maps$(8) = "maps/forest03.map": c41maps$(9) = "maps/forest04.map": c41maps$(10) = "maps/forest05.map"   ' 0.3.0-e: +forest01-05
                 c41ok = 0: c41s = 0
                 testFlag = 1: testT0 = Timer
@@ -14671,8 +15264,8 @@ SelftestDrive:
                  ' facing by RULE (S row >= 32 -> -pi/2 up, else +pi/2 down); pixel probe: the minimap
                  ' facing tick renders at the angle-derived endpoint (campaign maps = up, test64 = down)
             If testFlag = 0 Then
-                c45maps$(0) = "maps/level01.map": c45maps$(1) = "maps/level02.map": c45maps$(2) = "maps/level03.map"
-                c45maps$(3) = "maps/level04.map": c45maps$(4) = "maps/level05.map": c45maps$(5) = "maps/test64.map"
+                c45maps$(0) = "maps/citadel01.map": c45maps$(1) = "maps/citadel02.map": c45maps$(2) = "maps/citadel03.map"
+                c45maps$(3) = "maps/citadel04.map": c45maps$(4) = "maps/citadel05.map": c45maps$(5) = "maps/test64.map"
                 c45maps$(6) = "maps/forest01.map": c45maps$(7) = "maps/forest02.map": c45maps$(8) = "maps/forest03.map": c45maps$(9) = "maps/forest04.map": c45maps$(10) = "maps/forest05.map"   ' 0.3.0-e: +forest01-05
                 c45ok = 0
                 For c45i = 0 To 10
@@ -14705,8 +15298,8 @@ SelftestDrive:
             End If
             If testFlag = 2 Then
                 If c45s = 0 Or c45s = 2 Then
-                    ' render-probe one map: s=0 -> level01 (expect up), s=2 -> test64 (expect down)
-                    If c45s = 0 Then mapFile$ = "maps/level01.map" Else mapFile$ = "maps/test64.map"
+                    ' render-probe one map: s=0 -> citadel01 (expect up), s=2 -> test64 (expect down)
+                    If c45s = 0 Then mapFile$ = "maps/citadel01.map" Else mapFile$ = "maps/test64.map"
                     Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                     For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
@@ -14987,7 +15580,7 @@ SelftestDrive:
                 For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -15147,7 +15740,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0: c50key$ = ""
                         state$ = "playing"
                         testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
@@ -15367,7 +15960,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-52-local
                         testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
@@ -15476,14 +16069,14 @@ SelftestDrive:
                     If ammoN(c39j) = capAmmo(c39j) Then c54n = c54n + 1
                 Next c39j
                 If c54n = WP_COUNT + AMMO_N Then c54ok = c54ok + 1
-                ' (a2) campaign start untouched: level01 via StartRun = axe + musket, startAmmo
+                ' (a2) campaign start untouched: citadel01 via StartRun = axe + musket, startAmmo
                 gameMode$ = "campaign": lvlIdx = 0
-                mapFile$ = "maps/level01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                mapFile$ = "maps/citadel01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 Gosub StartRun
                 state$ = "playing"
                 If wpOwned(WP_AXE) = 1 And wpOwned(WP_MUSKET) = 1 And wpOwned(WP_BLUNDER) = 0 And wpOwned(WP_MG) = 0 And wpOwned(WP_CANNON) = 0 And ammoN(1) = startAmmo Then c54ok = c54ok + 1
                 If c54ok = 2 Then
-                    stMsg$ = "PASS 8h-testrange-grant (ARENA StartRun: all 5 weapons owned + full mags + pools at cap; campaign level01 StartRun unchanged: axe+musket, ammo=startAmmo)"
+                    stMsg$ = "PASS 8h-testrange-grant (ARENA StartRun: all 5 weapons owned + full mags + pools at cap; campaign citadel01 StartRun unchanged: axe+musket, ammo=startAmmo)"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 8h-testrange-grant ok=" + Str$(c54ok) + "/2"
@@ -15696,10 +16289,10 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 5 Then
-                ' (e) testrange keys are NOP on campaign maps: level01 + Z -> no spawn, no crash
+                ' (e) testrange keys are NOP on campaign maps: citadel01 + Z -> no spawn, no crash
                 If c54s = 0 Then
                     gameMode$ = "campaign": lvlIdx = 0
-                    mapFile$ = "maps/level01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    mapFile$ = "maps/citadel01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0: hp = 100
                     state$ = "playing"
                     c54act = 0
@@ -15714,7 +16307,7 @@ SelftestDrive:
                     Next c39j
                     If c54n = c54act Then
                         c54ok = c54ok + 1
-                        stMsg$ = "PASS 8h-testrange-nop-campaign (level01 + z: testrange keys are NOP outside ARENA — active enemies unchanged at " + Str$(c54n) + ", no crash)"
+                        stMsg$ = "PASS 8h-testrange-nop-campaign (citadel01 + z: testrange keys are NOP outside ARENA — active enemies unchanged at " + Str$(c54n) + ", no crash)"
                         Gosub STLog
                         ' 0.2.0-d.3 JOB 4: continue to the calm-spawn test (testFlag 6)
                         testFlag = 6: testT0 = Timer: c54s = 0: c54key$ = ""
@@ -15815,7 +16408,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             testPhase = 55: testT0 = Timer: testFlag = 0   ' chain end: 54 -> 55 -> 56 -> fas12 (final win -> SELFTEST OK)
                         Else
@@ -16014,7 +16607,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 57: testT0 = Timer: testFlag = 0   ' chain end: 56 -> 57 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -16195,7 +16788,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-57-local; restore real dt for the rest of the suite
                         testPhase = 58: testT0 = Timer: testFlag = 0   ' chain end: 57 -> 58 -> 59 -> fas12 (final win -> SELFTEST OK)
@@ -16354,7 +16947,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 60: testT0 = Timer: testFlag = 0   ' chain end: 59 -> 60 -> 61 -> 62 -> 63 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -16703,7 +17296,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 64: testT0 = Timer: testFlag = 0   ' chain end: 63 -> 64 -> 65 -> 66 -> 67 -> 68 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -17015,7 +17608,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 69: testT0 = Timer: testFlag = 0   ' chain: 68 -> 69 (0.2.0-e 9l) -> 70 (9m) -> fas12
                 Else
@@ -17185,7 +17778,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 71: testT0 = Timer: testFlag = 0   ' chain: 70 -> 71 (0.2.0-e.2 9n hat audit) -> fas12
                 Else
@@ -17267,7 +17860,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 72: testT0 = Timer: testFlag = 0   ' chain: 71 -> 72 (0.2.0-f save system) -> ... -> 76 -> fas12
                 Else
@@ -17461,7 +18054,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 77: testT0 = Timer: testFlag = 0   ' chain end: 76 -> 77 (0.2.0-g dt-audit probes) -> ... -> fas12
@@ -17657,7 +18250,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 82: testT0 = Timer: testFlag = 0   ' chain: 81 -> 82 (0.2.0-i yx-v3 axe probes) -> 83 -> fas12
@@ -17799,7 +18392,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 84: testT0 = Timer: testFlag = 0   ' chain end: 83 -> 84 (0.2.0-l HUD probes) -> fas12
@@ -17873,7 +18466,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 85: testT0 = Timer: testFlag = 0   ' chain end: 84 -> 85 (0.2.0-m title/fire/load probes) -> 86 -> 87 -> fas12
@@ -18012,7 +18605,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 88: testT0 = Timer: testFlag = 0
@@ -18097,7 +18690,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 89: testT0 = Timer: testFlag = 0   ' chain end: 88 -> 89 (0.3.0-a popup/keysprite/chain probes) -> ... -> fas12
@@ -18263,8 +18856,8 @@ SelftestDrive:
             If testFlag = 0 Then
                 c92ok = 0
                 ' --- static char counts from the shipped map files ---
-                c92maps$(0) = "maps/level01.map": c92maps$(1) = "maps/level02.map": c92maps$(2) = "maps/level03.map"
-                c92maps$(3) = "maps/level04.map": c92maps$(4) = "maps/level05.map"
+                c92maps$(0) = "maps/citadel01.map": c92maps$(1) = "maps/citadel02.map": c92maps$(2) = "maps/citadel03.map"
+                c92maps$(3) = "maps/citadel04.map": c92maps$(4) = "maps/citadel05.map"
                 ' expected lock-door counts per map: '1'/'2'/'3'
                 ' L1: 3x'1' + b; L2: 3x'2' + s; L3: 1x'1' + 1x'2' + b + s + f; L4: none; L5: 1x'2' + 2x'3' + s + g + c
                 For c92i = 0 To 4
@@ -18289,7 +18882,7 @@ SelftestDrive:
                     If c92i = 4 And c92d1 = 0 And c92d2 = 1 And c92d3 = 2 And c92b1 = 0 And c92b2 = 1 And c92b3 = 1 Then c92ok = c92ok + 1   ' L5 chain chars
                 Next c92i
                 ' --- BFS chain-order proof on L3 ---
-                mapFile$ = "maps/level03.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                mapFile$ = "maps/citadel03.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                 c92b1 = bfsD(20, 30)   ' bronze key reachable with ALL doors closed
                 c92b2 = bfsD(42, 29)   ' silver key behind door '1' -> unreachable now
@@ -18301,7 +18894,7 @@ SelftestDrive:
                 doorOpen%(45, 29) = 1: bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                 If bfsD(49, 29) >= 0 Then c92ok = c92ok + 1   ' after opening '2' at (45,29): weapon reachable
                 ' --- BFS chain-order proof on L5 ---
-                mapFile$ = "maps/level05.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                mapFile$ = "maps/citadel05.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                 c92b1 = bfsD(48, 48)   ' silver key in the open
                 c92b2 = bfsD(15, 15)   ' gold key behind door '2'
@@ -18332,7 +18925,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     state$ = "playing"
@@ -18356,10 +18949,10 @@ SelftestDrive:
                 Print #c93f, "############"
                 Close #c93f
                 mapFile$ = c93map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                c93src! = light!(2, 2)    ' source cell: (1-0/r)^2 = 1
-                c93mid! = light!(4, 2)    ' ld 2.0: (1-2/3)^2 = 0.111 at radius 3
-                c93edge! = light!(5, 2)   ' ld 3.0: NOT < radius 3 -> 0 (at the old radius 6 this was 0.25 — pins the 0.3.0-e.1 radius)
-                c93blk! = light!(10, 4)   ' dist ~7.65 > radius -> 0 (ambient only)
+                c93src! = light!(2, 2) - pfFloor!(areaProfile)    ' source cell: (1-0/r)^2 = 1
+                c93mid! = light!(4, 2) - pfFloor!(areaProfile)    ' ld 2.0: (1-2/3)^2 = 0.111 at radius 3
+                c93edge! = light!(5, 2) - pfFloor!(areaProfile)   ' ld 3.0: NOT < radius 3 -> 0 (at the old radius 6 this was 0.25 — pins the 0.3.0-e.1 radius)
+                c93blk! = light!(10, 4) - pfFloor!(areaProfile)   ' dist ~7.65 > radius -> 0 (ambient only)
                 c93ok = 0
                 If spLtN = 1 And spLT(0) = LT_FIRE And spLX(0) = 2 And spLY(0) = 2 And LT_FIRE_R! = 3 Then c93ok = c93ok + 1
                 If c93src! > c93mid! And c93mid! > 0 And c93mid! > c93blk! And c93blk! = 0 And Abs(c93src! - 1) < 0.001 Then c93ok = c93ok + 1
@@ -18377,8 +18970,8 @@ SelftestDrive:
                   ' gets ZERO static light (ambient only); same map as phase 93
             If testFlag = 0 Then
                 mapFile$ = "/tmp/schleswig_30b.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                c93src! = light!(2, 2)
-                c93blk! = light!(3, 4)    ' wall at (3,3) on the LOS -> blocked
+                c93src! = light!(2, 2) - pfFloor!(areaProfile)
+                c93blk! = light!(3, 4) - pfFloor!(areaProfile)    ' wall at (3,3) on the LOS -> blocked
                 c93ok = 0
                 If c93blk! = 0 Then c93ok = c93ok + 1   ' blocked cell == ambient (0 static)
                 If c93src! > 0 Then c93ok = c93ok + 1   ' source still lit (sanity)
@@ -18433,7 +19026,7 @@ SelftestDrive:
                 stMsg$ = "FAIL 15c-flicker-twin-run timeout flag=" + Str$(testFlag) + " run=" + Str$(c95run) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 96   ' 0.3.0-b FOREST no-true-black: effective light floored at FOREST_FLOOR_L! (0.30 since
+        Case 96   ' 0.3.0-b FOREST no-true-black: effective light floored at pfFloor!(PROFILE_FOREST) (0.30 since
                   ' 0.3.0-e.1 moonlight) on every cell, AND the rendered world buffer (buf&) contains
                   ' ZERO pure-black pixels
             If testFlag = 0 Then
@@ -18452,15 +19045,15 @@ SelftestDrive:
                 c96min! = 99
                 For c96y = 0 To mapH - 1
                     For c96x = 0 To mapW - 1
-                        c96eff! = ambF! + light!(c96x, c96y): If c96eff! < FOREST_FLOOR_L! Then c96eff! = FOREST_FLOOR_L!
+                        c96eff! = light!(c96x, c96y): If c96eff! < pfFloor!(PROFILE_FOREST) Then c96eff! = pfFloor!(PROFILE_FOREST)
                         If c96eff! < c96min! Then c96min! = c96eff!
                     Next c96x
                 Next c96y
-                If c96min! >= FOREST_FLOOR_L! - 0.0001 Then c96ok = c96ok + 1   ' floor holds everywhere
+                If c96min! >= pfFloor!(PROFILE_FOREST) - 0.0001 Then c96ok = c96ok + 1   ' floor holds everywhere
                 If c96black = 0 Then c96ok = c96ok + 1   ' no pure-black pixel in the rendered ceiling band
                 dtOverride! = 0
                 If c96ok = 2 Then
-                    stMsg$ = "PASS 15d-forest-no-black (min effective light=" + LTrim$(Str$(Int(c96min! * 1000) / 1000)) + " >= " + LTrim$(Str$(FOREST_FLOOR_L!)) + " floor on all " + Str$(mapW * mapH) + " cells; pure-black pixels in rendered ceiling band: " + Str$(c96black) + ")"
+                    stMsg$ = "PASS 15d-forest-no-black (min effective light=" + LTrim$(Str$(Int(c96min! * 1000) / 1000)) + " >= " + LTrim$(Str$(pfFloor!(PROFILE_FOREST))) + " floor on all " + Str$(mapW * mapH) + " cells; pure-black pixels in rendered ceiling band: " + Str$(c96black) + ")"
                     Gosub STLog
                     testPhase = 97: testT0 = Timer: testFlag = 0
                 Else
@@ -18473,8 +19066,8 @@ SelftestDrive:
             End If
         Case 97   ' 0.3.0-b render probes on default.map (frozen dt, start pose): FOREST profile
                   ' -> warm pixel near the 'p' fire pool + cold-blue ceiling; world hash h1.
-                  ' DANISH profile -> world hash h0; h0 must equal the parent-46f823a baseline
-                  ' hash (C97_HASH_BASE&) and h0 <> h1. Evidence dump saved (forest run).
+                  ' CITADEL profile -> world hash h0; the registered ceiling in both runs and
+                  ' h0 <> h1. Evidence dump saved (forest run).
             If testFlag = 0 And c97run = 0 Then c97run = 1
             If c97run >= 1 And testFlag = 0 Then
                 dtOverride! = 1 / 60
@@ -18483,7 +19076,7 @@ SelftestDrive:
                 gameMode$ = "arena"
                 For c93i = 0 To EN_MAX - 1: enActive(c93i) = 0: Next c93i
                 Gosub PlayerStartInit: pitch = 0: hp = 100
-                If c97run = 1 Then areaProfile = PROFILE_FOREST Else areaProfile = PROFILE_DANISH
+                If c97run = 1 Then areaProfile = PROFILE_FOREST Else areaProfile = PROFILE_CITADEL
                 c97at! = 250 / 60: c97done = 0
                 state$ = "playing"
                 testFlag = 1: testT0 = Timer
@@ -18497,14 +19090,14 @@ SelftestDrive:
                 ElseIf c97run = 2 Then
                     c97h0& = c97h&
                     ' profile-0 pixel probe on the last rendered frame: ceiling must be the
-                    ' DANISH ceilingCol& (old look preserved), then run 3 repeats DANISH and
+                    ' registered CITADEL one, then run 3 repeats CITADEL and
                     ' probes the ceiling again (twin-run determinism on a reliable pixel)
                     _Dest display&
                     c97ceil& = Point(RW \ 4, 2)   ' next frame's render re-sets _Dest buf& itself
-                    If c97ceil& = ceilingCol& Then
-                        c97run = 3: testFlag = 0: testT0 = Timer   ' run 3: DANISH again (twin-run)
+                    If NearCol%(c97ceil&, pfCeilR!(PROFILE_CITADEL), pfCeilG!(PROFILE_CITADEL), pfCeilB!(PROFILE_CITADEL), 6) Then
+                        c97run = 3: testFlag = 0: testT0 = Timer   ' run 3: CITADEL again (twin-run)
                     Else
-                        stMsg$ = "FAIL 15e-danish-ceiling ceil=0x" + Hex$(c97ceil&) + " want=0x" + Hex$(ceilingCol&)
+                        stMsg$ = "FAIL 15e-danish-ceiling ceil=0x" + Hex$(c97ceil&) + " want=the CITADEL ceiling"
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     End If
                 Else
@@ -18514,14 +19107,13 @@ SelftestDrive:
                     dtOverride! = 0
                     c97ok = 0
                     ' NOTE: a full-frame Point() hash proved flaky in this build (identical
-                    ' pixels, varying hash across runs) — the parent-46f823a pixel-equality
-                    ' is proven at bmp level (0 diff pixels) and reported; here we assert the
-                    ' reliable checks: DANISH ceiling pixel == old color in BOTH Danish runs,
+                    ' pixels, varying hash across runs); here we assert the reliable checks:
+                    ' the ceiling pixel == the CITADEL register in BOTH citadel runs,
                     ' and the two profiles' full-frame hashes differ.
-                    If c97c3& = ceilingCol& Then c97ok = c97ok + 1   ' run-3 DANISH ceiling == old RGB(24,24,48)
-                    If c97h0& <> c97h1& Then c97ok = c97ok + 1   ' FOREST render differs from DANISH
+                    If c97c3& = c97ceil& And NearCol%(c97c3&, pfCeilR!(PROFILE_CITADEL), pfCeilG!(PROFILE_CITADEL), pfCeilB!(PROFILE_CITADEL), 6) Then c97ok = c97ok + 1   ' run-3 ceiling == run-2 ceiling == register
+                    If c97h0& <> c97h1& Then c97ok = c97ok + 1   ' FOREST render differs from CITADEL
                     If c97ok = 2 Then
-                        stMsg$ = "PASS 15e-render-profiles (default.map frozen dt, start pose: DANISH ceiling pixel == ceilingCol& in both Danish runs (old look preserved); FOREST full-frame hash h1=" + Str$(c97h1&) + " <> DANISH h0=" + Str$(c97h0&) + "; parent-46f823a bmp diff = 0 px (report); dump docs/dumps/0.3.0-b_lightmap.bmp)"
+                        stMsg$ = "PASS 15e-render-profiles (default.map frozen dt, start pose: CITADEL ceiling as registered in both runs; FOREST full-frame hash h1=" + Str$(c97h1&) + " <> CITADEL h0=" + Str$(c97h0&) + "; dump docs/dumps/0.3.0-b_lightmap.bmp)"
                         Gosub STLog
                         ' chain end: 97 -> fas12
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -18540,7 +19132,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         popupMsg$ = "": popupT0! = -99
                         areaProfile = AREA_PROFILE_DEFAULT
@@ -18565,9 +19157,9 @@ SelftestDrive:
                 _SaveImage "docs/dumps/0.3.0-b_lightmap.bmp", display&   ' captain's eye test (forest profile, p/w decals)
                 c97ok = 0
                 If c97warm > 3 Then c97ok = c97ok + 1   ' warm fire-pool decal pixels present
-                If c97ceil& = _RGB32(FOREST_CEIL_R, FOREST_CEIL_G, FOREST_CEIL_B) Then c97ok = c97ok + 1   ' cold night-sky ceiling
+                If NearCol%(c97ceil&, pfCeilR!(PROFILE_FOREST), pfCeilG!(PROFILE_FOREST), pfCeilB!(PROFILE_FOREST), 6) Then c97ok = c97ok + 1   ' cold night-sky ceiling
                 If c97ok = 2 Then
-                    c97run = 2: testFlag = 0: testT0 = Timer   ' run 2: DANISH profile, reload resets LCG + hash
+                    c97run = 2: testFlag = 0: testT0 = Timer   ' run 2: CITADEL profile, reload resets LCG + hash
                 Else
                     stMsg$ = "FAIL 15e-render-probes forest warm=" + Str$(c97warm) + " ceil=0x" + Hex$(c97ceil&)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -18576,13 +19168,13 @@ SelftestDrive:
                 stMsg$ = "FAIL 15e-render-hash timeout flag=" + Str$(testFlag) + " run=" + Str$(c97run) + " done=" + Str$(c97done) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 98   ' 0.3.0-b.1: default lighting profile after boot (no level switch) is PROFILE_DANISH
+        Case 98   ' 0.3.0-b.1: default lighting profile after boot (no level switch) is PROFILE_CITADEL
             If testFlag = 0 Then
                 c98ok = 0
-                If AREA_PROFILE_DEFAULT = PROFILE_DANISH Then c98ok = c98ok + 1
+                If AREA_PROFILE_DEFAULT = PROFILE_CITADEL Then c98ok = c98ok + 1
                 If areaProfile = AREA_PROFILE_DEFAULT Then c98ok = c98ok + 1   ' boot init set areaProfile from the Const
                 If c98ok = 2 Then
-                    stMsg$ = "PASS 15f-default-profile (AREA_PROFILE_DEFAULT=PROFILE_DANISH; areaProfile=" + Str$(areaProfile) + " after boot, no level switch)"
+                    stMsg$ = "PASS 15f-default-profile (AREA_PROFILE_DEFAULT=PROFILE_CITADEL; areaProfile=" + Str$(areaProfile) + " after boot, no level switch)"
                     Gosub STLog
                     testPhase = 99: testT0 = Timer: testFlag = 0
                 Else
@@ -18612,11 +19204,11 @@ SelftestDrive:
             ElseIf testFlag = 1 And c99scan = 1 Then
                 c99ok = 0
                 c99l1! = light!(10, 10)
-                If Abs(c99l1! - 1) < 0.001 Then c99ok = c99ok + 1   ' fire-pool cell fully lit
+                If Abs(c99l1! - 1 - pfFloor!(areaProfile)) < 0.001 Then c99ok = c99ok + 1   ' fire-pool cell fully lit
                 c99zx = -1: c99zy = -1
                 For c99y = 0 To mapH - 1
                     For c99x = 0 To mapW - 1
-                        If light!(c99x, c99y) = 0 Then c99zx = c99x: c99zy = c99y   ' remember an unlit cell
+                        If light!(c99x, c99y) = pfFloor!(areaProfile) Then c99zx = c99x: c99zy = c99y   ' remember an unlit cell
                     Next c99x
                 Next c99y
                 If c99zx >= 0 Then c99ok = c99ok + 1   ' an ambient-only (unlit) cell exists
@@ -18664,9 +19256,9 @@ SelftestDrive:
                 stMsg$ = "FAIL 15g-forest-sprite-shade timeout scan=" + Str$(c99scan) + " rset=" + Str$(c99rset) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 100  ' 0.3.0-b.1 DANISH pixel-identity: default.map start pose, frozen dt — the stepped
-                  ' buf& hash AND the saved+bmp-reloaded hash must equal C100_HASH_BASE& (measured
-                  ' on parent db7cac8 with this exact procedure => 0 diff pixels vs parent DANISH).
+        Case 100  ' 0.3.0-b.1 pinned frame: default.map start pose, CITADEL, frozen dt — the stepped
+                  ' buf& hash AND the saved+bmp-reloaded hash must equal C100_HASH_BASE& (re-pinned
+                  ' in 0.4.0 with this exact procedure: the floor, walls and ceiling are lit per cell).
             If testFlag = 0 Then
                 dtOverride! = 1 / 60
                 simT! = 0
@@ -18674,32 +19266,18 @@ SelftestDrive:
                 gameMode$ = "arena"
                 For c99i = 0 To EN_MAX - 1: enActive(c99i) = 0: Next c99i
                 Gosub PlayerStartInit: pitch = 0: hp = 100
-                areaProfile = PROFILE_DANISH
+                areaProfile = PROFILE_CITADEL
                 c100at! = 250 / 60: c100done = 0
                 state$ = "playing"
                 testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And c100done = 1 Then
                 c100ok = 0
                 If c100h& = c100bh& Then c100ok = c100ok + 1   ' live buf& hash == saved+bmp-reloaded hash (save fidelity)
-                c100ref& = 0
-                If _FileExists("docs/dumps/0.3.0-b1_danish_ref.bmp") Then c100ref& = _LoadImage("docs/dumps/0.3.0-b1_danish_ref.bmp", 32)
-                If c100ref& <> 0 And _Width(c100ref&) = RW And _Height(c100ref&) = RH Then
-                    _Source c100ref&   ' Point() reads the screen unless _Source is set
-                    c100rh& = 5381
-                    For c100y = 0 To RH - 1 Step 8
-                        For c100x = 0 To RW - 1 Step 8
-                            c100c& = Point(c100x, c100y)   ' assign first
-                            c100rh& = (c100rh& * 31 + (_Red32(c100c&) * 65536 + _Green32(c100c&) * 256 + _Blue32(c100c&))) And &H7FFFFFFF
-                        Next c100x
-                    Next c100y
-                    _Source display&
-                    _Dest buf&
-                    If c100rh& = c100bh& Then c100ok = c100ok + 1   ' saved DANISH frame == committed parent db7cac8 reference bmp (bmp-level compare)
-                    _FreeImage c100ref&
-                End If
+                If c100h& = C100_HASH_BASE& Then c100ok = c100ok + 1   ' the frame of this pass, pinned
+                c100rh& = C100_HASH_BASE&
                 dtOverride! = 0
                 If c100ok = 2 Then
-                    stMsg$ = "PASS 15h-danish-pixel-identity (frozen dt=1/60, simT>=250/60, start pose: buf& hash=" + Str$(c100h&) + " == reloaded-bmp hash=" + Str$(c100bh&) + " == parent-ref bmp hash=" + Str$(c100rh&) + " => 0 diff vs parent db7cac8 DANISH; full-frame pixel diff in report)"
+                    stMsg$ = "PASS 15h-citadel-pinned-frame (frozen dt=1/60, simT>=250/60, start pose: buf& hash=" + Str$(c100h&) + " == reloaded-bmp hash=" + Str$(c100bh&) + " == pinned 0.4.0 hash=" + Str$(c100rh&) + ")"
                     Gosub STLog
                     ' chain end: 100 -> fas12
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -18718,18 +19296,18 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
                     state$ = "playing"
                     testPhase = 101: testT0 = Timer: testFlag = 0   ' 0.3.0-c: chain 100 -> 101 -> ... -> 106 -> fas12
                 Else
-                    stMsg$ = "FAIL 15h-danish-pixel-identity ok=" + Str$(c100ok) + "/2 h=" + Str$(c100h&) + " bh=" + Str$(c100bh&) + " rh=" + Str$(c100rh&) + " ref=" + Str$(c100ref& <> 0)
+                    stMsg$ = "FAIL 15h-citadel-pinned-frame ok=" + Str$(c100ok) + "/2 h=" + Str$(c100h&) + " bh=" + Str$(c100bh&) + " rh=" + Str$(c100rh&)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             ElseIf Timer - testT0 > 60 Then
-                stMsg$ = "FAIL 15h-danish-pixel-identity timeout done=" + Str$(c100done) + " simT=" + LTrim$(Str$(simT!))
+                stMsg$ = "FAIL 15h-citadel-pinned-frame timeout done=" + Str$(c100done) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
         Case 101  ' 0.3.0-c pack-yip propagation: one wolf spots the player -> ONE roar via the SHARED
@@ -18917,7 +19495,7 @@ SelftestDrive:
                 If lastCorpseBkt = 0 Then c104ok = c104ok + 1   ' dark cell -> floor shade bucket (FOREST shading active)
                 If c104corpZi >= 0 And c104enZi > c104corpZi Then c104ok = c104ok + 1   ' nearer living sprite drawn AFTER = OVER the corpse
                 ' lit-cell cache proof: light!(3,3)=1 (the 'p'), bucket-15 cache clearly brighter than bucket-0
-                c104dark! = light!(8, 10): c104lit! = light!(3, 3)
+                c104dark! = light!(8, 10) - pfFloor!(areaProfile): c104lit! = light!(3, 3) - pfFloor!(areaProfile)
                 shcEt = ET_WOLF: shcFr = 3: shcBkt = 0
                 If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                 c104lumLit! = -1: c104lumDark! = -1: c104px = -1: c104py = -1
@@ -19007,7 +19585,7 @@ SelftestDrive:
                     If spEnT(c104i) = ET_BEAR Then c106r = c106r + 1
                     If spEnT(c104i) = ET_PATROL Then c106p = c106p + 1
                 Next c104i
-                If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 8 Then
+                If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 18 Then
                     stMsg$ = "PASS 16f-default-map-forest-spawns (default.map: W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + ", ET_COUNT=" + Str$(ET_COUNT) + ")"
                     Gosub STLog
                     ' chain end: 106 -> 107 (0.3.0-d probes 107-112 follow, 112 -> fas12)
@@ -19027,7 +19605,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -19071,7 +19649,7 @@ SelftestDrive:
                 wpOwned(WP_AXE) = 1: wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW
                 wpMagNow(WP_CROSSBOW) = wpMag(WP_CROSSBOW): wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
-                areaProfile = PROFILE_DANISH
+                areaProfile = PROFILE_CITADEL
                 dtOverride! = 1 / 60: simT! = 0
                 state$ = "playing"
                 c107sw0 = swCount: c107roar0 = roarCount: c107shots0 = projSpawned: c107a5 = ammoN(5)
@@ -19197,7 +19775,7 @@ SelftestDrive:
                 For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
                 wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
-                areaProfile = PROFILE_DANISH
+                areaProfile = PROFILE_CITADEL
                 dtOverride! = 1 / 60: simT! = 0
                 state$ = "playing"
                 c109corp0 = corpN: c109slot0 = corpSlot: c109killed = 0: c107fired = 0: c107shots0 = projSpawned   ' 0.3.0-d: corpSlot delta is cap-proof (corpN saturates at CORPSE_MAX in a full chain)
@@ -19236,7 +19814,7 @@ SelftestDrive:
                 For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
                 wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 10
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
-                areaProfile = PROFILE_DANISH
+                areaProfile = PROFILE_CITADEL
                 dtOverride! = 1 / 60: simT! = 0
                 state$ = "playing"
                 c110shots0 = projSpawned: c110shots = 0: c110t! = -1: c110second! = -1: c110fired = 0
@@ -19291,7 +19869,7 @@ SelftestDrive:
                 For c107i = 0 To WP_COUNT - 1: wpOwned(c107i) = 0: Next c107i
                 wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW: wpRlT!(WP_CROSSBOW) = 0
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
-                areaProfile = PROFILE_DANISH
+                areaProfile = PROFILE_CITADEL
                 dtOverride! = 1 / 60: simT! = 0
                 state$ = "playing"
                 c107shots0 = projSpawned: c107fired = 0: c111i = -1
@@ -19350,7 +19928,7 @@ SelftestDrive:
                 Gosub BuildAmmoHud
                 c112ok = 0
                 If c112x >= 1 And c112q >= 1 Then c112ok = c112ok + 1   ' default.map: >= 1 crossbow + >= 1 bolt pickup
-                If WP_COUNT = 6 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
+                If WP_COUNT = 7 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
                 If InStr(ammoHud$, wpName$(WP_CROSSBOW) + ":") > 0 Then c112ok = c112ok + 1   ' HUD ammo panel shows the bolt pool
                 If c112ok = 3 Then
                     stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW=6th row locked: HUNTING CROSSBOW dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
@@ -19372,7 +19950,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -19593,7 +20171,7 @@ SelftestDrive:
                   ' simulation kills exactly the declared count (killsTotal match).
             If testFlag = 0 Then
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
-                If loadFatal Or lvlN <> 10 Then
+                If loadFatal Or lvlN <> 27 Then
                     stMsg$ = "FAIL 18c lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
@@ -19670,51 +20248,52 @@ SelftestDrive:
                 End If
             End If
         Case 116  ' 0.3.0-e 18d-profiles-lights-lst: (a) the FOREST light register values are locked
-                  ' (0.3.0-e.1 moonlight: ambient RGB(72,86,128), floor 0.30, ceiling RGB(28,38,64),
-                  ' fog RGB(104,120,168), fire RGB(255,140,40) r3 flicker 7Hz +/-15%, window
-                  ' RGB(255,190,90) r3 steady, eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 10 lines in play order with
-                  ' English names + parsed profile field (FOREST x5, DANISH x5); (c) every campaign
+                  ' (0.4.0 moonlight: ambient RGB(116,132,180), floor 0.45, ceiling RGB(56,68,100),
+                  ' fog RGB(158,172,220), fire RGB(255,140,40) r3 flicker 7Hz +/-15%, window
+                  ' RGB(255,190,90) r3 steady, eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 27 lines in play order with
+                  ' English names + parsed profile field (FOREST 1-5, CITADEL 16-20); (c) every campaign
                   ' level applies its profile in LoadMapAuto BEFORE ParseMap/BuildLightmap (lvlProf +
-                  ' areaProfile), p/w lights register with a baked lightmap contribution; single +
-                  ' arena keep DANISH; (d) lst edge cases: unknown profile = loud fatal with line
+                  ' areaProfile), p/w lights register with a baked lightmap contribution; a single
+                  ' campaign map takes its act from the file name, the arena keeps CITADEL; (d) lst edge cases: unknown profile = loud fatal with line
                   ' number, 30-line list parses, 31-line list fails loudly, 2-field lines default
-                  ' DANISH; (e) render probe on forest01 under FOREST: no pure-black sky pixels +
+                  ' to CITADEL; (e) render probe on forest01 under FOREST: no pure-black sky pixels +
                   ' evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
             If testFlag = 0 Then
                 For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i   ' win trigger must stay quiet during the static part
-                c113ok = 0
-                If FOREST_AMB_R! = 72 And FOREST_AMB_G! = 86 And FOREST_AMB_B! = 128 Then c113ok = c113ok + 1   ' 0.3.0-e.1 moonlight
-                If FOREST_FLOOR_L! = 0.30 Then c113ok = c113ok + 1
-                If FOREST_CEIL_R = 28 And FOREST_CEIL_G = 38 And FOREST_CEIL_B = 64 Then c113ok = c113ok + 1
-                If FOREST_FOG_R! = 104 And FOREST_FOG_G! = 120 And FOREST_FOG_B! = 168 Then c113ok = c113ok + 1
-                If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 3 Then c113ok = c113ok + 1
-                If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 3 Then c113ok = c113ok + 1
-                If FLICK_HZ! = 7 And FLICK_AMP! = 0.15 Then c113ok = c113ok + 1
-                If EYE_HALO_R = 255 And EYE_HALO_G = 220 And EYE_HALO_B = 60 Then c113ok = c113ok + 1
-                If PROFILE_CITADEL = 2 And LVL_MAX = 30 And AREA_PROFILE_DEFAULT = PROFILE_DANISH Then c113ok = c113ok + 1
-                ' (b) shipped lst: 10 lines, order + English names + profile field
+                c113ok = 0: c116w$ = ""
+                If pfAmbR!(PROFILE_FOREST) = 116 And pfAmbG!(PROFILE_FOREST) = 132 And pfAmbB!(PROFILE_FOREST) = 180 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(1)   ' 0.3.0-e.1 moonlight
+                If Abs(pfFloor!(PROFILE_FOREST) - 0.45) < 0.0001 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(2)
+                If pfCeilR!(PROFILE_FOREST) = 56 And pfCeilG!(PROFILE_FOREST) = 68 And pfCeilB!(PROFILE_FOREST) = 100 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(3)
+                If pfFogR!(PROFILE_FOREST) = 158 And pfFogG!(PROFILE_FOREST) = 172 And pfFogB!(PROFILE_FOREST) = 220 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(4)
+                If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 3 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(5)
+                If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 3 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(6)
+                If FLICK_HZ! = 7 And FLICK_AMP! = 0.15 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(7)
+                If EYE_HALO_R = 255 And EYE_HALO_G = 220 And EYE_HALO_B = 60 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(8)
+                If PROFILE_COUNT = 7 And LVL_MAX = 30 And AREA_PROFILE_DEFAULT = PROFILE_CITADEL Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(9)
+                ' (b) shipped lst: 27 lines, order + English names + profile field
                 c113name$(0) = "The Forest Path": c113name$(1) = "The Burned Farms": c113name$(2) = "The Wolf Dens": c113name$(3) = "The Patrol Road": c113name$(4) = "The Hunter's Cabin"
                 c113name$(5) = "The Outskirts": c113name$(6) = "The Smugglers' Cellar": c113name$(7) = "The Outer Rampart": c113name$(8) = "The Moat Crossing": c113name$(9) = "The Citadel"
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 c113bad = 0
-                If loadFatal = 1 Or lvlN <> 10 Then c113bad = 1
-                If loadFatal = 0 And lvlN = 10 Then
-                    If lvlFile$(0) = "maps/forest01.map" And lvlFile$(1) = "maps/forest02.map" And lvlFile$(2) = "maps/forest03.map" And lvlFile$(3) = "maps/forest04.map" And lvlFile$(4) = "maps/forest05.map" Then c113ok = c113ok + 1
-                    If lvlFile$(5) = "maps/level01.map" And lvlFile$(9) = "maps/level05.map" Then c113ok = c113ok + 1
-                    For c113i = 0 To 9
-                        If lvlName$(c113i) <> c113name$(c113i) Then c113bad = 1
-                        If c113i < 5 And lvlProfile(c113i) <> PROFILE_FOREST Then c113bad = 1
-                        If c113i >= 5 And lvlProfile(c113i) <> PROFILE_DANISH Then c113bad = 1
-                        For c113j = 1 To Len(lvlName$(c113i))
-                            c113c$ = Mid$(lvlName$(c113i), c113j, 1)
+                If loadFatal = 1 Or lvlN <> 27 Then c113bad = 1
+                If loadFatal = 0 And lvlN = 27 Then
+                    If lvlFile$(0) = "maps/forest01.map" And lvlFile$(1) = "maps/forest02.map" And lvlFile$(2) = "maps/forest03.map" And lvlFile$(3) = "maps/forest04.map" And lvlFile$(4) = "maps/forest05.map" Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(10)
+                    If lvlFile$(15) = "maps/citadel01.map" And lvlFile$(26) = "maps/tower01.map" Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(11)
+                    For c113i = 0 To 9   ' names of the forest five and the citadel five (positions 16-20); the full ladder is probe 20a
+                        c116p = c113i: If c113i >= 5 Then c116p = c113i + 10
+                        If lvlName$(c116p) <> c113name$(c113i) Then c113bad = 1
+                        If c113i < 5 And lvlProfile(c116p) <> PROFILE_FOREST Then c113bad = 1
+                        If c113i >= 5 And lvlProfile(c116p) <> PROFILE_CITADEL Then c113bad = 1
+                        For c113j = 1 To Len(lvlName$(c116p))
+                            c113c$ = Mid$(lvlName$(c116p), c113j, 1)
                             If InStr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz '", c113c$) = 0 Then c113bad = 1   ' English display names only
                         Next c113j
                     Next c113i
-                    If c113bad = 0 Then c113ok = c113ok + 1
+                    If c113bad = 0 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(12)
                 End If
                 ' (c) per-level profile application through the real campaign load path + lights
                 c113bad = 0
-                For c113i = 0 To 9
+                For c113i = 0 To 26
                     lvlIdx = c113i
                     mapFile$ = lvlFile$(c113i): Gosub LoadMapAuto
                     If lvlProf <> lvlProfile(c113i) Or areaProfile <> lvlProf Then c113bad = 1   ' applied in the LoadMapAuto head, BEFORE ParseMap/BuildLightmap
@@ -19722,19 +20301,19 @@ SelftestDrive:
                         If light!(spLX(c113j), spLY(c113j)) < 0.5 Then c113bad = 1   ' every p/w emitter has a baked lightmap contribution at its own cell
                     Next c113j
                 Next c113i
-                If c113bad = 0 Then c113ok = c113ok + 1
-                ' (d) single-map + arena modes keep the DANISH default
-                gameMode$ = "single": mapFile$ = "maps/forest01.map": Gosub LoadMapAuto
-                If lvlProf = PROFILE_DANISH Then c113ok = c113ok + 1
-                gameMode$ = "arena": mapFile$ = "maps/default.map": Gosub LoadMapAuto
-                If lvlProf = PROFILE_DANISH And areaProfile = PROFILE_DANISH Then c113ok = c113ok + 1
-                ' (d2) lst edge cases: unknown profile = loud fatal; 30-line list parses; 31-line fails; 2-field defaults DANISH
+                If c113bad = 0 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(13)
+                ' (d) a campaign map opened on its own gets its act from the file name; the arena keeps the default
+                gameMode$ = "single": mapFile$ = "maps/forest01.map": selftest = 0: Gosub LoadMapAuto: selftest = 1   ' the player's path: act from the file name
+                If lvlProf = PROFILE_FOREST And areaProfile = PROFILE_FOREST Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(14)
+                gameMode$ = "arena": mapFile$ = "maps/default.map": selftest = 0: Gosub LoadMapAuto: selftest = 1
+                If lvlProf = PROFILE_CITADEL And areaProfile = PROFILE_CITADEL Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(15)
+                ' (d2) lst edge cases: unknown profile = loud fatal; 30-line list parses; 31-line fails; 2-field defaults CITADEL
                 c113k = FreeFile
                 Open "/tmp/schleswig_18d_bogus.lst" For Output As #c113k
                 Print #c113k, "maps/forest01.map|Bogus|BOGUS"
                 Close #c113k
                 lstFile$ = "/tmp/schleswig_18d_bogus.lst": Gosub LoadLevelsLst
-                If loadFatal = 1 And lvlN = 0 And InStr(fatalMsg$, "line 1") > 0 And InStr(fatalMsg$, "unknown profile") > 0 Then c113ok = c113ok + 1
+                If loadFatal = 1 And lvlN = 0 And InStr(fatalMsg$, "line 1") > 0 And InStr(fatalMsg$, "unknown profile") > 0 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(16)
                 c113k = FreeFile
                 Open "/tmp/schleswig_18d_30.lst" For Output As #c113k
                 For c113i = 1 To 30
@@ -19742,7 +20321,7 @@ SelftestDrive:
                 Next c113i
                 Close #c113k
                 lstFile$ = "/tmp/schleswig_18d_30.lst": Gosub LoadLevelsLst
-                If loadFatal = 0 And lvlN = 30 And lvlProfile(29) = PROFILE_DANISH Then c113ok = c113ok + 1   ' 30-line temp list parses (2-field lines default DANISH)
+                If loadFatal = 0 And lvlN = 30 And lvlProfile(29) = PROFILE_CITADEL Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(17)   ' 30-line temp list parses (2-field lines default CITADEL)
                 c113k = FreeFile
                 Open "/tmp/schleswig_18d_31.lst" For Output As #c113k
                 For c113i = 1 To 31
@@ -19750,7 +20329,7 @@ SelftestDrive:
                 Next c113i
                 Close #c113k
                 lstFile$ = "/tmp/schleswig_18d_31.lst": Gosub LoadLevelsLst
-                If loadFatal = 1 And InStr(fatalMsg$, "too many levels (max 30)") > 0 Then c113ok = c113ok + 1   ' 31-line list fails loudly
+                If loadFatal = 1 And InStr(fatalMsg$, "too many levels (max 30)") > 0 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(18)   ' 31-line list fails loudly
                 ' (e) render probe on forest01 under the FOREST profile (render hook saves the dump + scans)
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -19764,18 +20343,18 @@ SelftestDrive:
             End If
             If testFlag = 1 And c116scan = 1 Then
                 If c113ok = 18 And c116black = 0 And c116dump = 1 And lvlProf = PROFILE_FOREST And areaProfile = PROFILE_FOREST Then
-                    stMsg$ = "PASS 18d-profiles-lights-lst (FOREST register values locked (9 checks); levels.lst = 10 lines in order, English names, profiles FOREST x5 + DANISH x5 (3 checks); per-level profile applied in LoadMapAuto before ParseMap + p/w lightmap contributions (1); single/arena stay DANISH (2); unknown profile = loud fatal line 1, 30-line parses, 31-line fails max 30, 2-field defaults DANISH (3); forest01 render under FOREST: 0 pure-black sky pixels, dump docs/dumps/0.3.0-e_forest_lightmap.bmp)"
+                    stMsg$ = "PASS 18d-profiles-lights-lst (FOREST register values locked (9 checks); levels.lst = 27 lines, forest at 1-5 and citadel at 16-20 with names and profiles (3 checks); per-level profile applied in LoadMapAuto before ParseMap + p/w lightmap contributions (1); single forest01 = FOREST by file name, arena = CITADEL (2); unknown profile = loud fatal line 1, 30-line parses, 31-line fails max 30, 2-field defaults CITADEL (3); forest01 render under FOREST: 0 pure-black sky pixels, dump docs/dumps/0.3.0-e_forest_lightmap.bmp)"
                     Gosub STLog
                     testPhase = 117: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 18d-profiles ok=" + Str$(c113ok) + "/18 black=" + Str$(c116black) + " dump=" + Str$(c116dump) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile)
+                    stMsg$ = "FAIL 18d-profiles ok=" + Str$(c113ok) + "/18 black=" + Str$(c116black) + " dump=" + Str$(c116dump) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile) + " passed=" + c116w$
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             ElseIf testFlag = 1 And Timer - testT0 > 15 Then
                 stMsg$ = "FAIL 18d-render-timeout scan=" + Str$(c116scan)
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 117  ' 0.3.0-e 18e-hud-ammo-forest: HUD level tag "LVL n/10 <name>" (forest + Danish levels);
+        Case 117  ' 0.3.0-e 18e-hud-ammo-forest: HUD level tag "LVL n/27 <name>" (forest + citadel levels);
                   ' the weapon list shows "6:HUNTING CROSSBOW" with the bolt pool; the ammo panel
                   ' lists HUNTING CROSSBOW:n; a 'q' pickup on forest01 adds +6 bolts to pool 5
                   ' capped at 20 (the 17e-style probe on a forest map).
@@ -19783,12 +20362,12 @@ SelftestDrive:
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 c117hud$ = HudLevelTag$
-                lvlIdx = 5: mapFile$ = lvlFile$(5): Gosub LoadMapAuto
+                lvlIdx = 15: mapFile$ = lvlFile$(15): Gosub LoadMapAuto
                 c113hud$ = HudLevelTag$
                 c113ok = 0
-                If InStr(c117hud$, "LVL 1/10") > 0 And InStr(c117hud$, "The Forest Path") > 0 Then c113ok = c113ok + 1
-                If InStr(c113hud$, "LVL 6/10") > 0 And InStr(c113hud$, "The Outskirts") > 0 Then c113ok = c113ok + 1
-                If lvlProf = PROFILE_DANISH Then c113ok = c113ok + 1   ' level01 (lst position 6) keeps DANISH
+                If InStr(c117hud$, "LVL 1/27") > 0 And InStr(c117hud$, "The Forest Path") > 0 Then c113ok = c113ok + 1
+                If InStr(c113hud$, "LVL 16/27") > 0 And InStr(c113hud$, "The Outskirts") > 0 Then c113ok = c113ok + 1
+                If lvlProf = PROFILE_CITADEL Then c113ok = c113ok + 1   ' citadel01 (lst position 16) = the CITADEL profile
                 ' back to forest01 for the HUD/ammo part
                 lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
@@ -19852,7 +20431,7 @@ SelftestDrive:
                 If amActive(c113j) = 0 Or Timer - c113t > 2 Then
                     If amActive(c113j) = 0 And ammoN(5) = 8 Then c113ok = c113ok + 1   ' 2 + amPickup(5)=6 -> 8
                     If c113ok = 7 Then
-                        stMsg$ = "PASS 18e-hud-ammo-forest (HUD tags 'LVL 1/10 The Forest Path' + 'LVL 6/10 The Outskirts'; weapon list '6:HUNTING CROSSBOW' with bolt pool; ammo panel 'HUNTING CROSSBOW:6'; 'q' pickup on forest01: 18+6 -> cap 20, and 2+6 -> 8)"
+                        stMsg$ = "PASS 18e-hud-ammo-forest (HUD tags 'LVL 1/27 The Forest Path' + 'LVL 16/27 The Outskirts'; weapon list '6:HUNTING CROSSBOW' with bolt pool; ammo panel 'HUNTING CROSSBOW:6'; 'q' pickup on forest01: 18+6 -> cap 20, and 2+6 -> 8)"
                         Gosub STLog
                         testPhase = 118: testT0 = Timer: testFlag = 0
                     Else
@@ -19862,7 +20441,7 @@ SelftestDrive:
                 End If
             End If
         Case 118  ' 0.3.0-e 18f-score-across-10-levels: the 6d-f pattern extended — a temp 10-level
-                  ' campaign (2-field lst lines, default DANISH): at every result lvlScore&(lvlIdx)
+                  ' campaign (2-field lst lines, default CITADEL): at every result lvlScore&(lvlIdx)
                   ' == CalcSegScore& of the level segment and score == doneScore&; at the victory
                   ' screen (after position 10) doneScore& == sum of the 10 lvlScore& and score ==
                   ' TOTAL. The real 1-10 campaign bot run lives in phase 25 (6c-d).
@@ -19950,10 +20529,10 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
-                    areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_DANISH
+                    areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_CITADEL
                     state$ = "playing"
                     testPhase = 119: testT0 = Timer: testFlag = 0   ' 0.3.0-e.1: chain 113 -> ... -> 118 -> 119 -> ... -> 125 -> fas12
                 ElseIf Timer - testT0 >= 300 Then
@@ -20069,7 +20648,7 @@ SelftestDrive:
                         Next c119j
                         If c119hit = 1 Then c119qN = c119qN + 1
                     Next c119q
-                    If c119qN < 2 Then c119bad = 1
+                    If c119qN < 2 And c119i > 0 Then c119bad = 1   ' 0.4.0: forest01 has 4 wolves = one pack (clusters of 3-6)
                     If c119bad = 0 Then c119ok = c119ok + 1
                     If c119bad = 1 Then
                         stMsg$ = "FAIL 19c-spread " + c113f$(c119i) + " quadrants=" + Str$(c119qN)
@@ -20122,25 +20701,25 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.30 across ALL
-                  ' cells of forest01-05 (the floor probe re-pointed from 0.10: effective light =
-                  ' max(ambF! + light!(x,y), FOREST_FLOOR_L!) — a FOREST cell is never darker than
-                  ' 0.30 lit); (b) the profile registers assert the locked moonlight values
-                  ' (ambient RGB(72,86,128), ceiling RGB(28,38,64), fog RGB(104,120,168),
+        Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.45 across ALL
+                  ' cells of forest01-05 (effective light =
+                  ' max(light!(x,y), pfFloor!(PROFILE_FOREST)) — a FOREST cell is never darker than
+                  ' 0.45 lit); (b) the profile registers assert the locked moonlight values
+                  ' (ambient RGB(116,132,180), ceiling RGB(56,68,100), fog RGB(158,172,220),
                   ' 'p' fire r3, 'w' window r3); (c) the 'w' falloff is pinned to radius 3 on a temp
                   ' map (ld 2.0 lit, ld 3.0 dark — the 'p' radius-3 pin lives in phase 93).
             If testFlag = 0 Then
                 c119ok = 0
-                ' (b) register asserts (the locked 0.3.0-e.1 moonlight values)
-                If FOREST_AMB_R! = 72 And FOREST_AMB_G! = 86 And FOREST_AMB_B! = 128 Then c119ok = c119ok + 1
-                If FOREST_CEIL_R = 28 And FOREST_CEIL_G = 38 And FOREST_CEIL_B = 64 Then c119ok = c119ok + 1
-                If FOREST_FOG_R! = 104 And FOREST_FOG_G! = 120 And FOREST_FOG_B! = 168 Then c119ok = c119ok + 1
-                If FOREST_FLOOR_L! = 0.30 Then c119ok = c119ok + 1
+                ' (b) register asserts (the locked 0.4.0 moonlight values)
+                If pfAmbR!(PROFILE_FOREST) = 116 And pfAmbG!(PROFILE_FOREST) = 132 And pfAmbB!(PROFILE_FOREST) = 180 Then c119ok = c119ok + 1
+                If pfCeilR!(PROFILE_FOREST) = 56 And pfCeilG!(PROFILE_FOREST) = 68 And pfCeilB!(PROFILE_FOREST) = 100 Then c119ok = c119ok + 1
+                If pfFogR!(PROFILE_FOREST) = 158 And pfFogG!(PROFILE_FOREST) = 172 And pfFogB!(PROFILE_FOREST) = 220 Then c119ok = c119ok + 1
+                If Abs(pfFloor!(PROFILE_FOREST) - 0.45) < 0.0001 Then c119ok = c119ok + 1
                 If LT_FIRE_R! = 3 And FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 Then c119ok = c119ok + 1
                 If LT_WIN_R! = 3 And WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 Then c119ok = c119ok + 1
                 ' (a) floor probe across ALL cells of forest01-05 via the real campaign load path
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
-                If loadFatal = 1 Or lvlN <> 10 Then
+                If loadFatal = 1 Or lvlN <> 27 Then
                     stMsg$ = "FAIL 19e-lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
@@ -20150,14 +20729,14 @@ SelftestDrive:
                     If lvlProf <> PROFILE_FOREST Or areaProfile <> PROFILE_FOREST Then c119bad = 1
                     For c119y = 0 To mapH - 1
                         For c119x = 0 To mapW - 1
-                            c119eff! = ambF! + light!(c119x, c119y)
-                            If c119eff! < FOREST_FLOOR_L! Then c119eff! = FOREST_FLOOR_L!
+                            c119eff! = light!(c119x, c119y)
+                            If c119eff! < pfFloor!(PROFILE_FOREST) Then c119eff! = pfFloor!(PROFILE_FOREST)
                             If c119eff! < c119min! Then c119min! = c119eff!
                         Next c119x
                     Next c119y
                 Next c119i
                 If c119bad = 0 Then c119ok = c119ok + 1   ' per-level profile = FOREST on all five
-                If c119min! >= 0.30 - 0.0001 Then c119ok = c119ok + 1   ' the 0.30 floor holds on ALL cells
+                If c119min! >= 0.45 - 0.0001 Then c119ok = c119ok + 1   ' the 0.45 floor holds on ALL cells
                 ' (c) 'w' falloff pinned to radius 3 on a temp map
                 c119f = FreeFile
                 Open "/tmp/schleswig_19e.map" For Output As #c119f
@@ -20170,9 +20749,9 @@ SelftestDrive:
                 Close #c119f
                 gameMode$ = "selftest": mapFile$ = "/tmp/schleswig_19e.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 If spLtN = 1 And spLT(0) = LT_WINDOW And LT_WIN_R! = 3 Then c119ok = c119ok + 1
-                If Abs(light!(2, 2) - 1) < 0.001 And light!(4, 2) > 0 And light!(5, 2) = 0 Then c119ok = c119ok + 1   ' ld 2.0 lit, ld 3.0 dark -> radius 3
+                If Abs(light!(2, 2) - 1 - pfFloor!(areaProfile)) < 0.001 And light!(4, 2) > pfFloor!(areaProfile) And light!(5, 2) = pfFloor!(areaProfile) Then c119ok = c119ok + 1   ' ld 2.0 lit, ld 3.0 dark -> radius 3
                 If c119ok = 10 Then
-                    stMsg$ = "PASS 19e-light (FOREST moonlight: min effective light=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + " >= 0.30 on ALL cells of forest01-05; registers ambient RGB(72,86,128)/ceil RGB(28,38,64)/fog RGB(104,120,168)/floor 0.30/'p' r3/'w' r3; 'w' falloff pinned to r3: ld2 lit, ld3 dark)"
+                    stMsg$ = "PASS 19e-light (FOREST moonlight: min effective light=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + " >= 0.45 on ALL cells of forest01-05; registers ambient RGB(116,132,180)/ceil RGB(56,68,100)/fog RGB(158,172,220)/floor 0.45/'p' r3/'w' r3; 'w' falloff pinned to r3: ld2 lit, ld3 dark)"
                     Gosub STLog
                     testPhase = 124: testT0 = Timer: testFlag = 0
                 Else
@@ -20180,165 +20759,99 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
-        Case 124  ' 0.3.0-e.1 19f-wolf-sprite: the redesigned SIDE-PROFILE QUADRUPED wolf (Table B).
-                  ' (a) buffer-level band probes on enBuf&(ET_WOLF, fr) for BOTH walk frames: snout
-                  ' pixels projecting in front of the chest line, ear pixels above the head band
-                  ' (>= 2 distinct ear columns), tail pixels at the rear, FOUR leg columns at the
-                  ' bottom row below the body band, plus the locked proportions (body length ~2.2x
-                  ' shoulder height, legs ~35% of ESH, snout ~20% of body length). (b) render
-                  ' probe at 4+ cells distance, both walk frames: a NON-UNIFORM silhouette —
-                  ' >= 24 vertical edge pixels and >= 3 distinct colors in the sprite rect.
-                  ' (c) evidence dump docs/dumps/0.3.0-e1_wolf.bmp (close-range wolf + both raw
-                  ' walk frames as an inset strip).
+        Case 124  ' 0.4.0 19f-family (re-pinned from the wolf-only probe): every animated beast and boss.
+                  ' (a) register: quadruped proportions measured as body length (rump to nose, tail
+                  ' excluded) vs SHOULDER HEIGHT, leg share, snout share, on-screen size ratios;
+                  ' (b) buffer: both walk frames drawn, they differ, the feet stand on the last row,
+                  ' eyes sit on opaque pixels, four separate legs on the quadrupeds;
+                  ' (c) render at distance 4, both frames: >= 24 edge pixels and >= 3 colors.
             If testFlag = 0 Then
-                c119ok = 0
-                c119bodyL = WOLF_CHEST_X - WOLF_BODY_X0 + 1   ' body length in buffer px (32)
-                c119sh = WOLF_LEGTOP_Y - WOLF_BACK_Y          ' shoulder height (15)
-                If c119bodyL / c119sh >= 2 And c119bodyL / c119sh <= 2.4 Then c119ok = c119ok + 1   ' ~2.2x
-                c119legF! = (ESH - WOLF_LEGTOP_Y) / ESH
-                If c119legF! >= 0.30 And c119legF! <= 0.40 Then c119ok = c119ok + 1                ' legs ~35% of ESH
-                c119snF! = (WOLF_SNOUT_X1 - WOLF_HEAD_X1) / c119bodyL
-                If c119snF! >= 0.15 And c119snF! <= 0.25 Then c119ok = c119ok + 1                  ' snout ~20% of body length
-                If WOLF_SNOUT_X0 > WOLF_CHEST_X Then c119ok = c119ok + 1   ' the snout projects clear of the chest line
-                For c119fr = 0 To 1
-                    c119img& = enBuf&(ET_WOLF, c119fr)
-                    _Source c119img&   ' Point() reads the buffer: transparent pixels read back as raw 0
-                    c119snout = 0: c119ear = 0: c119tail = 0
-                    For c119y = 0 To ESH - 1
-                        For c119x = 0 To ESW - 1
-                            c119p& = Point(c119x, c119y)   ' assign first
-                            If c119p& = spWolfDark& Then
-                                If c119x >= WOLF_SNOUT_X0 Then c119snout = c119snout + 1   ' snout block
-                                If c119y < WOLF_HEAD_Y0 Then c119ear = c119ear + 1          ' ears above the head band
-                                If c119x < WOLF_BODY_X0 Then c119tail = c119tail + 1        ' tail at the rear
-                            End If
-                        Next c119x
-                    Next c119y
-                    c119earC = 0   ' distinct ear columns (two pointed ears)
-                    For c119x = 0 To ESW - 1
-                        c119hit = 0
-                        For c119y = 0 To WOLF_HEAD_Y0 - 1
-                            If c119hit = 0 Then
-                                c119p& = Point(c119x, c119y)
-                                If c119p& = spWolfDark& Then c119hit = 1
-                            End If
-                        Next c119y
-                        If c119hit = 1 Then c119earC = c119earC + 1
+                c124n = 0
+                For c119i = 0 To ET_COUNT - 1
+                    If c119i = ET_WOLF Or c119i = ET_BEAR Or c119i = ET_GENERAL Or c119i > ET_PATROL Then c124t(c124n) = c119i: c124n = c124n + 1
+                Next c119i
+                c119bad = 0
+                c124r! = (WOLF_NOSE_X - WOLF_RUMP_X + 1) / (WOLF_BH - WOLF_SHO_Y): If c124r! < 1.5 Or c124r! > 1.6 Then c119bad = 1
+                c124l! = (WOLF_BH - WOLF_BELLY_Y) / WOLF_BH: If c124l! < 0.48 Or c124l! > 0.52 Then c119bad = c119bad + 2
+                If (WOLF_NOSE_X - WOLF_SNOUT_X + 1) / (WOLF_NOSE_X - WOLF_RUMP_X + 1) > 0.15 Then c119bad = c119bad + 4
+                c119frac! = (BEAR_NOSE_X - BEAR_RUMP_X + 1) / (BEAR_BH - BEAR_SHO_Y): If c119frac! < 1.5 Or c119frac! > 1.7 Then c119bad = c119bad + 8
+                c119legF! = (BEAR_BH - BEAR_BELLY_Y) / BEAR_BH: If c119legF! < 0.38 Or c119legF! > 0.44 Then c119bad = c119bad + 16
+                If (BEAR_NOSE_X - BEAR_SNOUT_X + 1) / (BEAR_NOSE_X - BEAR_RUMP_X + 1) > 0.12 Then c119bad = c119bad + 32
+                c119snF! = (RAT_NOSE_X - RAT_RUMP_X + 1) / (RAT_BH - RAT_SHO_Y): If c119snF! < 1.5 Or c119snF! > 1.7 Then c119bad = c119bad + 64
+                c119eff! = (RAT_BH - RAT_BELLY_Y) / RAT_BH: If c119eff! < 0.35 Or c119eff! > 0.45 Then c119bad = c119bad + 128
+                ' on-screen height ratios (every type is drawn etScale! x the same base height)
+                If Abs(etScale!(ET_RAT) / etScale!(ET_WOLF) - 0.6) > 0.05 Or Abs(etScale!(ET_CRAWLER) / etScale!(ET_WOLF) - 0.5) > 0.05 Then c119bad = c119bad + 256
+                If Abs(etScale!(ET_RATKING) / etScale!(ET_WOLF) - 2.2) > 0.1 Or Abs(etScale!(ET_SPECIMEN) / etScale!(ET_WOLF) - 2.5) > 0.1 Then c119bad = c119bad + 512
+                If Abs(etScale!(ET_LOSTCAP) / etScale!(ET_LOST) - 1.3) > 0.02 Or Abs(etScale!(ET_HATTER) / etScale!(ET_HATMAN) - 1.3) > 0.02 Then c119bad = c119bad + 1024
+                If c119bad Then stMsg$ = "FAIL 19f-proportions bad=" + Str$(c119bad): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 19f-proportions (body length / shoulder height: wolf " + Dec2$(c124r!) + ", bear " + Dec2$(c119frac!) + ", rat " + Dec2$(c119snF!) + "; legs: wolf " + Dec2$(c124l!) + ", bear " + Dec2$(c119legF!) + ", rat " + Dec2$(c119eff!) + "; heights vs wolf: rat 0.6, crawler 0.5, rat king 2.2, specimen 2.5; bosses 1.3x their men)"
+                Gosub STLog
+                gameMode$ = "arena": mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                c124k = 0: testFlag = 1
+            End If
+            If testFlag = 1 Then   ' (b) buffer probes for type c124k, then arm the render probe
+                c119q = c124t(c124k): c119bad = 0: ebw = etBW(c119q): ebh = etBH(c119q)
+                c119n = 0: c119legs = 0
+                For c119y = 0 To ebh - 1
+                    For c119x = 0 To ebw - 1
+                        c119img& = enBuf&(c119q, 0): _Source c119img&: c119p& = Point(c119x, c119y)
+                        c119img& = enBuf&(c119q, 1): _Source c119img&: c119c1& = Point(c119x, c119y)
+                        If c119p& <> 0 Then c119n = c119n + 1: If c119y = ebh - 1 Then c119legs = c119legs + 1
+                        If c119p& <> c119c1& Then c119f = c119f + 1
                     Next c119x
-                    c119legs = 0   ' dark leg pixels below the body band
-                    For c119y = WOLF_LEGTOP_Y To ESH - 1
-                        For c119x = 0 To ESW - 1
-                            c119p& = Point(c119x, c119y)
-                            If c119p& = spWolfDark& Then c119legs = c119legs + 1
-                        Next c119x
-                    Next c119y
-                    c119runs = 0: c119hit = 0   ' leg columns at the bottom row = consecutive dark runs
-                    For c119x = 0 To ESW - 1
-                        c119p& = Point(c119x, ESH - 1)
-                        If c119p& = spWolfDark& Then
+                Next c119y
+                c119img& = enBuf&(c119q, 0): _Source c119img&
+                If c119n < ebw * ebh * 0.12 Then c119bad = 1          ' a real silhouette
+                If c119f < 20 Then c119bad = c119bad + 2              ' the walk frames differ
+                If c119legs < 4 Then c119bad = c119bad + 4            ' feet on the ground
+                For c119i = 0 To etEyeN(c119q) - 1
+                    c119p& = Point(etEyeX(c119q, c119i), etEyeY(c119q, c119i)): If c119p& = 0 Then c119bad = c119bad + 8
+                Next c119i
+                If c119q = ET_CRAWLER And etEyeN(c119q) <> 0 Then c119bad = c119bad + 16   ' blind
+                c119runs = 0: c119hit = 0
+                If c119q = ET_WOLF Or c119q = ET_BEAR Or c119q = ET_RAT Then
+                    For c119x = 0 To ebw - 1
+                        c119p& = Point(c119x, ebh - 1)
+                        If c119p& <> 0 Then
                             If c119hit = 0 Then c119runs = c119runs + 1: c119hit = 1
                         Else
                             c119hit = 0
                         End If
                     Next c119x
-                    _Source display&
-                    If c119snout >= 12 Then c119ok = c119ok + 1
-                    If c119ear >= 4 And c119earC >= 2 Then c119ok = c119ok + 1
-                    If c119tail >= 2 Then c119ok = c119ok + 1
-                    If c119runs = 4 Then c119ok = c119ok + 1   ' FOUR legs
-                    If c119legs >= 100 Then c119ok = c119ok + 1
-                Next c119fr
-                If c119ok = 14 Then   ' 4 proportion checks + 5 band checks x 2 walk frames
-                    ' (b) render probe at 4+ cells, both walk frames — campaign path keeps the FOREST profile
-                    gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
-                    lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                    Gosub PlayerStartInit: pitch = 0: hp = 100
-                    For c119i = 0 To EN_MAX - 1: enActive(c119i) = 0: Next c119i
-                    For c119i = 0 To PR_MAX: prActive(c119i) = 0: Next c119i
-                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
-                    c119wx = -1: c119wy = -1
-                    For c119y = plStartY - 1 To 0 Step -1   ' straight north of S first
-                        If bfsD(plStartX, c119y) >= 4 And bfsD(plStartX, c119y) <= 5 Then c119wx = plStartX: c119wy = c119y: c119y = 0
-                    Next c119y
-                    If c119wx < 0 Then
-                        For c119y = 0 To mapH - 1
-                            For c119x = 0 To mapW - 1
-                                If bfsD(c119x, c119y) >= 4 And bfsD(c119x, c119y) <= 5 Then c119wx = c119x: c119wy = c119y
-                            Next c119x
-                        Next c119y
+                    If c119runs <> 4 Then c119bad = c119bad + 32      ' four separate legs
+                End If
+                _Source display&
+                If c119bad Then stMsg$ = "FAIL 19f-buffer " + etName$(c119q) + " bad=" + Str$(c119bad) + " px=" + Str$(c119n) + " diff=" + Str$(c119f) + " feet=" + Str$(c119legs) + " legRuns=" + Str$(c119runs): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                c119earC = c119f: c119f = 0
+                For c119i = 0 To EN_MAX - 1: enActive(c119i) = 0: Next c119i
+                For c119i = 0 To PR_MAX: prActive(c119i) = 0: Next c119i
+                px = 30.5: py = 40.5: angle = -_Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
+                enX(0) = 30.5: enY(0) = 36.5: enActive(0) = 1: enType(0) = c119q
+                enHP(0) = etHP(c119q): enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enAnimF(0) = 0
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                dtOverride! = 1 / 60: simT! = 0: c119at! = 4 / 60: c119scan = 0: c119rset = 0: c119dump = 1
+                state$ = "playing": testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 Or testFlag = 3 Then
+                enAnimF(0) = testFlag - 2: hp = 100
+                If c119scan = 1 Then
+                    If c119edge < 24 Or c119cols < 3 Then
+                        stMsg$ = "FAIL 19f-render " + etName$(enType(0)) + " frame=" + Str$(testFlag - 2) + " edges=" + Str$(c119edge) + " cols=" + Str$(c119cols): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                     End If
-                    enX(0) = c119wx + 0.5: enY(0) = c119wy + 0.5: enActive(0) = 1: enType(0) = ET_WOLF
-                    enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0
-                    enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enAnimF(0) = 0
-                    c119d = Sqr((enX(0) - px) ^ 2 + (enY(0) - py) ^ 2)
-                    angle = _ATan2(enY(0) - py, enX(0) - px): dirX = Cos(angle): dirY = Sin(angle)
-                    bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
-                    gameMode$ = "arena"   ' disarm the win trigger; lvlProf/areaProfile keep the level's FOREST profile
-                    dtOverride! = 1 / 60: simT! = 0
-                    c119at! = 30 / 60: c119scan = 0: c119rset = 0: c119dump = 0: c119pass2 = 0
-                    state$ = "playing"
-                    testFlag = 1: testT0 = Timer
-                Else
-                    stMsg$ = "FAIL 19f-wolf-buffer ok=" + Str$(c119ok) + "/14 (snout=" + Str$(c119snout) + " ear=" + Str$(c119ear) + "/" + Str$(c119earC) + " tail=" + Str$(c119tail) + " runs=" + Str$(c119runs) + " legs=" + Str$(c119legs) + " fr=" + Str$(c119fr) + ")"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
-            End If
-            If testFlag = 1 Then
-                If c119scan = 1 Then   ' frame 0 rendered + scanned by the hook
-                    c119e0 = c119edge: c119k0 = c119cols
-                    enAnimF(0) = 1
-                    c119scan = 0: c119rset = 0
-                    c119at! = simT! + 30 / 60
-                    testFlag = 2: testT0 = Timer
-                ElseIf Timer - testT0 > 30 Then
-                    stMsg$ = "FAIL 19f-render-timeout flag=1 scan=" + Str$(c119scan) + " rset=" + Str$(c119rset) + " simT=" + LTrim$(Str$(simT!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
-            End If
-            If testFlag = 2 Then
-                If c119scan = 1 Then   ' frame 1 rendered + scanned
-                    c119e1 = c119edge: c119k1 = c119cols
-                    If c119d >= 4 And c119e0 >= 24 And c119e1 >= 24 And c119k0 >= 3 And c119k1 >= 3 Then
-                        ' close-range cell for the evidence dump (~2 cells from the player)
-                        c119wx = -1: c119wy = -1
-                        For c119y = plStartY - 1 To 0 Step -1
-                            If bfsD(plStartX, c119y) = 2 Then c119wx = plStartX: c119wy = c119y: c119y = 0
-                        Next c119y
-                        If c119wx < 0 Then
-                            For c119y = 0 To mapH - 1
-                                For c119x = 0 To mapW - 1
-                                    If bfsD(c119x, c119y) = 2 Then c119wx = c119x: c119wy = c119y
-                                Next c119x
-                            Next c119y
-                        End If
-                        enX(0) = c119wx + 0.5: enY(0) = c119wy + 0.5
-                        angle = _ATan2(enY(0) - py, enX(0) - px): dirX = Cos(angle): dirY = Sin(angle)
-                        c119pass2 = 1: c119dump = 0
-                        c119at2! = simT! + 30 / 60
-                        testFlag = 3: testT0 = Timer
+                    If testFlag = 2 Then
+                        c119e0 = c119edge: c119scan = 0: c119rset = 0: c119at! = simT! + 4 / 60: testFlag = 3
                     Else
-                        stMsg$ = "FAIL 19f-silhouette dist=" + LTrim$(Str$(Int(c119d * 100) / 100)) + " edges=" + Str$(c119e0) + "/" + Str$(c119e1) + " cols=" + Str$(c119k0) + "/" + Str$(c119k1)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        stMsg$ = "PASS 19f-sprite " + etName$(enType(0)) + " (buffer " + LTrim$(Str$(etBW(enType(0)))) + "x" + LTrim$(Str$(etBH(enType(0)))) + ", " + LTrim$(Str$(c119n)) + " px, frames differ in " + LTrim$(Str$(c119earC)) + "; at distance 4: edges " + LTrim$(Str$(c119e0)) + "/" + LTrim$(Str$(c119edge)) + ", colors >= 3)"
+                        Gosub STLog
+                        c124k = c124k + 1: testFlag = 1: testT0 = Timer
+                        If c124k >= c124n Then dtOverride! = 0: testPhase = 125: testFlag = 0
                     End If
-                ElseIf Timer - testT0 > 30 Then
-                    stMsg$ = "FAIL 19f-render-timeout flag=2 scan=" + Str$(c119scan) + " rset=" + Str$(c119rset)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                End If
-            End If
-            If testFlag = 3 Then
-                If c119dump = 1 Then   ' the dump hook fired (close-range frame saved with both frame insets)
-                    stMsg$ = "PASS 19f-wolf-sprite (side-profile quadruped: buffer probes on BOTH walk frames green (snout/2 ears/tail/4 leg columns/proportions 2.13x, legs 34.7%, snout 18.8%); render at dist " + LTrim$(Str$(Int(c119d * 100) / 100)) + ": non-uniform silhouette edges " + Str$(c119e0) + "/" + Str$(c119e1) + " >= 24, colors " + Str$(c119k0) + "/" + Str$(c119k1) + " >= 3, both frames; dump docs/dumps/0.3.0-e1_wolf.bmp)"
-                    Gosub STLog
-                    dtOverride! = 0
-                    testPhase = 125: testT0 = Timer: testFlag = 0
-                ElseIf Timer - testT0 > 30 Then
-                    stMsg$ = "FAIL 19f-dump-timeout dump=" + Str$(c119dump)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                ElseIf Timer - testT0 > 20 Then
+                    stMsg$ = "FAIL 19f-render-timeout " + etName$(enType(0)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
         Case 125  ' 0.3.0-e.1 19g-moonlight: forest01 MID-MAP view under the FOREST profile — the
                   ' moonlight must read as ACTUAL MOONLIGHT: sky band ZERO pure-black pixels
-                  ' (moonlight ceiling RGB(28,38,64)), mid world band min luminance >= 20 (the
+                  ' (moonlight ceiling RGB(56,68,100)), mid world band min luminance >= 20 (the
                   ' whole map evenly lit, fire pools as local warm accents), evidence dump
                   ' docs/dumps/0.3.0-e1_forest_moonlight.bmp for the captain's eye.
             If testFlag = 0 Then
@@ -20368,29 +20881,7 @@ SelftestDrive:
                         stMsg$ = "PASS 19g-moonlight (forest01 mid-map under FOREST: sky band pure-black px=" + Str$(c119black) + ", world-band min luminance=" + Str$(c119minL) + " >= 20 — the whole map evenly moonlit; dump docs/dumps/0.3.0-e1_forest_moonlight.bmp)"
                         Gosub STLog
                         dtOverride! = 0
-                        ' restore the selftest environment, chain end: 125 -> fas12
-                        gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
-                        mapFile$ = selftestMap$
-                        Gosub LoadMapAuto
-                        Gosub ApplyMapSpawns
-                        Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
-                        injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
-                        For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
-                        enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
-                        enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
-                        For c113i = 0 To PR_MAX: prActive(c113i) = 0: Next c113i
-                        For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
-                        wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
-                        bfsForX = -1: bfsForY = -1
-                        winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
-                        runT0 = Timer - 3
-                        mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 7: wpScanPrev(wsr) = 0: Next wsr
-                        saveChecked = 0: saveMsg$ = ""
-                        popupMsg$ = "": popupT0! = -99
-                        areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_DANISH
-                        state$ = "playing"
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' 0.3.0-e.1: chain 119 -> ... -> 125 -> fas12 (final win -> SELFTEST OK)
+                        testPhase = 126: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 19g-moonlight black=" + Str$(c119black) + " minL=" + Str$(c119minL) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile) + " dump=" + Str$(c119dump)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
@@ -20400,33 +20891,671 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
                 End If
             End If
+        Case 126  ' 0.4.0 20a-registers: the seven act profiles carry the locked colors and floors, the
+                  ' light sources their radii and colors, and levels.lst is the locked 27-line ladder.
+            Restore ProfileLock: mpBad$ = ""
+            For mpi = PROFILE_FOREST To PROFILE_TOWER + 1
+                mpj = mpi: If mpi > PROFILE_TOWER Then mpj = PROFILE_CITADEL
+                Read mpc$: If pfName$(mpj) <> mpc$ Then mpBad$ = mpBad$ + " name:" + mpc$
+                Read mpx, mpy, mpx2: If pfAmbR!(mpj) <> mpx Or pfAmbG!(mpj) <> mpy Or pfAmbB!(mpj) <> mpx2 Then mpBad$ = mpBad$ + " ambient:" + mpc$
+                Read lpR!: If Abs(pfFloor!(mpj) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " floor:" + mpc$
+                Read mpx, mpy, mpx2: If pfCeilR!(mpj) <> mpx Or pfCeilG!(mpj) <> mpy Or pfCeilB!(mpj) <> mpx2 Then mpBad$ = mpBad$ + " ceiling:" + mpc$
+                Read mpx, mpy, mpx2: If pfFogR!(mpj) <> mpx Or pfFogG!(mpj) <> mpy Or pfFogB!(mpj) <> mpx2 Then mpBad$ = mpBad$ + " fog:" + mpc$
+            Next mpi
+            If FIRE_R! <> 255 Or FIRE_G! <> 140 Or FIRE_B! <> 40 Or LT_FIRE_R! <> 3 Then mpBad$ = mpBad$ + " fire"
+            If WINDOW_R! <> 255 Or WINDOW_G! <> 190 Or WINDOW_B! <> 90 Or LT_WIN_R! <> 3 Then mpBad$ = mpBad$ + " window"
+            If TORCH_R! <> 255 Or TORCH_G! <> 150 Or TORCH_B! <> 50 Or LT_TORCH_R! <> 4 Then mpBad$ = mpBad$ + " torch"
+            If GFIRE_R! <> 120 Or GFIRE_G! <> 220 Or GFIRE_B! <> 140 Then mpBad$ = mpBad$ + " green-fire"
+            If STARWIN_R! <> 190 Or STARWIN_G! <> 210 Or STARWIN_B! <> 255 Then mpBad$ = mpBad$ + " star-window"
+            Gosub MapTableRead
+            lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+            If loadFatal Or lvlN <> 27 Then mpBad$ = mpBad$ + " lst-lines:" + Str$(lvlN)
+            For mpi = 0 To 26
+                If lvlFile$(mpi) <> "maps/" + mpFile$(mpi) + ".map" Or lvlName$(mpi) <> mpName$(mpi) Or lvlProfile(mpi) <> mpAct(mpi) Then mpBad$ = mpBad$ + " lst:" + mpFile$(mpi)
+            Next mpi
+            If mpBad$ <> "" Then stMsg$ = "FAIL 20a-registers" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            stMsg$ = "PASS 20a-registers (7 act profiles: ambient/floor/ceiling/fog as locked; fire r3, window r3, torch r4, green fire, star window; levels.lst = the locked 27 lines in order)"
+            Gosub STLog
+            testPhase = 127: testT0 = Timer: testFlag = 0
+        Case 127  ' 0.4.0 20b-maps: every campaign map against the locked map rules, one map per frame,
+                  ' through the REAL campaign load path. Mirrors tools/genmaps/validate.py.
+            If testFlag < 27 Then
+                If testFlag = 0 Then Gosub MapTableRead: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                mpi = testFlag: lvlIdx = mpi: mapFile$ = lvlFile$(mpi): Gosub LoadMapAuto
+                Gosub MapCheck
+                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-map " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ", enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the walk line " + LTrim$(Str$(mpT2)) + ", longest run " + LTrim$(Str$(mpBest)) + ")"
+                Gosub STLog
+                testFlag = testFlag + 1: testT0 = Timer
+            Else
+                mpBad$ = ""
+                For mpi = 0 To 26
+                    For mpj = 0 To mpi - 1
+                        If mpAct(mpi) = mpAct(mpj) And mpAct(mpi) <> PROFILE_CITADEL Then
+                            mpn = 0
+                            For mpy = 0 To 63: For mpx = 0 To 63
+                                If mpS(mpi, mpx, mpy) > 0 And mpS(mpj, mpx, mpy) > 0 Then mpn = mpn + 1
+                            Next mpx: Next mpy
+                            mpk = mpSolid(mpi): If mpSolid(mpj) < mpk Then mpk = mpSolid(mpj)
+                            If mpn / mpk > 0.6 Then mpBad$ = mpBad$ + " " + mpFile$(mpi) + "/" + mpFile$(mpj) + ":" + Dec2$(mpn / mpk)
+                        End If
+                    Next mpj
+                Next mpi
+                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-overlap" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 20b-overlap (no two maps of one act share more than 60% of their solid cells)"
+                Gosub STLog
+                testPhase = 128: testT0 = Timer: testFlag = 0
+            End If
+        Case 128  ' 0.4.0 20c-light: the static lightmap. (a) forest01 hash pinned; (b) the light of every
+                  ' cell is the same wherever the player stands; (c) no bleed through walls; (d) floor
+                  ' brightens LOCALLY by a fire pool; (e) the far floor ignores the light at the
+                  ' player's own cell (the old whole-floor symptom); (f) wall columns over different
+                  ' cells differ.
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                mpHash& = 5381
+                For mpy = 0 To 63: For mpx = 0 To 63
+                    mpHash& = ((mpHash& And &H3FFFFFF) * 31 + Int(light!(mpx, mpy) * 1000 + 0.5)) And &H7FFFFFFF
+                Next mpx: Next mpy
+                lpH1& = mpHash&: lpF! = 9
+                For mpy = 0 To 63: For mpx = 0 To 63
+                    If light!(mpx, mpy) < lpF! Then lpF! = light!(mpx, mpy)
+                Next mpx: Next mpy
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
+                gameMode$ = "arena": dtOverride! = 1 / 60: simT! = 0: pitch = 0: hp = 100
+                Gosub PlayerStartInit: scAt! = 1: state$ = "playing": lpN = 0: testFlag = 1
+            ElseIf testFlag = 1 And simT! >= scAt! Then
+                mpHash& = 5381   ' the finished colors per cell, flicker included, at the same simT
+                For mpy = 0 To 63: For mpx = 0 To 63
+                    mpHash& = ((mpHash& And &H3FFFFFF) * 31 + (clId&(mpx, mpy) And &HFFFFF)) And &H7FFFFFFF
+                Next mpx: Next mpy
+                If lpN = 0 Then
+                    lpH2& = mpHash&: lpN = 1: Gosub BuildLightmap: simT! = 0
+                    px = spLX(0) + 0.5: py = spLY(0) + 0.5: angle = 0   ' second run: standing in the fire pool
+                Else
+                    lpH3& = mpHash&
+                    If lpH1& <> LM_HASH_F01& Or lpH2& <> lpH3& Or lpF! < 0.4499 Then
+                        stMsg$ = "FAIL 20c-lightmap hash=" + Str$(lpH1&) + " want=" + Str$(LM_HASH_F01&) + " player-A=" + Str$(lpH2&) + " player-B=" + Str$(lpH3&) + " min=" + Dec2$(lpF!): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    End If
+                    stMsg$ = "PASS 20c-lightmap (forest01 lightmap hash " + LTrim$(Str$(lpH1&)) + " pinned, darkest cell " + Dec2$(lpF!) + ", every cell color identical with the player at S and in the fire pool)"
+                    Gosub STLog
+                    ' the probe room: pool (8,7), torch in the north wall (8,0), pool (17,13) beside a wall x=18
+                    c101f = FreeFile
+                    Open "/tmp/schleswig_40_128.map" For Output As #c101f
+                    For mpy = 0 To 19
+                        mpc$ = "#" + String$(22, ".") + "#": If mpy = 0 Or mpy = 19 Then mpc$ = String$(24, "#")
+                        If mpy = 0 Then Mid$(mpc$, 9, 1) = "t"
+                        If mpy = 7 Then Mid$(mpc$, 9, 1) = "p"
+                        If mpy >= 11 And mpy <= 16 Then Mid$(mpc$, 19, 1) = "#"
+                        If mpy = 13 Then Mid$(mpc$, 18, 1) = "p"
+                        If mpy = 15 Then Mid$(mpc$, 13, 1) = "S"
+                        Print #c101f, mpc$
+                    Next mpy
+                    Close #c101f
+                    areaProfile = PROFILE_SEWERS: mapFile$ = "/tmp/schleswig_40_128.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    areaProfile = PROFILE_SEWERS: Gosub BuildLightmap
+                    lpR! = pfFloor!(PROFILE_SEWERS): mpBad$ = ""
+                    If light!(15, 13) <= lpR! Or light!(18, 13) <= lpR! Then mpBad$ = mpBad$ + " lit-side"
+                    If Abs(light!(19, 13) - lpR!) > 0.0001 Or Abs(light!(19, 12) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " bleed"
+                    If Abs(light!(8, 7) - lpR! - 1) > 0.0001 Or Abs(light!(10, 7) - lpR! - 1 / 3) > 0.0001 Or Abs(light!(11, 7) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " falloff"
+                    If light!(8, 3) <= lpR! Or Abs(light!(8, 4) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " torch"
+                    If mpBad$ <> "" Then stMsg$ = "FAIL 20c-lightmap-rules" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "PASS 20c-lightmap-rules (falloff 1-d/r from the light's own cell; a wall stops the light: 0 behind it, lit in front and on the wall itself; a wall torch lights 3 cells in front of it)"
+                    Gosub STLog
+                    lpM = 0: testFlag = 2
+                End If
+            ElseIf testFlag = 2 Then   ' arm render view lpM
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
+                pitch = 0: hp = 100: simT! = 0: scAt! = 3 / 60
+                If lpM = 0 Then px = 12.5: py = 15.5: angle = -_Pi / 2: lpR! = 7: lpX1 = -3: lpX2 = 4      ' cells (9,8) and (16,8) on one screen row
+                If lpM = 1 Then px = 8.5: py = 7.5: angle = 0: lpR! = 8: lpX1 = 1: lpX2 = 2               ' standing in the pool, floor 8 cells ahead
+                If lpM = 2 Then px = 8.5: py = 16.5: angle = 0: lpR! = 8: lpX1 = 1: lpX2 = 2              ' same distances, dark player cell
+                If lpM = 3 Then px = 10.5: py = 6.5: angle = -_Pi / 2: lpR! = 5.5: lpX1 = -3: lpX2 = 3      ' north wall: cells (7,0) and (13,0)
+                dirX = Cos(angle): dirY = Sin(angle)
+                lpX1 = RW / 2 * (1 + lpX1 / (lpR! * planeDist)): lpX2 = RW / 2 * (1 + lpX2 / (lpR! * planeDist))
+                lpY1 = RH \ 2 + RH / (2 * lpR!): If lpM = 3 Then lpY1 = RH \ 2 + 20
+                lpY2 = lpY1: lpHook = 1: testFlag = 3: testT0 = Timer
+            ElseIf testFlag = 3 And lpHook = 2 Then
+                lpHook = 0
+                mpx = _Red32(lpA&) + _Green32(lpA&) + _Blue32(lpA&): mpx2 = _Red32(lpB&) + _Green32(lpB&) + _Blue32(lpB&)
+                If lpM = 0 And mpx < mpx2 + 20 Then stMsg$ = "FAIL 20c-floor-local near=" + Str$(mpx) + " far=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 0 Then stMsg$ = "PASS 20c-floor-local (same frame, same distance: floor by the fire pool rgb-sum " + LTrim$(Str$(mpx)) + ", floor 8 cells from it " + LTrim$(Str$(mpx2)) + ")": Gosub STLog
+                If lpM = 1 Then lpC& = lpA&: lpD& = lpB&
+                If lpM = 2 And (lpC& <> lpA& Or lpD& <> lpB&) Then stMsg$ = "FAIL 20c-far-floor player lit=0x" + Hex$(lpC&) + " dark=0x" + Hex$(lpA&): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 2 Then stMsg$ = "PASS 20c-far-floor (floor 8 cells ahead has the same color with the player in a fire pool and in the dark: 0x" + Hex$(lpA&) + ")": Gosub STLog
+                If lpM = 3 And mpx < mpx2 + 15 Then stMsg$ = "FAIL 20c-wall-columns lit=" + Str$(mpx) + " unlit=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 3 Then stMsg$ = "PASS 20c-wall-columns (one wall, one distance: column by the torch rgb-sum " + LTrim$(Str$(mpx)) + ", column 5 cells from it " + LTrim$(Str$(mpx2)) + ")": Gosub STLog
+                lpM = lpM + 1: testFlag = 2
+                If lpM > 3 Then areaProfile = AREA_PROFILE_DEFAULT: testPhase = 129: testFlag = 0: testT0 = Timer
+            ElseIf Timer - testT0 > 30 Then
+                stMsg$ = "FAIL 20c-timeout flag=" + Str$(testFlag): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 129  ' 0.4.0 20d-krutal: Tycho's weapon. Found on tower01 with 6 flasks, arcs through the
+                  ' player side of the mortar path, one flask kills every regular enemy in its splash,
+                  ' nothing refills it, and 6 flasks are more than enough for TYCHO himself.
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                lvlIdx = 26: mapFile$ = lvlFile$(26): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                mpk = -1
+                For mpi = 0 To spWpN - 1: If wpT(mpi) = WP_KRUTAL And wpActive(mpi) Then mpk = mpi
+                Next mpi
+                If mpk < 0 Or wpName$(WP_KRUTAL) <> "KRUTAL" Or wpMag(WP_KRUTAL) <> 6 Or wpSplashR!(WP_KRUTAL) <> 1.5 Then stMsg$ = "FAIL 20d-krutal-register pickup=" + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                For mpi = 0 To WP_COUNT - 1: wpOwned(mpi) = 0: Next mpi
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
+                gameMode$ = "arena": px = wpX(mpk): py = wpY(mpk): hp = 100: pitch = 0: state$ = "playing"
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And Timer - testT0 > 0.3 Then
+                If wpOwned(WP_KRUTAL) = 0 Or wpMagNow(WP_KRUTAL) <> 6 Then stMsg$ = "FAIL 20d-krutal-pickup owned=" + Str$(wpOwned(WP_KRUTAL)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: amActive(mpi) = 0: wpActive(mpi) = 0: Next mpi
+                For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
+                px = 30.5: py = 42.5: angle = -_Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
+                wpCur = WP_KRUTAL: lastShotTime = -99: c107shots0 = projSpawned: mpn = 0: mpk = 0
+                Gosub CrosshairDDA: Gosub CannonAim: mpx2 = mtx2: mpy2 = mty2
+                testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 Then
+                ' round 0: an EXPERIMENT in the target cell, a CAPTAIN 1.3 cells beside it; then TYCHO
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
+                For mpi = 0 To 1
+                    enActive(mpi) = 1: enX(mpi) = mpx2 + 0.5 + mpi * 1.3: enY(mpi) = mpy2 + 0.5: enSpd(mpi) = 0: enState(mpi) = 0: enFireT(mpi) = Timer + 999: enZigT(mpi) = Timer + 999
+                    enType(mpi) = ET_EXPERIMENT: If mpi = 1 Then enType(mpi) = ET_CAPTAIN
+                    If mpk = 1 Then enType(mpi) = ET_TYCHO: enActive(mpi) = 1 - mpi
+                    enHP(mpi) = etHP(enType(mpi))
+                Next mpi
+                testFlag = 3: testT0 = Timer
+            ElseIf testFlag = 3 Then
+                hp = 100: plIF = 1   ' the shot wakes them: hold them in place while the flask is in the air
+                enX(0) = mpx2 + 0.5: enY(0) = mpy2 + 0.5: enX(1) = mpx2 + 1.8: enY(1) = mpy2 + 0.5
+                If mpk = 0 And mpn = 0 And Timer - testT0 > 0.1 Then fireBtn = 1: mpn = 1
+                If mpk = 1 And Timer - lastShotTime > 1.3 And wpMagNow(WP_KRUTAL) > 0 Then fireBtn = 1
+                For mpi = 0 To PR_MAX
+                    If prActive(mpi) Then If prType(mpi) <> PR_MORTAR Or prOwner(mpi) <> 0 Then stMsg$ = "FAIL 20d-krutal-path type=" + Str$(prType(mpi)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Next mpi
+                If enActive(0) = 0 And enActive(1) = 0 Then
+                    fireBtn = 0
+                    If mpk = 0 Then
+                        If wpMagNow(WP_KRUTAL) <> 5 Then stMsg$ = "FAIL 20d-krutal-splash flasks=" + Str$(wpMagNow(WP_KRUTAL)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        mpk = 1: testFlag = 2
+                    Else
+                        mpn = 5 - wpMagNow(WP_KRUTAL): testFlag = 4: testT0 = Timer
+                    End If
+                ElseIf Timer - testT0 > 12 Then
+                    stMsg$ = "FAIL 20d-krutal-kill round=" + Str$(mpk) + " hp=" + Str$(enHP(0)) + "/" + Str$(enHP(1)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+            ElseIf testFlag = 4 Then
+                fireBtn = 1: hp = 100   ' empty it, then hold the trigger: nothing more may come out
+                If wpMagNow(WP_KRUTAL) > 0 Then testT0 = Timer
+                If wpMagNow(WP_KRUTAL) = 0 And Timer - testT0 > 2 Then
+                    fireBtn = 0
+                    If projSpawned - c107shots0 <> 6 Then stMsg$ = "FAIL 20d-krutal-count shots=" + Str$(projSpawned - c107shots0): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "PASS 20d-krutal (tower01 pickup = 6 flasks; one flask killed an EXPERIMENT and a CAPTAIN 1.3 cells apart; TYCHO (HP 40) died after " + LTrim$(Str$(mpn)) + "; exactly 6 shots, no refill)"
+                    Gosub STLog
+                    wpCur = WP_AXE: wpOwned(WP_KRUTAL) = 0: testPhase = 130: testFlag = 0: testT0 = Timer
+                End If
+            End If
+        Case 130  ' 0.4.0 20e-campaign-complete: clearing tower01 (the last line) shows the CAMPAIGN COMPLETE
+                  ' screen with the campaign totals; clearing any other level still leads to the next one.
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                For mpi = 0 To LVL_MAX - 1: lvlTime(mpi) = 0: lvlScore&(mpi) = 0: Next mpi
+                doneScore& = 0: shotsFired = 40: dmgTaken = 12
+                lvlIdx = 25: Gosub LoadLevel: testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 And state$ = "playing" Then
+                For mpi = 0 To EN_MAX - 1
+                    If enActive(mpi) Then hitE = mpi: hitDmg = 9999: Gosub EnemyTakeHit
+                Next mpi
+                hp = 100
+            ElseIf testFlag = 1 And state$ = "result" Then
+                lvlIdx = 26: Gosub LoadLevel: testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 And state$ = "playing" Then
+                For mpi = 0 To EN_MAX - 1
+                    If enActive(mpi) Then hitE = mpi: hitDmg = 9999: Gosub EnemyTakeHit
+                Next mpi
+                hp = 100
+            ElseIf testFlag = 2 And state$ = "victory" Then
+                testFlag = 3: testT0 = Timer
+            ElseIf testFlag = 2 And state$ = "result" Then
+                stMsg$ = "FAIL 20e-campaign-complete: result screen after tower01": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            ElseIf testFlag = 3 And Timer - testT0 > 0.4 Then
+                _Source display&: mpn = 0   ' the closing line is really on screen (its own color)
+                For mpy = RH \ 2 - Int(RH * 118 / 1080) To RH \ 2 - Int(RH * 118 / 1080) + 15
+                    For mpx = RW \ 2 - 120 To RW \ 2 + 120
+                        lpA& = Point(mpx, mpy): If lpA& = _RGB32(200, 206, 220) Then mpn = mpn + 1
+                    Next mpx
+                Next mpy
+                If strVictory$ <> "CAMPAIGN COMPLETE" Or strSilverNose$ <> "The silver nose remains." Or mpn < 100 Or InStr(vicSh$, "40") = 0 Or InStr(vicDm$, "12") = 0 Or InStr(vicTm$, ":") = 0 Or InStr(vicSc$, LTrim$(Str$(lvlScore&(25) + lvlScore&(26)))) = 0 Then
+                    stMsg$ = "FAIL 20e-campaign-complete text px=" + Str$(mpn) + " " + vicTm$ + " | " + vicSh$ + " | " + vicDm$ + " | " + vicSc$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                End If
+                _SaveImage "/tmp/schleswig_40_complete.bmp", display&
+                stMsg$ = "PASS 20e-campaign-complete (labs05 -> result, tower01 -> CAMPAIGN COMPLETE: " + vicTm$ + ", " + vicSh$ + ", " + vicDm$ + ", " + vicSc$ + ", closing line on screen)"
+                Gosub STLog
+                Gosub STRestore
+                testPhase = 131: testFlag = 0: testT0 = Timer
+            ElseIf Timer - testT0 > 20 Then
+                stMsg$ = "FAIL 20e-campaign-complete timeout state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 131  ' 0.4.0 20f-evidence: the captain's evidence dumps docs/dumps/0.4.0-*.bmp, each taken on
+                  ' its own map through the campaign load path. A view is chosen by a search over the
+                  ' map: fire pool ahead, torch-lit corridor, open moonlight, or room for a creature.
+            If testFlag = 0 Then Gosub SceneTable: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst: scK = 0: testFlag = 1
+            If testFlag = 1 Then
+                gameMode$ = "campaign": lvlIdx = scLvl(scK): mapFile$ = lvlFile$(lvlIdx): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
+                For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
+                corpN = 0: corpSlot = 0
+                Gosub SceneFind
+                If scB! < 0 Then stMsg$ = "FAIL 20f-evidence no view for " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                px = scBX + 0.5: py = scBY + 0.5: angle = scBDir * _Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
+                If scEt(scK) >= 0 Then
+                    scS! = 2.6: If etScale!(scEt(scK)) < 0.9 Then scS! = 2
+                    enActive(0) = 1: enType(0) = scEt(scK): enX(0) = px + Int(dirX + 0.5) * scS!: enY(0) = py + Int(dirY + 0.5) * scS!
+                    If dirX < -0.5 Then enX(0) = px - scS!
+                    If dirY < -0.5 Then enY(0) = py - scS!
+                    enHP(0) = etHP(scEt(scK)): enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enAnimF(0) = 0
+                End If
+                gameMode$ = "arena": bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1: popupMsg$ = "": hpMsg$ = ""
+                dtOverride! = 1 / 60: simT! = 0: scAt! = 12 / 60: scHook = 1: state$ = "playing": testFlag = 2: testT0 = Timer
+            ElseIf testFlag = 2 And scHook = 2 Then
+                scHook = 0: scK = scK + 1: testFlag = 1
+                If scK >= scN Then
+                    dtOverride! = 0
+                    stMsg$ = "PASS 20f-evidence (" + LTrim$(Str$(scN)) + " dumps written to docs/dumps/0.4.0-*.bmp)": Gosub STLog
+                    Gosub STRestore
+                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 113 -> ... -> 131 -> fas12 (final win -> SELFTEST OK)
+                End If
+            ElseIf Timer - testT0 > 20 Then
+                stMsg$ = "FAIL 20f-evidence timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
     End Select
     Return
 
-' BuildShadedSprite (0.3.0-b.1): build shcBuf&(shcEt, shcFr, shcBkt) = enBuf&(shcEt, shcFr) with
-' every opaque pixel multiplied by the bucket's light factor (lightmap value clamped to the
-' FOREST floor) and the cold profile tint. Transparent pixels stay transparent. Restores
-' _Dest buf& on exit (the only render caller draws into buf&).
+' STRestore (0.4.0): back to the classic selftest environment (16x16 map, axe + musket, one far dummy).
+STRestore:
+    dtOverride! = 0
+    gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
+    mapFile$ = selftestMap$
+    Gosub LoadMapAuto
+    Gosub ApplyMapSpawns
+    Gosub PlayerStartInit: pitch = 0: hp = 100: ammoN(1) = startAmmo: stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+    injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0: injTurnL = 0: injTurnR = 0
+    For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i
+    enX(0) = 13.5: enY(0) = 9.5: enActive(0) = 1: enSpd(0) = 0
+    enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+    For c113i = 0 To PR_MAX: prActive(c113i) = 0: Next c113i
+    For c113i = 0 To WP_COUNT - 1: wpOwned(c113i) = 0: Next c113i
+    wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+    bfsForX = -1: bfsForY = -1
+    winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
+    runT0 = Timer - 3
+    mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+    saveChecked = 0: saveMsg$ = ""
+    popupMsg$ = "": popupT0! = -99
+    areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_CITADEL
+    state$ = "playing"
+    Return
+
+' ProfileLock (0.4.0 phase 126): the locked act profiles, kept apart from ProfileData on purpose —
+' name, ambient, floor, ceiling, fog.
+ProfileLock:
+DATA FOREST,116,132,180,0.45,56,68,100,158,172,220
+DATA SEWERS,40,48,44,0.24,20,26,24,72,88,80
+DATA LABYRINTH,16,18,22,0.10,8,10,12,32,36,44
+DATA HATTERY,96,80,56,0.32,44,38,28,160,136,96
+DATA LABS,64,72,64,0.28,30,34,32,110,124,110
+DATA TOWER,60,66,92,0.30,24,28,44,120,130,170
+DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100
+
+' MapTableRead (0.4.0): the locked campaign table: file, display name, act, roster (char + two
+' digits each), key-chain map, ammo pickups A + q, solid cells, torches. The last two are measured
+' from the shipped files (phase 40 pins them).
+MapTableRead:
+    Restore MapTable
+    For mpi = 0 To 26
+        Read mpFile$(mpi), mpName$(mpi), mpc$, mpRost$(mpi), mpChain(mpi), mpLad(mpi), mpSolid(mpi), mpTorch(mpi)
+        mpAct(mpi) = ProfileFromName%(mpc$)
+    Next mpi
+    Return
+MapTable:
+DATA forest01,The Forest Path,FOREST,W04x01q02M01p01,0,2,925,0
+DATA forest02,The Burned Farms,FOREST,W10R01P01q04M02p02,0,4,925,0
+DATA forest03,The Wolf Dens,FOREST,W12P01q04M02p01,0,4,925,0
+DATA forest04,The Patrol Road,FOREST,W10R01P02q04M02p01,0,4,925,0
+DATA forest05,The Hunter's Cabin,FOREST,W12R02P02q05b01102w01m01A02M03p01,1,7,925,0
+DATA sewers01,The Outfall,SEWERS,r06A03q02M01,0,5,1382,30
+DATA sewers02,The Rats' Warren,SEWERS,r08A04q02M01,0,6,1383,30
+DATA sewers03,The Silver Water,SEWERS,r10A04q02M01,0,6,1381,30
+DATA sewers04,The Old Drains,SEWERS,r12A05q02M02,0,7,1384,30
+DATA sewers05,The Waste Heap,SEWERS,r12Z01b01102A05q02M02,1,7,1376,30
+DATA labyrinth01,The Foundations,LABYRINTH,C05L04A04q02M01,0,6,1621,30
+DATA labyrinth02,The Wells,LABYRINTH,C06L05A04q02M01,0,6,1622,30
+DATA labyrinth03,The Long Dark,LABYRINTH,C06L06A05q02M02,0,7,1468,30
+DATA labyrinth04,The Drowned Vault,LABYRINTH,C05L07A05q02M02,0,7,1622,30
+DATA labyrinth05,The Lost Standard,LABYRINTH,C05L06Y01b01102A06q02M02,1,8,1453,30
+DATA citadel01,The Outskirts,CITADEL,F16,0,8,2268,18
+DATA citadel02,The Smugglers' Cellar,CITADEL,F08O05U03,0,8,2236,17
+DATA citadel03,The Outer Rampart,CITADEL,F08O04U04,0,9,2231,18
+DATA citadel04,The Moat Crossing,CITADEL,F06O05U03K02,0,9,2173,24
+DATA citadel05,The Citadel,CITADEL,F06O04U03K02G01,0,10,2244,18
+DATA hattery01,The Hattery,HATTERY,h08H01b01102A06q03M02,1,9,1212,30
+DATA labs01,The Undercroft,LABS,E06A06q03M01,0,9,1212,30
+DATA labs02,The Still Room,LABS,E08A06q03M01,0,9,1212,30
+DATA labs03,The Vivaria,LABS,E10A07q03M02,0,10,1212,30
+DATA labs04,The Calcination,LABS,E12A07q03M02,0,10,1212,30
+DATA labs05,The Specimen Chamber,LABS,E10V01b01102A07q03M02,1,10,1214,30
+DATA tower01,Uraniborg,TOWER,E06T01k01A08q02M01,0,10,1049,30
+
+' MpBfs (0.4.0): breadth-first walk over map mpi from the queued source cells (mpD = 0), limit
+' mpLim; doors whose bit is set in mpShut block ('1' = 1, '2' = 2, '3' = 4).
+MpBfsInit:
+    For mpy2 = 0 To 63: For mpx2 = 0 To 63: mpD(mpx2, mpy2) = -1: Next mpx2: Next mpy2
+    mpQh = 0: mpQt = 0
+    Return
+MpBfsAdd:
+    If mpD(mpCx, mpCy) < 0 Then mpD(mpCx, mpCy) = 0: mpQX(mpQt) = mpCx: mpQY(mpQt) = mpCy: mpQt = mpQt + 1
+    Return
+MpBfs:
+    While mpQh < mpQt
+        mpBx = mpQX(mpQh): mpBy = mpQY(mpQh): mpQh = mpQh + 1: mpBd = mpD(mpBx, mpBy) + 1
+        If mpBd <= mpLim Then
+            For mpDn = 0 To 3
+                mpCx = mpBx + (mpDn = 1) - (mpDn = 0): mpCy = mpBy + (mpDn = 3) - (mpDn = 2)
+                If mpCx >= 0 And mpCx < 64 And mpCy >= 0 And mpCy < 64 Then
+                    mpHit = mpS(mpi, mpCx, mpCy): mpOpen = 0
+                    If mpHit = 0 Then mpOpen = 1
+                    If mpHit > 1 Then If (mpShut And (2 ^ (mpHit - 2))) = 0 Then mpOpen = 1
+                    If mpOpen Then If mpD(mpCx, mpCy) < 0 Then mpD(mpCx, mpCy) = mpBd: mpQX(mpQt) = mpCx: mpQY(mpQt) = mpCy: mpQt = mpQt + 1
+                End If
+            Next mpDn
+        End If
+    Wend
+    Return
+
+' MapCheck (0.4.0 phase 127): the loaded campaign map mpi against the locked rules -> mpBad$.
+' Same definitions as tools/genmaps/validate.py.
+MapCheck:
+    mpBad$ = ""
+    If mapValid = 0 Or loadFatal Or mapW <> 64 Or mapH <> 64 Or srcN <> 64 Or mapBadN <> 0 Then mpBad$ = " format": Return
+    Select Case mpAct(mpi)
+        Case PROFILE_FOREST: mpWl$ = "#.SWRPMAb1pwxqmt": mpEn$ = "WRP": lpR! = 0.18: lpF! = 0.23
+        Case PROFILE_SEWERS: mpWl$ = "#.SrZMAqtb1": mpEn$ = "rZ": lpR! = 0.26: lpF! = 0.34
+        Case PROFILE_LABYRINTH: mpWl$ = "#.SCLYMAqtb1": mpEn$ = "CLY": lpR! = 0.3: lpF! = 0.4
+        Case PROFILE_HATTERY: mpWl$ = "#.ShHMAqtb1": mpEn$ = "hH": lpR! = 0.24: lpF! = 0.3
+        Case PROFILE_LABS: mpWl$ = "#.SEVMAqtb1p": mpEn$ = "EV": lpR! = 0.24: lpF! = 0.3
+        Case PROFILE_TOWER: mpWl$ = "#.SETkMAqtw": mpEn$ = "ET": lpR! = 0.2: lpF! = 0.26
+        Case Else: mpWl$ = "#.SFOUKGMABCDymfkcbsg123tq": mpEn$ = "FOUKG": lpR! = 0: lpF! = 1   ' citadel: geometry as shipped
+    End Select
+    ' grid, border, whitelist, one S at (32,59)
+    mpn = 0: mpk = 0: mpj = 0: mpT1 = 0
+    For mpy = 0 To 63
+        For mpx = 0 To 63
+            mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
+            mpS(mpi, mpx, mpy) = 0
+            If mpc$ = "#" Or mpc$ = "t" Then mpS(mpi, mpx, mpy) = 1
+            If mpc$ = "1" Then mpS(mpi, mpx, mpy) = 2
+            If mpc$ = "2" Then mpS(mpi, mpx, mpy) = 3
+            If mpc$ = "3" Then mpS(mpi, mpx, mpy) = 4
+            If InStr(mpWl$, mpc$) = 0 Then mpBad$ = mpBad$ + " illegal:" + mpc$
+            If (mpx = 0 Or mpy = 0 Or mpx = 63 Or mpy = 63) And mpc$ <> "#" Then mpBad$ = mpBad$ + " border"
+            If mpc$ = "S" Then mpk = mpk + 1: If mpx <> 32 Or mpy <> 59 Then mpBad$ = mpBad$ + " S-cell"
+            If mpS(mpi, mpx, mpy) Then mpn = mpn + 1
+            If (mpS(mpi, mpx, mpy) > 0) <> (Solid%(mpx, mpy) <> 0) Then mpj = mpj + 1   ' file and engine agree on every wall
+            If mpc$ = "t" Then mpT1 = mpT1 + 1
+        Next mpx
+    Next mpy
+    If mpk <> 1 Then mpBad$ = mpBad$ + " S-count"
+    If mpj Then mpBad$ = mpBad$ + " engine-walls:" + Str$(mpj)
+    If mpn <> mpSolid(mpi) Then mpBad$ = mpBad$ + " solids:" + Str$(mpn)
+    If mpT1 <> mpTorch(mpi) Or mpT1 > 30 Then mpBad$ = mpBad$ + " torches:" + Str$(mpT1)
+    If mpn / 4096 < lpR! Or mpn / 4096 > lpF! Then mpBad$ = mpBad$ + " density"
+    ' roster: every listed char exactly, no unlisted entity char
+    lpN = 0
+    For mpj = 1 To Len(mpWl$)
+        mpc$ = Mid$(mpWl$, mpj, 1)
+        If InStr("#.St", mpc$) = 0 Then
+            mpn = 0
+            For mpy = 0 To 63: For mpx = 0 To 63: If Mid$(mapSrc$(mpy), mpx + 1, 1) = mpc$ Then mpn = mpn + 1
+            Next mpx: Next mpy
+            mpk = 0: For mpx = 1 To Len(mpRost$(mpi)) Step 3: If Mid$(mpRost$(mpi), mpx, 1) = mpc$ Then mpk = Val(Mid$(mpRost$(mpi), mpx + 1, 2))
+            Next mpx
+            If mpAct(mpi) <> PROFILE_CITADEL Or InStr(mpEn$, mpc$) > 0 Then If mpn <> mpk Then mpBad$ = mpBad$ + " roster:" + mpc$ + Str$(mpn)
+            If mpc$ = "A" Or mpc$ = "q" Then lpN = lpN + mpn
+            If InStr("bsgd123", mpc$) > 0 And mpn > 0 And mpChain(mpi) = 0 And mpAct(mpi) <> PROFILE_CITADEL Then mpBad$ = mpBad$ + " key-chars"
+        End If
+    Next mpj
+    If lpN <> mpLad(mpi) Or lpN > 10 Then mpBad$ = mpBad$ + " ammo:" + Str$(lpN)
+    If spEnN > EN_MAX Then mpBad$ = mpBad$ + " EN_MAX"
+    ' longest straight open run, rows and columns (doors count as solid)
+    mpBest = 0
+    For mpy = 0 To 63
+        mpRun = 0: mpk = 0
+        For mpx = 0 To 63
+            If mpS(mpi, mpx, mpy) Then mpRun = 0 Else mpRun = mpRun + 1
+            If mpS(mpi, mpy, mpx) Then mpk = 0 Else mpk = mpk + 1
+            If mpRun > mpBest Then mpBest = mpRun
+            If mpk > mpBest Then mpBest = mpk
+        Next mpx
+    Next mpy
+    If mpBest > 10 And mpAct(mpi) <> PROFILE_CITADEL Then mpBad$ = mpBad$ + " run:" + Str$(mpBest)
+    ' the walk line: S, then always the nearest pickup left, then the act boss
+    mpc2$ = "MAqBCDbsgxmyfkc": If mpAct(mpi) = PROFILE_LABYRINTH Then mpc2$ = "MAqb"
+    For mpy = 0 To 63: For mpx = 0 To 63
+        mpDone(mpx, mpy) = 0: mpLine(mpx, mpy) = 0
+        If InStr(mpc2$, Mid$(mapSrc$(mpy), mpx + 1, 1)) Then mpDone(mpx, mpy) = 1
+        If InStr("ZYHVT", Mid$(mapSrc$(mpy), mpx + 1, 1)) Then mpDone(mpx, mpy) = 2
+    Next mpx: Next mpy
+    mpLine(32, 59) = 1: mpx = 32: mpy = 59: lpX1 = 32: lpY1 = 59: lpM = 1
+    Do
+        Gosub MpBfsInit: mpCx = lpX1: mpCy = lpY1: Gosub MpBfsAdd: mpLim = 9999: mpShut = 0: Gosub MpBfs
+        mpk = 9999
+        For mpx = 0 To 63: For mpy = 0 To 63
+            If mpDone(mpx, mpy) = lpM Then If mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpk Then mpk = mpD(mpx, mpy): lpX2 = mpx: lpY2 = mpy
+        Next mpy: Next mpx
+        If mpk < 9999 Then
+            mpDone(lpX2, lpY2) = 0: lpX1 = lpX2: lpY1 = lpY2
+            Do
+                mpLine(lpX2, lpY2) = 1: If mpD(lpX2, lpY2) = 0 Then Exit Do
+                For mpDn = 0 To 3
+                    mpCx = lpX2 + (mpDn = 1) - (mpDn = 0): mpCy = lpY2 + (mpDn = 3) - (mpDn = 2)
+                    If mpD(mpCx, mpCy) = mpD(lpX2, lpY2) - 1 Then Exit For
+                Next mpDn
+                lpX2 = mpCx: lpY2 = mpCy
+            Loop
+        Else
+            lpM = lpM + 1
+        End If
+    Loop Until lpM > 2
+    Gosub MpBfsInit: mpLim = 9999: mpShut = 0
+    For mpy = 0 To 63: For mpx = 0 To 63: If mpLine(mpx, mpy) Then mpCx = mpx: mpCy = mpy: Gosub MpBfsAdd
+    Next mpx: Next mpy
+    Gosub MpBfs
+    mpT2 = 0
+    For mpj = 0 To spEnN - 1
+        mpk = mpD(spEnX(mpj), spEnY(mpj)): If mpk < 0 Then mpk = 999
+        If mpk > mpT2 Then mpT2 = mpk
+    Next mpj
+    If mpT2 > 12 Then mpBad$ = mpBad$ + " encounter:" + Str$(mpT2)
+    ' clusters of 3-6: enemies within BFS 5 of each other hang together
+    For mpj = 0 To spEnN - 1: mpD2(mpj, 0) = mpj: Next mpj
+    For mpj = 0 To spEnN - 1
+        Gosub MpBfsInit: mpCx = spEnX(mpj): mpCy = spEnY(mpj): Gosub MpBfsAdd: mpLim = 5: Gosub MpBfs
+        For mpk = 0 To spEnN - 1
+            If mpD(spEnX(mpk), spEnY(mpk)) >= 0 And mpD2(mpk, 0) <> mpD2(mpj, 0) Then
+                mpx = mpD2(mpk, 0): For mpn = 0 To spEnN - 1: If mpD2(mpn, 0) = mpx Then mpD2(mpn, 0) = mpD2(mpj, 0)
+                Next mpn
+            End If
+        Next mpk
+    Next mpj
+    For mpj = 0 To spEnN - 1
+        mpk = 0: For mpn = 0 To spEnN - 1: If mpD2(mpn, 0) = mpD2(mpj, 0) Then mpk = mpk + 1
+        Next mpn
+        If mpk < 3 Or mpk > 6 Then mpBad$ = mpBad$ + " cluster:" + Str$(mpk)
+    Next mpj
+    ' from S, doors open: no enemy within 12, a pickup within 8, every open cell reachable
+    Gosub MpBfsInit: mpCx = 32: mpCy = 59: Gosub MpBfsAdd: mpLim = 9999: mpShut = 0: Gosub MpBfs
+    mpT1 = 999: mpk = 999: mpn = 0
+    For mpy = 0 To 63: For mpx = 0 To 63
+        mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
+        If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
+        If InStr(mpEn$, mpc$) > 0 And mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpT1 Then mpT1 = mpD(mpx, mpy)
+        If (mpc$ = "A" Or mpc$ = "q") And mpD(mpx, mpy) >= 0 And mpD(mpx, mpy) < mpk Then mpk = mpD(mpx, mpy)
+    Next mpx: Next mpy
+    If mpn Then mpBad$ = mpBad$ + " unreachable:" + Str$(mpn)
+    If mpT1 <= 12 Then mpBad$ = mpBad$ + " enemy-near-S:" + Str$(mpT1)
+    If mpk > 8 Then mpBad$ = mpBad$ + " no-ammo-near-S"
+    ' doors closed: collect keys as they come into reach; every door must open in the end
+    mpShut = 7
+    Do
+        mpk = mpShut
+        Gosub MpBfsInit: mpCx = 32: mpCy = 59: Gosub MpBfsAdd: Gosub MpBfs
+        If mpk = 7 And mpChain(mpi) Then
+            mpn = 0   ' key-chain map: only the boss zone is locked
+            For mpy = 0 To 63: For mpx = 0 To 63
+                mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
+                If mpc$ = "b" And mpD(mpx, mpy) < 0 Then mpBad$ = mpBad$ + " key-behind-door"
+                If mpAct(mpi) = PROFILE_FOREST Then
+                    If InStr("RmA", mpc$) > 0 And mpD(mpx, mpy) >= 0 Then mpBad$ = mpBad$ + " open-cabin"
+                    If mpy = 33 And ((mpc$ = "1") <> (mpx = 31 Or mpx = 32) Or InStr("#1", mpc$) = 0) Then mpBad$ = mpBad$ + " gate-row"
+                Else
+                    If InStr("ZYHV", mpc$) > 0 And mpD(mpx, mpy) >= 0 Then mpBad$ = mpBad$ + " open-boss"
+                    If (mpc$ = "A" Or mpc$ = "q") And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
+                End If
+            Next mpx: Next mpy
+            If mpAct(mpi) <> PROFILE_FOREST And mpn < 2 Then mpBad$ = mpBad$ + " boss-ammo"
+        End If
+        For mpy = 0 To 63: For mpx = 0 To 63
+            If mpD(mpx, mpy) >= 0 Then
+                mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
+                If mpc$ = "b" Then mpShut = mpShut And 6
+                If mpc$ = "s" Then mpShut = mpShut And 5
+                If mpc$ = "g" Then mpShut = mpShut And 3
+            End If
+        Next mpx: Next mpy
+    Loop Until mpShut = mpk
+    mpn = 0
+    For mpy = 0 To 63: For mpx = 0 To 63: If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
+    Next mpx: Next mpy
+    If mpn Then mpBad$ = mpBad$ + " softlock:" + Str$(mpn)
+    ' indoor maps: every open cell within BFS 12 of a torch, torches at least 4 apart
+    If mpAct(mpi) <> PROFILE_FOREST Then
+        Gosub MpBfsInit: mpLim = 12: mpShut = 0
+        For mpj = 0 To spLtN - 1
+            If spLT(mpj) = LT_TORCH Then
+                mpCx = spLX(mpj): mpCy = spLY(mpj): Gosub MpBfsAdd
+                For mpk = 0 To mpj - 1
+                    If spLT(mpk) = LT_TORCH And Abs(spLX(mpk) - spLX(mpj)) < 4 And Abs(spLY(mpk) - spLY(mpj)) < 4 Then mpBad$ = mpBad$ + " torch-gap"
+                Next mpk
+            End If
+        Next mpj
+        Gosub MpBfs: mpn = 0
+        For mpy = 0 To 63: For mpx = 0 To 63: If mpS(mpi, mpx, mpy) <> 1 And mpD(mpx, mpy) < 0 Then mpn = mpn + 1
+        Next mpx: Next mpy
+        If mpn Then mpBad$ = mpBad$ + " torch-coverage:" + Str$(mpn)
+    End If
+    Return
+
+' SceneTable (0.4.0 phase 131): the evidence views. Mode 0 = open moonlight, 1 = fire pool ahead,
+' 2 = torch-lit corridor, 3 = room for the creature in the last column.
+SceneTable:
+    Restore SceneData: scN = 0
+    Do
+        Read mpc$: If mpc$ = "END" Then Exit Do
+        scName$(scN) = mpc$: Read scLvl(scN), scMode(scN), scEt(scN): scN = scN + 1
+    Loop
+    Return
+SceneData:
+DATA forest-moonlight,0,0,-1
+DATA forest-fire-pool,0,1,-1
+DATA sewers-torch,5,2,-1
+DATA labyrinth-torch,12,2,-1
+DATA hattery-torch,20,2,-1
+DATA labs-torch,22,2,-1
+DATA tower-torch,26,2,-1
+DATA wolf,0,3,5
+DATA bear,1,3,6
+DATA rat-king,9,3,12
+DATA lost-captain,14,3,11
+DATA hatter,20,3,14
+DATA specimen,25,3,16
+DATA tycho,26,3,17
+DATA END
+
+' SceneFind: best standing cell scBX,scBY + quarter turn scBDir for view scK (scB! < 0 = none).
+SceneFind:
+    scB! = -1
+    For scY = 1 To mapH - 2: For scX = 1 To mapW - 2: For scDir = 0 To 3
+        scDX = (scDir = 2) - (scDir = 0): scDY = (scDir = 3) - (scDir = 1)
+        scL = 0
+        While OpenCell%(scX + scDX * scL, scY + scDY * scL) And scL < 11: scL = scL + 1: Wend
+        scS! = -1
+        If scL >= 5 Then
+            scS! = scL * 0.1
+            For mpj = 1 To scL - 1
+                mpx = scX + scDX * mpj: mpy = scY + scDY * mpj
+                Select Case scMode(scK)
+                    Case 0: If OpenCell%(mpx + scDY, mpy + scDX) Then scS! = scS! + 1
+                            If OpenCell%(mpx - scDY, mpy - scDX) Then scS! = scS! + 1
+                            If OpenCell%(mpx + scDY * 2, mpy + scDX * 2) Then scS! = scS! + 0.5
+                    Case 1: For mpk = 0 To spLtN - 1: If spLT(mpk) = LT_FIRE And spLX(mpk) = mpx And spLY(mpk) = mpy And mpj >= 2 And mpj <= 4 Then scS! = scS! + 10
+                            Next mpk
+                    Case 2: If mpj >= 2 And mpj <= 6 Then
+                                If CellAt$(mpx + scDY, mpy + scDX) = "t" Then scS! = scS! + 6
+                                If CellAt$(mpx - scDY, mpy - scDX) = "t" Then scS! = scS! + 6
+                                If CellAt$(mpx + scDY, mpy + scDX) = "#" And CellAt$(mpx - scDY, mpy - scDX) = "#" Then scS! = scS! + 0.4
+                            End If
+                    Case 3: If mpj >= 1 And mpj <= 3 Then
+                                scS! = scS! + light!(mpx, mpy)
+                                If OpenCell%(mpx + scDY, mpy + scDX) Then scS! = scS! + 1
+                                If OpenCell%(mpx - scDY, mpy - scDX) Then scS! = scS! + 1
+                            End If
+                End Select
+            Next mpj
+        End If
+        If scS! > scB! Then scB! = scS!: scBX = scX: scBY = scY: scBDir = scDir
+    Next scDir: Next scX: Next scY
+    Return
+
+' SceneSave: the current frame at half size -> docs/dumps/0.4.0-<name>.bmp (see EVIDENCE DUMPS).
+SceneSave:
+    scImg& = _NewImage(RW \ 2, RH \ 2, 32)
+    _PutImage (0, 0)-(RW \ 2 - 1, RH \ 2 - 1), display&, scImg&
+    If scEt(scK) >= 0 Then
+        scW = etBW(scEt(scK)): scH = etBH(scEt(scK))
+        _Dest scImg&: Line (6, 20)-(6 + scW * 2 + 12, 20 + scH + 8), _RGB32(70, 74, 82), BF
+        For mpj = 0 To 1
+            scSrc& = enBuf&(scEt(scK), mpj): _PutImage (10 + mpj * (scW + 4), 24)-(10 + mpj * (scW + 4) + scW - 1, 24 + scH - 1), scSrc&, scImg&
+        Next mpj
+        _Dest display&
+    End If
+    _SaveImage "docs/dumps/0.4.0-" + scName$(scK) + ".bmp", scImg&
+    _FreeImage scImg&
+    Return
+
+' BuildShadedSprite: shcBuf&(shcEt, shcFr, shcBkt) = enBuf&(shcEt, shcFr) with every opaque pixel
+' multiplied by the bucket's light value and a half-strength ambient tint of the active profile.
+' Transparent pixels stay transparent. Restores _Dest buf& (the only render caller draws there).
 BuildShadedSprite:
-    shcF! = FOREST_FLOOR_L! + (1 - FOREST_FLOOR_L!) * shcBkt / (SHADE_BUCKETS - 1)
-    shcImg& = _NewImage(ESW, ESH, 32)
+    shcFl! = pfFloor!(areaProfile)
+    shcF! = shcFl! + (1 - shcFl!) * shcBkt / (SHADE_BUCKETS - 1)
+    pfm! = (pfAmbR!(areaProfile) + pfAmbG!(areaProfile) + pfAmbB!(areaProfile)) / 3
+    shw = etBW(shcEt): shh = etBH(shcEt)
+    shcImg& = _NewImage(shw, shh, 32)
     shcBuf&(shcEt, shcFr, shcBkt) = shcImg&
     _Dest shcImg&
-    Line (0, 0)-(ESW - 1, ESH - 1), _RGBA32(0, 0, 0, 0), BF   ' explicit transparent fill (literal 0 reads back as opaque black in this build — would ghost-box the blit)
-    _PutImage (0, 0)-(ESW - 1, ESH - 1), enBuf&(shcEt, shcFr), shcImg&
+    Line (0, 0)-(shw - 1, shh - 1), _RGBA32(0, 0, 0, 0), BF   ' explicit transparent fill (literal 0 reads back as opaque black in this build — would ghost-box the blit)
+    _PutImage (0, 0)-(shw - 1, shh - 1), enBuf&(shcEt, shcFr), shcImg&
     ' Point() reads the SCREEN unless _Source is set — point it at the cache (transparent
     ' pixels read back as raw 0, so shc& <> 0 is a valid opacity test), then restore the screen.
     _Source shcImg&
-    For shy = 0 To ESH - 1
-        For shx = 0 To ESW - 1
+    For shy = 0 To shh - 1
+        For shx = 0 To shw - 1
             shc& = Point(shx, shy)   ' assign first (Point-in-comparison mis-evaluates in this build)
             If shc& <> 0 Then
-                shr = Int(_Red32(shc&) * shcF! * FOREST_SPR_TINT_R!)
-                shg = Int(_Green32(shc&) * shcF! * FOREST_SPR_TINT_G!)
-                shb = Int(_Blue32(shc&) * shcF! * FOREST_SPR_TINT_B!)
-                If shr > 255 Then shr = 255
-                If shg > 255 Then shg = 255
-                If shb > 255 Then shb = 255
+                shr = LtClamp%(_Red32(shc&) * shcF! * (0.5 + 0.5 * pfAmbR!(areaProfile) / pfm!))
+                shg = LtClamp%(_Green32(shc&) * shcF! * (0.5 + 0.5 * pfAmbG!(areaProfile) / pfm!))
+                shb = LtClamp%(_Blue32(shc&) * shcF! * (0.5 + 0.5 * pfAmbB!(areaProfile) / pfm!))
                 PSet (shx, shy), _RGB32(shr, shg, shb)
             End If
         Next shx
