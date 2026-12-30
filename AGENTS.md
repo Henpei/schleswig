@@ -390,8 +390,8 @@ FOREST: a chain of campfires along the path, each in sight of the next, one afte
 every pack. INDOOR: every open cell within BFS 12 of a 't', at most 30.
 KEYS: vaults on forest05, sewers05, labyrinth05, citadel01/02/03/05, hattery01,
 labs05. No key and no locked door is ever needed to finish a level.
-ACT 1 ROSTER (thinned in MAPS V2): wolves 3/3/4/3/4, bears 0/1/0/1/1, patrols
-0/0/0/1/2 on forest01-05 (0.4.0 had 58 enemies in the act, now 23).
+ACT 1 ROSTER (unchanged from 0.4.0): wolves 4/10/12/10/12, bears 0/1/0/1/2,
+patrols 0/1/1/2/2 on forest01-05, in packs of 2-4 along the path.
 
 AMMO LADDER (A + q): forest 2/4/4/4/7, sewers 5/6/6/7/7, labyrinth 6/6/7/7/8,
 citadel 8/8/9/9/10 (plus their shipped B/C/D), hattery 9, labs 9/9/10/10/10,

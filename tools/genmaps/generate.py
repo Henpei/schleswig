@@ -117,7 +117,7 @@ class Map:
             t = L - 5 if boss and i == n-1 else lo + (L - 7 - lo) * (i + .75) / n
             pool = [j for j in range(lo, L-2) if abs(j-t) <= (3 if boss and i == n-1 else 7) and len(near(path[j], 3)) >= 9 + len(p) and (not spots or j - spots[-1] >= 11)
                     and not (s.cabin and abs(j - s.cabin) < 7)]
-            if s.name == "forest05" and p == "P": pool = [j for j in pool if j > s.cabin]
+            if s.name == "forest05" and "P" in p: pool = [j for j in pool if j > s.cabin]
             if not pool: raise Retry(f"pack {p}")
             spots.append(min(pool, key=lambda j: abs(j-t) - .4*len(near(path[j], 3)) + r.random()))
         for j, p in zip(spots, ps):

@@ -42,11 +42,11 @@ DOORS = {"1": "b", "2": "s", "3": "g"}     # locked vault doors (always optional
 # exact counts of every non-structural char ('#', '.', 'S', 'X', 't', 'p' are not roster items;
 # the campfires of a forest map follow from the FIRE_* rules)
 ROSTER = {
-    "forest01": dict(W=3, x=1, q=2, M=1),
-    "forest02": dict(W=3, R=1, x=1, q=4, M=2),          # the crossbow lies before the bear (validated)
-    "forest03": dict(W=4, q=4, M=2),
-    "forest04": dict(W=3, R=1, P=1, q=4, M=2),
-    "forest05": {"W": 4, "R": 1, "P": 2, "q": 5, "b": 1, "1": 2, "d": 1, "m": 1, "A": 2, "M": 3},
+    "forest01": dict(W=4, x=1, q=2, M=1),
+    "forest02": dict(W=10, R=1, P=1, x=1, q=4, M=2),          # the crossbow lies before the bear (validated)
+    "forest03": dict(W=12, P=1, q=4, M=2),
+    "forest04": dict(W=10, R=1, P=2, q=4, M=2),
+    "forest05": {"W": 12, "R": 2, "P": 2, "q": 5, "b": 1, "1": 2, "d": 1, "m": 1, "A": 2, "M": 3},
     "sewers01": dict(r=6, A=3, q=2, M=1),
     "sewers02": dict(r=8, A=4, q=2, M=1),
     "sewers03": dict(r=10, A=4, q=2, M=1),
@@ -72,8 +72,8 @@ ROSTER = {
 }
 # packs in path order; the boss pack is last, in front of the exit
 PACKS = {
-    "forest01": ["W", "WW"], "forest02": ["WW", "W", "R"], "forest03": ["W", "W", "WW"],
-    "forest04": ["WW", "P", "RW"], "forest05": ["WW", "P", "WW", "RP"],
+    "forest01": ["WW", "WW"], "forest02": ["WWW", "WWW", "PWW", "RWW"], "forest03": ["WWW", "WWW", "WWW", "PWWW"],
+    "forest04": ["WWW", "WWW", "PWW", "RPWW"], "forest05": ["WWW", "WWW", "PWWW", "RPW", "RWW"],
     "sewers01": ["rr", "rr", "rr"], "sewers02": ["rr", "rrr", "rrr"], "sewers03": ["rr", "rrr", "rr", "rrr"],
     "sewers04": ["rrr", "rrr", "rrr", "rrr"], "sewers05": ["rrr", "rrr", "rrr", "Zrrr"],
     "labyrinth01": ["CC", "LCC", "LLLC"], "labyrinth02": ["CCC", "LL", "CCC", "LLL"], "labyrinth03": ["CCC", "LLL", "CCC", "LLL"],
