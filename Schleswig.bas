@@ -311,6 +311,7 @@ DIM SHARED lvResetHp                                    ' 0.2.0-f JOB 3: LoadLev
 saveFile$ = "schleswig.sav": lvResetHp = 1   ' 0.2.0-f: single-slot checkpoint in the game working dir; hp-reset default for LoadLevel
 ' DEV MENU (F9): one entry per printed line. dvKind 0 = act heading, 1 = level (dvArg = index), 2 = action (dvArg 1..3)
 Const DV_MAX = 63
+DIM SHARED devRun   ' 1 = this run came from a dev jump, a dev reload or --level N: StartRun grants DevLoadout
 DIM dvKind(DV_MAX), dvArg(DV_MAX), dvCol(DV_MAX), dvX(DV_MAX), dvY(DV_MAX), dvT$(DV_MAX)
 DIM SHARED menuPick, autoCamp                          ' 5D/6B: menuPick=1 -> no-arg pick menu (1 CAMPAIGN / 2 TEST ARENA); autoCamp=1 -> campaign arg starts straight in
 DIM SHARED menuRenderN                                  ' 6B FIX F: räknare för RIKTIGA meny-render (state$="menu" vid render) — selftest 6b-d kräver 0 under övergångar
@@ -344,7 +345,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "ac25b3e"   ' DEV MENU pass; parent ac25b3e = MAPS V2 + creature aggro eyes
+Const strBuild$ = "43d68b6"   ' DEV MENU LOADOUT pass; parent 43d68b6 = DEV MENU
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -795,6 +796,7 @@ lstFile$ = "maps/levels.lst"
 lvlN = 0: lvlIdx = 0: restarts = 0: pendingNext = 0: mapHash& = 0: lvlT0 = Timer: menuRenderN = 0
 If gameMode$ = "campaign" Then
     lvlReq = LevelFromCmd%(cmdArg$)
+    devRun = -(lvlReq > 0)    ' --level N grants the dev loadout; "campaign" and "audit" do not
     Gosub OpenCampaignLevel   ' shared with the dev menu
 Else
     mapFile$ = MapFileFromCmd$(cmdArg$)
@@ -1616,7 +1618,7 @@ Do
         If (KeyUseHit%(k$) Or k$ = Chr$(13) Or mb) And state$ = "victory" Then
             If selIdx = 1 Then
                 ' PLAY AGAIN: restart the campaign at level 1, score zeroed
-                lvlIdx = 0
+                lvlIdx = 0: devRun = 0
                 shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: liveScore& = CalcScore&
                 killsTotal = 0: restarts = 0: newRecord = 0
                 doneScore& = 0   ' 6D FIX G: PLAY AGAIN nollställer även totalen
@@ -5812,6 +5814,7 @@ StartRun:
         For i = 0 To WP_COUNT - 1: wpOwned(i) = 1: wpMagNow(i) = wpMag(i): Next i
         For i = 1 To AMMO_N: ammoN(i) = capAmmo(i): Next i
     End If
+    If devRun And gameMode$ <> "arena" Then Gosub DevLoadout   ' before the ammo snapshot, so a death restores it
     Gosub PlayerStartInit: pitch = 0   ' 0.2.0-b: start from map 'S', facing per S-row rule (up/down)
     If gameMode$ = "campaign" Then killsTotal = 0: restarts = 0: waveNo = 0   ' 5C: fresh campaign counters, wave register starts at wave 1
     Gosub ApplyMapSpawns   ' Fas 5A: pickups/keys/doors from map, doors closed each round
@@ -5846,6 +5849,7 @@ StartRun:
 ' reloaded here since the campaign pick may have loaded citadel01); broken
 ' lst/map -> the same loud fatal screen as everywhere else).
 PickAction:
+    devRun = 0   ' a normal start never gets the dev loadout
     If pickAct = 1 Then
         menuPick = 0: gameMode$ = "campaign"
         lstFile$ = "maps/levels.lst"
@@ -5893,6 +5897,52 @@ OpenCampaignLevel:
     lvlIdx = lvlReq - 1
     mapFile$ = lvlFile$(lvlIdx)
     Gosub LoadMapAuto
+    Return
+
+' DevLoadout: the weapons a campaign player owns on ENTERING the current level, read from the pickups
+' of the earlier maps, so the map's own new weapon is still there to be found. The first level has no
+' earlier map: there its own weapon is granted, a jump is never axe-only. KRUTAL is never granted (it
+' always comes with its pickup). Pools: the cap minus one pickup, so ammo on the map still counts. A map
+' that is not in levels.lst gets the loadout of the end of the campaign.
+DevLoadout:
+    dlLvl = lvlN
+    For dlI = 0 To lvlN - 1
+        If gameMode$ = "campaign" Then
+            If dlI = lvlIdx Then dlLvl = dlI
+        ElseIf lvlFile$(dlI) = mapFile$ Then
+            dlLvl = dlI
+        End If
+    Next dlI
+    For dlW = 0 To WP_COUNT - 1: wpOwned(dlW) = 0: Next dlW
+    wpOwned(WP_AXE) = 1: dlGot = 0
+    For dlI = 0 To lvlN - 1
+        If dlI < dlLvl Or (dlI = dlLvl And dlGot = 0) Then
+            dlP$ = lvlFile$(dlI): If Not _FileExists(dlP$) Then dlP$ = "schleswig/" + dlP$
+            If _FileExists(dlP$) Then
+                dlF = FreeFile
+                Open dlP$ For Input As #dlF
+                While Not Eof(dlF)
+                    Line Input #dlF, dlS$
+                    If Left$(dlS$, 1) <> "@" Then   ' material lines are not map cells
+                        If InStr(dlS$, "x") Then wpOwned(WP_CROSSBOW) = 1: dlGot = 1
+                        If InStr(dlS$, "m") Then wpOwned(WP_MUSKET) = 1: dlGot = 1
+                        If InStr(dlS$, "f") Then wpOwned(WP_BLUNDER) = 1: dlGot = 1
+                        If InStr(dlS$, "c") Then wpOwned(WP_CANNON) = 1: dlGot = 1
+                        If InStr(dlS$, "k") > 0 And lvlProfile(dlI) <> PROFILE_TOWER Then wpOwned(WP_MG) = 1: dlGot = 1   ' in the tower 'k' is KRUTAL
+                    End If
+                Wend
+                Close #dlF
+            End If
+        End If
+    Next dlI
+    For dlW = 0 To WP_COUNT - 1
+        wpMagNow(dlW) = wpMag(dlW): wpRlT!(dlW) = 0
+        dlA = wpAmmoT(dlW): If wpOwned(dlW) And dlA > 0 Then ammoN(dlA) = capAmmo(dlA) - amPickup(dlA)
+    Next dlW
+    wpCur = WP_AXE   ' in hand: the best plain gun
+    If wpOwned(WP_CROSSBOW) Then wpCur = WP_CROSSBOW
+    If wpOwned(WP_MUSKET) Then wpCur = WP_MUSKET
+    If wpOwned(WP_MG) Then wpCur = WP_MG
     Return
 
 ' DEV MENU (F9 in the start menu and in pause): every level of levels.lst by act, jump, reload, start menu.
@@ -6004,16 +6054,17 @@ DevMenuFrame:
     If dvGo Then
         PlaySound SND_BLIP_OK
         If dvKind(dvSel) = 1 Then
-            menuPick = 0: autoCamp = 0
+            menuPick = 0: autoCamp = 0: devRun = 1
             lvlReq = dvArg(dvSel) + 1: Gosub OpenCampaignLevel
         ElseIf dvArg(dvSel) = 1 Then
             If menuPick Then   ' on the pick menu the loaded map is the arena
                 pickAct = 2: Gosub PickAction
                 Return
             End If
+            devRun = 1
             Gosub LoadMapAuto   ' reads the file again
         Else
-            pendingStart = 0: pendingNext = 0: fading = 0: deathTime = 0: hover = 0: prevHover = 0
+            pendingStart = 0: pendingNext = 0: fading = 0: deathTime = 0: hover = 0: prevHover = 0: devRun = 0
             If gameMode$ = "campaign" Or gameMode$ = "arena" Then menuPick = 1: gameMode$ = "arena": mapFile$ = "maps/default.map"   ' as started without an argument
             selIdx = 1: escCool = Timer: _KeyClear
             state$ = "menu"
@@ -21756,7 +21807,7 @@ SelftestDrive:
             ElseIf Timer - testT0 > 20 Then
                 stMsg$ = "FAIL 20f-evidence timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 132  ' DEV MENU: F9 from the start menu -> sewers01; pause -> F9 -> tower01 -> reload -> start menu.
+        Case 132  ' DEV MENU + LOADOUT: F9 -> forest01 -> sewers01 -> tower01 -> reload -> start menu -> normal campaign start.
                   ' Every step goes through the real keys; the sheet is dumped to docs/dumps.
             hp = 100
             If testFlag = 0 Then
@@ -21769,7 +21820,7 @@ SelftestDrive:
                     If dvY(mpj) + dvLH > dvBot + 1 Then c132bad$ = c132bad$ + " overflow"
                 Next mpj
                 If mpn <> 27 Or dvActs <> 7 Then c132bad$ = c132bad$ + " levels=" + Str$(mpn) + " acts=" + Str$(dvActs)
-                c132w = 1: c132to = 5: testFlag = 10
+                c132w = 1: c132to = 0: testFlag = 10
             ElseIf testFlag = 10 And state$ = "devmenu" And k$ = "" Then   ' walk to the wanted line, then E; a pending key is handled first
                 If dvKind(dvSel) = c132w And dvArg(dvSel) = c132to Then
                     If c132w = 1 And c132to = 26 Then c132dump = c132dump + 1
@@ -21782,12 +21833,30 @@ SelftestDrive:
                     c132key$ = "s"
                 End If
             ElseIf testFlag = 11 And state$ = "playing" Then
+                Gosub DevLoadoutText   ' the loadout of the jump / the reload
+                c132want$ = "axe xbow A15 B0 C0 D0 q14"
+                If c132to = 5 Then c132want$ = "axe musket xbow A30 B0 C0 D0 q14"
+                If c132to = 26 Or c132w = 2 Then c132want$ = "axe musket blunder mg cannon xbow A30 B12 C36 D10 q14"
+                If dlT$ <> c132want$ Then c132bad$ = c132bad$ + " loadout" + Str$(c132w) + "/" + Str$(c132to) + "=" + dlT$
                 If c132w = 1 Then
                     If gameMode$ <> "campaign" Or lvlIdx <> c132to Or mapFile$ <> lvlFile$(c132to) Or areaProfile <> lvlProfile(c132to) Or menuPick <> 0 Then c132bad$ = c132bad$ + " jump" + Str$(c132to) + "=" + mapFile$
                 Else
                     If enActive(0) = 0 Or Abs(px - plStartX - 0.5) > 0.01 Or lvlIdx <> 26 Or mapFile$ <> lvlFile$(26) Then c132bad$ = c132bad$ + " reload"
                 End If
-                enActive(0) = 0: px = px + 0.2   ' the reload must undo both
+                testFlag = 17: testT0 = Timer
+            ElseIf testFlag = 17 And Timer - testT0 > 1 Then   ' faded in: one strip per jump, HUD and all
+                If c132w = 1 Then
+                    If c132to = 0 Then c132img& = _NewImage(RW, 1020, 32)
+                    mpi = 0: If c132to = 5 Then mpi = 340
+                    If c132to = 26 Then mpi = 680
+                    _PutImage (0, mpi)-(RW - 1, mpi + 39), display&, c132img&, (0, 0)-(RW - 1, 39)
+                    _PutImage (0, mpi + 40)-(RW - 1, mpi + 335), display&, c132img&, (0, RH - 296)-(RW - 1, RH - 1)
+                    If c132to = 26 Then _SaveImage "docs/dumps/DEV-MENU-LOADOUT_jumps.bmp", c132img&: _FreeImage c132img&
+                End If
+                enActive(0) = 0: px = px + 0.2   ' the reload must undo all of this
+                For mpi = 1 To WP_COUNT - 1: wpOwned(mpi) = 0: Next mpi
+                For mpi = 1 To AMMO_N: ammoN(mpi) = 0: Next mpi
+                wpCur = WP_AXE
                 c132key$ = Chr$(27): testFlag = 12
             ElseIf testFlag = 12 And state$ = "paused" Then
                 c132key$ = Chr$(0) + "C": testFlag = 13
@@ -21796,7 +21865,13 @@ SelftestDrive:
                 If c132w = 2 Then
                     c132key$ = Chr$(0) + "C": testFlag = 14   ' F9 closes: back to pause
                 Else
-                    If c132to = 5 Then c132to = 26: c132dump = 0 Else c132w = 2: c132to = 1
+                    If c132to = 0 Then
+                        c132to = 5
+                    ElseIf c132to = 5 Then
+                        c132to = 26: c132dump = 0
+                    Else
+                        c132w = 2: c132to = 1
+                    End If
                     testFlag = 10
                 End If
             ElseIf testFlag = 14 And state$ = "paused" Then
@@ -21805,8 +21880,19 @@ SelftestDrive:
                 If dvKind(dvSel) = 2 And dvArg(dvSel) = 2 Then c132key$ = "e": testFlag = 16 Else c132key$ = "s"
             ElseIf testFlag = 16 And state$ = "menu" Then
                 If menuPick <> 1 Then c132bad$ = c132bad$ + " start-menu"
+                c132key$ = "1": testFlag = 18: testT0 = Timer   ' control: a normal campaign start gets no loadout
+            ElseIf testFlag = 18 And state$ = "playing" Then
+                Gosub DevLoadoutText
+                If dlT$ <> "axe musket A15 B0 C0 D0 q0" Or lvlIdx <> 0 Or devRun <> 0 Then c132bad$ = c132bad$ + " normal-start=" + dlT$   ' the musket is StartRun's selftest grant
+                For mpj = 0 To lvlN - 1   ' the whole table, for the log
+                    lvlIdx = mpj: ammoN(1) = startAmmo: For mpi = 2 To AMMO_N: ammoN(mpi) = 0: Next mpi
+                    Gosub DevLoadout: Gosub DevLoadoutText
+                    stMsg$ = "21b-loadout " + LTrim$(Str$(mpj + 1)) + " " + lvlFile$(mpj) + ": " + dlT$: Gosub STLog
+                    If wpOwned(WP_CROSSBOW) = 0 Or wpOwned(WP_KRUTAL) Or wpOwned(WP_MUSKET) <> -(mpj > 4) Then c132bad$ = c132bad$ + " table" + Str$(mpj)
+                Next mpj
                 If c132bad$ <> "" Then stMsg$ = "FAIL 21a-dev-menu" + c132bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
-                stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> sewers01, pause -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
+                stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> forest01, pause -> sewers01 -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
+                stMsg$ = "PASS 21b-dev-loadout (weapons + ammo right after the jumps to forest01, sewers01, tower01 and after a reload with everything taken away; a normal campaign start gets none)": Gosub STLog
                 Gosub STRestore
                 testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end
             ElseIf Timer - testT0 > 30 Then
@@ -21815,9 +21901,21 @@ SelftestDrive:
     End Select
     Return
 
+' DevLoadoutText: dlT$ = the owned weapons and the ammo pools, for selftest 132.
+DevLoadoutText:
+    dlT$ = "axe"
+    If wpOwned(WP_MUSKET) Then dlT$ = dlT$ + " musket"
+    If wpOwned(WP_BLUNDER) Then dlT$ = dlT$ + " blunder"
+    If wpOwned(WP_MG) Then dlT$ = dlT$ + " mg"
+    If wpOwned(WP_CANNON) Then dlT$ = dlT$ + " cannon"
+    If wpOwned(WP_CROSSBOW) Then dlT$ = dlT$ + " xbow"
+    If wpOwned(WP_KRUTAL) Then dlT$ = dlT$ + " krutal"
+    dlT$ = dlT$ + " A" + LTrim$(Str$(ammoN(1))) + " B" + LTrim$(Str$(ammoN(2))) + " C" + LTrim$(Str$(ammoN(3))) + " D" + LTrim$(Str$(ammoN(4))) + " q" + LTrim$(Str$(ammoN(5)))
+    Return
+
 ' STRestore (0.4.0): back to the classic selftest environment (16x16 map, axe + musket, one far dummy).
 STRestore:
-    dtOverride! = 0
+    dtOverride! = 0: devRun = 0
     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
     mapFile$ = selftestMap$
     Gosub LoadMapAuto

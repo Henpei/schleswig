@@ -4,11 +4,11 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: MAPS V2 (parent 519c706 = 0.4.0 + LIGHT V2): all 27 maps regenerated
-around one linear main path with voluntary side branches, an EXIT on every map
-(reaching it clears the level), a material layer (walls, floors, ceilings per
-zone), strategic forest campfires, the hunter's cabin. See "MAPS V2" at the end.
-Before it: 0.4.0 THE FULL CAMPAIGN, card docs/cards/0.4.0-FULL-CAMPAIGN.md.
+Working on: DEV MENU LOADOUT (parent 43d68b6 = DEV MENU), card
+docs/cards/DEV-MENU-LOADOUT.md: dev-menu jumps grant weapons that fit the map.
+See "DEV MENU" at the end. Before it: MAPS V2 (main path, exits, materials),
+creature aggro eyes, the dev menu.
+Earlier: 0.4.0 THE FULL CAMPAIGN, card docs/cards/0.4.0-FULL-CAMPAIGN.md.
 ROADMAP after 0.4.0: the captain's feel-test of the whole campaign; then the
 boss-key machinery (RUSTY IRON KEY / EXIT KEY register types) + the
 "are you sure? pickups left" exit prompt + the score rework, per docs/AREA-BRIEF-FOREST.md section 4; wall
@@ -1070,9 +1070,20 @@ levels of levels.lst grouped by act, plus reload map, back to the start menu, cl
 W/S or arrows choose, A/D or left/right change column, E or ENTER goes, F9 or ESC closes;
 the mouse works before the first pointer lock. F9 does nothing while playing: pause first.
 - A level jump and `--level N` share OpenCampaignLevel (then StartRun), so a jump is a fresh
-  run: axe + start ammo, hp 100, score 0. Clearing the level writes the checkpoint as usual.
-- Reload reads the current map file again and runs StartRun. Back to the start menu gives
+  run: hp 100, score 0, and the DEV LOADOUT. Clearing the level writes the checkpoint as
+  usual (it OVERWRITES the CONTINUE save, granted weapons included).
+- DEV LOADOUT (DevLoadout, called by StartRun while devRun = 1): the weapons found on the
+  EARLIER maps of levels.lst, read from the map files, so it follows the maps by itself. Level
+  1 grants its own crossbow. KRUTAL is never granted, its pickup on tower01 brings it. Pools
+  of owned weapons: cap minus one pickup (A30 B12 C36 D10 q14); magazines full. In hand: the
+  machine musket, else the musket, else the crossbow.
+- devRun is set by a jump, a dev reload and `--level N` with N given; cleared by the start-menu
+  rows, PLAY AGAIN and "back to the start menu". `campaign`, `audit` and CONTINUE never grant.
+- Reload reads the current map file again, runs StartRun and grants the loadout of that map
+  again (a map outside levels.lst: that of the end of the campaign; the arena: its own full
+  grant). RESTART in pause does the same during a dev run. Back to the start menu gives
   the no-argument start menu (campaign / arena); a map opened as an argument keeps its own.
 - Look: a printed sheet of 1676 (paper, black ink, red lead on the chosen line), headings in
-  the carved title letters (ttlG$). Selftest 132 (21a-dev-menu) drives it with real keys and
-  writes docs/dumps/dev-menu_register.bmp. It is the end of the phase chain.
+  the carved title letters (ttlG$). Selftest 132 (21a-dev-menu, 21b-dev-loadout) drives it
+  with real keys, logs the loadout of all levels and writes docs/dumps/dev-menu_register.bmp
+  and DEV-MENU-LOADOUT_jumps.bmp. It is the end of the phase chain.
