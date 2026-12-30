@@ -19,6 +19,7 @@ absolute machine paths are hardcoded here.
     ./schleswig map.map    # single-map test mode (HUD: SINGLE)
     ./schleswig campaign   # campaign from maps/levels.lst, level 1 (no menu)
     ./schleswig --level N  # campaign starting at levels.lst position N (dev tool)
+                           # in game: F9 in the start menu or in pause = dev menu (level select, reload)
     ./schleswig selftest   # scripted self-test, log: /tmp/schleswig_selftest.log
     ./schleswig replay [map.map]
                                      # replay mode: NORMAL binary + real app flow (menu ->

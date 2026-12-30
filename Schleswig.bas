@@ -309,6 +309,9 @@ DIM SHARED slv$(1 To 11 + WP_COUNT + AMMO_N)           ' 0.2.0-f: save line buff
 DIM SHARED svMag(0 To WP_COUNT - 1), svAmmo(1 To AMMO_N)   ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save (0.3.0-d: sized by register)
 DIM SHARED lvResetHp                                    ' 0.2.0-f JOB 3: LoadLevel resets hp=100 only when lvResetHp=1 (VIDARE/CONTINUE keep hp)
 saveFile$ = "schleswig.sav": lvResetHp = 1   ' 0.2.0-f: single-slot checkpoint in the game working dir; hp-reset default for LoadLevel
+' DEV MENU (F9): one entry per printed line. dvKind 0 = act heading, 1 = level (dvArg = index), 2 = action (dvArg 1..3)
+Const DV_MAX = 63
+DIM dvKind(DV_MAX), dvArg(DV_MAX), dvCol(DV_MAX), dvX(DV_MAX), dvY(DV_MAX), dvT$(DV_MAX)
 DIM SHARED menuPick, autoCamp                          ' 5D/6B: menuPick=1 -> no-arg pick menu (1 CAMPAIGN / 2 TEST ARENA); autoCamp=1 -> campaign arg starts straight in
 DIM SHARED menuRenderN                                  ' 6B FIX F: räknare för RIKTIGA meny-render (state$="menu" vid render) — selftest 6b-d kräver 0 under övergångar
 DIM mapValid                 ' 1 only after a FULL successful ParseMap commit
@@ -341,7 +344,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "dea5cf3"   ' MAPS V2: linear main path, exits, materials; parent 519c706 = 0.4.0 + LIGHT V2
+Const strBuild$ = "ac25b3e"   ' DEV MENU pass; parent ac25b3e = MAPS V2 + creature aggro eyes
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -791,17 +794,8 @@ autoCamp = AutoStartFromCmd%(cmdArg$)
 lstFile$ = "maps/levels.lst"
 lvlN = 0: lvlIdx = 0: restarts = 0: pendingNext = 0: mapHash& = 0: lvlT0 = Timer: menuRenderN = 0
 If gameMode$ = "campaign" Then
-    Gosub LoadLevelsLst
-    If loadFatal Then
-        mapFile$ = ""   ' lst fatal already set (LEVELS FILE NOT FOUND / INVALID LEVELS LIST); skip map load
-    Else
-        lvlReq = LevelFromCmd%(cmdArg$)
-        If lvlReq < 1 Then lvlReq = 1
-        If lvlReq > lvlN Then lvlReq = lvlN
-        lvlIdx = lvlReq - 1
-        mapFile$ = lvlFile$(lvlIdx)
-        Gosub LoadMapAuto
-    End If
+    lvlReq = LevelFromCmd%(cmdArg$)
+    Gosub OpenCampaignLevel   ' shared with the dev menu
 Else
     mapFile$ = MapFileFromCmd$(cmdArg$)
     Gosub LoadMapAuto
@@ -1042,6 +1036,7 @@ Do
     If selftest And testPhase = 76 And c76key$ <> "" Then k$ = c76key$: c76key$ = ""   ' 0.2.0-f: menu CONTINUE key injection (E)
     If selftest And testPhase = 88 And c88key$ <> "" Then k$ = c88key$: c88key$ = ""   ' 0.2.0-o: pick-menu wrap-test key injection
     If selftest And testPhase = 89 And c89key$ <> "" Then k$ = c89key$: c89key$ = ""   ' 0.3.0-a: popup-phase key injection (E)
+    If selftest And testPhase = 132 And c132key$ <> "" Then k$ = c132key$: c132key$ = ""   ' dev menu keys
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
     If replayMode Then
@@ -1090,7 +1085,8 @@ Do
     End If
 
     ' ======== STATE-MACHINE: menu <-> playing (SPACE startar, ESC avslutar) ========
-    If selftest And (state$ = "menu" Or state$ = "result" Or state$ = "paused" Or state$ = "victory" Or state$ = "loadscr" Or state$ = "fadeout") Then Gosub SelftestDrive   ' fas12/13 kör även utanför playing (5C: även victory); 0.2.0-m: även loadscr/fadeout (phase 87 pollar där)
+    If selftest And (state$ = "menu" Or state$ = "result" Or state$ = "paused" Or state$ = "victory" Or state$ = "loadscr" Or state$ = "fadeout" Or state$ = "devmenu") Then Gosub SelftestDrive   ' fas12/13 kör även utanför playing (5C: även victory); 0.2.0-m: även loadscr/fadeout (phase 87 pollar där)
+    If k$ = Chr$(0) + "C" And (state$ = "menu" Or state$ = "paused") And pendingStart = 0 And pendingNext = 0 Then Gosub DevMenuOpen   ' F9 = dev menu
     If state$ = "menu" Or state$ = "fadeout" Or state$ = "loadscr" Then
         ' pendingStart (VIDARE från result): gå EXAKT samma START-väg som när
         ' användaren klickar START — före någon render denna frame. Ingen egen
@@ -1687,6 +1683,8 @@ Do
         Color _RGB32(110, 110, 140)
         _PrintString (RW - Len(ver$ + " " + strBuild$) * 8 - 16, RH - 24), ver$ + " " + strBuild$
         _Display
+    ElseIf state$ = "devmenu" Then
+        Gosub DevMenuFrame
     ElseIf state$ = "paused" Then
         ' ================= PAUSMENY (ESC i playing/result) =================
         ' Tiden stannar här (runT0 justeras vid FORTSÄTT så pausen inte äter
@@ -5881,6 +5879,220 @@ PickAction:
     End If
     Return
 
+' OpenCampaignLevel: the --level N path. lvlReq (1-based, clamped) -> campaign mode, levels.lst, level map.
+' The caller handles loadFatal and then runs StartRun. Used at startup and by the dev menu.
+OpenCampaignLevel:
+    gameMode$ = "campaign": lstFile$ = "maps/levels.lst"
+    Gosub LoadLevelsLst
+    If loadFatal Then
+        mapFile$ = ""   ' lst fatal already set (LEVELS FILE NOT FOUND / INVALID LEVELS LIST); skip map load
+        Return
+    End If
+    If lvlReq < 1 Then lvlReq = 1
+    If lvlReq > lvlN Then lvlReq = lvlN
+    lvlIdx = lvlReq - 1
+    mapFile$ = lvlFile$(lvlIdx)
+    Gosub LoadMapAuto
+    Return
+
+' DEV MENU (F9 in the start menu and in pause): every level of levels.lst by act, jump, reload, start menu.
+' Drawn as a printed sheet of 1676: paper, black ink blocks, red lead on the chosen line.
+DevMenuOpen:
+    k$ = ""
+    dvFrom$ = state$: dvFromSel = selIdx
+    If gameMode$ <> "campaign" Or lvlN < 1 Then
+        lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+        If loadFatal Then
+            Print fatalMsg$
+            state$ = "fatal": Return
+        End If
+    End If
+    dvU! = RH / 1024
+    If dvFont& = 0 Then
+        If _FileExists(fontCand$) Then dvFont& = _LoadFont(fontCand$, Int(22 * dvU!), "MONOSPACE")
+        If dvFont& <= 0 Then dvFont& = 16   ' built-in font
+    End If
+    ' lines: a heading per run of one act, its levels, then the actions; the fourth act starts column 2
+    dvN = 0: dvActs = 0: dvPrev = -1: dvSel = -1
+    For dvI = 0 To lvlN - 1
+        If lvlProfile(dvI) <> dvPrev Then
+            dvPrev = lvlProfile(dvI): dvActs = dvActs + 1
+            dvNum$ = Mid$("I    II   III  IV   V    VI   VII  VIII ", ((dvActs - 1) Mod 8) * 5 + 1, 5)
+            dvKind(dvN) = 0: dvArg(dvN) = 0: dvT$(dvN) = RTrim$(dvNum$) + " " + pfName$(dvPrev)
+            dvCol(dvN) = -(dvActs > 3): dvN = dvN + 1
+            If dvN > DV_MAX - 5 Then Exit For
+        End If
+        If gameMode$ = "campaign" And dvI = lvlIdx Then dvSel = dvN
+        dvKind(dvN) = 1: dvArg(dvN) = dvI: dvCol(dvN) = -(dvActs > 3)
+        dvT$(dvN) = Right$(" " + LTrim$(Str$(dvI + 1)), 2) + "  " + lvlName$(dvI): dvN = dvN + 1
+        If dvN > DV_MAX - 5 Then Exit For
+    Next dvI
+    dvKind(dvN) = 0: dvArg(dvN) = 0: dvT$(dvN) = "THE PRESENT GAME": dvCol(dvN) = 1: dvN = dvN + 1
+    For dvI = 1 To 3
+        dvKind(dvN) = 2: dvArg(dvN) = dvI: dvCol(dvN) = 1
+        If dvI = 1 Then dvT$(dvN) = "Reload the map"
+        If dvI = 2 Then dvT$(dvN) = "Back to the start menu"
+        If dvI = 3 Then dvT$(dvN) = "Close this register"
+        dvN = dvN + 1
+    Next dvI
+    If dvSel < 0 Then dvSel = 1
+    ' layout: a line is 34 px on 1024 rows, less if a longer list needs it
+    dvTop = Int(150 * dvU!): dvBot = Int(932 * dvU!)
+    dvLH = Int(34 * dvU!)
+    For dvC = 0 To 1
+        dvK! = 0
+        For dvI = 0 To dvN - 1
+            If dvCol(dvI) = dvC Then dvK! = dvK! + 1: If dvKind(dvI) = 0 Then dvK! = dvK! + 0.4
+        Next dvI
+        If dvK! * dvLH > dvBot - dvTop Then dvLH = Int((dvBot - dvTop) / dvK!)
+    Next dvC
+    dvW = Int(RW * 0.42)
+    For dvC = 0 To 1
+        dvK! = dvTop
+        For dvI = 0 To dvN - 1
+            If dvCol(dvI) = dvC Then
+                If dvKind(dvI) = 0 And dvK! > dvTop Then dvK! = dvK! + dvLH * 0.4
+                dvX(dvI) = Int(RW * 0.065) + dvC * Int(RW * 0.45): dvY(dvI) = Int(dvK!)
+                dvK! = dvK! + dvLH
+            End If
+        Next dvI
+    Next dvC
+    dvMX = _MouseX: dvMY = _MouseY: dvMB = 1
+    _KeyClear
+    state$ = "devmenu"
+    Return
+
+DevMenuFrame:
+    dvGo = 0: dvStep = 0
+    If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Then dvStep = -1
+    If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Then dvStep = 1
+    If dvStep <> 0 Then
+        Do   ' headings are not selectable
+            dvSel = dvSel + dvStep
+            If dvSel < 0 Then dvSel = dvN - 1
+            If dvSel > dvN - 1 Then dvSel = 0
+        Loop While dvKind(dvSel) = 0
+        PlaySound SND_BLIP_MOVE
+    End If
+    If k$ = "a" Or k$ = "A" Or k$ = Chr$(0) + "K" Or k$ = "d" Or k$ = "D" Or k$ = Chr$(0) + "M" Then
+        dvK! = 1E+9: dvC = dvSel   ' the nearest line of the other column
+        For dvI = 0 To dvN - 1
+            If dvKind(dvI) > 0 And dvCol(dvI) <> dvCol(dvSel) And Abs(dvY(dvI) - dvY(dvSel)) < dvK! Then dvK! = Abs(dvY(dvI) - dvY(dvSel)): dvC = dvI
+        Next dvI
+        dvSel = dvC: PlaySound SND_BLIP_MOVE
+    End If
+    If k$ = Chr$(13) Or KeyUseHit%(k$) Then dvGo = 1
+    While _MouseInput: Wend
+    If lockEngaged = 0 And selftest = 0 Then   ' a pointer exists only before the first lock
+        dvHov = -1
+        For dvI = 0 To dvN - 1
+            If dvKind(dvI) > 0 Then If ButtonHit%(_MouseX, _MouseY, dvX(dvI), dvY(dvI), dvX(dvI) + dvW, dvY(dvI) + dvLH - 1) Then dvHov = dvI
+        Next dvI
+        If dvHov >= 0 And (_MouseX <> dvMX Or _MouseY <> dvMY) Then dvSel = dvHov
+        dvMX = _MouseX: dvMY = _MouseY
+        If _MouseButton(1) = 0 Then
+            dvMB = 0
+        ElseIf dvMB = 0 Then
+            dvMB = 1: If dvHov >= 0 Then dvSel = dvHov: dvGo = 1
+        End If
+    End If
+    If dvGo And dvKind(dvSel) = 2 And dvArg(dvSel) = 3 Then k$ = Chr$(27)
+    If k$ = Chr$(27) Or k$ = Chr$(0) + "C" Then   ' close: back to where the menu was opened, the pause clock untouched
+        state$ = dvFrom$: selIdx = dvFromSel: escCool = Timer: _KeyClear
+        Return
+    End If
+    If dvGo Then
+        PlaySound SND_BLIP_OK
+        If dvKind(dvSel) = 1 Then
+            menuPick = 0: autoCamp = 0
+            lvlReq = dvArg(dvSel) + 1: Gosub OpenCampaignLevel
+        ElseIf dvArg(dvSel) = 1 Then
+            If menuPick Then   ' on the pick menu the loaded map is the arena
+                pickAct = 2: Gosub PickAction
+                Return
+            End If
+            Gosub LoadMapAuto   ' reads the file again
+        Else
+            pendingStart = 0: pendingNext = 0: fading = 0: deathTime = 0: hover = 0: prevHover = 0
+            If gameMode$ = "campaign" Or gameMode$ = "arena" Then menuPick = 1: gameMode$ = "arena": mapFile$ = "maps/default.map"   ' as started without an argument
+            selIdx = 1: escCool = Timer: _KeyClear
+            state$ = "menu"
+            Return
+        End If
+        If loadFatal Then
+            Print fatalMsg$   ' log line to the terminal
+            state$ = "fatal"
+        Else
+            Gosub StartRun
+            SOUND 300, 2: SOUND 150, 3
+        End If
+        Return
+    End If
+    ' ---- the sheet ----
+    dvInk& = _RGB32(24, 18, 14): dvPap& = _RGB32(208, 192, 154): dvRed& = _RGB32(150, 34, 22)
+    _Dest display&
+    Line (0, 0)-(RW - 1, RH - 1), _RGB32(12, 9, 7), BF
+    dvA = Int(26 * dvU!): dvB = Int(6 * dvU!)
+    Line (dvA, dvA)-(RW - 1 - dvA, RH - 1 - dvA), dvPap&, BF
+    For dvI = 0 To RH   ' faint laid lines of the paper, uneven worn edge
+        If dvI Mod 7 = 0 And dvI > dvA And dvI < RH - dvA Then Line (dvA, dvI)-(RW - 1 - dvA, dvI), _RGB32(200, 183, 144)
+        If dvI Mod 5 = 0 Then
+            dvC = (dvI * 37 Mod 11) * dvU! * 0.8
+            Line (dvA, dvI)-(dvA + dvC, dvI + 4), _RGB32(12, 9, 7), BF
+            dvC = (dvI * 53 Mod 13) * dvU! * 0.7
+            Line (RW - 1 - dvA - dvC, dvI)-(RW - 1 - dvA, dvI + 4), _RGB32(12, 9, 7), BF
+        End If
+    Next dvI
+    For dvI = 0 To dvB   ' a fat rule and a thin one
+        Line (dvA * 2 + dvI, dvA * 2 + dvI)-(RW - 1 - dvA * 2 - dvI, RH - 1 - dvA * 2 - dvI), dvInk&, B
+    Next dvI
+    Line (dvA * 2 + dvB * 2, dvA * 2 + dvB * 2)-(RW - 1 - dvA * 2 - dvB * 2, RH - 1 - dvA * 2 - dvB * 2), dvInk&, B
+    dvS$ = "A REGISTER OF THE LEVELS": dvPx = Int(5 * dvU!): If dvPx < 1 Then dvPx = 1
+    dvGX = (RW - (Len(dvS$) * 6 - 1) * dvPx) \ 2: dvGY = Int(84 * dvU!): dvGC& = dvInk&: Gosub DevGlyphs
+    Line (Int(RW * 0.065), Int(132 * dvU!))-(Int(RW * 0.065) + Int(RW * 0.45) + dvW, Int(132 * dvU!) + 2), dvInk&, BF
+    dvOldF& = _Font: _Font dvFont&: _PrintMode _KeepBackground
+    dvTY = (dvLH - _FontHeight) \ 2
+    For dvI = 0 To dvN - 1
+        If dvKind(dvI) = 0 Then
+            Line (dvX(dvI), dvY(dvI) + 2)-(dvX(dvI) + dvW, dvY(dvI) + dvLH - 3), dvInk&, BF
+            dvPx = Int((dvLH - 12) / 7): If dvPx < 1 Then dvPx = 1
+            dvS$ = dvT$(dvI): dvGX = dvX(dvI) + Int(14 * dvU!): dvGY = dvY(dvI) + (dvLH - 7 * dvPx) \ 2: dvGC& = dvPap&: Gosub DevGlyphs
+        Else
+            Color dvInk&
+            If dvI = dvSel Then
+                Line (dvX(dvI), dvY(dvI) + 1)-(dvX(dvI) + dvW, dvY(dvI) + dvLH - 2), dvRed&, BF
+                For dvC = 0 To dvLH \ 4   ' the pointer
+                    Line (dvX(dvI) + Int(10 * dvU!) + dvC, dvY(dvI) + dvLH \ 4 + dvC)-(dvX(dvI) + Int(10 * dvU!) + dvC, dvY(dvI) + dvLH - dvLH \ 4 - dvC), dvPap&
+                Next dvC
+                Color _RGB32(244, 232, 204)
+            End If
+            _PrintString (dvX(dvI) + Int(34 * dvU!), dvY(dvI) + dvTY), dvT$(dvI)
+            If dvKind(dvI) = 1 And gameMode$ = "campaign" And dvArg(dvI) = lvlIdx Then
+                _PrintString (dvX(dvI) + dvW - _PrintWidth("here") - Int(12 * dvU!), dvY(dvI) + dvTY), "here"
+            End If
+        End If
+    Next dvI
+    Color dvInk&
+    dvS$ = "W S  choose     A D  column     E  go     F9  close"
+    _PrintString ((RW - _PrintWidth(dvS$)) \ 2, Int(918 * dvU!)), dvS$
+    _PrintMode _FillBackground
+    _Font dvOldF&
+    _Display
+    Return
+
+' DevGlyphs: dvS$ (A-Z and space) in the carved title letters at dvGX, dvGY, dvPx px per block, color dvGC&.
+DevGlyphs:
+    For dvG = 1 To Len(dvS$)
+        dvG$ = Mid$(dvS$, dvG, 1)
+        If dvG$ >= "A" And dvG$ <= "Z" Then
+            dvG$ = ttlG$(Asc(dvG$) - 65)
+            For dvR = 0 To 34
+                If Mid$(dvG$, dvR + 1, 1) = "1" Then Line (dvGX + ((dvG - 1) * 6 + dvR Mod 5) * dvPx, dvGY + (dvR \ 5) * dvPx)-Step(dvPx - 1, dvPx - 1), dvGC&, BF
+            Next dvR
+        End If
+    Next dvG
+    Return
+
 ' LogMouse: mus-diagnos till /tmp/schleswig_mouse.log (frame + state + anrop)
 Sub LogMouse (msg$)
     mf = FreeFile
@@ -5976,6 +6188,20 @@ TtlFontInit:
     ttlG$(17) = "11110100011000111110101001001010001"   ' R
     ttlG$(18) = "01111100001000001110000010000111110"   ' S
     ttlG$(20) = "10001100011000110001100011000101110"   ' U
+    ' the letters the title does not use (dev menu headings)
+    ttlG$(2) = "01110100011000010000100001000101110"   ' C
+    ttlG$(7) = "10001100011000111111100011000110001"   ' H
+    ttlG$(9) = "00111000100001000010000101001001100"   ' J
+    ttlG$(10) = "10001100101010011000101001001010001"   ' K
+    ttlG$(11) = "10000100001000010000100001000011111"   ' L
+    ttlG$(15) = "11110100011000111110100001000010000"   ' P
+    ttlG$(16) = "01110100011000110001101011001001101"   ' Q
+    ttlG$(19) = "11111001000010000100001000010000100"   ' T
+    ttlG$(21) = "10001100011000110001100010101000100"   ' V
+    ttlG$(22) = "10001100011000110101101011101110001"   ' W
+    ttlG$(23) = "10001100010101000100010101000110001"   ' X
+    ttlG$(24) = "10001100010101000100001000010000100"   ' Y
+    ttlG$(25) = "11111000010001000100010001000011111"   ' Z
     Return
 
 ' DrawBigTitle: the release title in the carved-woodcut pixel font. Blocks are multiples
@@ -21525,10 +21751,66 @@ SelftestDrive:
                     dtOverride! = 0
                     stMsg$ = "PASS 20f-evidence (" + LTrim$(Str$(scN)) + " dumps written to docs/dumps/0.4.0-*.bmp)": Gosub STLog
                     Gosub STRestore
-                    testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 113 -> ... -> 131 -> fas12 (final win -> SELFTEST OK)
+                    testPhase = 132: testT0 = Timer: testFlag = 0   ' 132 = the dev menu, the chain end
                 End If
             ElseIf Timer - testT0 > 20 Then
                 stMsg$ = "FAIL 20f-evidence timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            End If
+        Case 132  ' DEV MENU: F9 from the start menu -> sewers01; pause -> F9 -> tower01 -> reload -> start menu.
+                  ' Every step goes through the real keys; the sheet is dumped to docs/dumps.
+            hp = 100
+            If testFlag = 0 Then
+                gameMode$ = "arena": menuPick = 1: selIdx = 1: lvlN = 0: state$ = "menu"
+                c132key$ = Chr$(0) + "C": testFlag = 1: testT0 = Timer: c132bad$ = ""
+            ElseIf testFlag = 1 And state$ = "devmenu" Then
+                mpn = 0: mpi = 0
+                For mpj = 0 To dvN - 1
+                    If dvKind(mpj) = 1 Then mpn = mpn + 1: If dvArg(mpj) <> mpn - 1 Then c132bad$ = c132bad$ + " order"
+                    If dvY(mpj) + dvLH > dvBot + 1 Then c132bad$ = c132bad$ + " overflow"
+                Next mpj
+                If mpn <> 27 Or dvActs <> 7 Then c132bad$ = c132bad$ + " levels=" + Str$(mpn) + " acts=" + Str$(dvActs)
+                c132w = 1: c132to = 5: testFlag = 10
+            ElseIf testFlag = 10 And state$ = "devmenu" And k$ = "" Then   ' walk to the wanted line, then E; a pending key is handled first
+                If dvKind(dvSel) = c132w And dvArg(dvSel) = c132to Then
+                    If c132w = 1 And c132to = 26 Then c132dump = c132dump + 1
+                    If c132w = 1 And c132to = 26 And c132dump < 3 Then   ' let the marked line be drawn first
+                    Else
+                        If c132w = 1 And c132to = 26 Then _SaveImage "docs/dumps/dev-menu_register.bmp", display&
+                        c132key$ = "e": testFlag = 11: testT0 = Timer
+                    End If
+                Else
+                    c132key$ = "s"
+                End If
+            ElseIf testFlag = 11 And state$ = "playing" Then
+                If c132w = 1 Then
+                    If gameMode$ <> "campaign" Or lvlIdx <> c132to Or mapFile$ <> lvlFile$(c132to) Or areaProfile <> lvlProfile(c132to) Or menuPick <> 0 Then c132bad$ = c132bad$ + " jump" + Str$(c132to) + "=" + mapFile$
+                Else
+                    If enActive(0) = 0 Or Abs(px - plStartX - 0.5) > 0.01 Or lvlIdx <> 26 Or mapFile$ <> lvlFile$(26) Then c132bad$ = c132bad$ + " reload"
+                End If
+                enActive(0) = 0: px = px + 0.2   ' the reload must undo both
+                c132key$ = Chr$(27): testFlag = 12
+            ElseIf testFlag = 12 And state$ = "paused" Then
+                c132key$ = Chr$(0) + "C": testFlag = 13
+            ElseIf testFlag = 13 And state$ = "devmenu" Then
+                If dvArg(dvSel) <> lvlIdx Or dvKind(dvSel) <> 1 Then c132bad$ = c132bad$ + " here-mark"
+                If c132w = 2 Then
+                    c132key$ = Chr$(0) + "C": testFlag = 14   ' F9 closes: back to pause
+                Else
+                    If c132to = 5 Then c132to = 26: c132dump = 0 Else c132w = 2: c132to = 1
+                    testFlag = 10
+                End If
+            ElseIf testFlag = 14 And state$ = "paused" Then
+                c132key$ = Chr$(0) + "C": c132to = 2: testFlag = 15
+            ElseIf testFlag = 15 And state$ = "devmenu" And k$ = "" Then
+                If dvKind(dvSel) = 2 And dvArg(dvSel) = 2 Then c132key$ = "e": testFlag = 16 Else c132key$ = "s"
+            ElseIf testFlag = 16 And state$ = "menu" Then
+                If menuPick <> 1 Then c132bad$ = c132bad$ + " start-menu"
+                If c132bad$ <> "" Then stMsg$ = "FAIL 21a-dev-menu" + c132bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> sewers01, pause -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
+                Gosub STRestore
+                testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end
+            ElseIf Timer - testT0 > 30 Then
+                stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
     End Select
     Return

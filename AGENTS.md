@@ -1063,3 +1063,16 @@ the aggro-driven color. Affects every enemy on a FOREST-profile map and every
 type >= ET_WOLF on any profile. Selftest pins updated: phase 27 (6f-b) sweeps
 creature types AGGRO (red expected for all types, one color source for all),
 phase 99 + 105 fixtures run their forest enemy AGGRO and count spEyeAlertRed&.
+
+## DEV MENU (pass on top of ac25b3e)
+F9 in the start menu or in pause opens state "devmenu" (DevMenuOpen / DevMenuFrame): all
+levels of levels.lst grouped by act, plus reload map, back to the start menu, close.
+W/S or arrows choose, A/D or left/right change column, E or ENTER goes, F9 or ESC closes;
+the mouse works before the first pointer lock. F9 does nothing while playing: pause first.
+- A level jump and `--level N` share OpenCampaignLevel (then StartRun), so a jump is a fresh
+  run: axe + start ammo, hp 100, score 0. Clearing the level writes the checkpoint as usual.
+- Reload reads the current map file again and runs StartRun. Back to the start menu gives
+  the no-argument start menu (campaign / arena); a map opened as an argument keeps its own.
+- Look: a printed sheet of 1676 (paper, black ink, red lead on the chosen line), headings in
+  the carved title letters (ttlG$). Selftest 132 (21a-dev-menu) drives it with real keys and
+  writes docs/dumps/dev-menu_register.bmp. It is the end of the phase chain.
