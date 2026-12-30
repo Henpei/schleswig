@@ -1052,3 +1052,14 @@ BOTS: the campaign bot (phase 25) fights 5 s per level, then walks the last step
 into the exit with enemies still alive; the audit bot walks to the exit.
 SELFTEST: ExitProbe (exit, keys, enemies reachable with doors shut; nothing sealed) is
 used by phases 25, 92, 113, 114, 127; 114 = the cabin, 122 = crossbow before the bear.
+
+## CREATURE AGGRO EYES (pass on top of MAPS V2 c1dd92c)
+Forest/creature eye dots render in the aggro-driven color again:
+EnemyEyeColor&(enState(i)) — calm = spEyeDark& (20,20,30), JAKT/ANFALL =
+spEyeAlertRed& (255,60,60). Positions and count still per type (etEyeX/etEyeY,
+mirrored by EnemyEyeBand); only the color source changed. Since 0.4.0 (519c706)
+they were fixed per-type etEyeC& colors; at 0.3.0-e.1 (68f6b5b) every enemy used
+the aggro-driven color. Affects every enemy on a FOREST-profile map and every
+type >= ET_WOLF on any profile. Selftest pins updated: phase 27 (6f-b) sweeps
+creature types AGGRO (red expected for all types, one color source for all),
+phase 99 + 105 fixtures run their forest enemy AGGRO and count spEyeAlertRed&.

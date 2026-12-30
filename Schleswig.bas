@@ -3552,8 +3552,11 @@ Do
                     If sbW!(sbk) > 14 Then
                         If areaProfile = PROFILE_FOREST Or et2 >= ET_WOLF Then
                             ' creature eyes: unshaded dots drawn AFTER the shaded blit so they pop in the
-                            ' dark. Positions, count and color per type (EnemyEyeDots); 1px in the forest,
-                            ' the act 2-7 creatures grow to 2-3px up close. Blind types have none.
+                            ' dark. Positions and count per type (EnemyEyeDots/EnemyEyeBand); 1px in the
+                            ' forest, the act 2-7 creatures grow to 2-3px up close. Blind types have none.
+                            ' COLOR is aggro-driven like the Danes (CREATURE AGGRO EYES pass): calm =
+                            ' spEyeDark&, JAKT/ANFALL = spEyeAlertRed& via EnemyEyeColor&(enState(i)).
+                            ' (Was the fixed per-type etEyeC& since 0.4.0 — restored on the captain's card.)
                             For eSide = 0 To etEyeN(et2) - 1
                                 eBx = etEyeX(et2, eSide): eBy = etEyeY(et2, eSide)
                                 eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / etBW(et2))
@@ -3561,7 +3564,7 @@ Do
                                 eSz = 0: If et2 > ET_PATROL Then eSz = Int(sbH!(sbk) / etBH(et2) / 2): If eSz > 2 Then eSz = 2
                                 For eyDx = eEx To eEx + eSz
                                     If eyDx >= 0 And eyDx <= RW - 1 Then
-                                        If drd! < sprDist(eyDx) Then Line (eyDx, eEy)-(eyDx, eEy + eSz), etEyeC&(et2)
+                                        If drd! < sprDist(eyDx) Then Line (eyDx, eEy)-(eyDx, eEy + eSz), EnemyEyeColor&(enState(i))
                                     End If
                                 Next eyDx
                             Next eSide
@@ -3819,7 +3822,7 @@ Do
         For c99y = c99ry0 To c99ry1
             For c99x = c99rx0 To c99rx1
                 c99c& = Point(c99x, c99y)   ' assign first (Point-in-comparison mis-evaluates in this build)
-                If c99c& = _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B) Then c99eyes = c99eyes + 1
+                If c99c& = spEyeAlertRed& Then c99eyes = c99eyes + 1   ' aggro-driven eye color (was the fixed EYE_HALO yellow before CREATURE AGGRO EYES)
             Next c99x
         Next c99y
         _Source display&
@@ -3833,7 +3836,7 @@ Do
         For c105y = c105ry0 To c105ry1
             For c105x = c105rx0 To c105rx1
                 c105c& = Point(c105x, c105y)   ' assign first
-                If c105c& = _RGB32(EYE_HALO_R, EYE_HALO_G, EYE_HALO_B) Then c105eyes = c105eyes + 1
+                If c105c& = spEyeAlertRed& Then c105eyes = c105eyes + 1   ' aggro-driven eye color (was fixed EYE_HALO yellow)
             Next c105x
         Next c105y
         _Source display&
@@ -4118,8 +4121,7 @@ Do
         vk = visOrd(visN - 1)
         c27ex0 = Int(visEX0(vk)): c27ex1 = Int(visEX1(vk)): c27ey0 = Int(visEY0(vk)): c27ey1 = Int(visEY1(vk))
         c27eyeType = enType(visI(vk))
-        c27eco& = EnemyEyeColor&(enState(visI(vk)))
-        If c27eyeType >= ET_WOLF Then c27eco& = etEyeC&(c27eyeType)   ' creatures: registered eye dots
+        c27eco& = EnemyEyeColor&(enState(visI(vk)))   ' ONE aggro-driven color for all types (creature dots restored to EnemyEyeColor&)
         ' 0.3.0-e.1: re-pointed per type via EnemyEyeBand — the wolf's eyes must map back into
         ' the HEAD band of the new side-profile quadruped buffer (was: ZONE B face span for all)
         EnemyEyeBand c27eyeType, c27zoneY0, c27zoneY1, c27faceX0, c27faceX1
@@ -14372,7 +14374,8 @@ SelftestDrive:
                     c27j = c27j + 1
                     If c27j <= ET_COUNT - 1 Then
                         c27want = c27j
-                        enType(0) = c27j: enHP(0) = etHP(c27j): enState(0) = 0
+                        enType(0) = c27j: enHP(0) = etHP(c27j): enState(0) = 0: enZ(0) = 0: enWindOn(0) = 0: enChargeT!(0) = 0   ' reset rear/windup state every switch (an aggro bear rears enZ and would leak it into later phases)
+                        If c27j >= ET_WOLF Then enState(0) = 1   ' creatures sweep AGGRO: red dots prove the restored indicator (Danes stay calm/dark)
                         c27done = 0: c27t = Timer
                     ElseIf c27j = ET_COUNT Then
                         c27want = ET_FOOT
@@ -19736,7 +19739,7 @@ SelftestDrive:
                 For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
                 px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100   ' facing up the open x=10 column
                 enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_FOOT
-                enHP(0) = etHP(ET_FOOT): enSpd(0) = 0: enState(0) = 0
+                enHP(0) = etHP(ET_FOOT): enSpd(0) = 0: enState(0) = 1   ' AGGRO: forest-profile eyes render in the state-driven alert red (CREATURE AGGRO EYES)
                 enFireT(0) = Timer + 999: enZigT(0) = Timer + 999
                 areaProfile = PROFILE_FOREST
                 c99at! = 120 / 60: c99scan = 0: c99rset = 0: c99eyes = -1
@@ -20086,8 +20089,10 @@ SelftestDrive:
                 stMsg$ = "FAIL 16d-corpse timeout flag=" + Str$(testFlag) + " scan=" + Str$(c104scan) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
             End If
-        Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two 1px RGB(255,220,60) pixels
-                  ' in the sprite rect, no halo ring (FOREST profile, default.map, fire cell)
+        Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two 1px pixels
+                  ' in the sprite rect, no halo ring (FOREST profile, default.map, fire cell).
+                  ' CREATURE AGGRO EYES: the wolf is AGGRO, so the dots render in the
+                  ' state-driven alert red RGB(255,60,60) (was fixed RGB(255,220,60) since 0.4.0)
             If testFlag = 0 Then
                 dtOverride! = 1 / 60
                 simT! = 0
@@ -20097,7 +20102,7 @@ SelftestDrive:
                 For c99i = 0 To PR_MAX: prActive(c99i) = 0: Next c99i
                 px = 10.5: py = 14.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 enX(0) = 10.5: enY(0) = 10.5: enActive(0) = 1: enType(0) = ET_WOLF
-                enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0
+                enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 1   ' AGGRO wolf: red alert eyes (CREATURE AGGRO EYES)
                 enFireT(0) = Timer + 999: enZigT(0) = Timer + 999
                 areaProfile = PROFILE_FOREST
                 c105at! = 120 / 60: c105scan = 0: c105rset = 0: c105eyes = -1
@@ -20106,7 +20111,7 @@ SelftestDrive:
             ElseIf testFlag = 1 And c105scan = 1 Then
                 dtOverride! = 0
                 If c105eyes = 2 Then
-                    stMsg$ = "PASS 16e-wolf-eye-dots (FOREST wolf sprite rect: exactly 2 px of RGB(255,220,60) = two 1px eye dots, no halo ring)"
+                    stMsg$ = "PASS 16e-wolf-eye-dots (FOREST wolf sprite rect: exactly 2 px of aggro alert red RGB(255,60,60) = two 1px eye dots, no halo ring — state-driven color restored)"
                     Gosub STLog
                     testPhase = 106: testT0 = Timer: testFlag = 0
                 Else
