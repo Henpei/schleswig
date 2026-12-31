@@ -4,8 +4,19 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: DEV MENU LOADOUT (parent 43d68b6 = DEV MENU), card
-docs/cards/DEV-MENU-LOADOUT.md: dev-menu jumps grant weapons that fit the map.
+Working on: FPS-TIMING-CLOCK-1 + FAS7-ISOLATE follow-up (parent d17dcc3 = DEV MENU
+LOADOUT), card docs/cards/FPS-TIMING-CLOCK-1.md: INTERIM wall-clock correction —
+_UPTIME DOUBLE frame clock, dt<=0 -> 1/60 fabrication removed, 0.05 clamp kept,
+once-per-second clock telemetry (/tmp/schleswig_clock.log), fas7 watchdog calibrated
+6->20 wall seconds with wall/sim shot telemetry, fas7 melee-isolated phase-locally
+(enDmg(0)=0 for that fixture only, restored on exit) with loud FAIL+terminate on
+player death or watchdog expiry (test code only). The mixed wall-Timer/dt architecture
+REMAINS for CORE-1/TIMERS-1 — no fixed-step 60 Hz simulation yet, PERF-60 not
+complete. OPEN BALANCE ISSUE (captain decision, not fixed by this pass): with
+sim/wall ~1.0 the player's dt-driven reload is ~30% slower in wall time relative to
+the wall-Timer enemy melee (0.7 s), so a point-blank musket fight vs a melee enemy
+now kills the player before shot 3 (parent survived with hp~10). See the card doc
+addendum.
 See "DEV MENU" at the end. Before it: MAPS V2 (main path, exits, materials),
 creature aggro eyes, the dev menu.
 Earlier: 0.4.0 THE FULL CAMPAIGN, card docs/cards/0.4.0-FULL-CAMPAIGN.md.
@@ -152,7 +163,18 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   restart and NEW GAME reset to 100. Medkits are the only remedy — the
   checkpoint stores the hp the player ENTERED the level with.
 
-## TIME & DETERMINISM (0.2.0-g)
+## TIME & DETERMINISM (0.2.0-g + FPS-TIMING-CLOCK-1 interim)
+- INTERIM CLOCK (FPS-TIMING-CLOCK-1, parent d17dcc3): the main-loop frame clock is
+  _UPTIME (DOUBLE, ~30 ns resolution) instead of Timer (~55 ms ticks). The old
+  `dt <= 0 -> 1/60` fabrication is REMOVED — a zero/negative measured delta
+  contributes zero simulated time. The first delta after a state$ transition is
+  forced to zero (never a large catch-up delta). The 0.05 s clamp is UNCHANGED.
+  dtOverride and all other Timer sites are unchanged. Aggregate telemetry is
+  appended at most once per second to /tmp/schleswig_clock.log (wall_s, frames,
+  fps, rawAvg_s, rawMax_s, usedAvg_s, simT_s, simPerWall, clamped, zeroDelta).
+  This is an INTERIM correction, not full FPS independence: below ~20 fps the
+  clamp still loses time; CORE-1 (fixed 1/60 step + accumulator) replaces the
+  variable-dt/clamp model.
 - Game logic NEVER counts in frames: all speeds are per second, all timers in
   seconds (or dt-accumulated). `speed = dt * 60` is the frame-scale factor;
   per-frame decay/lerp constants are applied as `c ^ speed` (identical at 60 fps).
@@ -186,6 +208,11 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   it to seconds/dt in the same pass and keep 11a-11e green.
 
 ## FLAKE WATCH LIST
+- fas10-occlusion: parked TIMING-SENSITIVE flake. The 720p/1080p runs disproved the
+  earlier screen-size hypothesis — the window is fixed 1280x1024 and fas10 failed
+  identically on both screen sizes (deterministic frontPix/behindPix/apcx; eyePix
+  varies run-to-run). A larger Xvfb screen does NOT fix it. May remain parked only
+  when parent and child show the same failure class and reason.
 - fas14c, fas15a, fas15f, fas16d (0.4.0, proven on the unmodified parent
   68f6b5b with identical messages): TIMING. Timer ticks every ~55 ms and a
   frame with dt = 0 counts as 1/60 s, so sim time depends on the frame rate;

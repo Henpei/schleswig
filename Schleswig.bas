@@ -345,7 +345,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "43d68b6"   ' DEV MENU LOADOUT pass; parent 43d68b6 = DEV MENU
+Const strBuild$ = "d17dcc3"   ' FPS-TIMING-CLOCK-1 interim main-loop clock fix; parent d17dcc3 = DEV MENU LOADOUT
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -871,8 +871,7 @@ If selftest Then
     If loadFatal Then
         stMsg$ = "FAIL selftest init: map load fatal: " + fatalMsg$: Gosub STLog
         stMsg$ = "SELFTEST FAIL": Gosub STLog
-        ShutdownSound
-        End
+        STExit
     End If
     ' default.map is the 64x64 TEST ARENA — scripted phases 1-16 are hardcoded
     ' against the classic 16x16 layout, so write it to a temp file and load that.
@@ -899,8 +898,7 @@ If selftest Then
     If loadFatal Or mapValid = 0 Then
         stMsg$ = "FAIL selftest init: selftest 16x16 map failed: " + fatalMsg$: Gosub STLog
         stMsg$ = "SELFTEST FAIL": Gosub STLog
-        ShutdownSound
-        End
+        STExit
     End If
     state$ = "playing"          ' hoppa över menyn direkt
     LogMouse "HIDE_DISABLE selftest-init"
@@ -938,19 +936,34 @@ End If
 
 frames = 0
 fpsShow = 0
-lastTime = Timer
-prevTime = Timer
+clockLast# = _UPTIME   ' FPS-TIMING-CLOCK-1: DOUBLE wall clock for the FPS window (was Timer)
+clockPrev# = _UPTIME   ' FPS-TIMING-CLOCK-1: previous frame clock (DOUBLE); first frame delta is zero
+clockPrevState$ = ""   ' FPS-TIMING-CLOCK-1: state-transition guard — first delta after a transition is zero
 dtOverride! = 0: simT! = 0: simRunBase! = 0   ' 0.2.0-g: frozen-dt injection OFF, sim clock zeroed
+' FPS-TIMING-CLOCK-1 aggregate telemetry state (appended at most once per second, never per frame)
+clockTeleT0# = _UPTIME: clockTeleSim0! = simT!: clockFrames& = 0: clockUsedSum# = 0
+clockClamped& = 0: clockZero& = 0: clockMaxDelta# = 0
+clockTeleF = FreeFile
+Open "/tmp/schleswig_clock.log" For Output As #clockTeleF
+Print #clockTeleF, "clocklog v1 FPS-TIMING-CLOCK-1: wall_s frames fps rawAvg_s rawMax_s usedAvg_s simT_s simPerWall clamped zeroDelta"
+Close #clockTeleF
 
 Do
-    curTime = Timer
-    dt = curTime - prevTime
-    If dt <= 0 Then dt = 1 / 60
-    If dt > 0.05 Then dt = 0.05   ' 0.2.0-g law 2: dt clamp = max 1/20 s — a long frame is slow-mo, NEVER a teleport/physics breach (was 0.25)
-    prevTime = curTime
-    If dtOverride! > 0 Then dt = dtOverride!: If dt > 0.05 Then dt = 0.05   ' 0.2.0-g: frozen-dt test injection (twin-run probes 77-81); same 1/20 clamp
+    clockNow# = _UPTIME   ' FPS-TIMING-CLOCK-1: DOUBLE monotonic wall clock (was Timer, ~55 ms ticks)
+    clockDelta# = clockNow# - clockPrev#   ' raw measured frame delta (DOUBLE)
+    If clockDelta# < 0 Then clockDelta# = 0   ' negative guard: a negative delta contributes zero simulated time
+    If state$ <> clockPrevState$ Then clockDelta# = 0   ' state transition: first delta is zero, never a large catch-up delta
+    clockPrevState$ = state$
+    clockPrev# = clockNow#
+    If clockDelta# = 0 Then clockZero& = clockZero& + 1
+    If clockDelta# > clockMaxDelta# Then clockMaxDelta# = clockDelta#
+    clockUsed# = clockDelta#
+    If clockUsed# > 0.05 Then clockUsed# = 0.05: clockClamped& = clockClamped& + 1   ' 0.2.0-g law 2 clamp UNCHANGED in this interim card (CORE-1 replaces the variable-dt model)
+    dt = clockUsed#   ' gameplay dt keeps its existing type and every downstream use
+    If dtOverride! > 0 Then dt = dtOverride!: If dt > 0.05 Then dt = 0.05   ' 0.2.0-g: frozen-dt test injection UNCHANGED (twin-run probes 77-81); same 1/20 clamp
     speed = dt * 60
     simT! = simT! + dt   ' 0.2.0-g: dt-accumulated simulation clock (Hz-invariant score in frozen-dt mode)
+    clockUsedSum# = clockUsedSum# + clockUsed#
 
     ' ======== INPUT: tangenter (WASD/pilar/ESC/SPACE) + mustömning ========
 
@@ -1360,8 +1373,7 @@ Do
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' fas12e: parkerade funktioner som rena funktioner (klamring + hit/miss)
                 MoveVirtualCursor 999999, 999999
@@ -1377,20 +1389,36 @@ Do
                     Gosub STLog
                     stMsg$ = "SELFTEST OK"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 Else
                     stMsg$ = "FAIL fas12e/f vcOk1=" + Str$(vcOk1) + " vcOk2=" + Str$(vcOk2) + " bhHit=" + Str$(bhHit) + " bhMiss=" + Str$(bhMiss) + " lockEngaged=" + Str$(lockEngaged) + " engages=" + Str$(lockEngages) + " destroys=" + Str$(lockDestroys)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         End If
     ElseIf state$ = "dead" Then
-        If k$ = Chr$(27) Or _KeyDown(27) Then End
+        ' SELFTEST-EXIT-1-FIX-1: shared user-quit path — selftest branch exits cleanly, normal play keeps End
+        If k$ = Chr$(27) Or _KeyDown(27) Then
+            If selftest Then
+                stMsg$ = "selftest quit via dead-screen ESC"
+                Gosub STLog
+                STExit
+            Else
+                End
+            End If
+        End If
+        ' FPS-TIMING-CLOCK-1-FAS7-ISOLATE: loud failure — player death during fas7 must never hang
+        If selftest And testPhase = 7 Then
+            If fas7Entered = 0 Then fas7Entered = 1: fas7SimMark! = simT!: fas7WallMark = Timer: fas7ShotMark& = shotsFired: fas7LastShots& = shotsFired
+            stMsg$ = "FAIL fas7-dod-av-skott player-died enHP=" + Str$(enHP(0)) + " ammoN(1)=" + Str$(ammoN(1)) + " shots=" + LTrim$(Str$(shotsFired - fas7ShotMark&)) + " wall=" + LTrim$(Str$(Timer - fas7WallMark)) + " sim=" + LTrim$(Str$(simT! - fas7SimMark!))
+            Gosub STLog
+            stMsg$ = "SELFTEST FAIL"
+            Gosub STLog
+            STExit
+        End If
         ' Fas 3.1 selftest: fas 8 = spelaren har dött av fiende -> fas 9 spawn-audit -> avsluta
         If selftest And testPhase = 8 Then
             stMsg$ = "PASS fas8-spelare-kan-do (hp=0, state=dead)": Gosub STLog
@@ -1403,8 +1431,7 @@ Do
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             Gosub STLog
             ' fas 9: spawn-audit pa AKTA startlage (SpawnEnemies) innan vi avslutar
@@ -4021,8 +4048,7 @@ Do
             Gosub STLog
             stMsg$ = "SELFTEST FAIL"
             Gosub STLog
-            ShutdownSound
-            End
+            STExit
         End If
     End If
 
@@ -4477,7 +4503,7 @@ Do
 
     End If
 
-    frames = frames + 1
+    frames = frames + 1: clockFrames& = clockFrames& + 1   ' FPS-TIMING-CLOCK-1: total rendered frames for telemetry
     ' selftest-heartbeat: en rad/s så vi ser att loopen lever och var den står
     If selftest And Timer - testHb >= 1 Then
         testHb = Timer
@@ -4497,11 +4523,21 @@ Do
         Close #replayLogF
     End If
     If replayMode And Not selftest And state$ = "playing" And replayClk& Mod 120 = 0 Then _SaveImage "/tmp/schleswig_replay.bmp", display&
-    If curTime - lastTime >= 1 Then
-        fpsShow = Int(frames / (curTime - lastTime))
+    If clockNow# - clockLast# >= 1 Then
+        fpsShow = Int(frames / (clockNow# - clockLast#))
         _Title strAppName$ + " " + ver$ + " - " + strFps$ + LTrim$(Str$(fpsShow))
         frames = 0
-        lastTime = curTime
+        clockLast# = clockNow#
+        ' FPS-TIMING-CLOCK-1 aggregate telemetry: this once-per-second trigger is the ONLY append point (never per frame)
+        teleLine$ = "wall_s=" + LTrim$(Str$(clockNow# - clockTeleT0#)) + " frames=" + LTrim$(Str$(clockFrames&)) + " fps=" + LTrim$(Str$(fpsShow))
+        teleLine$ = teleLine$ + " rawAvg_s=" + LTrim$(Str$((clockNow# - clockTeleT0#) / clockFrames&)) + " rawMax_s=" + LTrim$(Str$(clockMaxDelta#))
+        teleLine$ = teleLine$ + " usedAvg_s=" + LTrim$(Str$(clockUsedSum# / clockFrames&)) + " simT_s=" + LTrim$(Str$(simT! - clockTeleSim0!))
+        teleLine$ = teleLine$ + " simPerWall=" + LTrim$(Str$((simT! - clockTeleSim0!) / (clockNow# - clockTeleT0#)))
+        teleLine$ = teleLine$ + " clamped=" + LTrim$(Str$(clockClamped&)) + " zeroDelta=" + LTrim$(Str$(clockZero&))
+        clockTeleF = FreeFile
+        Open "/tmp/schleswig_clock.log" For Append As #clockTeleF
+        Print #clockTeleF, teleLine$
+        Close #clockTeleF
     End If
 LOOP
 
@@ -5701,6 +5737,17 @@ Sub ShutdownSound
     Close #sndDbg
 End Sub
 
+' SELFTEST-EXIT-2: ONE centralized termination for every selftest-reachable terminal.
+' Callers log their own message first, then call STExit — sound cleanup (ShutdownSound)
+' + immediate process exit (System; probe-verified: no QB64-PE "Press any key" prompt,
+' no lingering window). Behavior-identical to the former inline ShutdownSound+System
+' pairs, replaced at all 494 sites. Normal gameplay/menu exit never calls STExit:
+' QuitGame and the shared-path Else branches keep End.
+Sub STExit
+    ShutdownSound
+    System
+End Sub
+
 ' StartRun: GEMENSAM övergång till ny runda — används av huvudmenyns START
 ' och resultatmenyns VIDARE (samma väg = samma muslås-beteende).
 ' Sätter fadeout; när faden är klar (i menu/fadeout-grenen) går state till
@@ -5711,6 +5758,12 @@ End Sub
 ' Själva exit är ren (End städar via QB64-PE).
 QuitGame:
     lockDestroys = lockDestroys + 1   ' markör: exit (inga _MOUSESHOW-anrop finns)
+    ' SELFTEST-EXIT-1-FIX-1: QuitGame is selftest-reachable (fatal screen q/ESC, menu quit) — clean exit for selftest only
+    If selftest Then
+        stMsg$ = "selftest quit via QuitGame"
+        Gosub STLog
+        STExit
+    End If
     End
 
 ' EngageLock: ENDA lås-sättningen — livstids-lås vid första fade-slutet
@@ -6765,7 +6818,15 @@ MatByName:
     For mtj = 0 To mtN - 1
         If mtName$(mtj) = mtk$ Then Return
     Next mtj
-    Print "unknown material " + mtk$: End
+    Print "unknown material " + mtk$
+    ' SELFTEST-EXIT-1-FIX-1: shared loud-fatal path — selftest branch logs and exits cleanly, normal play keeps End
+    If selftest Then
+        stMsg$ = "FAIL unknown material " + mtk$
+        Gosub STLog
+        STExit
+    Else
+        End
+    End If
 
 ' PaintWall: 32 texel columns, each stored as runs of one color (split at the four shade bands), plus
 ' column TX_AVG = the average color for far walls. mtP! = first self-lit color index (6 = none).
@@ -8763,6 +8824,11 @@ BuildMapFogBuf:
 ' fas1 fiende jagar -> fas2 fiende skadar -> fas3 fiende dör av skott ->
 ' fas4 spelare kan dö (kollas i dead-grenen)
 SelftestDrive:
+    ' SELFTEST-EXIT-2: every selftest terminal path below ends by calling Sub STExit
+    ' (centralized: ShutdownSound + System) after its own logging. QB64-PE's End shows
+    ' "Press any key to continue" and waits for a key (probe-verified under Xvfb: no-key
+    ' control still alive at 20 s; Return key -> exit rc=0). System exits immediately,
+    ' rc=0, window closed. Normal game/menu exit (QuitGame) intentionally keeps End.
     ' 0.2.0-k PHASE FILTER: with phaseFilter$ set, non-selected phases are skipped by advancing
     ' the chain. Default (phaseFilter$ = "") is unchanged.
     ' 0.2.0-m JOB 7: the scan end is CHAIN-DRIVEN, not a hardcoded number — the scan terminates
@@ -8772,8 +8838,7 @@ SelftestDrive:
         If testPhase = 12 Then
             stMsg$ = "SELFTEST OK (phase filter: " + phaseFilter$ + ")"
             Gosub STLog
-            ShutdownSound
-            End
+            STExit
         End If
         testPhase = testPhase + 1
         If testPhase = 12 Then testPhase = 13   ' 12 is terminal-only in the real chain; transparent while scanning up
@@ -8859,8 +8924,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If Timer - testT0 >= 2.5 Then
                 If enState(0) >= 1 And hp = hpAt4 Then
@@ -8871,8 +8935,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' förbered gamla Fas 3-kombattestet (fas5-8)
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100: ammoN(1) = 5   ' Fas 5A: start from map 'S'
@@ -8889,8 +8952,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 5   ' gamla Fas 3: fiende jagar (nu via JAKT/BFS, LOS fri i rad 4)
             If Timer - testT0 >= 1.5 Then
@@ -8914,7 +8976,31 @@ SelftestDrive:
                 testPhase = 7: testT0 = Timer: testFlag = 0
             End If
         Case 7   ' gamla Fas 3: sikta och skjut tills fienden dör (enHP 3->0)
+            ' FPS-TIMING-CLOCK-1-FAS7: dedicated sim-time mark on fas7 entry (test telemetry only)
+            If fas7Entered = 0 Then
+                fas7Entered = 1: fas7SimMark! = simT!: fas7WallMark = Timer
+                fas7ShotMark& = shotsFired: fas7LastShots& = shotsFired: fas7ShotN& = 0
+                ' FPS-TIMING-CLOCK-1-FAS7-ISOLATE: log fixture state BEFORE melee isolation
+                stMsg$ = "fas7 entry hp=" + Str$(Int(hp)) + " enDmg(0)=" + Str$(enDmg(0)) + " wall=" + LTrim$(Str$(Timer)) + " sim=" + LTrim$(Str$(simT!))
+                Gosub STLog
+                ' FPS-TIMING-CLOCK-1-CORRECT-1: FAS7 entry guard — entry HP must be > 0 (selftest-only)
+                If hp <= 0 Then
+                    stMsg$ = "FAIL fas7-entry-hp hp=" + Str$(Int(hp)) + " (FAS7 entry HP must be > 0; loud stop, no advance)"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    STExit
+                End If
+                fas7SavedDmg = enDmg(0)
+                ' FPS-TIMING-CLOCK-1-FAS7-ISOLATE:
+                ' fas6 proves melee damage and fas8 proves player death. Fas7 isolates projectile hits and ammo accounting. Melee damage is disabled only in this fixture. Combat balance is tracked separately.
+                enDmg(0) = 0
+            End If
             If enActive(0) = 0 Then
+                ' FPS-TIMING-CLOCK-1-FAS7: enemy-death telemetry — wall + sim elapsed, state, shot count
+                stMsg$ = "fas7 death wall=" + LTrim$(Str$(Timer - fas7WallMark)) + " sim=" + LTrim$(Str$(simT! - fas7SimMark!)) + " enHP=" + Str$(enHP(0)) + " ammoN(1)=" + Str$(ammoN(1)) + " mag=" + LTrim$(Str$(wpMagNow(wpCur))) + "/" + LTrim$(Str$(wpMag(wpCur))) + " shots=" + LTrim$(Str$(shotsFired - fas7ShotMark&))
+                Gosub STLog
+                fas7Entered = 0: enDmg(0) = fas7SavedDmg   ' FPS-TIMING-CLOCK-1-FAS7-ISOLATE: restore phase-local melee damage on exit
                 stMsg$ = "PASS fas7-dod-av-skott (enHP gick 3->0)"
                 Gosub STLog
                 ' fas7b: ammoN(1)-streck-funktionen CountAmmoTicks% — fallen 0, 5, 20
@@ -8928,8 +9014,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' fas 8: låt en ny fiende döda spelaren (hp lågt för snabbhet)
                 hp = 25
@@ -8944,17 +9029,26 @@ SelftestDrive:
                 angle = _ATan2(enY(0) - py, enX(0) - px)
                 dirX = Cos(angle): dirY = Sin(angle)
                 fireBtn = 1   ' cooldown 0.3 s i skjutblocket begränsar eldhastigheten
+                ' FPS-TIMING-CLOCK-1-FAS7: per-shot telemetry — wall + sim elapsed at every shot
+                If shotsFired > fas7LastShots& Then
+                    fas7LastShots& = shotsFired: fas7ShotN& = fas7ShotN& + 1
+                    stMsg$ = "fas7 shot n=" + LTrim$(Str$(fas7ShotN&)) + " wall=" + LTrim$(Str$(Timer - fas7WallMark)) + " sim=" + LTrim$(Str$(simT! - fas7SimMark!)) + " enHP=" + Str$(enHP(0)) + " ammoN(1)=" + Str$(ammoN(1)) + " mag=" + LTrim$(Str$(wpMagNow(wpCur))) + "/" + LTrim$(Str$(wpMag(wpCur)))
+                    Gosub STLog
+                End If
                 If Timer - testDbg >= 0.5 Then
                     testDbg = Timer
                     ed0 = Sqr((enX(0) - px) ^ 2 + (enY(0) - py) ^ 2)
                     stMsg$ = "fas7 fdist=" + LTrim$(Str$(Int(ed0 * 100) / 100)) + " enHP=" + Str$(enHP(0)) + " ammoN(1)=" + Str$(ammoN(1)) + " hp=" + Str$(Int(hp)) + " enState=" + Str$(enState(0))
                     Gosub STLog
                 End If
-                If Timer - testT0 >= 6 Then
+                ' FPS-TIMING-CLOCK-1-FAS7:
+                ' Watchdog only, not a TTK or balance assertion. The current fire cooldown uses wall Timer; sim-time conversion alone would not make this probe deterministic.
+                If Timer - testT0 >= 20 Then
                     stMsg$ = "FAIL fas7-dod-av-skott enHP=" + Str$(enHP(0)) + " ammoN(1)=" + Str$(ammoN(1))
                     Gosub STLog
-                    testPhase = 8: testT0 = Timer: testFlag = 0
-                    fireBtn = 0
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    STExit
                 End If
             End If
         Case 8   ' gamla Fas 3: vänta på state$="dead" (själva PASS:en skrivs i dead-grenen)
@@ -8963,8 +9057,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 9   ' SPAWN-AUDIT: akta SpawnEnemies-layout, ingen aktiv fiende far ha
                  ' fri LOS inom tröskeln (6) till spelaren vid spelstart
@@ -9010,7 +9103,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    End
+                    STExit
                 End If
             End If
         Case 10  ' OCKLUSION-AUDIT: vänta några frames, sätt testFlag=1; render-sektionen gör POINT-checken
@@ -9033,8 +9126,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 12  ' RESULTATMENY-TEST: (a) kill-all -> result + fryst runTimeFrozen + 0 levande,
@@ -9069,8 +9161,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             ElseIf testFlag = 1 And Timer - testT0 >= 3 Then
@@ -9078,8 +9169,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 2 And state$ = "playing" Then
                 ' SKYDD-check: inga rörelse-flaggor får överleva VIDARE-övergången
@@ -9095,8 +9185,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' nästa: pausmeny-test (fas13) innan fas12c — kill-all görs där
                 testPhase = 13: testFlag = 6: testT0 = Timer
@@ -9105,8 +9194,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             ' MUS-REVERT: result har inga knappar längre — vägen till menyn är
             ' nu dead-R (dödsskärm -> R). testFlag=3: vänta på dead, dead-grenen
@@ -9120,16 +9208,14 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 5 And Timer - testT0 >= 6 Then
                 stMsg$ = "FAIL fas12d state=" + state$ + " (meny-branchen renderade ej inom 6s)"
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 13  ' PAUSMENY-TEST: ESC->paused, piltangenter byter markering,
                  ' ENTER=FORTSÄTT (ingen tidsförlust via runT0-offset), ENTER=RESTART (pendingStart)
@@ -9143,16 +9229,14 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             ElseIf testFlag = 6 And Timer - testT0 >= 2 Then
                 stMsg$ = "FAIL fas13a state=" + state$ + " (förväntade paused)"
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 7 And selIdx = 2 Then
                 stMsg$ = "PASS fas13b-ner-pil (selIdx 1->2 via nedåtpil)"
@@ -9163,8 +9247,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 8 And selIdx = 1 Then
                 stMsg$ = "PASS fas13c-upp-pil (selIdx 2->1 via uppåtpil)"
@@ -9176,8 +9259,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 9 And state$ = "playing" Then
                 ' FORTSÄTT: pausen får INTE äta run-tid — CurRunTime% ska vara kvar
@@ -9191,16 +9273,14 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             ElseIf testFlag = 9 And Timer - testT0 >= 2 Then
                 stMsg$ = "FAIL fas13d state=" + state$ + " (förväntade playing efter FORTSÄTT)"
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 10 And state$ = "paused" Then
                 testFlag = 11: testT0 = Timer: selIdx = 2: inj11 = 0   ' välj RESTART ROND, ENTER
@@ -9209,8 +9289,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 11 And state$ = "playing" Then
                 ' RESTART ROND via pendingStart -> meny-START-vägen: startRuns +1 till
@@ -9225,16 +9304,14 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             ElseIf testFlag = 11 And Timer - testT0 >= 5 Then
                 stMsg$ = "FAIL fas13e state=" + state$ + " (förväntade playing efter RESTART)"
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 14  ' FAS 4A enemy types: (a) register data per type, (b) zigzag target-cell
                  ' offset changes at least once within 1 s (seeded), (c) dodge sidestep
@@ -9258,8 +9335,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' (b) setup: one OFFICER hunting the player in open row 4
                 For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
@@ -9289,8 +9365,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (c) setup: seeded shot straight at an officer in open row 4
                     enX(0) = 10.5: enY(0) = 4.5: enState(0) = 1: enLastSeen(0) = Timer: enLx(0) = px: enLy(0) = py
@@ -9326,8 +9401,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (d) spawn-mix wave 1: reset wave/kill counters, spawn, audit types
                     killsTotal = 0: waveNo = 0
@@ -9350,8 +9424,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 3 And c14hit = 0 Then
                     fireBtn = 0
@@ -9359,8 +9432,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 15  ' FAS 4B projectiles: (a) BALL flies straight, hits enemy, dies at wall,
@@ -9395,8 +9467,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' second ball: no enemy -> must fly to the wall (cell 15) and die there
                     enActive(0) = 0
@@ -9416,8 +9487,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (b) setup: musketeer in LOS + hold band (dist 4), seeded spread
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -9444,8 +9514,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' no LOS -> no fire: hide the player behind walls
                     px = 2.5: py = 12.5
@@ -9463,8 +9532,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (c) setup: GENERAL lobs a MORTAR at the (still) player; en1 = friendly-fire victim
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
@@ -9510,8 +9578,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' manual mortar at dist 1.0 from player AND from en1 -> falloff + friendly fire
                     hpBefore = hp: en1HPBefore = enHP(1)
@@ -9537,8 +9604,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (d) general gating: waves 1-12, general only on 5/10/15, max 1
                     okD = -1
@@ -9563,8 +9629,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (e) waves 1-2: all foot soldiers
                     okE = -1
@@ -9590,8 +9655,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -9620,8 +9684,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 12 Then
@@ -9668,8 +9731,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 14: testT0 = Timer
                 End If
@@ -9686,8 +9748,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 15 Then
@@ -9715,8 +9776,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 16 Then
@@ -9756,8 +9816,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -9792,8 +9851,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 1 Then
                 If recoil > 10 And muzzleT > 0 And shakeT > 0 Then
@@ -9805,8 +9863,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -9825,16 +9882,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 2 Then
                     stMsg$ = "FAIL fas16d-timeout muzzleT=" + Str$(muzzleT)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -9847,8 +9902,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 4 Then
@@ -9864,8 +9918,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -9879,8 +9932,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 And state$ = "paused" Then
@@ -9895,8 +9947,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 7 Then
                 ' Record gr16a only on a call AFTER the transition call (the flag 6->7
@@ -9913,8 +9964,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If state$ = "playing" Then
@@ -9923,8 +9973,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     gr16b = gunRendered
                     testFlag = 8: testT0 = Timer
@@ -9933,8 +9982,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 8 And state$ = "playing" Then
@@ -9951,8 +9999,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             ElseIf testFlag = 8 And Timer - testT0 >= 8 Then
@@ -9960,8 +10007,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 17  ' FAS 5A: .map loader + keys/doors. Runs in playing; test maps are
                  ' written to /tmp and loaded via LoadMapAuto (same path as init).
@@ -10002,8 +10048,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' (b) case-sensitivity: 'S' (1,1) = player start, 's' (5,8) = silver KEY
                 If plStartX = 1 And plStartY = 1 And spKeyN = 3 And spKeyT(2) = 2 And spKeyX(2) = 5 And spKeyY(2) = 8 Then
@@ -10014,8 +10059,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 1: testT0 = Timer
             End If
@@ -10039,8 +10083,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' now walk over the bronze key 'b' at (2,4) -> pickup sets hasBronze
                     px = 2.5: py = 4.5
@@ -10050,8 +10093,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -10063,8 +10105,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 If hasBronze = 1 And keyActive(0) = 0 Then
                     px = 5.5: py = 3.5   ' back next to the '1' door, now WITH key
@@ -10082,8 +10123,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' '2' door at (8,4) still needs SILVER key — stand next to it, E
                     px = 8.5: py = 3.5
@@ -10095,8 +10135,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -10110,16 +10149,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 2 Then
                     stMsg$ = "FAIL fas17c-no-inject-c inj17c=" + Str$(inj17c)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -10152,8 +10189,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 7: testT0 = Timer
             End If
@@ -10178,8 +10214,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 8: testT0 = Timer
             End If
@@ -10228,16 +10263,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 Else
                     stMsg$ = "FAIL fas17f-load mapW=" + Str$(mapW) + " mapH=" + Str$(mapH)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 9: testT0 = Timer
             End If
@@ -10254,16 +10287,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 Else
                     stMsg$ = "FAIL fas17g-parse MapFileFromCmd$(selftest)=" + MapFileFromCmd$("selftest")
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' restore the selftest 16x16 map + spawns, then continue to fas18
                 mapFile$ = selftestMap$
@@ -10308,8 +10339,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' render sanity on the arena: stand at S facing east, the center
                 ' column must hit the arena room wall (~9.5 cells), not the void
@@ -10329,8 +10359,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 1: testT0 = Timer
                 ElseIf Timer - testT0 >= 3 Then
@@ -10338,8 +10367,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 1 Then
@@ -10364,8 +10392,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 mapFile$ = "./maps/test64.map"
                 Gosub LoadMapAuto
@@ -10379,8 +10406,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 mapFile$ = "maps/test64.map"
                 Gosub LoadMapAuto
@@ -10404,8 +10430,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 3: testT0 = Timer
                 ElseIf Timer - testT0 >= 3 Then
@@ -10413,8 +10438,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -10430,8 +10454,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 4: testT0 = Timer
             End If
@@ -10455,8 +10478,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' restore selftest 16x16 map for the rest of the selftest
                 mapFile$ = selftestMap$
@@ -10470,8 +10492,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: pitch = 0
                 For ej18 = 0 To EN_MAX - 1: enActive(ej18) = 0: Next ej18
@@ -10496,8 +10517,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 pj1& = gunBuf&(WP_MUSKET): p18n = vmCX: pm18 = gunBH: pj2& = gunRendered   ' capture geometry + handle + blit counter
                 recoil = 20: muzzleT = 0: shakeT = 0: mmx = 25   ' force a sway+recoil cycle
@@ -10515,8 +10535,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     recoil = 0: muzzleT = 0: shakeT = 0
                     testPhase = 19: testT0 = Timer: testFlag = 0   ' 5C: continue to fas19 (level progression), then fas12 (win trigger -> menu -> SELFTEST OK)
@@ -10525,8 +10544,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 19  ' 5C LEVEL-PROGRESSION: (a) levels.lst parse (missing/bad/good/shipped),
@@ -10547,8 +10565,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-a2: broken line -> INVALID LEVELS LIST with line number ---
                 f19 = FreeFile
@@ -10567,8 +10584,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-a3: good lst -> 5 levels in play order (write 5 test maps first) ---
                 c19cnt(1) = 2: c19cnt(2) = 3: c19cnt(3) = 4: c19cnt(4) = 6: c19cnt(5) = 8
@@ -10613,8 +10629,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-a4: shipped campaign files: maps/levels.lst -> 10 levels (0.3.0-e), every map loads valid ---
                 lstFile$ = "maps/levels.lst"
@@ -10635,8 +10650,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' restore the /tmp test list, then arg parsing (5c-d parse half)
                 lstFile$ = "/tmp/schleswig_levels5.lst"
@@ -10650,8 +10664,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 1: testT0 = Timer
             End If
@@ -10694,8 +10707,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' kill all via the REAL kill path -> win -> result (level 1 of 5: NOT victory)
                 For c19i = 0 To EN_MAX - 1
@@ -10708,8 +10720,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 3 And state$ = "result" Then
                 If gameMode$ = "campaign" And lvlIdx = 0 And lvlN = 5 Then
@@ -10720,8 +10731,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 4: testT0 = Timer   ' result-branch injects mb -> pendingNext path
             ElseIf testFlag = 3 And Timer - testT0 >= 4 Then
@@ -10729,8 +10739,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 4 And state$ = "playing" Then
                 c19alive = 0
@@ -10750,8 +10759,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-c: jump to LAST level, clear it -> victory (NOT result) ---
                 lvlIdx = lvlN - 1
@@ -10762,8 +10770,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 5 And state$ = "playing" Then
                 For c19i = 0 To EN_MAX - 1
@@ -10776,8 +10783,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 6 And state$ = "victory" Then
                 If lvlIdx = lvlN - 1 Then
@@ -10788,8 +10794,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 inj19v = 0
                 testFlag = 7: testT0 = Timer   ' victory-branch injects E -> PLAY AGAIN
@@ -10798,8 +10803,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 7 And state$ = "playing" Then
                 c19hud$ = HudLevelTag$
@@ -10811,8 +10815,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 8: testT0 = Timer
             ElseIf testFlag = 7 And Timer - testT0 >= 5 Then
@@ -10820,8 +10823,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 8 Then
                 ' --- 5c-d: --level 3 -> lst position 3, right name in HUD ---
@@ -10840,8 +10842,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-e setup: death on level 3 -> RESTART same level ---
                 c19hash& = mapHash&
@@ -10855,8 +10856,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 10 And state$ = "playing" And c19died = 1 Then
                 c19hud$ = HudLevelTag$
@@ -10868,8 +10868,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 5c-f: full campaign 1->5 automated ---
                 lvlIdx = 0: c19lvl = 0: killsTotal = 0: shotsFired = 0: dmgTaken = 0: runT0 = Timer: restarts = 0
@@ -10880,8 +10879,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 11 Then
                 If state$ = "playing" And lvlIdx = c19lvl Then
@@ -10903,15 +10901,13 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 ElseIf Timer - testT0 >= 5 Then
                     stMsg$ = "FAIL 5c-f-timeout11 state=" + state$
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 12 Then
@@ -10923,8 +10919,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf state$ = "victory" Then
                     If lvlIdx = lvlN - 1 And c19lvl = lvlN - 1 And killsTotal = 23 Then
@@ -10935,8 +10930,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     inj19v = 0
                     testFlag = 14: testT0 = Timer   ' victory-branch injects E -> PLAY AGAIN
@@ -10945,8 +10939,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 13 And state$ = "playing" Then
@@ -10958,16 +10951,14 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             ElseIf testFlag = 13 And Timer - testT0 >= 5 Then
                 stMsg$ = "FAIL 5c-f13-timeout state=" + state$
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 14 And state$ = "playing" Then
                 c19hud$ = HudLevelTag$
@@ -10979,8 +10970,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' restore the selftest environment, then continue to fas12 (win trigger -> menu -> SELFTEST OK)
                 gameMode$ = "selftest"
@@ -11002,8 +10992,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 20  ' 5D START MENU (no-arg pick): (a) no-arg -> menu state with pick
                  ' rows + arg-decision functions, (b) key "1" -> TEST ARENA (HUD
@@ -11026,8 +11015,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 inj20a = 0
                 testFlag = 1: testT0 = Timer   ' menu-branch injects k$="1"
@@ -11043,8 +11031,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' set up the arena pick again (fresh no-arg menu)
                 menuPick = 1: state$ = "menu": selIdx = 1: gameMode$ = "campaign": inj20c = 0
@@ -11054,8 +11041,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 3 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
@@ -11068,8 +11054,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' (c) campaign ARG skips the menu: autoCamp=1 + state=menu -> auto StartRun.
                 ' 6B: emulera arg-vägen (som init gör för "campaign"): mode+lst+level först
@@ -11089,8 +11074,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
             If testFlag = 5 And state$ = "playing" Then
                 c20hud$ = HudLevelTag$
@@ -11102,8 +11086,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' restore selftest env, continue to fas21 (64x64 regression)
                 gameMode$ = "selftest": menuPick = 0: autoCamp = 0
@@ -11124,8 +11107,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 21  ' 5D 64x64 RUNTIME REGRESSION (the navet): load the real 64x64 arena
                  ' (all enemy types incl. GENERAL/mortar), simulate a real session
@@ -11150,8 +11132,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 waveNo = 0
                 Gosub SpawnEnemies
@@ -11305,8 +11286,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 22  ' 5E TECKEN-SEMANTIK + AMMO-BALANS:
@@ -11349,8 +11329,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 1: testT0 = Timer
             End If
@@ -11390,8 +11369,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -11413,8 +11391,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 3: testT0 = Timer
                 ElseIf Timer - testT0 >= 5 Then
@@ -11422,8 +11399,7 @@ SelftestDrive:
                     Gosub STLog
                 enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -11451,8 +11427,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' walk-bot waypoints on citadel01: first cell at bfsD 3, 6, 9, maxd.
                 ' 6C: välj waypoints med dörrar STÄNGDA (som riktig rörelse ser det)
@@ -11541,8 +11516,7 @@ SelftestDrive:
                     Gosub STLog
                 enActive(0) = 1: Gosub DummyFar: enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -11570,8 +11544,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' 6C: waypoints med dörrar STÄNGDA (citadel02 har låst dörr '2')
                 For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 0: Next xx: Next yy
@@ -11663,8 +11636,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 7 Then
@@ -11739,8 +11711,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 For c22i = 0 To ET_COUNT - 1: etDodge!(c22i) = 0: Next c22i   ' minimal skill = every ball hits
                 Randomize 20261127   ' 6M: deterministic patrol Rnd for the bot
@@ -11792,8 +11763,7 @@ SelftestDrive:
                                     Gosub STLog
                                     stMsg$ = "SELFTEST FAIL"
                                     Gosub STLog
-                                    ShutdownSound
-                                    End
+                                    STExit
                                 End If
                                 ' restore selftest env, continue to fas12
                                 Gosub InitEnemyTypes
@@ -11826,8 +11796,7 @@ SelftestDrive:
                                 Gosub STLog
                                 stMsg$ = "SELFTEST FAIL"
                                 Gosub STLog
-                                ShutdownSound
-                                End
+                                STExit
                             End If
                             If c22bi >= 0 Then
                                 ' hunt-bot: fire only with clear LOS and short range;
@@ -11892,8 +11861,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 23  ' 6A VAPEN-SYSTEMET:
@@ -11928,8 +11896,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' --- 6a-b del 1: tempkarta med ALLA pickup-tecken ---
                 c23map$ = "/tmp/schleswig_fas23.map"
@@ -11979,8 +11946,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 1: testT0 = Timer: c23i = -1: c23t = Timer: c23wpOk = 0: c23amOk = 0: c23ok = 0: c23key$ = "3"
                 c23mode$ = gameMode$: gameMode$ = "selftest"
@@ -12033,8 +11999,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 2: testT0 = Timer: c23j = 0: c23t = Timer: c23swOk = 0: c23swMax = 0: wpCur = WP_MUSKET: c23key$ = "1"   ' wpCur=MUSKET så "1" blir ett RIKTIGT byte till AXE
                 ElseIf Timer - testT0 >= 30 Then
@@ -12042,8 +12007,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -12067,8 +12031,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 3: testT0 = Timer: c23j = 0
                 ElseIf Timer - testT0 >= 15 Then
@@ -12076,8 +12039,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -12098,8 +12060,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' RESTART LEVEL: död -> r -> ammo återställs från snapshot, vapen kvar
                     segAmmoN(2) = 9: ammoN(2) = 1: wpOwned(WP_BLUNDER) = 1
@@ -12117,8 +12078,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         c23key$ = ""
                         testFlag = 4: testT0 = Timer: c23w = 0: c23perOk = 0: c23t = 0
@@ -12127,8 +12087,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12161,8 +12120,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 5: testT0 = Timer: c23i = 0: c23t = Timer
                     ' ladda om c23-kartan för melee-testet
@@ -12183,8 +12141,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -12204,8 +12161,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 ElseIf c23i = 1 Then
@@ -12219,8 +12175,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         testFlag = 6: testT0 = Timer: c23i = 0: c23t = Timer
                     End If
@@ -12229,8 +12184,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -12270,8 +12224,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 ElseIf c23i = 2 Then
@@ -12285,8 +12238,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         testFlag = 7: testT0 = Timer: c23j = 0: c23t = Timer: c23qtdOk = 0: c23key$ = "q"
                     ElseIf Timer - c23t >= 8 Then
@@ -12294,8 +12246,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12318,8 +12269,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     testFlag = 8: testT0 = Timer: c23i = 0: c23t = Timer: c23maxhop = 0: c23hop = 0
                 ElseIf Timer - testT0 >= 10 Then
@@ -12327,8 +12277,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 8 Then
@@ -12359,8 +12308,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c23i = 2 Then
                     hp = 100
@@ -12373,8 +12321,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     Else
                         ' glidning klar — kontrollera: max hopp ≤0.5, flyttad ~1 cell, ej i vägg
                         c23hop = Sqr((enX(1) - 10.5) ^ 2 + (enY(1) - 5.5) ^ 2)
@@ -12386,8 +12333,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         testFlag = 9: testT0 = Timer: c23i = 0: c23t = Timer: c23pe0 = projEnemySpawned
                     End If
@@ -12416,8 +12362,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         testFlag = 10: testT0 = Timer: c23i = 0: c23t = Timer: c23arnOk = 0: c23wpOk = 0: c23swOk = 0
                     ElseIf Timer - c23t >= 8 Then
@@ -12425,8 +12370,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12464,8 +12408,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     Gosub ApplyMapSpawns
                     px = plStartX + 0.5: py = plStartY + 0.5: angle = 0: hp = 100
@@ -12502,8 +12445,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         ' restore selftest env, gå till fas12
                         Gosub InitEnemyTypes
@@ -12529,8 +12471,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 11 Then
@@ -12571,8 +12512,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 ElseIf c23i = 2 Then
@@ -12588,16 +12528,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c23t >= 6 Then
                         stMsg$ = "FAIL 6b-b-timeout (ingen landning)"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12654,8 +12592,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
@@ -12668,8 +12605,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c23i = 4 Then
                     If Timer - c23t >= 0.5 Then
@@ -12685,16 +12621,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c23t >= 5 Then
                         stMsg$ = "FAIL 6b-e-timeout-bd ammo=" + Str$(ammoN(1)) + "/" + Str$(ammoN(2)) + "/" + Str$(ammoN(3)) + "/" + Str$(ammoN(4))
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12712,8 +12646,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     c23a = 0: c23b = 0: c23c = 0: c23d = 0: c23m = 0
                     c23h& = FreeFile
@@ -12765,8 +12698,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12807,8 +12739,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 ElseIf c23i = 2 Then
@@ -12824,16 +12755,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c23t >= 5 Then
                         stMsg$ = "FAIL 6d-a-timeout enHP=" + Str$(enHP(1))
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12889,8 +12818,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
@@ -12904,16 +12832,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c23t >= 5 Then
                         stMsg$ = "FAIL 6d-b-timeout ammoN1=" + Str$(ammoN(1))
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -12965,8 +12891,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -13017,8 +12942,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -13051,8 +12975,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 testFlag = 1: testT0 = Timer
             End If
@@ -13082,8 +13005,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -13099,8 +13021,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' samma på ARENA (default.map)
                     mapFile$ = "maps/default.map"
@@ -13130,8 +13051,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -13147,8 +13067,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' --- 6b-d börjar: positiv kontroll — riktig titel renderar meny ---
                     c24m = menuRenderN
@@ -13168,8 +13087,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (b) CONTINUE: pendingNext + state=menu -> LoadLevel level 2, 0 meny-frames
                     gameMode$ = "campaign": menuPick = 0
@@ -13183,8 +13101,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -13198,8 +13115,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -13213,8 +13129,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (c) VIDARE: pendingStart + state=menu (arena-läge)
                     gameMode$ = "arena"
@@ -13226,8 +13141,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 7 Then
@@ -13240,8 +13154,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (d) död -> RESTART LEVEL (r) — går via dead-grenen, aldrig menu
                     gameMode$ = "campaign"
@@ -13254,8 +13167,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 8 Then
@@ -13269,8 +13181,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' (e) victory -> PLAY AGAIN (e) — LoadLevel direkt, ingen menu
                     gameMode$ = "campaign"
@@ -13283,8 +13194,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 9 Then
@@ -13298,8 +13208,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' restore selftest env, gå till fas12
                     Gosub InitEnemyTypes
@@ -13324,8 +13233,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 25  ' 6C ÄKTA KAMPANJBANOR (64x64, Vibe-designade i maps/):
@@ -13359,8 +13267,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 gameMode$ = "campaign"
                 c25bad = 0
@@ -13427,8 +13334,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 Next c25lvl
                 testFlag = 1: testT0 = Timer: c25j = 0: c25t = Timer
@@ -13450,8 +13356,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c25j = 2 Then
                     ' G finns på citadel05 och dödad general registreras i killsTotal
@@ -13471,16 +13376,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     Else
                         stMsg$ = "FAIL 6c-c1 no GENERAL spawned on citadel05"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' hitta dörr '3' i citadel05-grid
                     c25doorX = -1: c25doorY = -1
@@ -13496,8 +13399,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' ställ spelaren på en öppen granncell till dörren, utan guldnyckel
                     px = c25doorX + 1.5: py = c25doorY + 0.5
@@ -13518,8 +13420,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         hasGold = 1
                         c24key$ = "e"
@@ -13536,8 +13437,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         ' MAPS V2: step onto the exit with enemies still alive -> victory (last level)
                         px = exX + 0.5: py = exY + 0.5
@@ -13555,8 +13455,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c25j = 6 Then
                     If state$ = "playing" And lvlIdx = 0 Then
@@ -13569,8 +13468,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -13601,7 +13499,7 @@ SelftestDrive:
                         End If
                     Next c25k
                     If c25bnx >= 0 Then angle = _ATan2(c25bny + 0.5 - py, c25bnx + 0.5 - px): c24key$ = "w"
-                    If Timer - c25t > 30 Then stMsg$ = "FAIL 6c-d exit not reached on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If Timer - c25t > 30 Then stMsg$ = "FAIL 6c-d exit not reached on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 ElseIf state$ = "playing" And c25j = 1 Then
                     ' 6B-KOMPLETT: jakt bara när vi INTE väntar på CONTINUE (c25j=2) —
                     ' annars blir "playing And c25j=2"-återställningen nedan död kod
@@ -13722,7 +13620,7 @@ SelftestDrive:
                     If c25alive = 0 And c25bi < 0 Or Timer - c25t >= 5 Then
                         bfsTX = exX: bfsTY = exY: Gosub BFSCompute
                         For c25y = 0 To mapH - 1: For c25x = 0 To mapW - 1: c22wd(c25x, c25y) = bfsD(c25x, c25y): Next c25x: Next c25y
-                        If exX < 0 Or c22wd(plStartX, plStartY) < 0 Then stMsg$ = "FAIL 6c-d no open way S -> X on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        If exX < 0 Or c22wd(plStartX, plStartY) < 0 Then stMsg$ = "FAIL 6c-d no open way S -> X on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                         c25cx = plStartX: c25cy = plStartY
                         While c22wd(c25cx, c25cy) > 10
                             For c25k = 0 To 3
@@ -13748,8 +13646,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' restore selftest env, gå till fas12
                     Gosub InitEnemyTypes
@@ -13775,8 +13672,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -13788,7 +13684,7 @@ SelftestDrive:
                 For c25y = 0 To mapH - 1: For c25x = 0 To mapW - 1
                     If OpenCell%(c25x, c25y) And bfsD(c25x, c25y) < 0 Then c25north = c25north + 1
                 Next c25x: Next c25y
-                If epBad$ <> "" Or c25north < 4 Then stMsg$ = "FAIL 6d-e-keyless" + epBad$ + " vault=" + Str$(c25north): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If epBad$ <> "" Or c25north < 4 Then stMsg$ = "FAIL 6d-e-keyless" + epBad$ + " vault=" + Str$(c25north): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 6d-e-keyless-exit (citadel01, every door shut: exit " + LTrim$(Str$(epDist)) + " steps from S; " + LTrim$(Str$(c25north)) + " vault cells stay locked)"
                 Gosub STLog
                 testFlag = 4: testT0 = Timer: c25j = 0: c25t = Timer
@@ -13858,8 +13754,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     ' restore selftest env, gå till fas12
                     Gosub InitEnemyTypes
@@ -13884,8 +13779,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 26  ' 6E: danska-makeover + balans. 6e-s1..s7 (sprites/palett/skala/zoner/
@@ -13920,8 +13814,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 1 Then
@@ -13971,8 +13864,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -14035,8 +13927,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -14070,16 +13961,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 10 Then
                     stMsg$ = "FAIL 6e-s3-timeout c26i=" + Str$(c26i) + " renType=" + Str$(renType)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 4 Then
@@ -14110,8 +13999,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 3 And Timer - c26t >= 0.6 Then
                     If enAnimF(0) = c26f1 Then
@@ -14123,16 +14011,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 10 Then
                     stMsg$ = "FAIL 6e-s6-timeout c26i=" + Str$(c26i)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -14161,8 +14047,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -14204,16 +14089,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 10 Then
                     stMsg$ = "FAIL 6e-s5-timeout order='" + zDrawOrder$ + "' visN=" + Str$(visN)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 7 Then
@@ -14245,16 +14128,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c26t >= 2 Then
                         stMsg$ = "FAIL 6e-a-no-ball owner=" + Str$(prLastOwner)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 2 And Timer - c26t >= 1.2 Then
                     If projEnemySpawned = c26pr0 Then
@@ -14266,16 +14147,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 15 Then
                     stMsg$ = "FAIL 6e-a-timeout c26i=" + Str$(c26i)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 8 Then
@@ -14321,8 +14200,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 2 And Timer - c26t >= 0.6 Then
                     If hp = 100 And dmgTaken = 0 Then
@@ -14334,16 +14212,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 15 Then
                     stMsg$ = "FAIL 6e-b-timeout c26i=" + Str$(c26i) + " hp=" + Str$(Int(hp))
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 9 Then
@@ -14376,8 +14252,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 2 And Timer - c26t >= 0.3 Then
                     If enActive(1) = 0 And hp = c26hp0 Then
@@ -14389,16 +14264,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 15 Then
                     stMsg$ = "FAIL 6e-c-timeout c26i=" + Str$(c26i)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 10 Then
@@ -14440,8 +14313,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 4 Then
                     If sprintLock = 0 Then
@@ -14462,24 +14334,21 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     ElseIf Timer - c26t >= 8 Then
                         stMsg$ = "FAIL 6e-d-no-unlock stamina=" + Str$(Int(stamina!)) + " lock=" + Str$(sprintLock)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 30 Then
                     stMsg$ = "FAIL 6e-d-timeout c26i=" + Str$(c26i)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 11 Then
@@ -14504,8 +14373,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c26i = 1 And Timer - c26t >= 0.4 Then
                     If sndLastId = SND_ALERT_G And sndLastF0! = 155 And sndLastF0! < sndF0!(SND_ALERT) Then
@@ -14517,16 +14385,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 10 Then
                     stMsg$ = "FAIL 6e-e-timeout lastId=" + Str$(sndLastId)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 12 Then
@@ -14613,16 +14479,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 15 Then
                     stMsg$ = "FAIL 6f-a-timeout c27i=" + Str$(c27i) + " pass=" + Str$(c27pass) + " done=" + Str$(c27done)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -14671,16 +14535,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 30 Then
                     stMsg$ = "FAIL 6f-b-timeout c27i=" + Str$(c27i) + " type=" + Str$(c27j) + " done=" + Str$(c27done)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -14716,16 +14578,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 15 Then
                     stMsg$ = "FAIL 6f-c-timeout c27i=" + Str$(c27i) + " done=" + Str$(c27done) + " ballN=" + Str$(c27ballN)
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 4 Then
@@ -14838,8 +14698,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 30 Then
@@ -14847,8 +14706,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -14913,8 +14771,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c29i = 2 Then
                     fireBtn = 0
@@ -14935,8 +14792,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c29i = 3 Then
                     fireBtn = 0
@@ -14949,8 +14805,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c29i = 4 Then
                     wpBallSpd!(WP_MUSKET) = c29spd!   ' 0.2.0-c.8: restore the register speed after the slow fixture ball
@@ -14963,8 +14818,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 25 Then
@@ -14972,8 +14826,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15094,8 +14947,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 40 Then
@@ -15103,8 +14955,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15168,8 +15019,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 30 Then
@@ -15177,8 +15027,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15254,8 +15103,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 90 Then
@@ -15263,8 +15111,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15366,8 +15213,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 40 Then
@@ -15375,8 +15221,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15443,8 +15288,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 20 Then
@@ -15452,8 +15296,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15494,8 +15337,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15566,8 +15408,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -15633,8 +15474,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 38  ' 6M FIX 2 6m-b: an UNDETECTED enemy (PATROLL, LOS but beyond the 6-cell
@@ -15678,8 +15518,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 >= 2 Then
@@ -15692,8 +15531,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 39  ' 6M FIX 3 6m-c: aggro-on-hit — a projectile hit on a PATROLL enemy
@@ -15744,16 +15582,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 3 And c39hit = 0 Then
                     stMsg$ = "FAIL 6m-c-timeout (ball never hit enemy 0: enHP=" + Str$(enHP(0)) + " prActive0=" + Str$(prActive(0)) + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -15813,8 +15649,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 41  ' 0.2.0-a 7b-minimap-bounds-render: per shipped map (fully explored), the corner
@@ -15855,8 +15690,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         testFlag = testFlag + 1: c41s = 0: testT0 = Timer
                     ElseIf Timer - testT0 > 5 Then
@@ -15864,8 +15698,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -15880,8 +15713,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 42  ' 0.2.0-a 7c-fog-of-war: visited set only GROWS (monotonic), unvisited walls are not
@@ -15924,8 +15756,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     c42vPrev = visitedN
                     If c42step = 0 And Timer - testT0 > 0.2 Then px = 8.5: py = 12.5: c42step = 1: testT0 = Timer
@@ -15941,8 +15772,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -15951,8 +15781,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 43  ' 0.2.0-a 7d-M-toggle: M edge-toggles mapFull through repeated presses (1,0,1,0,1),
@@ -16004,8 +15833,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c43s = 10 Then
                     ' 5 taps done (mapFull=1): combat must have continued while the map was open
@@ -16021,8 +15849,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 30 Then
@@ -16030,8 +15857,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 44  ' 0.2.0 W1 (COMBAT-BRIEF, investigation ONLY — the fix is pass 0.2.0-c): enemy adjacent
@@ -16085,8 +15911,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -16124,8 +15949,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 45  ' 0.2.0-b 7f-start-angle: per shipped map the shared PlayerStartInit sets the start
@@ -16160,8 +15984,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -16187,8 +16010,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                         c45probe = 0
                         c45s = c45s + 1: testT0 = Timer
@@ -16197,8 +16019,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c45s = 4 Then
                     c45probe = 0
@@ -16226,8 +16047,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 46  ' 0.2.0-c 8a-los-startcell: LOSCheck tests the START cell — an in-wall enemy gets
@@ -16267,8 +16087,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -16281,8 +16100,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 47  ' 0.2.0-c 8b-fire-discipline: PATROLL->JAKT arms enFireT +1.0 s (no shot the same
@@ -16314,8 +16132,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 If c47first! > -0.5 Or Timer - testT0 > 5 Then
                     ' 0.2.0-c.2: the cue is the WEAPON-LIFT overlay state (enWindOn), NOT an amber box
@@ -16329,8 +16146,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -16383,8 +16199,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c48s = 2 Then
                     If Timer - testT0 > 0.3 Then
@@ -16412,8 +16227,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c48s = 4 Then
                     If Timer - testT0 > 1.2 Then   ' past the windup window: still no ball beyond range
@@ -16427,8 +16241,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -16437,8 +16250,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 49  ' 0.2.0-c 8d-player-dodge: SPACE sidestep (strafe dir A/D, else backstep), i-frames
@@ -16515,8 +16327,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -16525,8 +16336,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 50  ' 0.2.0-c 8e-shift-switch: Shift+number arrives as "!" "@" "#" "$" "%" via InKey$ —
@@ -16617,8 +16427,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 10 Then
@@ -16626,8 +16435,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 51  ' 0.2.0-c 8f-muzzle: enemy balls spawn at the MUZZLE — positive offset from the
@@ -16676,8 +16484,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -16837,8 +16644,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -16847,8 +16653,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 53  ' 0.2.0-c.3 8i-sustained-fire (integration, REAL path, no synthetic fixture):
@@ -16902,8 +16707,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -16912,8 +16716,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 54  ' 0.2.0-c.4 TESTRANGE (ARENA only): (a) StartRun-grant on ARENA = all 5 weapons +
@@ -16951,8 +16754,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
                 ' back to a clean ARENA, deterministic aim east
                 gameMode$ = "arena"
@@ -16980,8 +16782,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
             End If
@@ -17016,8 +16817,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 10 Then
@@ -17025,8 +16825,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 Then
@@ -17060,8 +16859,7 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     End If
                 End If
@@ -17070,8 +16868,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 4 Then
@@ -17092,8 +16889,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     c54key$ = "g": c54s = 2: testT0 = Timer
                 ElseIf c54s = 2 And Timer - testT0 > 0.2 Then
@@ -17105,8 +16901,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf c54s = 3 And Timer - testT0 > 14 Then
                     ' a FOOT was spawned; it closes to melee (~11 s at spd 0.45) and hits —
@@ -17120,8 +16915,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     c54key$ = "h": c54s = 4: testT0 = Timer
                 ElseIf c54s = 4 And Timer - testT0 > 0.2 Then
@@ -17143,8 +16937,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 15 Then
@@ -17152,8 +16945,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 5 Then
@@ -17184,8 +16976,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 10 Then
@@ -17193,8 +16984,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 6 Then
@@ -17284,16 +17074,14 @@ SelftestDrive:
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
-                            ShutdownSound
-                            End
+                            STExit
                         End If
                     Else
                         stMsg$ = "FAIL 8h-testrange-calm calm=" + Str$(c54calm) + " act=" + Str$(c54act) + " slots=" + c54slots$ + " types=" + Str$(c54types) + " ok=" + Str$(c54ok) + "/16"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 15 Then
@@ -17301,8 +17089,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 55  ' 0.2.0-c.7 8j-mouse-wheel-cycle: wheel detents cycle OWNED weapons via the
@@ -17355,8 +17142,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 10 Then
@@ -17364,8 +17150,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 56  ' 0.2.0-c.7 8k-cannon-pitch-lob: CannonAim maps aim pitch to lob distance
@@ -17483,8 +17268,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 12 Then
@@ -17492,8 +17276,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 57  ' 0.2.0-c.8 8l-blunder-flight-diagnostic (INSTRUMENT — truth, not a fix):
@@ -17665,8 +17448,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                     End If   ' 0.2.0-k: closes the c57run If-Else (double-run)
                 End If
@@ -17675,8 +17457,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 58  ' 0.2.0-d JOB 1 9a-damage-aggro-decoy: an UNSEEN enemy (PATROLL, dist 8
@@ -17724,16 +17505,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 12 And c58hit = 0 Then
                     stMsg$ = "FAIL 9a-timeout (ball never hit enemy 0: enHP=" + Str$(enHP(0)) + " prActive0=" + Str$(prActive(0)) + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 >= 2.5 Then
@@ -17748,8 +17527,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 > 10 Then
@@ -17757,8 +17535,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 59  ' 0.2.0-d JOB 2 9b-quicksilver-persistence: a woken enemy NEVER returns
                  ' to PATROLL. Wake a foot (JAKT, last-known = player pos), move the
@@ -17823,8 +17600,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 12 Then
@@ -17832,8 +17608,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 60  ' 0.2.0-d.2 JOB 1 9c-roar-aggro: an UNSEEN enemy A (PATROLL, dist 8) hit by a
@@ -17897,16 +17672,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 12 And c60hit = 0 Then
                     stMsg$ = "FAIL 9c-timeout (ball never hit A: enHP=" + Str$(enHP(0)) + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 >= 2.5 Then
@@ -17921,8 +17694,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 > 12 Then
@@ -17930,8 +17702,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 61  ' 0.2.0-d.2 JOB 1 no-chain: A sight-woken (player at dist 3) roars ONCE; B
                  ' (dist 4 from A) wakes via the roar but does NOT roar again; D within B's
@@ -17980,8 +17751,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 1 And Timer - testT0 > 8 Then
@@ -17989,8 +17759,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 62  ' 0.2.0-d.2 JOB 2 9e-cannon-boom: firing the HAND CANNON (real fire path)
                  ' emits a sound event radius 12 from the FIRING position: E0 (dist 8) and
@@ -18048,16 +17817,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 5 And c62fired = 0 Then
                     stMsg$ = "FAIL 9e-timeout (cannon never fired: projSpawned=" + Str$(projSpawned) + " wpMagNow=" + Str$(wpMagNow(WP_CANNON)) + " ammoN4=" + Str$(ammoN(4)) + " wpCur=" + Str$(wpCur) + " cool=" + LTrim$(Str$(wpCool!(wpCur))) + " lastShot=" + LTrim$(Str$(lastShotTime)) + " now=" + LTrim$(Str$(Timer)) + " owned=" + Str$(wpOwned(WP_CANNON)) + " state=" + state$ + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 >= 2 Then
@@ -18071,8 +17838,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 > 10 Then
@@ -18080,8 +17846,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 63  ' 0.2.0-d.2 JOB 1/2 never-calm: a ROAR-woken enemy stays hunting past the old
                  ' calm timers — backdate enLastSeen/enCalmT -10 s, break LOS (decoy), watch:
@@ -18128,16 +17893,14 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 ElseIf Timer - testT0 >= 12 And c63hit = 0 Then
                     stMsg$ = "FAIL 9f-timeout (ball never hit A: enHP=" + Str$(enHP(0)) + ")"
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -18172,8 +17935,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 12 Then
@@ -18181,8 +17943,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 64  ' 0.2.0-d.3 JOB 1 9g-fire-telegraph (damage-wake path): a PATROLL musketeer hit
@@ -18221,8 +17982,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -18240,8 +18000,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 10 Then
@@ -18249,8 +18008,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 65  ' 0.2.0-d.3 JOB 3 9h-fresh-roar-prowl: FRESH roar-wake (NO backdated timers).
@@ -18296,8 +18054,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -18323,8 +18080,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 14 And c65hit = 1 Then
@@ -18333,8 +18089,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 66  ' 0.2.0-d.3 JOB 5a 9i-qtd-f7: F7 (Chr$(0)+"A") through the REAL input path (k$
@@ -18363,8 +18118,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 And Timer - testT0 >= 0.3 Then
@@ -18377,8 +18131,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If Timer - testT0 > 8 Then
@@ -18386,8 +18139,7 @@ SelftestDrive:
                 Gosub STLog
                 stMsg$ = "SELFTEST FAIL"
                 Gosub STLog
-                ShutdownSound
-                End
+                STExit
             End If
         Case 67  ' 0.2.0-d.3 JOB 5b 9j-glyphs: åäö must render as ONE glyph each (Latin-1 byte via
                  ' Chr$), not two UTF-8 bytes. Pixel-probe a rendered "A"+Chr$(229)+Chr$(228)+Chr$(246)
@@ -18432,8 +18184,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 68  ' 0.2.0-d.3 JOB 6 9k-replay-death-abort (selftest hook): ReplayDeathAbort sets
@@ -18484,8 +18235,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 69  ' 0.2.0-e JOB 1d 9l-qtd-autonomous: an UNSHOT enemy under qtdOn teleports ON ITS
@@ -18533,8 +18283,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 12 And c69hit = 0 Then
@@ -18542,8 +18291,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 2 Then   ' mode ON: autonomous hops every ~0.3-0.5 s, clamped
@@ -18566,8 +18314,7 @@ SelftestDrive:
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
-                        ShutdownSound
-                        End
+                        STExit
                     End If
                 End If
                 If Timer - testT0 > 8 Then
@@ -18575,8 +18322,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 70  ' 0.2.0-e JOB 3 9m-foresters-axe: pixel-probe gunBuf&(WP_AXE) — crescent steel
@@ -18654,8 +18400,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 71  ' 0.2.0-e.4 9n-hat-audit: pixel-probe ALL FIVE hats in enBuf&(t,0) zone A on the LOCKED
@@ -18736,8 +18481,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 72  ' 0.2.0-f JOB 4 10a-save-roundtrip: build run state -> SaveGame -> mutate -> LoadSave -> every field identical
@@ -18777,8 +18521,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 73  ' 0.2.0-f JOB 4 10b-save-corrupt: garbage file -> LoadSave saveOK=0 (no crash) -> ContinueAction loud-fails to fresh start
@@ -18805,8 +18548,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 74  ' 0.2.0-f JOB 4 10c-save-version: valid-looking file with SAVE_VERSION 99 -> INCOMPATIBLE
@@ -18827,8 +18569,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 75  ' 0.2.0-f JOB 4 10d-hp-persistence: VIDARE keeps hp through LoadLevel; death-restart and NEW GAME reset to 100
@@ -18854,8 +18595,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 76  ' 0.2.0-f JOB 4 10e-menu-continue: valid save -> CONTINUE enabled + loads it; no save -> grayed + E loud-fails to fresh start
@@ -18896,8 +18636,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
             If testFlag = 3 And Timer - testT0 >= 0.8 Then
@@ -18931,8 +18670,7 @@ SelftestDrive:
                     Gosub STLog
                     stMsg$ = "SELFTEST FAIL"
                     Gosub STLog
-                    ShutdownSound
-                    End
+                    STExit
                 End If
             End If
         Case 77   ' 0.2.0-g: twin-run dt=1/60 vs dt=1/200 — same scripted row (seeded RNG, frozen dt) -> identical end state
@@ -18951,7 +18689,7 @@ SelftestDrive:
                     testFlag = 2: testT0 = Timer
                 ElseIf Timer - testT0 > 60 Then
                     stMsg$ = "FAIL 11a-twin-run rowA timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -18969,11 +18707,11 @@ SelftestDrive:
                         testPhase = 78: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 11a-twin-run ok=" + Str$(c77ok) + "/4 dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000)) + " dpy=" + LTrim$(Str$(Int(Abs(g77py! - g77Apy!) * 1000) / 1000)) + " dex=" + LTrim$(Str$(Int(Abs(g77ex! - g77Aex!) * 1000) / 1000)) + " scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 120 Then
                     stMsg$ = "FAIL 11a-twin-run rowB timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 78   ' 0.2.0-g: dt=1/18 clamps to 1/20 — slow-mo NOT glitch: no wall breach, no teleport, end near row A
@@ -18996,11 +18734,11 @@ SelftestDrive:
                         testPhase = 79: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 11b-clamp ok=" + Str$(c77ok) + "/3 wall=" + Str$(g77wall) + " maxhop=" + LTrim$(Str$(Int(g77maxhop! * 1000) / 1000)) + " dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 60 Then
                     stMsg$ = "FAIL 11b-clamp timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 79   ' 0.2.0-g: dt=1/390 (fast machine) — zero behavior change vs the 1/60 row
@@ -19023,11 +18761,11 @@ SelftestDrive:
                         testPhase = 80: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 11c-twin-1/390 ok=" + Str$(c77ok) + "/3 dpx=" + LTrim$(Str$(Int(Abs(g77px! - g77Apx!) * 1000) / 1000)) + " scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 120 Then
                     stMsg$ = "FAIL 11c-twin-1/390 timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 80   ' 0.2.0-g: tunneling proof — 16 cells/s ball point-blank at an enemy boundary hits EVERY run (10 runs, dt 1/60 and 1/20 alternating)
@@ -19060,7 +18798,7 @@ SelftestDrive:
                             testPhase = 81: testT0 = Timer: testFlag = 0
                         Else
                             stMsg$ = "FAIL 11d-tunneling hits=" + Str$(g80hit) + "/10 maxStep=" + LTrim$(Str$(Int(prMaxStep! * 1000) / 1000)) + " maxd=" + LTrim$(Str$(Int(g80maxd! * 1000) / 1000))
-                            Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                            Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                         End If
                     Else
                         If g80n Mod 2 = 0 Then dtOverride! = 1 / 60 Else dtOverride! = 1 / 20   ' 1/20 = the dt clamp
@@ -19073,7 +18811,7 @@ SelftestDrive:
                     End If
                 ElseIf Timer - testT0 > 30 Then
                     stMsg$ = "FAIL 11d-tunneling run=" + Str$(g80n) + " stuck (prActive=" + Str$(prActive(0)) + ")"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 81   ' 0.2.0-g: Hz-invariant highscore — same scenario at dt=1/60 vs 1/200 -> IDENTICAL score (exact)
@@ -19091,7 +18829,7 @@ SelftestDrive:
                     testFlag = 2: testT0 = Timer
                 ElseIf Timer - testT0 > 90 Then
                     stMsg$ = "FAIL 11e-score rowA timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
             If testFlag = 2 Then
@@ -19124,11 +18862,11 @@ SelftestDrive:
                         testPhase = 82: testT0 = Timer: testFlag = 0   ' chain: 81 -> 82 (0.2.0-i yx-v3 axe probes) -> 83 -> fas12
                     Else
                         stMsg$ = "FAIL 11e-score scA=" + Str$(g77Asc&) + " scB=" + Str$(g77sc&) + " shotsA=" + Str$(g77Ash) + " shotsB=" + Str$(shotsFired)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 150 Then
                     stMsg$ = "FAIL 11e-score rowB timeout state=" + state$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 82   ' 0.2.0-i axe_asymmetry: heel (socket end) is the HIGHEST edge point, toe (outer tip)
@@ -19178,7 +18916,7 @@ SelftestDrive:
                     testPhase = 83: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 12a-axe_asymmetry ok=" + Str$(c82ok) + "/4 heel=(" + Str$(c82heelX) + "," + Str$(c82heelY) + ") toe=(" + Str$(c82toeX) + "," + Str$(c82toeY) + ") maxW=" + Str$(c82maxW) + "@y=" + Str$(c82maxWY) + " bladeY=[" + Str$(c82minY) + ".." + Str$(c82maxY) + "] L=" + LTrim$(Str$(Int(c82L! * 10) / 10)) + " ang=" + LTrim$(Str$(Int(c82ang! * 573) / 10))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 83   ' 0.2.0-i axe_silhouette: from the drawing DATA (gunBuf pixels), the silhouette is a
@@ -19266,7 +19004,7 @@ SelftestDrive:
                     testPhase = 84: testT0 = Timer: testFlag = 0   ' chain end: 83 -> 84 (0.2.0-l HUD probes) -> fas12
                 Else
                     stMsg$ = "FAIL 12b-axe_silhouette ok=" + Str$(c83ok) + "/2 edgeN=" + Str$(c83n) + " solid=" + Str$(c83solid) + " steel=" + Str$(c83steel) + " wpDraw=" + Str$(wpDraw) + " destOK (<=10 or non-collinear or shaft off-center)"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 84   ' 0.2.0-l: HUD layout + ammo "N/M" probes. SelftestDrive runs BEFORE the render in
@@ -19298,7 +19036,7 @@ SelftestDrive:
                     testFlag = 2: testT0 = Timer
                 Else
                     stMsg$ = "FAIL 12c-hud-layout flag1 ok=" + Str$(c84ok) + "/4 ov=" + Str$(c84ov) + " mm=(" + Str$(mmx0) + "," + Str$(mmy0) + ")-(" + Str$(mmx1) + "," + Str$(mmy1) + ") stats=(" + Str$(c84sx0) + "," + Str$(c84sy0) + ")-(" + Str$(c84sx1) + "," + Str$(c84sy1) + ") hudAmmoStr='" + hudAmmoStr$ + "' wpHud='" + wpHud$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 2 And Timer - testT0 >= 0.2 Then
                 c84ok = 0
@@ -19309,7 +19047,7 @@ SelftestDrive:
                     testFlag = 3: testT0 = Timer
                 Else
                     stMsg$ = "FAIL 12c-hud-layout flag2 (pool branch) ok=" + Str$(c84ok) + "/2 hudAmmoStr='" + hudAmmoStr$ + "' (want '" + strHudAmmo$ + Str$(ammoN(1)) + "/" + Str$(capAmmo(1)) + "') wpHud='" + wpHud$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 3 And Timer - testT0 >= 0.2 Then
                 If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 And hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + Str$(wpMag(WP_MUSKET)) Then
@@ -19340,11 +19078,11 @@ SelftestDrive:
                     testPhase = 85: testT0 = Timer: testFlag = 0   ' chain end: 84 -> 85 (0.2.0-m title/fire/load probes) -> 86 -> 87 -> fas12
                 Else
                     stMsg$ = "FAIL 12c-hud-layout flag3 restore wpHud='" + wpHud$ + "' hudAmmoStr='" + hudAmmoStr$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 12c-hud-layout timeout flag=" + Str$(testFlag) + " state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 85   ' 0.2.0-m title_string: the big title renders exactly "MADNESS OF URANIBORG" in the
                   ' code-drawn pixel-font region — string var + rect sanity + fill-color pixel count
@@ -19386,11 +19124,11 @@ SelftestDrive:
                     testPhase = 86: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 13a-title_string ok=" + Str$(c85ok) + "/5 titleStr='" + titleStr$ + "' rect=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") w=" + Str$(c85w) + " fillPx=" + Str$(c85n) + " subtitleStripPx=" + Str$(c85n2)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 20 Then
                 stMsg$ = "FAIL 13a-title_string timeout flag=" + Str$(testFlag) + " state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 86   ' 0.2.0-m fire_disjoint: the DOOM-fire rect (fireX0..fireY1) does NOT intersect the
                   ' title rect (ttl*) or the menu-block rect (mnu*) — asserted from draw-data vars;
@@ -19418,11 +19156,11 @@ SelftestDrive:
                     testPhase = 87: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 13b-fire_disjoint ok=" + Str$(c86ok) + "/4 ovTitle=" + Str$(c86ov1) + " ovMenu=" + Str$(c86ov2) + " fire=(" + Str$(fireX0) + "," + Str$(fireY0) + ")-(" + Str$(fireX1) + "," + Str$(fireY1) + ") title=(" + Str$(ttlX0) + "," + Str$(ttlY0) + ")-(" + Str$(ttlX1) + "," + Str$(ttlY1) + ") menu=(" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + ") hot=" + Str$(c86n)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 20 Then
                 stMsg$ = "FAIL 13b-fire_disjoint timeout flag=" + Str$(testFlag) + " state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 87   ' 0.2.0-m load_timing: GET PSYCHED load screen lasts 1.2 s +/-0.05, the fade into
                   ' the game 0.3 s +/-0.05 — proven with the 0.2.0-k frozen-dt pattern (dtOverride!
@@ -19479,12 +19217,12 @@ SelftestDrive:
                         testPhase = 88: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 13c-load_timing ok=" + Str$(c87ok) + "/3 load=" + LTrim$(Str$(Int(c87load! * 1000) / 1000)) + " fade=" + LTrim$(Str$(Int(c87fade! * 1000) / 1000)) + " hA=" + Str$(c87hA&) + " hB=" + Str$(c87hB&)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 13c-load_timing timeout flag=" + Str$(testFlag) + " run=" + Str$(c87run) + " state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 88   ' 0.2.0-o: pick menu has THREE items — "3  QUIT" renders inside the menu-block rect,
                   ' the help row under the buttons is gone (pure background strip), and the
@@ -19526,7 +19264,7 @@ SelftestDrive:
                 Else
                     c88bg& = Point(mnuX0 + 10, mnuY1 + 5)
                     stMsg$ = "FAIL 13d-pickmenu-3item part1 ok=" + Str$(c88ok) + "/4 label='" + strPickQuit$ + "' p3=(" + Str$(p3X0) + "," + Str$(p3Y0) + ")-(" + Str$(p3X1) + "," + Str$(p3Y1) + ") mnu=(" + Str$(mnuX0) + "," + Str$(mnuY0) + ")-(" + Str$(mnuX1) + "," + Str$(mnuY1) + ") quitY1=" + Str$(quitY1) + " borderN=" + Str$(c88border) + " stripN=" + Str$(c88n) + " px@strip=0x" + Hex$(c88bg&) + " menuRenderN=" + Str$(menuRenderN)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 2 And c88step < 4 And Timer - testT0 >= 0.1 Then
                 ' one injected key per step; selIdx was updated by the menu input after SelftestDrive
@@ -19564,11 +19302,11 @@ SelftestDrive:
                     testPhase = 89: testT0 = Timer: testFlag = 0   ' chain end: 88 -> 89 (0.3.0-a popup/keysprite/chain probes) -> ... -> fas12
                 Else
                     stMsg$ = "FAIL 13d-pickmenu-3item wrap ok=" + Str$(c88ok) + "/8 selIdx=" + Str$(selIdx) + " step=" + Str$(c88step)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 13d-pickmenu-3item timeout flag=" + Str$(testFlag) + " step=" + Str$(c88step) + " state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 89   ' 0.3.0-a popup strings: locked door without key -> "Find the bronze key"; key
                   ' pickup -> "Picked up bronze key"; FIRST weapon pickup -> "Picked up MUSKET";
@@ -19628,11 +19366,11 @@ SelftestDrive:
                     testPhase = 90: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 14a-popup-strings ok=" + Str$(c89ok) + "/2 flag=6 wpOwned=" + Str$(wpOwned(WP_MUSKET)) + " popup='" + popupMsg$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 14a-popup-strings timeout flag=" + Str$(testFlag) + " popup='" + popupMsg$ + "'"
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 90   ' 0.3.0-a popup fade timing: the popup lives 2.0 s +/-0.05 (simT!-based), proven with
                   ' frozen dt (0.2.0-k pattern): two identical runs -> identical duration hash
@@ -19663,12 +19401,12 @@ SelftestDrive:
                         testPhase = 91: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 14b-popup-fade ok=" + Str$(c89ok) + "/2 dur=" + LTrim$(Str$(Int(c89dur! * 1000) / 1000)) + " hA=" + Str$(c89hA&) + " hB=" + Str$(c89hB&)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 14b-popup-fade timeout flag=" + Str$(testFlag) + " run=" + Str$(c89run) + " popup='" + popupMsg$ + "'"
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 91   ' 0.3.0-a key sprite: a key pickup renders as a metal-palette silhouette (ring head
                   ' + shaft) — probed as bronze-colored pixels near screen center (draw data, never
@@ -19710,11 +19448,11 @@ SelftestDrive:
                     testPhase = 92: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 14c-key-sprite ok=" + Str$(c91ok) + "/2 metalPx=" + Str$(c91n) + " popup='" + popupMsg$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 20 Then
                 stMsg$ = "FAIL 14c-key-sprite timeout state=" + state$
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 92   ' MAPS V2 14d-key-vaults: in the citadel keys open OPTIONAL vaults only. On all five
                   ' maps the exit, every key and every enemy are reachable with all doors shut, and
@@ -19753,7 +19491,7 @@ SelftestDrive:
                     testPhase = 93: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 14d-key-vaults ok=" + Str$(c92ok) + "/5"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 93   ' 0.3.0-b lightmap gradient: temp map with one 'p' fire pool — light at the
@@ -19784,7 +19522,7 @@ SelftestDrive:
                     testPhase = 94: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 15a-lightmap-gradient ok=" + Str$(c93ok) + "/3 spLtN=" + Str$(spLtN) + " src=" + LTrim$(Str$(c93src!)) + " mid=" + LTrim$(Str$(c93mid!)) + " edge=" + LTrim$(Str$(c93edge!)) + " far=" + LTrim$(Str$(c93blk!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 94   ' 0.3.0-b lightmap LOS blocking: a wall between source and cell -> that cell
@@ -19803,7 +19541,7 @@ SelftestDrive:
                     testPhase = 95: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 15b-lightmap-los-block ok=" + Str$(c93ok) + "/3 blocked=" + LTrim$(Str$(c93blk!)) + " src=" + LTrim$(Str$(c93src!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 95   ' 0.3.0-b flicker determinism: frozen-dt twin-run on default.map — two runs
@@ -19840,12 +19578,12 @@ SelftestDrive:
                         testPhase = 96: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 15c-flicker-twin-run ok=" + Str$(c95ok) + "/2 hA=" + Str$(c95hA&) + " hB=" + Str$(c95hB&) + " flick0=" + LTrim$(Str$(flick!(0)))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15c-flicker-twin-run timeout flag=" + Str$(testFlag) + " run=" + Str$(c95run) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 96   ' 0.3.0-b FOREST no-true-black: effective light floored at pfFloor!(PROFILE_FOREST) (0.30 since
                   ' 0.3.0-e.1 moonlight) on every cell, AND the rendered world buffer (buf&) contains
@@ -19879,11 +19617,11 @@ SelftestDrive:
                     testPhase = 97: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 15d-forest-no-black ok=" + Str$(c96ok) + "/2 minEff=" + LTrim$(Str$(c96min!)) + " blackPx=" + Str$(c96black) + " " + c96dbg$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15d-forest-no-black timeout scan=" + Str$(c96scan) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 97   ' 0.3.0-b render probes on default.map (frozen dt, start pose): FOREST profile
                   ' -> warm pixel near the 'p' fire pool + cold-blue ceiling; world hash h1.
@@ -19919,7 +19657,7 @@ SelftestDrive:
                         c97run = 3: testFlag = 0: testT0 = Timer   ' run 3: CITADEL again (twin-run)
                     Else
                         stMsg$ = "FAIL 15e-danish-ceiling ceil=0x" + Hex$(c97ceil&) + " want=the CITADEL ceiling"
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 Else
                     c97h0b& = c97h&
@@ -19961,7 +19699,7 @@ SelftestDrive:
                         testPhase = 98: testT0 = Timer: testFlag = 0   ' 0.3.0-b.1: chain 97 -> 98 -> 99 -> 100 -> fas12
                     Else
                         stMsg$ = "FAIL 15e-render-profiles ok=" + Str$(c97ok) + "/2 c3=0x" + Hex$(c97c3&) + " h0=" + Str$(c97h0&) + " h1=" + Str$(c97h1&)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             ElseIf testFlag = 2 And Timer - testT0 >= 0.3 And c97run = 1 Then
@@ -19983,11 +19721,11 @@ SelftestDrive:
                     c97run = 2: testFlag = 0: testT0 = Timer   ' run 2: CITADEL profile, reload resets LCG + hash
                 Else
                     stMsg$ = "FAIL 15e-render-probes forest warm=" + Str$(c97warm) + " ceil=0x" + Hex$(c97ceil&)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15e-render-hash timeout flag=" + Str$(testFlag) + " run=" + Str$(c97run) + " done=" + Str$(c97done) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 98   ' 0.3.0-b.1: default lighting profile after boot (no level switch) is PROFILE_CITADEL
             If testFlag = 0 Then
@@ -20000,7 +19738,7 @@ SelftestDrive:
                     testPhase = 99: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 15f-default-profile ok=" + Str$(c98ok) + "/2 AREA_PROFILE_DEFAULT=" + Str$(AREA_PROFILE_DEFAULT) + " areaProfile=" + Str$(areaProfile)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 99   ' 0.3.0-b.1 FOREST sprite shading + 1px eyes on default.map ('p' fire pool at (10,10)):
@@ -20071,11 +19809,11 @@ SelftestDrive:
                     testPhase = 100: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 15g-forest-sprite-shade ok=" + Str$(c99ok) + "/5 l1=" + LTrim$(Str$(c99l1!)) + " z=" + Str$(c99zx) + "," + Str$(c99zy) + " bkt=" + Str$(enShadeBkt(0)) + " lum=" + Str$(Int(c99lumLit!)) + "/" + Str$(Int(c99lumDark!)) + " eyes=" + Str$(c99eyes) + " scan=" + Str$(c99scan) + " simT=" + LTrim$(Str$(simT!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15g-forest-sprite-shade timeout scan=" + Str$(c99scan) + " rset=" + Str$(c99rset) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 100  ' 0.3.0-b.1 pinned frame: default.map start pose, CITADEL, frozen dt — the stepped
                   ' buf& hash AND the saved+bmp-reloaded hash must equal C100_HASH_BASE& (re-pinned
@@ -20125,11 +19863,11 @@ SelftestDrive:
                     testPhase = 101: testT0 = Timer: testFlag = 0   ' 0.3.0-c: chain 100 -> 101 -> ... -> 106 -> fas12
                 Else
                     stMsg$ = "FAIL 15h-citadel-pinned-frame ok=" + Str$(c100ok) + "/2 h=" + Str$(c100h&) + " bh=" + Str$(c100bh&) + " rh=" + Str$(c100rh&)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 15h-citadel-pinned-frame timeout done=" + Str$(c100done) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 101  ' 0.3.0-c pack-yip propagation: one wolf spots the player -> ONE roar via the SHARED
                   ' roar channel wakes the wolves within etRoarR!(WOLF); they switch PATROLL->JAKT
@@ -20188,7 +19926,7 @@ SelftestDrive:
                         testPhase = 102: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 16a-pack-yip ok=" + Str$(c101ok) + "/6 s0=" + Str$(enState(0)) + " s1=" + Str$(enState(1)) + " s2=" + Str$(enState(2)) + " s3=" + Str$(enState(3)) + " lx=" + LTrim$(Str$(enLx(1))) + " ly=" + LTrim$(Str$(enLy(1))) + " roarD=" + Str$(roarCount - c101roar0) + " moveT=" + LTrim$(Str$(c101moveT!)) + " armed=" + Str$(c101armed)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20232,7 +19970,7 @@ SelftestDrive:
                         testPhase = 103: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 16b-bear-windup ok=" + Str$(c102ok) + "/4 wind=" + Str$(c102wind) + " midMoved=" + LTrim$(Str$(c102midMoved!)) + " z=" + LTrim$(Str$(c102z!)) + " firstMove=" + LTrim$(Str$(c102firstMove!)) + " moved=" + LTrim$(Str$(c102moved!))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20274,7 +20012,7 @@ SelftestDrive:
                         testPhase = 104: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 16c-patrol-fire-gate ok=" + Str$(c103ok) + "/3 shots=" + Str$(c103shots) + " wind=" + Str$(c103wind) + " firstShot=" + LTrim$(Str$(c103firstShot!))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20342,7 +20080,7 @@ SelftestDrive:
                     testFlag = 2: c104t60! = simT! + 60   ' persist 60 s sim, then cap check
                 Else
                     stMsg$ = "FAIL 16d-corpse ok=" + Str$(c104ok) + "/6 corpN=" + Str$(corpN) + " frame=" + Str$(lastCorpseFrame) + " blood=" + Str$(c104blood) + " bkt=" + Str$(lastCorpseBkt) + " enZi=" + Str$(c104enZi) + " corpZi=" + Str$(c104corpZi) + " lit=" + LTrim$(Str$(c104lit!)) + " lum=" + Str$(Int(c104lumLit!)) + "/" + Str$(Int(c104lumDark!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 2 And simT! >= c104t60! Then
                 c104ok = 0
@@ -20360,11 +20098,11 @@ SelftestDrive:
                     testPhase = 105: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 16d-corpse-persist ok=" + Str$(c104ok) + "/2 corpN=" + Str$(corpN) + " want=" + Str$(CORPSE_MAX)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 120 Then
                 stMsg$ = "FAIL 16d-corpse timeout flag=" + Str$(testFlag) + " scan=" + Str$(c104scan) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two 1px pixels
                   ' in the sprite rect, no halo ring (FOREST profile, default.map, fire cell).
@@ -20393,11 +20131,11 @@ SelftestDrive:
                     testPhase = 106: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 16e-wolf-eye-dots eyes=" + Str$(c105eyes) + " (want 2)"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
                 stMsg$ = "FAIL 16e-wolf-eye-dots timeout scan=" + Str$(c105scan) + " rset=" + Str$(c105rset) + " simT=" + LTrim$(Str$(simT!))
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 106  ' 0.3.0-c default.map carries >= 1 spawn marker of EACH new forest type (AGENTS.md rule)
             If testFlag = 0 Then
@@ -20436,7 +20174,7 @@ SelftestDrive:
                     testPhase = 107: testT0 = Timer: testFlag = 0   ' 0.3.0-d: chain 106 -> 107 -> ... -> 112 -> fas12
                 Else
                     stMsg$ = "FAIL 16f-default-map-forest-spawns W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + " ET_COUNT=" + Str$(ET_COUNT)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 107  ' 0.3.0-d 17a-silent-fire: a crossbow bolt fired at an UNDETECTED wolf (dist 8 > 6,
@@ -20503,7 +20241,7 @@ SelftestDrive:
                         testPhase = 108: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 17a-silent-fire ok=" + Str$(c107ok) + "/6 bolts=" + Str$(projSpawned - c107shots0) + " lastType=" + Str$(prLastType) + " swD=" + Str$(swCount - c107sw0) + " roarD=" + Str$(roarCount - c107roar0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " a5=" + Str$(ammoN(5))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20576,7 +20314,7 @@ SelftestDrive:
                         testPhase = 109: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 17b-bolt-flight ok=" + Str$(c108ok) + "/5 saw=" + Str$(c108saw) + " died=" + Str$(c108died) + " maxX=" + LTrim$(Str$(c108maxX!)) + " inWall=" + Str$(c108inwall) + " maxStep=" + LTrim$(Str$(prMaxStep!)) + " act=" + Str$(c108act)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20622,7 +20360,7 @@ SelftestDrive:
                         testPhase = 110: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 17c-one-shot ok=" + Str$(c109ok) + "/3 dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " hp=" + Str$(etHP(ET_WOLF)) + " killed=" + Str$(c109killed) + " enHP=" + Str$(enHP(0)) + " corpD=" + Str$(corpN - c109corp0) + " slotD=" + Str$((corpSlot - c109slot0 + CORPSE_MAX) Mod CORPSE_MAX)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20663,7 +20401,7 @@ SelftestDrive:
                         testPhase = 111: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 17d-cooldown ok=" + Str$(c110ok) + "/3 shots=" + Str$(c110shots) + " t1=" + LTrim$(Str$(c110t!)) + " t2=" + LTrim$(Str$(c110second!)) + " blocked=" + Str$(c110fired)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20731,7 +20469,7 @@ SelftestDrive:
                         testPhase = 112: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 17e-ammo-type5 ok=" + Str$(c111ok) + "/4 q=" + Str$(c111q) + " slot=" + Str$(c111i) + " pre5=" + Str$(c111a5) + " postFire5=" + Str$(c111f5) + " a5=" + Str$(ammoN(5)) + " a1..4=" + Str$(ammoN(1)) + "," + Str$(ammoN(2)) + "," + Str$(ammoN(3)) + "," + Str$(ammoN(4))
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -20781,7 +20519,7 @@ SelftestDrive:
                     testPhase = 113: testT0 = Timer: testFlag = 0   ' 0.3.0-e: chain 107 -> ... -> 112 -> 113 -> ... -> 118 -> fas12
                 Else
                     stMsg$ = "FAIL 17f-crossbow-spawns-hud ok=" + Str$(c112ok) + "/3 x=" + Str$(c112x) + " q=" + Str$(c112q) + " ammoHud='" + ammoHud$ + "'"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 113  ' MAPS V2 18a-forest-parse: forest01-05 through the REAL LoadMapAuto/ParseMap path
@@ -20795,7 +20533,7 @@ SelftestDrive:
                     c113eR(mpi) = 0: If InStr(mpRost$(mpi), "R") Then c113eR(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "R") + 1, 2))
                     c113eP(mpi) = 0: If InStr(mpRost$(mpi), "P") Then c113eP(mpi) = Val(Mid$(mpRost$(mpi), InStr(mpRost$(mpi), "P") + 1, 2))
                     Gosub MapCheck
-                    If mpBad$ <> "" Then stMsg$ = "FAIL 18a-forest-parse " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If mpBad$ <> "" Then stMsg$ = "FAIL 18a-forest-parse " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     stMsg$ = "FOREST-AUDIT " + mpFile$(mpi) + ": W/R/P=" + Str$(c113eW(mpi)) + "/" + Str$(c113eR(mpi)) + "/" + Str$(c113eP(mpi)) + " path=" + Str$(mpPath(mpi)): Gosub STLog
                 Next mpi
                 gameMode$ = "selftest": mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -20821,7 +20559,7 @@ SelftestDrive:
                 If mpx2 < 0 Or mpn < 12 Or mpk < 2 Or mpj < 1 Then epBad$ = epBad$ + " cabin door=" + Str$(mpx2) + " floor=" + Str$(mpn) + " windows=" + Str$(mpk) + " fires=" + Str$(mpj)
                 mpi = znMap%(plStartX, plStartY)
                 If mtName$(znWall(mpi)) <> "BARK" Or mtName$(znFl(mpi)) <> "EARTH AND MOSS" Or mtName$(znCe(mpi)) <> "OPEN SKY" Then epBad$ = epBad$ + " forest-material"
-                If epBad$ <> "" Then stMsg$ = "FAIL 18b-cabin" + epBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If epBad$ <> "" Then stMsg$ = "FAIL 18b-cabin" + epBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 18b-cabin (forest05 cabin door (" + LTrim$(Str$(mpx2)) + "," + LTrim$(Str$(mpy2)) + "), " + LTrim$(Str$(mpn)) + " plank cells under a roof, " + LTrim$(Str$(mpk)) + " lit windows, fire inside)"
                 Gosub STLog
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -20835,7 +20573,7 @@ SelftestDrive:
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 If loadFatal Or lvlN <> 27 Then
                     stMsg$ = "FAIL 18c lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
                 Gosub MapTableRead
                 For mpi = 0 To 4
@@ -20880,7 +20618,7 @@ SelftestDrive:
                     If c113bad = 0 Then c113ok = c113ok + 1
                     If c113bad > 0 Then
                         stMsg$ = "FAIL 18c-roster level " + Str$(c113i + 1) + " bad=" + Str$(c113bad) + " alive=" + Str$(c113alive) + " kills=" + Str$(killsTotal - c113kills0) + "/" + Str$(c113enN)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                     c113i = c113i + 1
                 Else
@@ -20910,7 +20648,7 @@ SelftestDrive:
                         testPhase = 116: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 18c-forest-roster ok=" + Str$(c113ok) + "/5 bad=" + Str$(c113bad) + " frames=" + Str$(c113s)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -21015,11 +20753,11 @@ SelftestDrive:
                     testPhase = 117: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 18d-profiles ok=" + Str$(c113ok) + "/18 black=" + Str$(c116black) + " dump=" + Str$(c116dump) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile) + " passed=" + c116w$
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 1 And Timer - testT0 > 15 Then
                 stMsg$ = "FAIL 18d-render-timeout scan=" + Str$(c116scan)
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 117  ' 0.3.0-e 18e-hud-ammo-forest: HUD level tag "LVL n/27 <name>" (forest + citadel levels);
                   ' the weapon list shows "6:HUNTING CROSSBOW" with the bolt pool; the ammo panel
@@ -21068,11 +20806,11 @@ SelftestDrive:
                     testFlag = 2: testT0 = Timer
                 Else
                     stMsg$ = "FAIL 18e no q pickup on forest01"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 1 And Timer - testT0 > 8 Then
                 stMsg$ = "FAIL 18e-hud-timeout wpHud='" + wpHud$ + "' ok=" + Str$(c113ok)
-                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
             If testFlag = 2 Then
                 If amActive(c113j) = 0 Or Timer - c113t > 2 Then
@@ -21090,7 +20828,7 @@ SelftestDrive:
                         testFlag = 3: testT0 = Timer
                     Else
                         stMsg$ = "FAIL 18e second q missing"
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -21103,7 +20841,7 @@ SelftestDrive:
                         testPhase = 118: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 18e-hud-ammo ok=" + Str$(c113ok) + "/7 a5=" + Str$(ammoN(5)) + " wpHud='" + wpHud$ + "'"
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
             End If
@@ -21140,7 +20878,7 @@ SelftestDrive:
                 gameMode$ = "campaign": lstFile$ = "/tmp/schleswig_18f.lst": Gosub LoadLevelsLst
                 If loadFatal Or lvlN <> 10 Then
                     stMsg$ = "FAIL 18f temp lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
                 lvlIdx = 0: doneScore& = 0
                 For c117i = 0 To LVL_MAX - 1: lvlScore&(c117i) = 0: Next c117i
@@ -21176,7 +20914,7 @@ SelftestDrive:
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 18f done=" + Str$(doneScore&) + " sum=" + Str$(c118sum) + " ok=" + Str$(c118ok) + " lvlIdx=" + Str$(lvlIdx)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                     ' restore the selftest environment, chain end: 118 -> fas12
                     Gosub InitEnemyTypes
@@ -21204,7 +20942,7 @@ SelftestDrive:
                     testPhase = 119: testT0 = Timer: testFlag = 0   ' 0.3.0-e.1: chain 113 -> ... -> 118 -> 119 -> ... -> 125 -> fas12
                 ElseIf Timer - testT0 >= 300 Then
                     stMsg$ = "FAIL 18f-timeout state=" + state$ + " j=" + Str$(c118j) + " lvlIdx=" + Str$(lvlIdx)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 119  ' 0.3.0-e.1 19a-keyless: forest01-04 contain ZERO key chars ('b','s','g') and ZERO door
@@ -21247,7 +20985,7 @@ SelftestDrive:
                     If c119bad = 0 Then c119ok = c119ok + 1
                     If c119bad = 1 Then
                         stMsg$ = "FAIL 19a-keyless " + c113f$(c119i) + " gridDoors=" + Str$(c119n) + " spKeyN=" + Str$(spKeyN) + " unreachable=" + Str$(c119d) + "/" + Str$(c119f)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns   ' restore the selftest map
@@ -21257,7 +20995,7 @@ SelftestDrive:
                     testPhase = 120: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 19a-keyless ok=" + Str$(c119ok) + "/4"
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 120  ' MAPS V2 19b-density: the forest is solid wood with a beaten path cut through it — solid cells >= 60%
@@ -21282,7 +21020,7 @@ SelftestDrive:
                     If c119bad = 0 Then c119ok = c119ok + 1
                     If c119bad = 1 Then
                         stMsg$ = "FAIL 19b-density " + c113f$(c119i) + " frac=" + LTrim$(Str$(c119frac!)) + " solid=" + Str$(c119solid)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -21292,7 +21030,7 @@ SelftestDrive:
                     testPhase = 121: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 19b-density ok=" + Str$(c119ok) + "/5 minFrac=" + LTrim$(Str$(c119min!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 121  ' MAPS V2 19c-spread: the encounters are spread along the walk: on every forest map
@@ -21307,7 +21045,7 @@ SelftestDrive:
                         If c119d < mpk Then mpk = c119d
                         If c119d > mpn Then mpn = c119d
                     Next c119j
-                    If mpk <= 12 Or mpn - mpk < 20 Then stMsg$ = "FAIL 19c-spread " + mapFile$ + " first=" + Str$(mpk) + " last=" + Str$(mpn): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If mpk <= 12 Or mpn - mpk < 20 Then stMsg$ = "FAIL 19c-spread " + mapFile$ + " first=" + Str$(mpk) + " last=" + Str$(mpn): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 Next c119i
                 mapFile$ = selftestMap$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 stMsg$ = "PASS 19c-spread (every forest map: first enemy > 12 steps from S, encounters spread over >= 20 steps)"
@@ -21328,15 +21066,15 @@ SelftestDrive:
                     For c119j = 0 To spWpN - 1
                         If spWpT(c119j) = WP_CROSSBOW Then c119xw = c119j
                     Next c119j
-                    If c119xw < 0 Then stMsg$ = "FAIL 19d-crossbow none on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If c119xw < 0 Then stMsg$ = "FAIL 19d-crossbow none on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     c119d = bfsD(spWpX(c119xw), spWpY(c119xw))
-                    If c119d + c22wd(spWpX(c119xw), spWpY(c119xw)) > bfsD(exX, exY) + 2 Then stMsg$ = "FAIL 19d-crossbow off the path on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If c119d + c22wd(spWpX(c119xw), spWpY(c119xw)) > bfsD(exX, exY) + 2 Then stMsg$ = "FAIL 19d-crossbow off the path on " + mapFile$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     mpk = 9999: mpn = 9999
                     For c119j = 0 To spEnN - 1
                         mpj = bfsD(spEnX(c119j), spEnY(c119j)): If mpj < mpk Then mpk = mpj
                         If spEnT(c119j) = ET_BEAR And mpj < mpn Then mpn = mpj
                     Next c119j
-                    If c119d >= mpk Then stMsg$ = "FAIL 19d-crossbow " + mapFile$ + " x at " + Str$(c119d) + ", first enemy at " + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If c119d >= mpk Then stMsg$ = "FAIL 19d-crossbow " + mapFile$ + " x at " + Str$(c119d) + ", first enemy at " + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     c119bad$ = c119bad$ + mapFile$ + ": 'x' (" + LTrim$(Str$(spWpX(c119xw))) + "," + LTrim$(Str$(spWpY(c119xw))) + ") at step " + LTrim$(Str$(c119d)) + ", first enemy at step " + LTrim$(Str$(mpk))
                     If mpn < 9999 Then c119bad$ = c119bad$ + ", bear at step " + LTrim$(Str$(mpn))
                     c119bad$ = c119bad$ + "; "
@@ -21366,7 +21104,7 @@ SelftestDrive:
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 If loadFatal = 1 Or lvlN <> 27 Then
                     stMsg$ = "FAIL 19e-lst loadFatal=" + Str$(loadFatal) + " lvlN=" + Str$(lvlN)
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
                 c119min! = 99: c119bad = 0
                 For c119i = 0 To 4   ' (a) via the real campaign load path (profile applied in the LoadMapAuto head)
@@ -21401,7 +21139,7 @@ SelftestDrive:
                     testPhase = 124: testT0 = Timer: testFlag = 0
                 Else
                     stMsg$ = "FAIL 19e-light ok=" + Str$(c119ok) + "/10 min=" + LTrim$(Str$(c119min!)) + " w2=" + LTrim$(Str$(light!(2, 2))) + " w4=" + LTrim$(Str$(light!(4, 2))) + " w5=" + LTrim$(Str$(light!(5, 2)))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 124  ' 0.4.0 19f-family (re-pinned from the wolf-only probe): every animated beast and boss.
@@ -21428,7 +21166,7 @@ SelftestDrive:
                 If Abs(etScale!(ET_RAT) / etScale!(ET_WOLF) - 0.6) > 0.05 Or Abs(etScale!(ET_CRAWLER) / etScale!(ET_WOLF) - 0.5) > 0.05 Then c119bad = c119bad + 256
                 If Abs(etScale!(ET_RATKING) / etScale!(ET_WOLF) - 2.2) > 0.1 Or Abs(etScale!(ET_SPECIMEN) / etScale!(ET_WOLF) - 2.5) > 0.1 Then c119bad = c119bad + 512
                 If Abs(etScale!(ET_LOSTCAP) / etScale!(ET_LOST) - 1.3) > 0.02 Or Abs(etScale!(ET_HATTER) / etScale!(ET_HATMAN) - 1.3) > 0.02 Then c119bad = c119bad + 1024
-                If c119bad Then stMsg$ = "FAIL 19f-proportions bad=" + Str$(c119bad): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If c119bad Then stMsg$ = "FAIL 19f-proportions bad=" + Str$(c119bad): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 19f-proportions (body length / shoulder height: wolf " + Dec2$(c124r!) + ", bear " + Dec2$(c119frac!) + ", rat " + Dec2$(c119snF!) + "; legs: wolf " + Dec2$(c124l!) + ", bear " + Dec2$(c119legF!) + ", rat " + Dec2$(c119eff!) + "; heights vs wolf: rat 0.6, crawler 0.5, rat king 2.2, specimen 2.5; bosses 1.3x their men)"
                 Gosub STLog
                 gameMode$ = "arena": mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
@@ -21466,7 +21204,7 @@ SelftestDrive:
                     If c119runs <> 4 Then c119bad = c119bad + 32      ' four separate legs
                 End If
                 _Source display&
-                If c119bad Then stMsg$ = "FAIL 19f-buffer " + etName$(c119q) + " bad=" + Str$(c119bad) + " px=" + Str$(c119n) + " diff=" + Str$(c119f) + " feet=" + Str$(c119legs) + " legRuns=" + Str$(c119runs): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If c119bad Then stMsg$ = "FAIL 19f-buffer " + etName$(c119q) + " bad=" + Str$(c119bad) + " px=" + Str$(c119n) + " diff=" + Str$(c119f) + " feet=" + Str$(c119legs) + " legRuns=" + Str$(c119runs): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 c119earC = c119f: c119f = 0
                 For c119i = 0 To EN_MAX - 1: enActive(c119i) = 0: Next c119i
                 For c119i = 0 To PR_MAX: prActive(c119i) = 0: Next c119i
@@ -21480,7 +21218,7 @@ SelftestDrive:
                 enAnimF(0) = testFlag - 2: hp = 100
                 If c119scan = 1 Then
                     If c119edge < 24 Or c119cols < 3 Then
-                        stMsg$ = "FAIL 19f-render " + etName$(enType(0)) + " frame=" + Str$(testFlag - 2) + " edges=" + Str$(c119edge) + " cols=" + Str$(c119cols): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        stMsg$ = "FAIL 19f-render " + etName$(enType(0)) + " frame=" + Str$(testFlag - 2) + " edges=" + Str$(c119edge) + " cols=" + Str$(c119cols): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                     If testFlag = 2 Then
                         c119e0 = c119edge: c119scan = 0: c119rset = 0: c119at! = simT! + 4 / 60: testFlag = 3
@@ -21491,7 +21229,7 @@ SelftestDrive:
                         If c124k >= c124n Then dtOverride! = 0: testPhase = 125: testFlag = 0
                     End If
                 ElseIf Timer - testT0 > 20 Then
-                    stMsg$ = "FAIL 19f-render-timeout " + etName$(enType(0)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "FAIL 19f-render-timeout " + etName$(enType(0)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 125  ' 0.3.0-e.1 19g-moonlight: forest01 MID-MAP view under the FOREST profile — the
@@ -21529,11 +21267,11 @@ SelftestDrive:
                         testPhase = 126: testT0 = Timer: testFlag = 0
                     Else
                         stMsg$ = "FAIL 19g-moonlight black=" + Str$(c119black) + " minL=" + Str$(c119minL) + " lvlProf=" + Str$(lvlProf) + " areaProfile=" + Str$(areaProfile) + " dump=" + Str$(c119dump)
-                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 60 Then
                     stMsg$ = "FAIL 19g-moonlight-timeout scan=" + Str$(c119scan) + " dump=" + Str$(c119dump) + " simT=" + LTrim$(Str$(simT!))
-                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 126  ' 0.4.0 20a-registers: the seven act profiles carry the locked colors and floors, the
@@ -21558,7 +21296,7 @@ SelftestDrive:
             For mpi = 0 To 26
                 If lvlFile$(mpi) <> "maps/" + mpFile$(mpi) + ".map" Or lvlName$(mpi) <> mpName$(mpi) Or lvlProfile(mpi) <> mpAct(mpi) Then mpBad$ = mpBad$ + " lst:" + mpFile$(mpi)
             Next mpi
-            If mpBad$ <> "" Then stMsg$ = "FAIL 20a-registers" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+            If mpBad$ <> "" Then stMsg$ = "FAIL 20a-registers" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             stMsg$ = "PASS 20a-registers (7 act profiles: ambient/floor/ceiling/fog as locked; fire r3, window r3, torch r4, green fire, star window; levels.lst = the locked 27 lines in order)"
             Gosub STLog
             testPhase = 127: testT0 = Timer: testFlag = 0
@@ -21568,7 +21306,7 @@ SelftestDrive:
                 If testFlag = 0 Then Gosub MapTableRead: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 mpi = testFlag: lvlIdx = mpi: mapFile$ = lvlFile$(mpi): Gosub LoadMapAuto
                 Gosub MapCheck
-                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-map " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-map " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (main path " + LTrim$(Str$(epDist)) + " steps, exit open, enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the path " + LTrim$(Str$(mpT2)) + ", solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ")"
                 Gosub STLog
                 testFlag = testFlag + 1: testT0 = Timer
@@ -21586,7 +21324,7 @@ SelftestDrive:
                         End If
                     Next mpj
                 Next mpi
-                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-overlap" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If mpBad$ <> "" Then stMsg$ = "FAIL 20b-overlap" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 20b-overlap (no two maps of one act share more than 60% of their open cells)"
                 Gosub STLog
                 testPhase = 128: testT0 = Timer: testFlag = 0
@@ -21621,7 +21359,7 @@ SelftestDrive:
                 Else
                     lpH3& = mpHash&
                     If lpH1& <> LM_HASH_F01& Or lpH2& <> lpH3& Or lpF! < 0.4499 Then
-                        stMsg$ = "FAIL 20c-lightmap hash=" + Str$(lpH1&) + " want=" + Str$(LM_HASH_F01&) + " player-A=" + Str$(lpH2&) + " player-B=" + Str$(lpH3&) + " min=" + Dec2$(lpF!): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        stMsg$ = "FAIL 20c-lightmap hash=" + Str$(lpH1&) + " want=" + Str$(LM_HASH_F01&) + " player-A=" + Str$(lpH2&) + " player-B=" + Str$(lpH3&) + " min=" + Dec2$(lpF!): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                     stMsg$ = "PASS 20c-lightmap (forest01 lightmap hash " + LTrim$(Str$(lpH1&)) + " pinned, darkest cell " + Dec2$(lpF!) + ", every cell color identical with the player at S and in the fire pool)"
                     Gosub STLog
@@ -21645,7 +21383,7 @@ SelftestDrive:
                     If Abs(light!(19, 13) - lpR!) > 0.0001 Or Abs(light!(19, 12) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " bleed"
                     If Abs(light!(8, 7) - lpR! - 1) > 0.0001 Or Abs(light!(10, 7) - lpR! - 1 / 3) > 0.0001 Or Abs(light!(11, 7) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " falloff"
                     If light!(8, 3) <= lpR! Or Abs(light!(8, 4) - lpR!) > 0.0001 Then mpBad$ = mpBad$ + " torch"
-                    If mpBad$ <> "" Then stMsg$ = "FAIL 20c-lightmap-rules" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If mpBad$ <> "" Then stMsg$ = "FAIL 20c-lightmap-rules" + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     stMsg$ = "PASS 20c-lightmap-rules (falloff 1-d/r from the light's own cell; a wall stops the light: 0 behind it, lit in front and on the wall itself; a wall torch lights 3 cells in front of it)"
                     Gosub STLog
                     lpM = 0: testFlag = 2
@@ -21664,17 +21402,17 @@ SelftestDrive:
             ElseIf testFlag = 3 And lpHook = 2 Then
                 lpHook = 0
                 mpx = _Red32(lpA&) + _Green32(lpA&) + _Blue32(lpA&): mpx2 = _Red32(lpB&) + _Green32(lpB&) + _Blue32(lpB&)
-                If lpM = 0 And mpx < mpx2 + 20 Then stMsg$ = "FAIL 20c-floor-local near=" + Str$(mpx) + " far=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 0 And mpx < mpx2 + 20 Then stMsg$ = "FAIL 20c-floor-local near=" + Str$(mpx) + " far=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 If lpM = 0 Then stMsg$ = "PASS 20c-floor-local (same frame, same distance: floor by the fire pool rgb-sum " + LTrim$(Str$(mpx)) + ", floor 8 cells from it " + LTrim$(Str$(mpx2)) + ")": Gosub STLog
                 If lpM = 1 Then lpC& = lpA&: lpD& = lpB&
-                If lpM = 2 And (lpC& <> lpA& Or lpD& <> lpB&) Then stMsg$ = "FAIL 20c-far-floor player lit=0x" + Hex$(lpC&) + " dark=0x" + Hex$(lpA&): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 2 And (lpC& <> lpA& Or lpD& <> lpB&) Then stMsg$ = "FAIL 20c-far-floor player lit=0x" + Hex$(lpC&) + " dark=0x" + Hex$(lpA&): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 If lpM = 2 Then stMsg$ = "PASS 20c-far-floor (floor 8 cells ahead has the same color with the player in a fire pool and in the dark: 0x" + Hex$(lpA&) + ")": Gosub STLog
-                If lpM = 3 And mpx < mpx2 + 15 Then stMsg$ = "FAIL 20c-wall-columns lit=" + Str$(mpx) + " unlit=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If lpM = 3 And mpx < mpx2 + 15 Then stMsg$ = "FAIL 20c-wall-columns lit=" + Str$(mpx) + " unlit=" + Str$(mpx2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 If lpM = 3 Then stMsg$ = "PASS 20c-wall-columns (one wall, one distance: column by the torch rgb-sum " + LTrim$(Str$(mpx)) + ", column 5 cells from it " + LTrim$(Str$(mpx2)) + ")": Gosub STLog
                 lpM = lpM + 1: testFlag = 2
                 If lpM > 3 Then areaProfile = AREA_PROFILE_DEFAULT: testPhase = 129: testFlag = 0: testT0 = Timer
             ElseIf Timer - testT0 > 30 Then
-                stMsg$ = "FAIL 20c-timeout flag=" + Str$(testFlag): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "FAIL 20c-timeout flag=" + Str$(testFlag): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 129  ' 0.4.0 20d-krutal: Tycho's weapon. Found on tower01 with 6 flasks, arcs through the
                   ' player side of the mortar path, one flask kills every regular enemy in its splash,
@@ -21685,14 +21423,14 @@ SelftestDrive:
                 mpk = -1
                 For mpi = 0 To spWpN - 1: If wpT(mpi) = WP_KRUTAL And wpActive(mpi) Then mpk = mpi
                 Next mpi
-                If mpk < 0 Or wpName$(WP_KRUTAL) <> "KRUTAL" Or wpMag(WP_KRUTAL) <> 6 Or wpSplashR!(WP_KRUTAL) <> 1.5 Then stMsg$ = "FAIL 20d-krutal-register pickup=" + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If mpk < 0 Or wpName$(WP_KRUTAL) <> "KRUTAL" Or wpMag(WP_KRUTAL) <> 6 Or wpSplashR!(WP_KRUTAL) <> 1.5 Then stMsg$ = "FAIL 20d-krutal-register pickup=" + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 For mpi = 0 To WP_COUNT - 1: wpOwned(mpi) = 0: Next mpi
                 wpOwned(WP_AXE) = 1: wpCur = WP_AXE
                 For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
                 gameMode$ = "arena": px = wpX(mpk): py = wpY(mpk): hp = 100: pitch = 0: state$ = "playing"
                 testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And Timer - testT0 > 0.3 Then
-                If wpOwned(WP_KRUTAL) = 0 Or wpMagNow(WP_KRUTAL) <> 6 Then stMsg$ = "FAIL 20d-krutal-pickup owned=" + Str$(wpOwned(WP_KRUTAL)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If wpOwned(WP_KRUTAL) = 0 Or wpMagNow(WP_KRUTAL) <> 6 Then stMsg$ = "FAIL 20d-krutal-pickup owned=" + Str$(wpOwned(WP_KRUTAL)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: amActive(mpi) = 0: wpActive(mpi) = 0: Next mpi
                 For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
@@ -21716,25 +21454,25 @@ SelftestDrive:
                 If mpk = 0 And mpn = 0 And Timer - testT0 > 0.1 Then fireBtn = 1: mpn = 1
                 If mpk = 1 And Timer - lastShotTime > 1.3 And wpMagNow(WP_KRUTAL) > 0 Then fireBtn = 1
                 For mpi = 0 To PR_MAX
-                    If prActive(mpi) Then If prType(mpi) <> PR_MORTAR Or prOwner(mpi) <> 0 Then stMsg$ = "FAIL 20d-krutal-path type=" + Str$(prType(mpi)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If prActive(mpi) Then If prType(mpi) <> PR_MORTAR Or prOwner(mpi) <> 0 Then stMsg$ = "FAIL 20d-krutal-path type=" + Str$(prType(mpi)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 Next mpi
                 If enActive(0) = 0 And enActive(1) = 0 Then
                     fireBtn = 0
                     If mpk = 0 Then
-                        If wpMagNow(WP_KRUTAL) <> 5 Then stMsg$ = "FAIL 20d-krutal-splash flasks=" + Str$(wpMagNow(WP_KRUTAL)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                        If wpMagNow(WP_KRUTAL) <> 5 Then stMsg$ = "FAIL 20d-krutal-splash flasks=" + Str$(wpMagNow(WP_KRUTAL)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                         mpk = 1: testFlag = 2
                     Else
                         mpn = 5 - wpMagNow(WP_KRUTAL): testFlag = 4: testT0 = Timer
                     End If
                 ElseIf Timer - testT0 > 12 Then
-                    stMsg$ = "FAIL 20d-krutal-kill round=" + Str$(mpk) + " hp=" + Str$(enHP(0)) + "/" + Str$(enHP(1)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "FAIL 20d-krutal-kill round=" + Str$(mpk) + " hp=" + Str$(enHP(0)) + "/" + Str$(enHP(1)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 4 Then
                 fireBtn = 1: hp = 100   ' empty it, then hold the trigger: nothing more may come out
                 If wpMagNow(WP_KRUTAL) > 0 Then testT0 = Timer
                 If wpMagNow(WP_KRUTAL) = 0 And Timer - testT0 > 2 Then
                     fireBtn = 0
-                    If projSpawned - c107shots0 <> 6 Then stMsg$ = "FAIL 20d-krutal-count shots=" + Str$(projSpawned - c107shots0): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    If projSpawned - c107shots0 <> 6 Then stMsg$ = "FAIL 20d-krutal-count shots=" + Str$(projSpawned - c107shots0): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     stMsg$ = "PASS 20d-krutal (tower01 pickup = 6 flasks; one flask killed an EXPERIMENT and a CAPTAIN 1.3 cells apart; TYCHO (HP 40) died after " + LTrim$(Str$(mpn)) + "; exactly 6 shots, no refill)"
                     Gosub STLog
                     wpCur = WP_AXE: wpOwned(WP_KRUTAL) = 0: testPhase = 130: testFlag = 0: testT0 = Timer
@@ -21756,7 +21494,7 @@ SelftestDrive:
             ElseIf testFlag = 2 And state$ = "victory" Then
                 testFlag = 3: testT0 = Timer
             ElseIf testFlag = 2 And state$ = "result" Then
-                stMsg$ = "FAIL 20e-campaign-complete: result screen after tower01": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "FAIL 20e-campaign-complete: result screen after tower01": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             ElseIf testFlag = 3 And Timer - testT0 > 0.4 Then
                 _Source display&: mpn = 0   ' the closing line is really on screen (its own color)
                 For mpy = RH \ 2 - Int(RH * 118 / 1080) To RH \ 2 - Int(RH * 118 / 1080) + 15
@@ -21765,7 +21503,7 @@ SelftestDrive:
                     Next mpx
                 Next mpy
                 If strVictory$ <> "CAMPAIGN COMPLETE" Or strSilverNose$ <> "The silver nose remains." Or mpn < 100 Or InStr(vicSh$, "40") = 0 Or InStr(vicDm$, "12") = 0 Or InStr(vicTm$, ":") = 0 Or InStr(vicSc$, LTrim$(Str$(lvlScore&(25) + lvlScore&(26)))) = 0 Then
-                    stMsg$ = "FAIL 20e-campaign-complete text px=" + Str$(mpn) + " " + vicTm$ + " | " + vicSh$ + " | " + vicDm$ + " | " + vicSc$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                    stMsg$ = "FAIL 20e-campaign-complete text px=" + Str$(mpn) + " " + vicTm$ + " | " + vicSh$ + " | " + vicDm$ + " | " + vicSc$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
                 _SaveImage "/tmp/schleswig_40_complete.bmp", display&
                 stMsg$ = "PASS 20e-campaign-complete (labs05 -> result, tower01 -> CAMPAIGN COMPLETE: " + vicTm$ + ", " + vicSh$ + ", " + vicDm$ + ", " + vicSc$ + ", closing line on screen)"
@@ -21773,7 +21511,7 @@ SelftestDrive:
                 Gosub STRestore
                 testPhase = 131: testFlag = 0: testT0 = Timer
             ElseIf Timer - testT0 > 20 Then
-                stMsg$ = "FAIL 20e-campaign-complete timeout state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "FAIL 20e-campaign-complete timeout state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 131  ' 0.4.0 20f-evidence: the captain's evidence dumps docs/dumps/0.4.0-*.bmp, each taken on
                   ' its own map through the campaign load path. A view is chosen by a search over the
@@ -21785,7 +21523,7 @@ SelftestDrive:
                 For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
                 corpN = 0: corpSlot = 0
                 Gosub SceneFind
-                If scB! < 0 Then stMsg$ = "FAIL 20f-evidence no view for " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If scB! < 0 Then stMsg$ = "FAIL 20f-evidence no view for " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 px = scBX + 0.5: py = scBY + 0.5: angle = scBDir * _Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
                 If scEt(scK) >= 0 Then
                     scS! = 2.6: If etScale!(scEt(scK)) < 0.9 Then scS! = 2
@@ -21805,7 +21543,7 @@ SelftestDrive:
                     testPhase = 132: testT0 = Timer: testFlag = 0   ' 132 = the dev menu, the chain end
                 End If
             ElseIf Timer - testT0 > 20 Then
-                stMsg$ = "FAIL 20f-evidence timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "FAIL 20f-evidence timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
         Case 132  ' DEV MENU + LOADOUT: F9 -> forest01 -> sewers01 -> tower01 -> reload -> start menu -> normal campaign start.
                   ' Every step goes through the real keys; the sheet is dumped to docs/dumps.
@@ -21890,13 +21628,13 @@ SelftestDrive:
                     stMsg$ = "21b-loadout " + LTrim$(Str$(mpj + 1)) + " " + lvlFile$(mpj) + ": " + dlT$: Gosub STLog
                     If wpOwned(WP_CROSSBOW) = 0 Or wpOwned(WP_KRUTAL) Or wpOwned(WP_MUSKET) <> -(mpj > 4) Then c132bad$ = c132bad$ + " table" + Str$(mpj)
                 Next mpj
-                If c132bad$ <> "" Then stMsg$ = "FAIL 21a-dev-menu" + c132bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                If c132bad$ <> "" Then stMsg$ = "FAIL 21a-dev-menu" + c132bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> forest01, pause -> sewers01 -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
                 stMsg$ = "PASS 21b-dev-loadout (weapons + ammo right after the jumps to forest01, sewers01, tower01 and after a reload with everything taken away; a normal campaign start gets none)": Gosub STLog
                 Gosub STRestore
                 testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end
             ElseIf Timer - testT0 > 30 Then
-                stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: ShutdownSound: End
+                stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
     End Select
     Return
