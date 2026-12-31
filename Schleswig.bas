@@ -345,7 +345,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "b24f0bc"   ' FAS15F FIX: fas15f-killall-ball watchdog 8->20 s + fixture weapon-state seeding; parent b24f0bc = CLOCK-1 + SELFTEST-EXIT
+Const strBuild$ = "c7f73ff"   ' FAS15F-2: splash fixture seeding + 30 s watchdog; swept segment-vs-circle enemy hit testing + low-FPS probe; parent c7f73ff = FAS15F FIX
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -8570,6 +8570,26 @@ CannonAim:
     If mty2 > mapH - 1 Then mty2 = mapH - 1
     Return
 
+' SegCircleHit%: continuous swept hit test — does the segment A->B pass within
+' radius r of circle center C? (FAS15F-2: replaces final-position-only projectile
+' hit testing against enemies. The frame-end point lies ON the segment, so this is
+' a strict superset of the old test: every old hit still hits, plus hits where a
+' fast ball crossed the circle between two frame ends — the low-fps tunneling case.)
+Function SegCircleHit% (ax, ay, bx, by, cx, cy, r)
+    sgDx = bx - ax: sgDy = by - ay
+    sgL2 = sgDx * sgDx + sgDy * sgDy
+    If sgL2 > 0 Then
+        sgT = ((cx - ax) * sgDx + (cy - ay) * sgDy) / sgL2
+        If sgT < 0 Then sgT = 0
+        If sgT > 1 Then sgT = 1
+    Else
+        sgT = 0
+    End If
+    sgPx = ax + sgT * sgDx: sgPy = ay + sgT * sgDy
+    sgDdx = cx - sgPx: sgDdy = cy - sgPy
+    If sgDdx * sgDdx + sgDdy * sgDdy < r * r Then SegCircleHit% = -1 Else SegCircleHit% = 0
+End Function
+
 ' UpdateProjectiles (Fas 4B): per-frame projectile physics. BALL: short sub-
 ' steps (<=0.1 cell) with wall check, then hit test vs enemies (player-owned)
 ' or vs player (enemy-owned). MORTAR: flies over obstacles (NO wall check)
@@ -8580,6 +8600,7 @@ UpdateProjectiles:
             If prType(pi) = PR_BALL Or prType(pi) = PR_BOLT Then   ' 0.3.0-d: bolts fly the SAME substepped wall/hit path (no tunneling), just slower/straighter
                 ' 6A FIX E: fiende-kulor (musketeer) har kort livslängd (~2.5 s)
                 If prOwner(pi) = 1 And Timer - prBornT(pi) > 2.5 Then prActive(pi) = 0
+                sgAx = prX(pi): sgAy = prY(pi)   ' FAS15F-2: swept-hit segment start (frame-start position)
                 move! = prSpd!(pi) * dt
                 steps = Int(move! / 0.1) + 1
                 stp! = move! / steps
@@ -8603,14 +8624,23 @@ UpdateProjectiles:
                 If dead Then prActive(pi) = 0
                 If prActive(pi) Then
                     If prOwner(pi) = 0 Then
-                        ' player ball vs enemies
+                        ' player ball vs enemies — FAS15F-2 FIX: continuous swept
+                        ' segment-vs-circle test across the frame's traveled segment
+                        ' (sgAx,sgAy -> prX,prY). Was final-position only, which let a
+                        ' fast ball tunnel through an enemy at low fps (frame advance
+                        ' larger than the 0.7-cell hit window). Wall substeps unchanged;
+                        ' the old final point lies on the segment, so this is a strict
+                        ' superset of the old hit test. Enemy-ball-vs-player below is
+                        ' intentionally unchanged (out of scope; balance-neutral).
                         For j = 0 To EN_MAX - 1
                             If enActive(j) And prActive(pi) Then
-                                If Sqr((enX(j) - prX(pi)) ^ 2 + (enY(j) - prY(pi)) ^ 2) < 0.35 And Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then   ' 6F FIX B: träff även i höjdled
-                                    hitE = j: hitDmg = prDmg(pi)
-                                    hitSilent = 0: If prType(pi) = PR_BOLT Then hitSilent = 1   ' 0.3.0-d: a crossbow bolt hit is SILENT — no damage-roar, the pack never wakes
-                                    Gosub EnemyTakeHit
-                                    prActive(pi) = 0
+                                If Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then   ' 6F FIX B: träff även i höjdled
+                                    If SegCircleHit%(sgAx, sgAy, prX(pi), prY(pi), enX(j), enY(j), 0.35) Then
+                                        hitE = j: hitDmg = prDmg(pi)
+                                        hitSilent = 0: If prType(pi) = PR_BOLT Then hitSilent = 1   ' 0.3.0-d: a crossbow bolt hit is SILENT — no damage-roar, the pack never wakes
+                                        Gosub EnemyTakeHit
+                                        prActive(pi) = 0
+                                    End If
                                 End If
                             End If
                         Next j
@@ -9440,6 +9470,51 @@ SelftestDrive:
                  ' without LOS, (c) mortar: telegraph target + flygtid, splash full at
                  ' center + falloff at edge + friendly fire, (d) general only on waves
                  ' 5/10/15 (max 1), (e) waves 1-2 all foot soldiers
+            ' FAS15F-2: deterministic low-FPS swept-hit regression probe — runs ONCE at
+            ' phase entry (playing state), before the fas15a setup below.
+            If testFlag = 0 And c15probeDone = 0 Then
+                c15probeDone = 1
+                For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
+                For i = 0 To PR_MAX: prActive(i) = 0: Next i
+                px = 8.5: py = 4.5: angle = 0: pitch = 0: hp = 100: ammoN(1) = 5
+                wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET
+                wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
+                lastShotTime = -1
+                enX(0) = 10.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT
+                enHP(0) = etHP(ET_FOOT): enDmg(0) = 0: enSpd(0) = 0: enZ(0) = 0
+                enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
+                enLx(0) = enX(0): enLy(0) = enY(0): enTx(0) = 10: enTy(0) = 4
+                bfsForX = -1: bfsForY = -1
+                c15tunHP = enHP(0): c15tunN = 0
+                dtOverride! = 0.05   ' frozen dt at the 1/20 clamp: 16 c/s -> 0.8 cells/frame
+                fireBtn = 1           ' exactly one shot (spawned this frame by the fire block)
+                testFlag = 18: testT0 = Timer
+            End If
+            If testFlag = 18 Then
+                c15tunN = c15tunN + 1
+                If c15tunN = 2 Then fireBtn = 0
+                If c15tunN >= 3 And c15tunN <= 8 And enHP(0) < c15tunHP Then
+                    ' Hit registered. Frame math at frozen dt=0.05, musket 16 c/s:
+                    ' advance 0.8 cells/frame; enemy at 2.0 cells (10.5 vs player 8.5).
+                    ' Frame-end positions 10.1 and 10.9 are both 0.4 from the enemy
+                    ' (> 0.35 hit radius) -> final-position-only testing MISSES
+                    ' deterministically (ball tunnels on to the wall); the swept segment
+                    ' [10.1,10.9] contains the enemy -> hit. This probe fails on the old
+                    ' code and passes only with continuous swept hit testing.
+                    stMsg$ = "PASS fas15f-lowfps-swept-hit (frozen dt=0.05, 16 c/s = 0.8 cells/frame; enemy at 2.0 cells: frame ends 10.1/10.9 both 0.4 away > 0.35 -> old final-position test tunnels deterministically; swept segment hits, enHP " + Str$(c15tunHP) + "->" + Str$(enHP(0)) + ")"
+                    Gosub STLog
+                    dtOverride! = 0   ' restore real dt for the rest of the suite
+                    testFlag = 0: testT0 = Timer   ' -> fas15a setup below
+                End If
+                If c15tunN >= 9 Then
+                    stMsg$ = "FAIL fas15f-lowfps-swept-hit enHP=" + Str$(enHP(0)) + " (want " + Str$(c15tunHP) + "->" + Str$(c15tunHP - 1) + "; fast ball tunneled through the enemy at frozen dt=0.05)"
+                    Gosub STLog
+                    stMsg$ = "SELFTEST FAIL"
+                    Gosub STLog
+                    dtOverride! = 0
+                    STExit
+                End If
+            End If
             If testFlag = 0 Then
                 ' (a) setup: one FOOT in open row 4, player ball straight +x
                 For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
@@ -9779,6 +9854,11 @@ SelftestDrive:
                         End If
                     Next i
                     px = 8.5: py = 4.5: angle = 0: hp = 100: ammoN(1) = 20: lastShotTime = -1
+                    ' FAS15F-2 FIX: pin weapon state — this fixture inherited wpCur/mag
+                    ' from StartRun (same class as the killall-ball fixture fix).
+                    wpOwned(WP_MUSKET) = 1
+                    wpCur = WP_MUSKET
+                    wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
                     For i = 0 To PR_MAX: prActive(i) = 0: Next i
                     bfsForX = -1: bfsForY = -1
                     mortar15 = 0
@@ -9817,7 +9897,13 @@ SelftestDrive:
                     stMsg$ = "fas15f: mortar spawned at (" + Str$(spTX) + "," + Str$(spTY) + "), alive=" + Str$(alive15)
                     Gosub STLog
                 End If
-                If alive15 = 0 Or Timer - testT0 >= 12 Then
+                ' FAS15F-2 FIX: watchdog sized from the MEASURED musket cadence (fas7
+                ' telemetry: 2.31 s/shot wall at 42-48 fps): 8 aimed hits to ball the two
+                ' nearest FOOT (HP 4 each, slots 0-1) down to <=2 alive = 7 x 2.31 s +
+                ' travel + mortar land ~= 17-19 s nominal; 30 s gives ~1.6-1.8x margin
+                ' (covers sim/wall down to ~0.6). Watchdog only, not a TTK assertion;
+                ' every functional assertion and the one-blast mortar geometry unchanged.
+                If alive15 = 0 Or Timer - testT0 >= 30 Then
                     fireBtn = 0
                     If alive15 = 0 And mortar15 = 1 Then
                         stMsg$ = "PASS fas15f-killall-splash (last enemies died via MORTAR splash in one blast, killsTotal=" + Str$(killsTotal) + ", no crash)"

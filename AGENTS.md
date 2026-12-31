@@ -219,20 +219,31 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   no pierce) made the check deterministically unpassable at ANY frame rate
   (max 4 shots in 8 s). Fixed selftest-only: fixture now pins wpCur/mag state,
   watchdog raised to 20 s. Do not re-add fas15f-killall-ball to timing-flake lists.
-- fas15f-killall-splash: OPEN, same root-cause class (exposed once killall-ball
-  was fixed). Its 12 s watchdog vs ~17 s needed to ball the 4 teleported wave
-  enemies (row 4, 1 cell apart) down to <=2 alive, and its fixture (testFlag 15->16
-  transition) does not seed wpCur/mag state either. The one-blast mortar finish
-  geometry itself is sound (survivors 1 cell apart, general splash 1.5 r / 25 dmg
-  covers both). Recommended follow-up card: seed weapon state + raise watchdog.
+- fas15f-killall-splash: RESOLVED (FAS15F-2). Same root-cause class as killall-ball:
+  12 s watchdog vs ~17-19 s needed (8 aimed hits at the measured 2.31 s/shot musket
+  cadence to ball the two nearest FOOT down to <=2 alive) plus an unseeded weapon-state
+  fixture. Fixed selftest-only: fixture pins wpCur/mag, watchdog 12->30 s sized from the
+  measured cadence (~1.6-1.8x margin). One-blast mortar geometry unchanged and verified
+  sound (survivors 1 cell apart; general splash 1.5 r / 25 dmg center, ~12.5 at 1 cell,
+  lethal to both FOOT HP 4 and OFFICER HP 6).
+- Projectile hit testing (FAS15F-2): player-ball-vs-enemy testing in UpdateProjectiles is
+  now continuous swept segment-vs-circle (SegCircleHit%) across each frame's traveled
+  segment — wall substeps unchanged; strict superset of the old final-position test.
+  Regression probe: fas15f-lowfps-swept-hit (phase-15 entry, frozen dt=0.05) — old code
+  deterministically tunnels (frame ends 0.4 > 0.35 from the enemy), swept code hits.
+  OPEN remainder: enemy-ball-vs-player hit testing is still final-position-only
+  (deliberately out of scope — sweeping it would change low-fps damage intake).
 - fas14c, fas15a, fas16d (0.4.0, proven on the unmodified parent
   68f6b5b with identical messages): TIMING. Timer ticks every ~55 ms and a
-  frame with dt = 0 counts as 1/60 s, so sim time depends on the frame rate;
-  and UpdateProjectiles tests enemies once per frame, after all substeps, so a
-  0.05 s frame can carry a 16 cells/s ball past an enemy (tunneling below
-  ~23 fps; hits are guaranteed at >= ~23 fps since frame spacing < the 0.7-cell
-  hit window). Run the gate on an unloaded machine and rerun. Both causes are
-  open engine issues.
+  frame with dt = 0 counts as 1/60 s, so sim time depends on the frame rate.
+  FAS15F-2 conditional review: none of the three shares the projectile
+  hit-testing root cause — fas15a and fas14c are hit-asserting (the swept test
+  is a strict superset of final-position hits; fas15a's prX assertion window
+  holds at any fps, fas14c waits out the dodge glide before asserting) and
+  fas16d is muzzle-flash viewmodel timing. Left unchanged. REMAINING open
+  engine issue: enemy-ball-vs-player hit testing is still final-position-only
+  (player-ball-vs-enemy is swept since FAS15F-2). Run the gate on an unloaded
+  machine and rerun.
 - 8l, 8g: chronic environmental flakes, load-dependent (proven on the
   unmodified base commit). Interpretation: journal the fall, rerun, do not
   chase.
