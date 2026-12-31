@@ -345,7 +345,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "c7f73ff"   ' FAS15F-2: splash fixture seeding + 30 s watchdog; swept segment-vs-circle enemy hit testing + low-FPS probe; parent c7f73ff = FAS15F FIX
+Const strBuild$ = "a0f6d27"   ' STABILITY-PASS: fas16d test-side muzzle-flash lifetime measurement fix; parent a0f6d27 = FAS15F-2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -9940,6 +9940,7 @@ SelftestDrive:
                 px = 8.5: py = 4.5: angle = 0: ammoN(1) = 20: lastShotTime = -1
                 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: turnDelta = 0: gunSway = 0
                 gunX0 = gunX: minGunX = gunX: mf16n = 0: c16done = 0
+                mf16t0! = simT!   ' STABILITY-PASS: duration mark at the FIRE frame — fas16d measures the flash lifetime from here, not from the first observation frame
                 fireBtn = 1   ' one shot this frame -> recoil/muzzle/shake set in the shooting block
                 stMsg$ = "fas16: one shot fired — expect recoil>10, muzzleT>0, shakeT>0 next frame"
                 Gosub STLog
@@ -9955,7 +9956,13 @@ SelftestDrive:
                 If recoil > 10 And muzzleT > 0 And shakeT > 0 Then
                     stMsg$ = "PASS fas16a-recoil-trigger (recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " muzzleT=" + Str$(muzzleT) + " shakeT=" + Str$(shakeT) + " right after 1 shot)"
                     Gosub STLog
-                    testFlag = 2: testT0 = Timer: mf16n = 0: mf16t0! = simT!   ' 0.2.0-g: muzzleT is now SECONDS — measure flash duration in SIM time (Timer resolution is too coarse at high fps)
+                    ' STABILITY-PASS fas16d root cause (test-side fix): a frame clamped to dt=0.05
+                    ' decays muzzleT 0.05->0 in that same frame (the decay runs after SelttestDrive),
+                    ' so flag 2 used to observe mf16n=0 and a one-fast-frame duration — a deterministic
+                    ' FAIL whenever any >=50 ms frame landed in the observation window (load spike).
+                    ' Fix: count the transition frame (flag 1 genuinely observed muzzleT>0 there) and
+                    ' keep the duration mark at the fire frame (set above at fireBtn).
+                    testFlag = 2: testT0 = Timer: mf16n = 1   ' 0.2.0-g: muzzleT is now SECONDS — measure flash duration in SIM time (Timer resolution is too coarse at high fps)
                 ElseIf Timer - testT0 >= 1 Then
                     stMsg$ = "FAIL fas16a-recoil recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " muzzleT=" + Str$(muzzleT) + " shakeT=" + Str$(shakeT)
                     Gosub STLog
@@ -9970,7 +9977,7 @@ SelftestDrive:
                 ' = the old 2..5-frame window at 60 fps, plus margin for slow frames).
                 If muzzleT > 0 Then mf16n = mf16n + 1
                 If muzzleT = 0 Then
-                    mf16dur! = simT! - mf16t0!
+                    mf16dur! = (simT! - dt) - mf16t0!   ' STABILITY-PASS: measure to the START of this observation frame (= the end of the frame whose decay zeroed muzzleT) — the true sim lifetime of the flash; a clamped dt=0.05 frame that consumes the whole flash still yields 0.05 s instead of one fast frame
                     If mf16n >= 1 And mf16dur! >= 0.02 And mf16dur! <= 0.12 Then
                         stMsg$ = "PASS fas16d-muzzle-flash-dur (muzzleT>0 for " + LTrim$(Str$(Int(mf16dur! * 1000) / 1000)) + " s = 3/60 s flash, " + Str$(mf16n) + " frames at this fps, then 0; recoil=" + LTrim$(Str$(Int(recoil * 10) / 10)) + " decaying)"
                         Gosub STLog

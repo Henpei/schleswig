@@ -4,15 +4,18 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: FPS-TIMING-CLOCK-1 + FAS7-ISOLATE follow-up (parent d17dcc3 = DEV MENU
-LOADOUT), card docs/cards/FPS-TIMING-CLOCK-1.md: INTERIM wall-clock correction —
-_UPTIME DOUBLE frame clock, dt<=0 -> 1/60 fabrication removed, 0.05 clamp kept,
-once-per-second clock telemetry (/tmp/schleswig_clock.log), fas7 watchdog calibrated
-6->20 wall seconds with wall/sim shot telemetry, fas7 melee-isolated phase-locally
-(enDmg(0)=0 for that fixture only, restored on exit) with loud FAIL+terminate on
-player death or watchdog expiry (test code only). The mixed wall-Timer/dt architecture
-REMAINS for CORE-1/TIMERS-1 — no fixed-step 60 Hz simulation yet, PERF-60 not
-complete. OPEN BALANCE ISSUE (captain decision, not fixed by this pass): with
+Working on: STABILITY-PASS (parent a0f6d27 = FAS15F-2), card docs/cards/STABILITY-PASS.md.
+Autonomous pass over the known stability list (fas14c, fas15a, fas16d, fas10, 8l, 8g,
+6g-a): fas16d ROOT-CAUSED (a dt=0.05-clamped frame in the observation window zeroes
+muzzleT before flag 2 counts it) and FIXED test-side in Case 16 (lifetime measured from
+the fire frame to the end of the zeroing frame, transition frame counted); the other six
+items NOT REPRODUCED (PASS in classification, targeted and full-suite runs) and left
+unchanged per the card. Gate: build exit 0, VALIDATOR OK, full selftest 275 PASS then
+abort at the known out-of-scope 15e-danish-ceiling pixel flake (phase 97; phases 98-132
+not executed), replay suites green from a save-free cwd (see FLAKE WATCH).
+The CLOCK-1 interim wall clock REMAINS (mixed wall-Timer/dt architecture for
+CORE-1/TIMERS-1 — no fixed-step 60 Hz simulation yet, PERF-60 not complete).
+OPEN BALANCE ISSUE (captain decision, not fixed by any pass): with
 sim/wall ~1.0 the player's dt-driven reload is ~30% slower in wall time relative to
 the wall-Timer enemy melee (0.7 s), so a point-blank musket fight vs a melee enemy
 now kills the player before shot 3 (parent survived with hp~10). See the card doc
@@ -213,6 +216,12 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   identically on both screen sizes (deterministic frontPix/behindPix/apcx; eyePix
   varies run-to-run). A larger Xvfb screen does NOT fix it. May remain parked only
   when parent and child show the same failure class and reason.
+  STABILITY-PASS (a0f6d27): PASSed in the classification run — NOT reproduced. Filter
+  note: phase 10 needs phase 9 in --phases (9's PASS branch sets the fas10 fixture;
+  without it the FAIL is a filter artifact, not a real failure). Latent probe
+  fragilities recorded in the card (hardcoded 0.6/0.9 sprite metrics without
+  etScale!/etAspect!, screen-space eye offsets 0.15/0.2 stale vs the 6F EnemyEyeRect
+  buffer-coord eyes, fixture does not set enType(0)). Left unchanged.
 - fas15f-killall-ball: RESOLVED (was misclassified above as timing). Root cause:
   the 8 s watchdog predates the 6H magazine — musket mag 1 + reload 1.8 s +
   cooldown 0.3 s (~2.1 s/shot) vs 6 aimed hits needed (2 enemies x HP 3, dmg 1,
@@ -244,15 +253,44 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   engine issue: enemy-ball-vs-player hit testing is still final-position-only
   (player-ball-vs-enemy is swept since FAS15F-2). Run the gate on an unloaded
   machine and rerun.
+  STABILITY-PASS (a0f6d27): fas14c and fas15a NOT REPRODUCED (PASS in classification,
+  targeted and full-suite runs) — left unchanged. fas16d ROOT-CAUSED and FIXED
+  test-side (Case 16 only): a frame clamped to dt=0.05 decays muzzleT 0.05->0 in the
+  same frame (the decay runs after SelttestDrive), so flag 2 observed mf16n=0 — a
+  deterministic FAIL on any >=50 ms frame in the observation window. Fix: duration
+  mark at the fire frame, transition frame counted, lifetime measured to the end of
+  the zeroing frame (60 fps reads exactly 0.05 s). Assertion window [0.02,0.12]
+  unchanged; no gameplay code touched.
 - 8l, 8g: chronic environmental flakes, load-dependent (proven on the
   unmodified base commit). Interpretation: journal the fall, rerun, do not
   chase.
+  STABILITY-PASS (a0f6d27): both NOT REPRODUCED — 8g PASS in the classification run,
+  8l PASS in a filter 57,170 run (identical A/B trajectory hash). Left unchanged.
+  Latent (unreachable in the current fixture): 8g's s3 store guard `c52n < 12` writes
+  c52ang!(c52n+6) into arrays DIM 0 To 11 — out of range if >6 player pellets were
+  ever active at that capture.
 - 6g-a (input phase, hold k=65 mv=0, 20-frame window): fell 3x across the
   13-run 0.2.0-g mandate, every observed fall coincided with a load spike;
   judged environmental, input path untouched by that diff. Interpretation:
   a fall WITH a load spike = journal and continue; 3+ falls WITHOUT
   load-spike coincidence = treat as possible regression and investigate
   before continuing.
+  STABILITY-PASS (a0f6d27): PASSed — NOT reproduced. Left unchanged. Unrelated finding
+  (reported, not fixed): `pvx = (px - ox) / dt` divides by dt unguarded; post-CLOCK-1
+  dt=0 occurs on state-transition frames (clockZero&), so NaN/Inf pvx is possible
+  while a move key is held — not proven to cause any listed failure.
+- 15e-danish-ceiling (phase 97 render pixel probe Point(RW\4,2) vs the CITADEL
+  ceiling, tolerance 6): aborted the STABILITY-PASS full selftest after 275 PASS.
+  Known intermittent pixel-probe flake class (prior cards list 15e as intermittent
+  pre-existing); out of the pass scope — documented, not chased. Phases 98-132 were
+  not executed in that run.
+- Replay suites MUST run from a save-free working directory: with the captain's
+  schleswig.sav in the cwd the real menu's CONTINUE row absorbs the scripted menu tap
+  and the bot loads the save instead of the replay map (ammo_replay fails with
+  0 pickup events, reload_replay with wrong pool counts). Run them against a binary
+  copied to a save-free directory. reload_replay also showed one intermittent
+  harness-timing flake (passed on both parent and child binaries in other runs) —
+  journal, do not chase.
 
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
