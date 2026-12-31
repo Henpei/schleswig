@@ -345,7 +345,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "d17dcc3"   ' FPS-TIMING-CLOCK-1 interim main-loop clock fix; parent d17dcc3 = DEV MENU LOADOUT
+Const strBuild$ = "b24f0bc"   ' FAS15F FIX: fas15f-killall-ball watchdog 8->20 s + fixture weapon-state seeding; parent b24f0bc = CLOCK-1 + SELFTEST-EXIT
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -9693,6 +9693,13 @@ SelftestDrive:
                 For i = 0 To PR_MAX: prActive(i) = 0: Next i
                 For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 px = 8.5: py = 4.5: angle = 0: hp = 100: ammoN(1) = 20
+                ' FAS15F FIX: pin the weapon state — this fixture inherited wpCur/mag
+                ' from earlier phases. Seed a full musket mag with no pending reload
+                ' (fas14c fixture precedent: the engine was correct; the fixture must
+                ' seed its own weapon state).
+                wpOwned(WP_MUSKET) = 1
+                wpCur = WP_MUSKET
+                wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0
                 enX(0) = 11.5: enY(0) = 4.5: enActive(0) = 1: enType(0) = ET_FOOT: enHP(0) = 3: enDmg(0) = 10: enSpd(0) = 0
                 enState(0) = 1: enLastSeen(0) = Timer: enLx(0) = px: enLy(0) = py: enLastHit(0) = 0
                 enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enTx(0) = 11: enTy(0) = 4: enPatrolT(0) = Timer
@@ -9721,7 +9728,12 @@ SelftestDrive:
                 Else
                     fireBtn = 0
                 End If
-                If alive15 = 0 Or Timer - testT0 >= 8 Then
+                ' FAS15F FIX: watchdog only, not a TTK or balance assertion. Post-6H
+                ' musket cadence = mag 1 + reload 1.8 s + cooldown 0.3 s (~2.1 s/shot);
+                ' 6 aimed hits (2 enemies x HP 3, dmg 1, ball dies on first hit) need
+                ' ~11 s plus travel. The old 8 s budget dates from pre-6H (no magazine)
+                ' and made this check deterministically unpassable (max 4 shots < 6 hits).
+                If alive15 = 0 Or Timer - testT0 >= 20 Then
                     fireBtn = 0
                     If alive15 = 0 And killsTotal >= 2 Then
                         stMsg$ = "PASS fas15f-killall-ball (all enemies dead via player BALLs, killsTotal=" + Str$(killsTotal) + ", no crash)"

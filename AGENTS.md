@@ -213,12 +213,26 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   identically on both screen sizes (deterministic frontPix/behindPix/apcx; eyePix
   varies run-to-run). A larger Xvfb screen does NOT fix it. May remain parked only
   when parent and child show the same failure class and reason.
-- fas14c, fas15a, fas15f, fas16d (0.4.0, proven on the unmodified parent
+- fas15f-killall-ball: RESOLVED (was misclassified above as timing). Root cause:
+  the 8 s watchdog predates the 6H magazine — musket mag 1 + reload 1.8 s +
+  cooldown 0.3 s (~2.1 s/shot) vs 6 aimed hits needed (2 enemies x HP 3, dmg 1,
+  no pierce) made the check deterministically unpassable at ANY frame rate
+  (max 4 shots in 8 s). Fixed selftest-only: fixture now pins wpCur/mag state,
+  watchdog raised to 20 s. Do not re-add fas15f-killall-ball to timing-flake lists.
+- fas15f-killall-splash: OPEN, same root-cause class (exposed once killall-ball
+  was fixed). Its 12 s watchdog vs ~17 s needed to ball the 4 teleported wave
+  enemies (row 4, 1 cell apart) down to <=2 alive, and its fixture (testFlag 15->16
+  transition) does not seed wpCur/mag state either. The one-blast mortar finish
+  geometry itself is sound (survivors 1 cell apart, general splash 1.5 r / 25 dmg
+  covers both). Recommended follow-up card: seed weapon state + raise watchdog.
+- fas14c, fas15a, fas16d (0.4.0, proven on the unmodified parent
   68f6b5b with identical messages): TIMING. Timer ticks every ~55 ms and a
   frame with dt = 0 counts as 1/60 s, so sim time depends on the frame rate;
   and UpdateProjectiles tests enemies once per frame, after all substeps, so a
-  0.05 s frame can carry a 16 cells/s ball past an enemy. Run the gate on an
-  unloaded machine and rerun. Both causes are open engine issues.
+  0.05 s frame can carry a 16 cells/s ball past an enemy (tunneling below
+  ~23 fps; hits are guaranteed at >= ~23 fps since frame spacing < the 0.7-cell
+  hit window). Run the gate on an unloaded machine and rerun. Both causes are
+  open engine issues.
 - 8l, 8g: chronic environmental flakes, load-dependent (proven on the
   unmodified base commit). Interpretation: journal the fall, rerun, do not
   chase.
