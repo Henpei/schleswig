@@ -368,7 +368,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "a1012b4"   ' TEST-ISOLATION-1: fail-closed isolated test execution (runner + in-game guard + input seal); parent a1012b4 = GLOBAL-EXIT-1
+Const strBuild$ = "262886a"   ' TEST-ISOLATION-1-CORRECT-2: wayland bypass removed, runner identity hardened to per-run content-validated token; parent 262886a = TEST-ISOLATION-1-CORRECT-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -5667,19 +5667,39 @@ Function AutoMode%
     AutoMode% = -(selftest Or replayMode Or auditMode)
 End Function
 
+Function IsoField$ (src$, kname$)
+    ' Extracts the value of a space-separated "kname=value" field from src$;
+    ' returns "" when the key is absent. Used by IsoGuardOK% to validate the
+    ' per-run identity token file CONTENT (TEST-ISOLATION-1-CORRECT-2 target B).
+    Dim s$, p%, q%
+    s$ = " " + src$ + " "
+    p% = InStr(s$, " " + kname$ + "=")
+    If p% = 0 Then Exit Function
+    p% = p% + Len(kname$) + 2
+    q% = InStr(p%, s$, " ")
+    If q% = 0 Then q% = Len(s$) + 1
+    IsoField$ = Mid$(s$, p%, q% - p%)
+End Function
+
 Function IsoGuardOK% (cp$)
     ' Returns -1 when OK to proceed, 0 when refused (caller must STExit).
     ' Manual play returns -1 immediately and is never affected.
     ' Verification: runner-issued identity env vars must match the actual display
-    ' environment, and the runner's isolation marker (a REGULAR file the runner
-    ' writes into the private XDG_RUNTIME_DIR only after it created and verified
-    ' the private display) must exist. _FileExists works for regular files; unix
-    ' sockets themselves cannot be checked from BASIC (libqb FS_FileExists
-    ' requires S_ISREG; /proc/net/unix reading fails because EOF() is immediately
-    ' true on procfs files with st_size=0 — both probe-verified), so endpoint
-    ' verification lives in the runner (primary boundary) and the marker here.
+    ' environment, and the runner's identity token file (a REGULAR file the
+    ' runner writes into the private XDG_RUNTIME_DIR only after it created and
+    ' verified the private display) must exist AND validate BY CONTENT
+    ' (TEST-ISOLATION-1-CORRECT-2 target B): the per-run unguessable token in
+    ' the file must equal the runner-issued SCHLESWIG_TEST_TOKEN, the backend
+    ' and display fields must match the identity vars, and the runner PID must
+    ' still be alive — missing, empty, stale, forged or incorrect tokens are
+    ' refused before fullscreen, pointer lock or physical input reads.
+    ' _FileExists works for regular files; unix sockets themselves cannot be
+    ' checked from BASIC (libqb FS_FileExists requires S_ISREG; /proc/net/unix
+    ' reading fails because EOF() is immediately true on procfs files with
+    ' st_size=0 — both probe-verified), so endpoint verification lives in the
+    ' runner (primary boundary) and the content-validated token file here.
     If AutoMode% = 0 And earlyAuto% = 0 Then IsoGuardOK% = -1: Exit Function
-    Dim reason$, be$, di$, rt$, f%
+    Dim reason$, be$, di$, rt$, f%, tokline$, tok$, rpid$
     reason$ = ""
     be$ = LCase$(Environ$("SCHLESWIG_TEST_BACKEND"))
     di$ = Environ$("SCHLESWIG_TEST_DISPLAY")
@@ -5699,6 +5719,28 @@ Function IsoGuardOK% (cp$)
     End If
     If reason$ = "" And rt$ = "" Then reason$ = "XDG_RUNTIME_DIR missing"
     If reason$ = "" And Not _FileExists(rt$ + "/schleswig-iso-ok") Then reason$ = "isolation marker " + rt$ + "/schleswig-iso-ok missing (runner did not verify a private display)"
+    If reason$ = "" Then
+        ' CONTENT validation of the per-run identity token (TEST-ISOLATION-1-CORRECT-2
+        ' target B): existence alone is insufficient. The file content must match
+        ' the runner-issued identity vars exactly and the runner PID must still be
+        ' alive — missing, empty, stale, forged or incorrect tokens are refused.
+        f% = FreeFile
+        Open rt$ + "/schleswig-iso-ok" For Input As #f%
+        If LOF(f%) > 0 Then
+            Line Input #f%, tokline$
+        Else
+            tokline$ = ""
+        End If
+        Close #f%
+        tok$ = IsoField$(tokline$, "token")
+        If Len(tok$) < 32 Then reason$ = "identity token missing/empty/too short in " + rt$ + "/schleswig-iso-ok"
+        If reason$ = "" And tok$ <> Environ$("SCHLESWIG_TEST_TOKEN") Then reason$ = "identity token mismatch (file content vs runner-issued SCHLESWIG_TEST_TOKEN)"
+        If reason$ = "" And IsoField$(tokline$, "backend") <> be$ Then reason$ = "identity token backend field mismatch"
+        If reason$ = "" And IsoField$(tokline$, "display") <> di$ Then reason$ = "identity token display field mismatch"
+        rpid$ = IsoField$(tokline$, "runner")
+        If reason$ = "" And Val(rpid$) <= 0 Then reason$ = "identity token has no valid runner pid"
+        If reason$ = "" And Not _FileExists("/proc/" + rpid$ + "/stat") Then reason$ = "stale identity token (runner pid " + rpid$ + " not alive)"
+    End If
     If reason$ <> "" Then
         f% = FreeFile
         Open "/tmp/schleswig_isolation.log" For Append As #f%

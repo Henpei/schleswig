@@ -4,63 +4,81 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: TEST-ISOLATION-1-CORRECT-1 (card docs/cards/TEST-ISOLATION-1-CORRECT-1.md),
-parent 1a5d7d8 = TEST-ISOLATION-1 (committed). STATIC SAFETY AUDIT + TARGETED
-CORRECTIONS COMPLETE (this pass): the TEST-ISOLATION-1 runner/guard remain in
-place; this pass audited them statically and fixed two confirmed runner defects
-(inherited session-path env vars — DBUS_SESSION_BUS_ADDRESS, SESSION_MANAGER,
-XAUTHORITY and desktop-session vars — are now scrubbed from every child env;
-and the wayland backend is now FAIL-CLOSED behind --allow-wayland-unverified
-because no on-system code or docs prove that kwin_wayland --virtual opens no
-physical seat/input devices — wayland is UNVERIFIED and was NOT executed this
-pass; X11 isolation IS proven: the Xvfb man page states "no physical input
-devices" and the private display exposed only virtual input devices).
-GATE STATE (accurate, supersedes the historical claims below): the ordered
-single full gate was NOT passed — the full selftest aborted at 8g@52 (documented
-load-dependent flake; PASS on filtered reclassification; journaled, NOT
-reclassified); filtered groups then covered phases 53-132; the full-gate debt
-remains OPEN for a later captain-ordered gate. Original TEST-ISOLATION-1
-context (historical): after the captain stopped an earlier pass for running
-"headless" tests on his active Plasma session (inherited DISPLAY/WAYLAND_DISPLAY;
-SDL_VIDEODRIVER=dummy is NOT honored by this QB64-PE build; the game does
-_FullScreen + pointer lock), ALL automated runs (selftest/replay/audit/probe)
-must now go through tools/run_isolated.py, which creates and verifies a PRIVATE
-display itself (runner-owned Xvfb for --backend x11, or headless kwin_wayland
---virtual with a private 0700 XDG_RUNTIME_DIR for --backend wayland) and refuses
-to launch anything otherwise (nonzero exit + clear ISO-REFUSE reason). The game
-defense-in-depth: $SCREENHIDE (line 1) defers the runtime's startup window to
-_ScreenShow, which sits AFTER the pre-fullscreen isolation guard (IsoGuardOK%),
-so an unisolated automated run opens NO window at all; the guard re-verifies the
-runner identity every frame (loop-top) and before pointer lock; automated modes
-are physically sealed from real keyboard/mouse state (PhysKeyDown%/
-PhysMouseButton%/DrainMouseQueue wrappers, gated _KeyHit drain, gated keylog,
-gated menu/result/victory/dev-menu mouse, replay/audit playing-input branch) —
-manual play is unchanged. Runtime facts probe-verified this pass: libqb creates
-a 640x400 window at process startup before any BASIC code (hence $SCREENHIDE);
-_FileExists cannot see unix sockets (S_ISREG) and EOF() is immediately true on
-procfs (st_size=0), so endpoint verification lives in the runner and the game
-checks a runner-written marker file (<private rt>/schleswig-iso-ok) plus env
-matching; GLFW tries Wayland before X11 unless XDG_SESSION_TYPE says otherwise
-(runner sets it explicitly); Xvfb's RANDR reports 1280x1024 regardless of
--screen, so the runner starts Xvfb with -extension RANDR (game then sees the true
-1920x1080). Historical TEST-ISOLATION-1 gate record (see correction above):
-validator OK; probes A-E all PASS (negative runner/in-game
-controls refuse with guard markers and no window; positive x11+wayland runs PASS
-phase 33 scripted input; 240-warp pointer storm on the private display left
-1116 playing frames with zero input influence); full selftest through the runner
-on private kwin --virtual 1920x1080: phases 1-51 PASS (219 PASS lines), aborted
-at 8g@52 (documented load-dependent flake — PASS on filtered reclassification,
-journaled not chased); filtered groups covered 53-132 with no new failure;
-15e@97 FAIL ceil=0xFF17120E byte-identical to the parent baseline (known-red,
-executed twice via chain+isolation, not chased); 15h hash 105143926 ==
-captain-approved pin on the private wayland backend; all five replay suites OK
-(sequential, save-free copies). schleswig.sav MD5 unchanged; no runner-owned
-process or runtime dir left after any run. Full evidence in the card.
-CORRECTION (TEST-ISOLATION-1-CORRECT-1): the ordered single full gate was NOT
-passed (full run aborted at 8g@52; filtered groups followed); the wayland
-backend is now fail-closed (--allow-wayland-unverified required) and UNVERIFIED;
-the wayland executions listed above predate that change and are historical
-evidence only, not current approval.
+Working on: TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
+parent 262886a = TEST-ISOLATION-1-CORRECT-1 (committed). CORRECT-2 COMPLETE (this
+pass): (A) the Wayland bypass is REMOVED — the CORRECT-1 opt-in flag
+(--allow-wayland-unverified) and the entire kwin_wayland implementation were
+deleted from tools/run_isolated.py; --backend wayland is now ALWAYS refused
+before any preflight/display start, start_private_wayland() refuses too
+(defense in depth), and no CLI, environment or configuration path can authorize
+unverified wayland execution (statically verified: the runner reads no
+authorization env var or config file). Future wayland enablement requires a NEW
+captain-approved card containing static proof of headless and input isolation —
+not a runtime override. (B) runner identity hardened from an existence-only
+marker to a per-run UNGUESSABLE CONTENT-VALIDATED token: the runner generates
+secrets.token_hex(32) only after backend verification, stores it 0600 in the
+private 0700 runtime dir (<rt>/schleswig-iso-ok, content
+"token=<hex> backend=<b> display=<id> runner=<pid> display_pid=<pid>"), reads it
+back and compares exactly (refusal before the game PID exists), passes it to the
+child as SCHLESWIG_TEST_TOKEN, and never logs the token value; the in-game
+guard (IsoGuardOK% + new IsoField$) now validates the file CONTENT at every
+checkpoint (pre-fullscreen, loop-top, pre-pointer-lock): token must equal the
+runner-issued env token (min length 32), backend/display fields must match the
+identity vars, and the runner PID must still be alive (/proc/<pid>/stat) —
+missing, empty, stale, forged or incorrect tokens are REFUSED with a guard
+marker before fullscreen, pointer lock or physical input reads.
+GATE STATE (accurate): the TARGETED X11 ISOLATION GATE PASSED this pass
+(runner-only negative controls: wayland refused incl. removed-flag/env/compositor
+override attempts, environment scrubbing proven with fake captain-session values,
+workdir/save/dead-tool refusals — all before any game PID; in-game negative
+controls through the verified private X11 runner: 6 identity-corruption cases
+(missing/empty/forged-file/wrong-token/stale-dead-runner/empty-file) all REFUSE
+at pre-fullscreen with the guard's own marker, no window, no selftest log, clean
+exit; positive control: phase 33 = 6g-a PASS with valid identity; input-leak
+control: 1653-frame stand-still replay, px/py/mv/ammo/shots constant, the single
+angle change is the deterministic start-angle init at the scripted menu->playing
+transition — zero unscripted physical input). Wayland is UNVERIFIED and was NOT
+executed this pass. The ordered single full selftest gate was NOT passed
+(historical: full run aborted at 8g@52, documented load-dependent flake; filtered
+groups covered 53-132) — the full-gate debt remains OPEN for a later
+captain-ordered gate. FINAL ISOLATION APPROVAL HAS NOT BEEN GRANTED — the
+captain decides after reviewing the CORRECT-2 report. Known-red unchanged:
+15e@97 (byte-identical to baseline), 8g@52 flake journaled not reclassified,
+15h captain-approved pin 105143926. OPEN HARDENING ITEM (recorded, not fixed):
+miniaudio ignores SDL_AUDIODRIVER=dummy — automated runs still attempt ALSA
+default-device opens (observed ALSA dmix/jack errors in runner logs); audio
+isolation for automated runs needs a separate captain decision.
+Standing rule (from TEST-ISOLATION-1, still mandatory): after the captain
+stopped an earlier pass for running "headless" tests on his active Plasma
+session, ALL automated runs (selftest/replay/audit/probe) MUST go through
+tools/run_isolated.py, which creates and verifies a PRIVATE display itself
+(runner-owned Xvfb for --backend x11 — the only backend currently available) and
+refuses to launch anything otherwise (nonzero exit + clear ISO-REFUSE reason).
+The game defense-in-depth: $SCREENHIDE (line 1) defers the runtime's startup
+window to _ScreenShow, which sits AFTER the pre-fullscreen isolation guard
+(IsoGuardOK%), so an unisolated automated run opens NO window at all; the guard
+re-verifies the runner identity (env matching + token-file CONTENT) every frame
+(loop-top) and before pointer lock; automated modes are physically sealed from
+real keyboard/mouse state (PhysKeyDown%/PhysMouseButton%/DrainMouseQueue
+wrappers, gated _KeyHit drain, gated keylog, gated menu/result/victory/dev-menu
+mouse, replay/audit playing-input branch) — manual play is unchanged. Runtime
+facts probe-verified: libqb creates a 640x400 window at process startup before
+any BASIC code (hence $SCREENHIDE); _FileExists cannot see unix sockets
+(S_ISREG) and EOF() is immediately true on procfs (st_size=0), so endpoint
+verification lives in the runner and the game checks the runner-written token
+file plus env matching; GLFW tries Wayland before X11 unless XDG_SESSION_TYPE
+says otherwise (runner sets it explicitly); Xvfb's RANDR reports 1280x1024
+regardless of -screen, so the runner starts Xvfb with -extension RANDR (game
+then sees the true 1920x1080); X11 isolation is proven (Xvfb man page: "no
+physical input devices"; private display exposed only virtual input devices).
+Historical TEST-ISOLATION-1 gate record (superseded by the GATE STATE above):
+validator OK; probes A-E PASS; full selftest through the runner on private
+kwin --virtual: phases 1-51 PASS, aborted at 8g@52; filtered groups 53-132 no
+new failure; 15e@97 FAIL byte-identical to parent baseline; 15h hash 105143926
+== captain-approved pin; all five replay suites OK (sequential, save-free
+copies). Those wayland executions predate the CORRECT-1/2 fail-closed changes
+and are historical evidence only, not current approval.
+
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
@@ -115,12 +133,24 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   modes without a runner-issued identity (guard markers:
   /tmp/schleswig_isolation.log; a direct `./schleswig selftest` now exits cleanly
   WITHOUT running, by design, and opens no window):
-    python3 tools/run_isolated.py --backend wayland --allow-wayland-unverified --workdir <disposable-copy> -- ./schleswig selftest
-      (wayland is UNVERIFIED per TEST-ISOLATION-1-CORRECT-1 target D: no on-system
-      proof that kwin_wayland --virtual opens no physical seat/input devices; the
-      flag is an explicit captain decision — without it the runner refuses.
-      X11 needs no flag; its isolation is proven.)
-    python3 tools/run_isolated.py --backend x11    --workdir <disposable-copy> -- ./schleswig selftest
+    python3 tools/run_isolated.py --backend x11 --workdir <disposable-copy> -- ./schleswig selftest
+      (X11 is the ONLY backend currently available; its isolation is proven.
+      --backend wayland is ALWAYS refused (TEST-ISOLATION-1-CORRECT-2 target A):
+      UNVERIFIED, the CORRECT-1 opt-in flag was removed, no CLI/env/config
+      override exists — future enablement requires a new captain-approved card
+      with static proof of headless+input isolation.)
+  Runner identity (TEST-ISOLATION-1-CORRECT-2 target B): the runner issues
+  SCHLESWIG_TEST_ISOLATION=1 / _BACKEND / _DISPLAY / _TOKEN (per-run unguessable
+  token, 0600 file in the private 0700 runtime dir, never logged); the in-game
+  guard validates the token file CONTENT (<private rt>/schleswig-iso-ok) against
+  those vars and the live runner PID at every checkpoint — missing, empty,
+  stale, forged or incorrect identity = clean refusal with a guard marker
+  (/tmp/schleswig_isolation.log) before fullscreen, pointer lock or physical
+  input reads.
+  OPEN HARDENING ITEM (recorded, not fixed): miniaudio ignores
+  SDL_AUDIODRIVER=dummy — automated runs still attempt ALSA default-device
+  opens (observed ALSA dmix/jack errors in runner logs); audio isolation for
+  automated runs needs a separate captain decision. No audio behavior changed.
   The workdir must be a disposable copy OUTSIDE the repo containing no
   schleswig.sav (the runner refuses otherwise) and MUST include README.md
   (phase 6d-c reads it from cwd) plus maps/, tools/, the font and the binary.

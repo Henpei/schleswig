@@ -7,12 +7,14 @@ has created and verified a PRIVATE display itself:
 
   --backend x11     private Xvfb server on a runner-selected display (1920x1080,
                     started with -extension RANDR so GLFW sees the true screen size)
-  --backend wayland private headless kwin_wayland --virtual compositor with its own
-                    XDG_RUNTIME_DIR (mode 0700) and socket. UNVERIFIED
-                    (TEST-ISOLATION-1-CORRECT-1 target D): no on-system proof that
-                    --virtual opens no physical seat/input devices — refused unless
-                    --allow-wayland-unverified is passed as an explicit captain
-                    decision.
+  --backend wayland REFUSED, always (TEST-ISOLATION-1-CORRECT-2 target A): the
+                    backend is UNVERIFIED — no on-system proof that kwin_wayland
+                    --virtual opens no physical seat/input devices. The CORRECT-1
+                    opt-in flag (--allow-wayland-unverified) was REMOVED; no CLI,
+                    environment or configuration path can authorize unverified
+                    wayland execution. Future enablement requires a NEW
+                    captain-approved card containing static proof of headless and
+                    input isolation — not a runtime override.
 
 Missing tools, ambiguous environment, socket-verification failure or any other
 uncertainty means NO GAME LAUNCH and a nonzero exit with a clear log reason.
@@ -33,6 +35,10 @@ before any physical input read:
   SCHLESWIG_TEST_ISOLATION=1
   SCHLESWIG_TEST_BACKEND=x11|wayland
   SCHLESWIG_TEST_DISPLAY=<exact private display id / socket name>
+  SCHLESWIG_TEST_TOKEN=<per-run unguessable token (TEST-ISOLATION-1-CORRECT-2
+                       target B), validated BY CONTENT against the token file
+                       <private XDG_RUNTIME_DIR>/schleswig-iso-ok — existence
+                       alone is never sufficient; the token value is never logged>
 
 Every run logs runner PID, game PID, display/compositor PID, backend and the
 private socket/display path to stdout and to <workdir>/isolation-run.log.
@@ -42,9 +48,9 @@ Xvfb), including on failure. No broad pkill-style matching anywhere.
 
 import argparse
 import os
+import secrets
 import shutil
 import signal
-import stat
 import subprocess
 import sys
 import tempfile
@@ -216,94 +222,16 @@ def start_private_x11(args, log_path):
 
 
 def start_private_wayland(args, log_path):
-    """Start a private headless kwin_wayland --virtual, verify it, return (socket, pid, rt)."""
-    global current_rt
-    compositor = args.compositor or shutil.which("kwin_wayland")
-    if not compositor or not Path(compositor).exists():
-        refuse("kwin_wayland not found (pass --compositor PATH)", log_path)
-    dbus_run = args.dbus_run or shutil.which("dbus-run-session")
-    if not dbus_run or not Path(dbus_run).exists():
-        refuse("dbus-run-session not found (pass --dbus-run PATH)", log_path)
-
-    rt = tempfile.mkdtemp(prefix="schleswig-iso-")
-    os.chmod(rt, 0o700)
-    current_rt = rt   # so cleanup() removes it even if verification refuses below
-    if os.path.realpath(rt) == CAPTAIN_RUNTIME_DIR:
-        refuse("private runtime dir resolved to the captain's XDG_RUNTIME_DIR", log_path)
-    sock_name = f"schleswig-iso-{os.getpid()}"
-    if sock_name in CAPTAIN_WAYLAND_SOCKETS:
-        refuse(f"refusing captain wayland socket {sock_name}", log_path)
-
-    kwin_log = open(Path(args.workdir) / "kwin.log", "wb")
-    env = scrubbed_env()
-    env["XDG_RUNTIME_DIR"] = rt
-    cmd = [dbus_run, "--", compositor, "--virtual",
-           "--width", "1920", "--height", "1080",
-           "--no-lockscreen", "--xwayland", "--socket", sock_name]
-    proc = subprocess.Popen(cmd, env=env, stdout=kwin_log, stderr=subprocess.STDOUT,
-                            start_new_session=True)
-    started_pgroups.append(proc.pid)
-    log(f"ISO-START wayland compositor pid={proc.pid} socket={sock_name} rt={rt} cmd={' '.join(cmd)}")
-
-    sock = Path(rt) / sock_name
-    wait_for(lambda: sock.exists() and proc.poll() is None, 25,
-             f"wayland socket {sock}", log_path)
-    if proc.poll() is not None:
-        refuse(f"compositor pid={proc.pid} exited early rc={proc.returncode} (see kwin.log)", log_path, code=3)
-
-    # Socket proof: a unix socket inside the private 0700 runtime dir.
-    st = os.stat(sock)
-    if not stat.S_ISSOCK(st.st_mode):
-        refuse(f"{sock} is not a unix socket", log_path, code=3)
-    if os.path.realpath(sock.parent) != os.path.realpath(rt):
-        refuse(f"socket {sock} is outside the private runtime dir {rt}", log_path, code=3)
-
-    # Ownership + headless proof. /proc/<kwin_pid>/environ is NOT readable (kwin
-    # is non-dumpable, root-only), so ownership is proven via readable sources:
-    #  (a) kwin cmdline carries --virtual (headless, no physical seat) and our
-    #      --socket name;
-    #  (b) kwin's ppid is the dbus-run-session process this runner started;
-    #  (c) the socket is a unix socket inside our private 0700 runtime dir, owned
-    #      by our uid, and listed in /proc/net/unix (i.e. actually listening).
-    kwin_pid = None
-    children_file = Path(f"/proc/{proc.pid}/task/{proc.pid}/children")
-    if children_file.exists():
-        for child in children_file.read_text().split():
-            cl = Path(f"/proc/{child}/cmdline")
-            if cl.exists() and "kwin_wayland" in cl.read_bytes().decode(errors="replace"):
-                kwin_pid = int(child)
-                break
-    if kwin_pid is None:
-        refuse(f"no kwin_wayland child found under dbus-run-session pid={proc.pid}", log_path, code=3)
-    try:
-        kwin_cmdline = Path(f"/proc/{kwin_pid}/cmdline").read_bytes().decode().replace("\0", " ")
-    except OSError as e:
-        refuse(f"cannot read /proc/{kwin_pid}/cmdline: {e}", log_path, code=3)
-    if "--virtual" not in kwin_cmdline:
-        refuse(f"compositor pid={kwin_pid} lacks --virtual (not proven headless)", log_path, code=3)
-    if sock_name not in kwin_cmdline:
-        refuse(f"compositor pid={kwin_pid} cmdline does not name our socket {sock_name}", log_path, code=3)
-    try:
-        ppid = int(Path(f"/proc/{kwin_pid}/stat").read_text().split()[3])
-    except (OSError, IndexError, ValueError) as e:
-        refuse(f"cannot read /proc/{kwin_pid}/stat: {e}", log_path, code=3)
-    if ppid != proc.pid:
-        refuse(f"compositor pid={kwin_pid} ppid={ppid} != our dbus-run-session pid={proc.pid} (not owned by this run)", log_path, code=3)
-    try:
-        st = os.stat(sock)
-    except OSError as e:
-        refuse(f"cannot stat socket {sock}: {e}", log_path, code=3)
-    if st.st_uid != os.getuid():
-        refuse(f"socket {sock} owned by uid={st.st_uid}, not our uid={os.getuid()}", log_path, code=3)
-    try:
-        listening = any(line.rstrip().endswith(str(sock))
-                        for line in Path("/proc/net/unix").read_text().splitlines())
-    except OSError as e:
-        refuse(f"cannot read /proc/net/unix: {e}", log_path, code=3)
-    if not listening:
-        refuse(f"socket {sock} not listed in /proc/net/unix (not listening)", log_path, code=3)
-    log(f"ISO-VERIFY wayland ownership+headless ok kwin_pid={kwin_pid} ppid={ppid} socket={sock} rt={rt} cmdline='{kwin_cmdline.strip()}'")
-    return sock_name, kwin_pid, rt
+    """UNREACHABLE (TEST-ISOLATION-1-CORRECT-2 target A): main() refuses
+    --backend wayland before dispatch, and this function refuses too (defense in
+    depth) so no future reordering can silently re-enable unverified wayland
+    execution. The previous kwin_wayland --virtual implementation was removed:
+    keeping it would leave a latent authorization path. Future enablement
+    requires a NEW captain-approved card with static proof of headless and input
+    isolation — not a runtime override."""
+    refuse("wayland backend refused unconditionally (TEST-ISOLATION-1-CORRECT-2 target A); "
+           "future enablement requires a new captain-approved card with static proof",
+           log_path)
 
 
 def main():
@@ -312,13 +240,8 @@ def main():
     ap.add_argument("--workdir", required=True, help="disposable copy outside the repo, no schleswig.sav")
     ap.add_argument("--display", type=int, default=None, help="x11: private display number (default: auto-scan 100+)")
     ap.add_argument("--xvfb", default=None, help="x11: Xvfb binary path override")
-    ap.add_argument("--compositor", default=None, help="wayland: compositor binary path override")
-    ap.add_argument("--dbus-run", default=None, help="wayland: dbus-run-session binary path override")
-    ap.add_argument("--allow-wayland-unverified", action="store_true",
-        help="wayland: explicit opt-in despite UNVERIFIED headless/input isolation "
-             "(TEST-ISOLATION-1-CORRECT-1 target D: no on-system code or docs prove "
-             "that kwin_wayland --virtual opens no physical seat/input devices; "
-             "captain decision required)")
+    ap.add_argument("--compositor", default=None, help="wayland: compositor binary path override (unreachable: wayland is always refused)")
+    ap.add_argument("--dbus-run", default=None, help="wayland: dbus-run-session binary path override (unreachable: wayland is always refused)")
     ap.add_argument("--log", default=None, help="log file (default <workdir>/isolation-run.log)")
     ap.add_argument("cmd", nargs=argparse.REMAINDER, help="command after --")
     args = ap.parse_args()
@@ -330,19 +253,25 @@ def main():
         print("ISO-REFUSE reason=empty command (usage: ... -- <command...>)", flush=True)
         sys.exit(2)
 
-    # TEST-ISOLATION-1-CORRECT-1 target D: the wayland backend is UNVERIFIED.
-    # Statically, on this system (kwin 6.8.4), nothing proves that
-    # kwin_wayland --virtual opens no physical seat / input devices: --help
-    # describes --virtual only as "Render to a virtual framebuffer" (an output
-    # statement), kwin_wayland links libinput.so.10, and no kwin source or docs
-    # are installed. The flag name alone is not proof. Fail closed unless the
-    # captain explicitly opts in after reviewing the CORRECT-1 report.
-    if args.backend == "wayland" and not args.allow_wayland_unverified:
-        print("ISO-REFUSE reason=wayland backend UNVERIFIED (TEST-ISOLATION-1-CORRECT-1 target D): "
-              "no static proof on this system that kwin_wayland --virtual opens no physical "
-              "seat/input devices (kwin 6.8.4 links libinput; --help describes --virtual only as "
-              "'Render to a virtual framebuffer'). Refusing to launch. Re-run with "
-              "--allow-wayland-unverified only after an explicit captain decision.", flush=True)
+    # TEST-ISOLATION-1-CORRECT-2 target A: the wayland backend is UNVERIFIED and
+    # ALWAYS refused. The CORRECT-1 opt-in flag (--allow-wayland-unverified) is
+    # removed; there is no CLI, environment or configuration path that can
+    # authorize unverified wayland execution (verified by static grep: the runner
+    # reads no authorization env var or config file). Statically, on this system
+    # (kwin 6.8.4), nothing proves that kwin_wayland --virtual opens no physical
+    # seat / input devices: --help describes --virtual only as "Render to a
+    # virtual framebuffer" (an output statement), kwin_wayland links
+    # libinput.so.10, and no kwin source or docs are installed. Future enablement
+    # requires a NEW captain-approved card with static proof — not a runtime
+    # override. This refusal sits before the workdir preflight and before any
+    # display/compositor start, so no game PID can exist.
+    if args.backend == "wayland":
+        print("ISO-REFUSE reason=wayland backend UNVERIFIED and always refused "
+              "(TEST-ISOLATION-1-CORRECT-2 target A): no static proof on this system that "
+              "kwin_wayland --virtual opens no physical seat/input devices (kwin 6.8.4 links "
+              "libinput; --help describes --virtual only as 'Render to a virtual framebuffer'). "
+              "The CORRECT-1 opt-in flag was removed; no CLI/env/config override exists. Future "
+              "enablement requires a new captain-approved card with static proof.", flush=True)
         sys.exit(2)
 
     workdir = Path(args.workdir).resolve()
@@ -373,16 +302,32 @@ def main():
             display_id, disp_pid, rt = start_private_wayland(args, log_path)
         current_rt = rt
 
-        # Isolation marker: a REGULAR file the in-game guard (IsoGuardOK%) checks
-        # with _FileExists (libqb requires S_ISREG, so unix sockets themselves
-        # cannot be checked from BASIC — /proc/net/unix reading is also unusable
-        # because EOF() is immediately true on procfs files with st_size=0,
-        # probe-verified). Written only AFTER the display was created+verified.
+        # Per-run unguessable identity token (TEST-ISOLATION-1-CORRECT-2 target B).
+        # Replaces the old existence-only marker: the token file is created only
+        # AFTER the display was created+verified, lives in the runner-owned
+        # private 0700 runtime dir with 0600 perms, is passed to the child via
+        # SCHLESWIG_TEST_TOKEN, and is validated BY CONTENT by both the runner
+        # (read-back comparison below, before the game PID exists) and the
+        # in-game guard (IsoGuardOK% compares the file content against the
+        # runner-issued identity vars and checks the runner PID is still alive,
+        # refusing missing/empty/stale/forged/incorrect tokens). The token value
+        # is NEVER written to any log — only the file path is logged.
+        token = secrets.token_hex(32)   # 64 hex chars, unguessable per run
         marker = Path(rt) / "schleswig-iso-ok"
-        marker.write_text(f"backend={args.backend} display={display_id} "
-                          f"display_pid={disp_pid} runner={os.getpid()}\n")
+        marker_content = (f"token={token} backend={args.backend} display={display_id} "
+                          f"runner={os.getpid()} display_pid={disp_pid}\n")
+        marker.write_text(marker_content)
         os.chmod(marker, 0o600)
-        log(f"ISO-MARKER {marker}")
+        # Runner-side content validation: read back and compare exactly. Any
+        # mismatch refuses BEFORE the game PID exists.
+        try:
+            readback = marker.read_text()
+        except OSError as e:
+            refuse(f"cannot read back identity token file {marker}: {e}", log_path, code=3)
+        if readback != marker_content:
+            refuse(f"identity token file {marker} content mismatch after write "
+                   "(refusing before game launch)", log_path, code=3)
+        log(f"ISO-MARKER {marker} (per-run content-validated identity token; token value never logged)")
 
         # ---- child environment: scrubbed, private endpoint only, runner identity ----
         child_env = scrubbed_env()
@@ -391,6 +336,7 @@ def main():
         child_env["SCHLESWIG_TEST_ISOLATION"] = "1"
         child_env["SCHLESWIG_TEST_BACKEND"] = args.backend
         child_env["SCHLESWIG_TEST_DISPLAY"] = display_id
+        child_env["SCHLESWIG_TEST_TOKEN"] = token   # per-run identity token (CORRECT-2 target B)
         # GLFW (this QB64-PE build has both Wayland and X11 compiled in) prefers
         # Wayland when XDG_SESSION_TYPE=wayland and WAYLAND_DISPLAY is set, and
         # otherwise tries Wayland before X11 — set the session type explicitly so
