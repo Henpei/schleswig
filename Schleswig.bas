@@ -185,7 +185,10 @@ DIM c119i, c119j, c119x, c119y, c119ok, c119bad, c119n, c119f, c119c$, c119d, c1
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
 ' 0.4.0 phase 100: the CITADEL start-pose frame of default.map (frozen dt=1/60, simT=250/60,
 ' 1920x1080) is pinned by hash; the pre-0.4.0 reference frame is no longer compared.
-Const C100_HASH_BASE& = 1184275973
+' Re-pinned by explicit captain decision (PITCH-LINE-1-A-PERF-1 commit card): was 1184275973
+' (0.4.0 pin); parent slow-A actual hash 1678950007, final actual 105143926 on the same backend —
+' the change is purely the intended PITCH-LINE-1-A-PERF-1 floor/ceiling storage (walls 0 px changed).
+Const C100_HASH_BASE& = 105143926
 DIM SHARED fireSeed&   ' 0.2.0-m: dedicated seeded LCG for the DOOM-fire (Function FireRnd#)
 DIM fireP%(), fireBuf&, fireCols, fireRows, fireH, fireY0, fireX0, fireX1, fireY1, fireAcc!, fireRamp&(4)   ' 0.2.0-m DOOM-fire state (fireP% REDIM'd in FireInit)
 DIM ttlG$(26), titleStr$, ttlS, ttlW, ttlH, ttlX0, ttlY0, ttlX1, ttlY1   ' 0.2.0-m big pixel title (glyph table + draw rect)
@@ -345,7 +348,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "a0f6d27"   ' STABILITY-PASS: fas16d test-side muzzle-flash lifetime measurement fix; parent a0f6d27 = FAS15F-2
+Const strBuild$ = "f9fe16b"   ' PERF-1-FIX: render hot-path optimization (wall/floor-ceil color math, floor hoists, Solid% char codes, direct display render) + PITCH-LINE-1-A (floor/ceiling detail fade); parent f9fe16b = STABILITY-PASS
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -387,6 +390,7 @@ DIM SHARED clId&(MAP_MAX - 1, MAP_MAX - 1)   ' packed light color: equal ids mer
 DIM SHARED ltR!(LT_MAX), ltG!(LT_MAX), ltB!(LT_MAX)
 DIM pmAct, pfi, pfm!, pfv$, blOX!, blOY!, blX, blY, blOK, blFace, blR!, blD!, blGo, blDX!, blDY!, blSX, blSY, blTX!, blTY!, blEX!, blEY!, blCX, blCY, blG, blX0, blX1, blY0, blY1
 DIM fsY, fsK, fsD!, fsWX!, fsWY!, fsSX!, fsSY!, fsCX, fsCY, fsTX!, fsTY!, fsDX!, fsDY!, fsT!, fsPX, fsId&, fsNew&, fsF!, fsEnd, fsX1, fsCol&, fsCeil&, fsR!, fsG!, fsB!, fsDepth, fsYF, fsYC, fsUR!, fsUG!, fsUB!, fsH2, fsCR!, fsCG!, fsCB!, fsQ!, fsMax!
+DIM wcr&, wcg&, wcb&, fscr&, fscg&, fscb&, fsWM, fsHM, fsPZ, directRender   ' PERF-1-FIX render optimization working vars
 DIM wcX, wcY, wcR!, wcG!, wcB!
 ' MAPS V2 MATERIALS: every surface has a material, looked up per map cell through its ZONE.
 ' Data: MaterialData + ZoneData (docs/GRAPHICS-BRIEF.md, material table). Textures are built once at
@@ -407,7 +411,11 @@ DIM mtExit, mtDoor, mti, mtj, mtu, mtv, mtl, mtw, mtc, mtk$, mtA!, mtB2!, mtCb!,
 DIM wcM AS LONG, wcU AS LONG, wuF!, wsK AS LONG, wsTop!
 DIM fsLod AS LONG, fsLn AS LONG, fsSCX AS LONG, fsSCY AS LONG, fsLX AS LONG, fsLY AS LONG, fsFM AS LONG, fsCM AS LONG, fsU AS LONG, fsVv AS LONG, fsOU AS LONG, fsOV AS LONG, fsZ AS LONG
 DIM fsKL AS LONG, fsKF AS LONG, fsKC AS LONG, fsNL AS LONG, fsNF AS LONG, fsNC AS LONG, fsPF AS LONG, fsPC AS LONG, fsIn AS LONG
+DIM fsL2 AS LONG, fsNF2 AS LONG, fsKF2 AS LONG, fsNC2 AS LONG, fsKC2 AS LONG, fsLv!, fsW!, fsV!   ' PITCH-LINE-1-A: detail fade (second level, its ids, level number, weights)
 DIM fsUR2!, fsUG2!, fsUB2!, fsQ2!
+DIM fsGA%, fsGB%, fsStep%, fsLw%, fsHaveF, fsHaveC, fsPendF&, fsPendC&, fsPackF&, fsPackC&   ' PITCH-LINE-1-A-PERF-1: walk granularity + merged-span state
+DIM fcSteps&, fcBrkF&, fcBrkC&, fcDrawF&, fcDrawC&, fcMergeF&, fcMergeC&   ' PITCH-LINE-1-A-PERF-1: floor/ceil cost counters (clock log)
+DIM ftGrid%(4)   ' PITCH-LINE-1-A-PERF-1: storage grid per detail level (16 = sharp logical grid)
 Gosub InitMaterials   ' after its arrays: DIM runs in program order
 DIM wsF!, wsS!, wsI, wsA, wsB, wsH!, wsRd!, wsG!, wsBl!, wsM!, bgE!, bgR!, bgG!, bgB!, flDirty
 DIM wtF, wtX!, wtY!, wtNX, wtNY, wtA!, wtD!, wtP!, wtC, wtH!, wtW!, wtBase!, wtRow, wtCol, wtV, wtU!, wtSeed&, wtSx0, wtSx1, wtSy0, wtSy1, wtYY, wtCell!
@@ -2906,7 +2914,18 @@ Do
     End If
 
     ' ======== RENDERING: DDA-väggloop (fyller även wallDist för sprites) ========
-    _Dest buf&
+    ' PERF-1-FIX: render straight into the display back buffer when no screen
+    ' shake is active and no selftest pixel probe needs buf& — skips the
+    ' full-screen buf&->display& copy (profiled 2.8 ms/frame at 1920x1080).
+    ' Same primitives, same order, same target depth: rendered pixels identical.
+    ' Selftest and screen shake keep the buf& path (probes read buf& via _Source).
+    directRender = 0
+    If selftest = 0 And shakeT <= 0 Then directRender = 1
+    If directRender Then
+        _Dest display&
+    Else
+        _Dest buf&
+    End If
     midY = RH \ 2
     Gosub UpdateFlicker   ' per-light flicker (simT!-based) + light colors per cell
 
@@ -3029,7 +3048,11 @@ Do
                     bg! = (wtG!(wsK, wcU, wsI) * wcG! * wsM! + wsG!) * wsS!: If bg! > 255 Then bg! = 255
                     bb! = (wtB!(wsK, wcU, wsI) * wcB! * wsM! + wsBl!) * wsS!: If bb! > 255 Then bb! = 255
                 End If
-                Line (x, wsA)-(x, wsB), _RGB32(Int(br!), Int(bg!), Int(bb!))
+                ' PERF-1-FIX: inline _RGB32 (identical 0xAARRGGBB long, alpha 255 = -16777216; red high byte per _Red32 packing)
+                wcr& = Int(br!)
+                wcg& = Int(bg!)
+                wcb& = Int(bb!)
+                Line (x, wsA)-(x, wsB), wcb& + wcg& * 256 + wcr& * 65536 - 16777216   ' PERF-1-FIX: 0xAARRGGBB layout (red high byte, verified against _Red32 packing)
             End If
         Next wsI
     Next x
@@ -4055,6 +4078,7 @@ Do
     ' ======== HUD: debug-rad, HP-bar, ammoN(1), transient meddelande ======
 
     _Dest display&
+    If directRender = 0 Then   ' PERF-1-FIX: direct path already drew into display&
     ' Fas 4C: screen shake — while shakeT>0 the 3D buffer is blitted offset by a
     ' few px over a black fill (1-2 frames after a shot).
     If shakeT > 0 Then
@@ -4063,6 +4087,7 @@ Do
         _PutImage (shkX, shkY)-(RW - 1 + shkX, RH - 1 + shkY), buf&
     Else
         _PutImage (0, 0)-(RW - 1, RH - 1), buf&
+    End If
     End If
     ' 6E 6e-s5: pixel-probe — nu ligger världen på display& (skärm), Point fungerar, före _Display
     If selftest And testPhase = 26 And testFlag = 6 And visN >= 2 And zProbeX >= 0 And zProbeY >= 0 Then
@@ -4534,10 +4559,12 @@ Do
         teleLine$ = teleLine$ + " usedAvg_s=" + LTrim$(Str$(clockUsedSum# / clockFrames&)) + " simT_s=" + LTrim$(Str$(simT! - clockTeleSim0!))
         teleLine$ = teleLine$ + " simPerWall=" + LTrim$(Str$((simT! - clockTeleSim0!) / (clockNow# - clockTeleT0#)))
         teleLine$ = teleLine$ + " clamped=" + LTrim$(Str$(clockClamped&)) + " zeroDelta=" + LTrim$(Str$(clockZero&))
+        teleLine$ = teleLine$ + " fcSteps=" + LTrim$(Str$(fcSteps&)) + " fcBrk=" + LTrim$(Str$(fcBrkF& + fcBrkC&)) + " fcDraw=" + LTrim$(Str$(fcDrawF& + fcDrawC&)) + " fcMerge=" + LTrim$(Str$(fcMergeF& + fcMergeC&))' PITCH-LINE-1-A-PERF-1 cost counters (per second)
         clockTeleF = FreeFile
         Open "/tmp/schleswig_clock.log" For Append As #clockTeleF
         Print #clockTeleF, teleLine$
         Close #clockTeleF
+        fcSteps& = 0: fcBrkF& = 0: fcBrkC& = 0: fcDrawF& = 0: fcDrawC& = 0: fcMergeF& = 0: fcMergeC& = 0   ' PITCH-LINE-1-A-PERF-1: per-second window reset
     End If
 LOOP
 
@@ -6516,17 +6543,27 @@ End Function
 
 ' Solid%: 1 = not walkable (wall, OOB, or CLOSED door)
 Function Solid% (cx, cy)
-    If cx >= 0 And cy >= 0 And cx < mapW And cy < mapH Then
-        If Asc(mapRow$(cy), cx + 1) = 46 Then Exit Function   ' '.' = open floor: 0, no string work (hot path of the wall DDA)
-    End If
-    c$ = CellAt$(cx, cy)
-    If WallChar%(c$) Then
+    ' PERF-1-FIX: identical semantics to the CellAt$/WallChar%/DoorChar% version
+    ' (those functions still own char meaning), but decided on the character CODE
+    ' so the wall-DDA hot path avoids the CellAt$/Mid$ string allocation and the
+    ' WallChar%/DoorChar% string compares. Committed grids only contain
+    ' '#'(35) ' '(32) 't'(116) '.'(46) and doors 'd'(100) '1'(49) '2'(50) '3'(51);
+    ' out-of-bounds reads as ' ' = solid, exactly as CellAt$ returned.
+    If cx < 0 Or cy < 0 Or cx >= mapW Or cy >= mapH Then
         Solid% = 1
-    ElseIf DoorChar%(c$) Then
-        Solid% = 1 - doorOpen%(cx, cy)   ' closed door = wall, open door = walkable
-    Else
-        Solid% = 0
+        Exit Function
     End If
+    sch = Asc(mapRow$(cy), cx + 1)
+    If sch = 46 Then Exit Function   ' '.' = open floor: 0 (hot path of the wall DDA)
+    If sch = 35 Or sch = 32 Or sch = 116 Then
+        Solid% = 1   ' '#', ' ', 't' = wall
+        Exit Function
+    End If
+    If sch = 100 Or sch = 49 Or sch = 50 Or sch = 51 Then
+        Solid% = 1 - doorOpen%(cx, cy)   ' closed door = wall, open door = walkable
+        Exit Function
+    End If
+    Solid% = 0   ' any other committed char is normalized floor
 End Function
 
 ' OpenCell%: 1 = walkable (not solid)
@@ -6853,28 +6890,77 @@ PaintWall:
     wtN(mti, TX_AVG) = 4: wtV0(mti, TX_AVG, 4) = 32
     Return
 
-' PaintFloor: 16x16 texels and four averaged levels. ftId& = the packed color (equal colors merge into
+' PaintFloor: 16x16 texels and four softer levels on the SAME 16x16 grid. Each level blurs the one before
+' with 1-2-1 in both directions, step 1, 2, 4, 8 texels, wrapped at the cell edge. The blur is symmetric, so
+' a joint gets softer but never moves; level 4 is exactly the flat average. ftId& = the packed color (equal colors merge into
 ' one span), ftS! = brightness relative to the material's average (the light share on ceilings).
 ' mtP! = floors: 1 = loose ground, shifted per cell; ceilings: share of the local light.
 PaintFloor:
     For mtl = 0 To 4
-        mtw = 16 \ (2 ^ mtl)
-        For mtv = 0 To mtw - 1
-            For mtu = 0 To mtw - 1
+        mtw = 2 ^ mtl \ 2   ' blur step in texels
+        For mtv = 0 To 15
+            For mtu = 0 To 15
                 If mtl = 0 Then
                     mtc = FloorTex%(mtKind(mti), mtu, mtv)
                     ftR!(mti, 0, mtu, mtv) = mtR!(mti, mtc): ftG!(mti, 0, mtu, mtv) = mtG!(mti, mtc): ftB!(mti, 0, mtu, mtv) = mtB!(mti, mtc)
                 Else
                     mtA! = 0: mtB2! = 0: mtCb! = 0
-                    For mtj = 0 To 3
-                        xx = mtu * 2 + (mtj Mod 2): yy = mtv * 2 + Int(mtj / 2)
-                        mtA! = mtA! + ftR!(mti, mtl - 1, xx, yy) / 4: mtB2! = mtB2! + ftG!(mti, mtl - 1, xx, yy) / 4: mtCb! = mtCb! + ftB!(mti, mtl - 1, xx, yy) / 4
+                    For mtj = 0 To 8
+                        xx = (mtu + (mtj Mod 3 - 1) * mtw + 16) Mod 16: yy = (mtv + (Int(mtj / 3) - 1) * mtw + 16) Mod 16
+                        mtWt! = (2 - Abs(mtj Mod 3 - 1)) * (2 - Abs(Int(mtj / 3) - 1)) / 16
+                        mtA! = mtA! + ftR!(mti, mtl - 1, xx, yy) * mtWt!: mtB2! = mtB2! + ftG!(mti, mtl - 1, xx, yy) * mtWt!: mtCb! = mtCb! + ftB!(mti, mtl - 1, xx, yy) * mtWt!
                     Next mtj
                     ftR!(mti, mtl, mtu, mtv) = mtA!: ftG!(mti, mtl, mtu, mtv) = mtB2!: ftB!(mti, mtl, mtu, mtv) = mtCb!
                 End If
                 ftId&(mti, mtl, mtu, mtv) = Int(ftR!(mti, mtl, mtu, mtv)) * 65536 + Int(ftG!(mti, mtl, mtu, mtv)) * 256 + Int(ftB!(mti, mtl, mtu, mtv))
             Next mtu
         Next mtv
+    Next mtl
+    ' PITCH-LINE-1-A-PERF-1: store the blurred levels on coarser aligned grids AFTER the blur
+    ' (P1 scheme: 16,16,8,4,1). Each storage texel is the block mean of its logical block,
+    ' replicated back onto the 16x16 logical grid, so every read in DrawFloorCeil keeps its
+    ' logical texel index and the loose-ground shift (multiples of 4 logical texels) stays
+    ' integral for every grid. Level 0 stays sharp; level 4 is flat, so copying (0,0) is exact
+    ' and keeps the out-of-bounds void color bit-identical. ftId& is repacked from the
+    ' replicated values, so equal colors still merge into one span.
+    ftGrid%(0) = 16: ftGrid%(1) = 16: ftGrid%(2) = 8: ftGrid%(3) = 4: ftGrid%(4) = 1
+    For mtl = 1 To 4
+        pfGrid% = ftGrid%(mtl)
+        If pfGrid% < 16 Then
+            pfFac% = 16 \ pfGrid%
+            If pfGrid% = 1 Then
+                ' flat level: copy element (0,0) everywhere (exact, no summation error)
+                pfRR! = ftR!(mti, mtl, 0, 0): pfG2! = ftG!(mti, mtl, 0, 0): pfB2! = ftB!(mti, mtl, 0, 0)
+                For pfY% = 0 To 15
+                    For pfX% = 0 To 15
+                        ftR!(mti, mtl, pfX%, pfY%) = pfRR!: ftG!(mti, mtl, pfX%, pfY%) = pfG2!: ftB!(mti, mtl, pfX%, pfY%) = pfB2!
+                        ftId&(mti, mtl, pfX%, pfY%) = Int(pfRR!) * 65536 + Int(pfG2!) * 256 + Int(pfB2!)
+                    Next pfX%
+                Next pfY%
+            Else
+                For pfBv% = 0 To pfGrid% - 1
+                    For pfBu% = 0 To pfGrid% - 1
+                        pfRR! = 0: pfG2! = 0: pfB2! = 0
+                        For pfY% = 0 To pfFac% - 1
+                            For pfX% = 0 To pfFac% - 1
+                                pfRR! = pfRR! + ftR!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%)
+                                pfG2! = pfG2! + ftG!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%)
+                                pfB2! = pfB2! + ftB!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%)
+                            Next pfX%
+                        Next pfY%
+                        pfRR! = pfRR! / (pfFac% * pfFac%): pfG2! = pfG2! / (pfFac% * pfFac%): pfB2! = pfB2! / (pfFac% * pfFac%)
+                        For pfY% = 0 To pfFac% - 1
+                            For pfX% = 0 To pfFac% - 1
+                                ftR!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%) = pfRR!
+                                ftG!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%) = pfG2!
+                                ftB!(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%) = pfB2!
+                                ftId&(mti, mtl, pfBu% * pfFac% + pfX%, pfBv% * pfFac% + pfY%) = Int(pfRR!) * 65536 + Int(pfG2!) * 256 + Int(pfB2!)
+                            Next pfX%
+                        Next pfY%
+                    Next pfBu%
+                Next pfBv%
+            End If
+        End If
     Next mtl
     mtM! = ftR!(mti, 4, 0, 0) + ftG!(mti, 4, 0, 0) + ftB!(mti, 4, 0, 0): If mtM! < 1 Then mtM! = 1
     For mtl = 0 To 4: For mtv = 0 To 15: For mtu = 0 To 15
@@ -7364,7 +7450,10 @@ RecolorLight:
 ' DrawFloorCeil (0.4.0 + MAPS V2 materials): every screen row below the horizon is one distance; walk
 ' its texels with a DDA and draw one span per run of equal texel and equal light. The mirrored
 ' ceiling row has the same distance and the same cells, so one walk serves both. Two screen rows per
-' step. Texels per cell fall with the distance (16, 8, 4, 2, 1), each step an average of the finer one.
+' step. PITCH-LINE-1-A: the detail falls with the distance through the five levels of PaintFloor. All levels
+' share one texel grid and one origin, and every row mixes two neighbor levels, so no row switches detail.
+' The mix is half and half at 1.6, 4, 9 and 18 cells, linear in Log(distance) between them, all sharp
+' below 1.07 cells and flat from 27 cells.
 DrawFloorCeil:
     fsH2 = midY + pitch   ' horizon row
     fsDepth = RH - fsH2: If fsH2 > fsDepth Then fsDepth = fsH2
@@ -7373,11 +7462,30 @@ DrawFloorCeil:
         fsYF = fsH2 + fsK - 1: fsYC = fsH2 - fsK - 1
         fsD! = RH / (2 * (fsK + 0.5))
         fsF! = 1 - fsD! * FOG_PER_CELL!: If fsF! < FOG_KEEP! Then fsF! = FOG_KEEP!
-        fsLod = 4: If fsD! < 18 Then fsLod = 3
-        If fsD! < 9 Then fsLod = 2
-        If fsD! < 4 Then fsLod = 1
-        If fsD! < 1.6 Then fsLod = 0
-        fsLn = 16 \ (2 ^ fsLod)
+        If fsD! < 1.6 Then
+            fsLv! = 0.5 + Log(fsD! / 1.6) / Log(2.25)
+        ElseIf fsD! < 4 Then
+            fsLv! = 0.5 + Log(fsD! / 1.6) / Log(2.5)
+        ElseIf fsD! < 9 Then
+            fsLv! = 1.5 + Log(fsD! / 4) / Log(2.25)
+        ElseIf fsD! < 18 Then
+            fsLv! = 2.5 + Log(fsD! / 9) / Log(2)
+        Else
+            fsLv! = 3.5 + Log(fsD! / 18) / Log(2.25)
+        End If
+        If fsLv! < 0 Then fsLv! = 0
+        If fsLv! > 4 Then fsLv! = 4
+        fsLod = Int(fsLv!): fsW! = fsLv! - fsLod: fsV! = 1 - fsW!
+        fsL2 = fsLod: If fsW! > 0 Then fsL2 = fsLod + 1
+        ' PITCH-LINE-1-A-PERF-1: walk granularity in logical texels = the block size of the
+        ' FINER active level (16 / max grid). Storage blocks and light cells are multiples of
+        ' this, so the DDA still lands exactly on every run boundary and every light change;
+        ' only the number of steps drops. fsLn becomes walk units per cell.
+        fsGA% = ftGrid%(fsLod): fsGB% = ftGrid%(fsL2)
+        If fsGA% > fsGB% Then fsStep% = 16 \ fsGA% Else fsStep% = 16 \ fsGB%
+        fsLw% = 16 \ fsStep%
+        fsLn = fsLw%
+        fsWM = mapW * fsLn: fsHM = mapH * fsLn: fsPZ = pfZone(areaProfile)   ' PERF-1-FIX: per-row invariants hoisted out of the texel-step loop
         fsWX! = (px + fsD! * (dirX - planeX)) * fsLn: fsWY! = (py + fsD! * (dirY - planeY)) * fsLn
         fsSX! = 2 * fsD! * planeX / RW * fsLn: fsSY! = 2 * fsD! * planeY / RW * fsLn
         fsSCX = Int(fsWX!): fsSCY = Int(fsWY!)
@@ -7393,50 +7501,110 @@ DrawFloorCeil:
             fsDY! = Abs(1 / fsSY!)
             If fsSY! > 0 Then fsTY! = (fsSCY + 1 - fsWY!) * fsDY! Else fsTY! = (fsWY! - fsSCY) * fsDY!
         End If
-        fsPF = 0: fsPC = 0: fsEnd = 0: fsKL = -1: fsLX = -9: fsLY = -9
+        fsPF = 0: fsPC = 0: fsEnd = 0: fsKL = -1: fsLX = -9: fsLY = -9: fsHaveF = 0: fsHaveC = 0   ' PITCH-LINE-1-A-PERF-1: no pending merged run yet
         If fsD! > 30 Then fsTX! = 1E+30: fsTY! = 1E+30: fsSCX = -1   ' the last rows before the horizon: plain fog
         Do
+            fcSteps& = fcSteps& + 1   ' PITCH-LINE-1-A-PERF-1: DDA step counter
             fsIn = 0
-            If fsSCX >= 0 Then If fsSCY >= 0 Then If fsSCX < mapW * fsLn Then If fsSCY < mapH * fsLn Then fsIn = 1
+            If fsSCX >= 0 Then If fsSCY >= 0 Then If fsSCX < fsWM Then If fsSCY < fsHM Then fsIn = 1
             If fsIn Then
                 fsCX = fsSCX \ fsLn: fsCY = fsSCY \ fsLn
                 If fsCX <> fsLX Or fsCY <> fsLY Then
                     fsLX = fsCX: fsLY = fsCY: fsNL = clId&(fsCX, fsCY)
-                    fsZ = znMap%(fsCX, fsCY): If fsZ = 0 Then fsZ = pfZone(areaProfile)
+                    fsZ = znMap%(fsCX, fsCY): If fsZ = 0 Then fsZ = fsPZ
                     fsFM = znFl(fsZ): fsCM = znCe(fsZ)
                     fsOU = 0: fsOV = 0
-                    If mtP!(fsFM) Then fsOU = ((fsCX * 3 + fsCY) * 4 \ (2 ^ fsLod)) Mod fsLn: fsOV = ((fsCY * 3 + fsCX) * 4 \ (2 ^ fsLod)) Mod fsLn   ' loose ground: shift the pattern per cell, no visible tiling
+                    If mtP!(fsFM) Then fsOU = ((fsCX * 3 + fsCY) * 4) Mod 16: fsOV = ((fsCY * 3 + fsCX) * 4) Mod 16   ' loose ground: shift the pattern per cell, no visible tiling
                 End If
-                fsU = fsSCX - fsCX * fsLn: fsVv = fsSCY - fsCY * fsLn
-                fsNC = ftId&(fsCM, fsLod, fsU, fsVv)
+                fsU = (fsSCX - fsCX * fsLn) * fsStep%: fsVv = (fsSCY - fsCY * fsLn) * fsStep%
+                fsNC = ftId&(fsCM, fsLod, fsU, fsVv): fsNC2 = ftId&(fsCM, fsL2, fsU, fsVv)
                 If fsOU + fsOV Then
-                    fsU = (fsU + fsOU) Mod fsLn: fsVv = (fsVv + fsOV) Mod fsLn
+                    fsU = (fsU + fsOU) Mod 16: fsVv = (fsVv + fsOV) Mod 16
                 End If
-                fsNF = ftId&(fsFM, fsLod, fsU, fsVv)
+                fsNF = ftId&(fsFM, fsLod, fsU, fsVv): fsNF2 = ftId&(fsFM, fsL2, fsU, fsVv)
             Else
-                fsLX = -9: fsNL = -2: fsZ = pfZone(areaProfile): fsFM = znFl(fsZ): fsCM = znCe(fsZ): fsU = 0: fsVv = 0
-                fsNF = -2: fsNC = -2
+                fsLX = -9: fsNL = -2: fsZ = fsPZ: fsFM = znFl(fsZ): fsCM = znCe(fsZ): fsU = 0: fsVv = 0
+                fsNF = -2: fsNC = -2: fsNF2 = -2: fsNC2 = -2
             End If
-            If fsNL <> fsKL Or fsNF <> fsKF Then
-                If fsKL <> -1 Then Gosub FloorSpan
-                fsKF = fsNF
+            If fsNL <> fsKL Or fsNF <> fsKF Or fsNF2 <> fsKF2 Then
+                fcBrkF& = fcBrkF& + 1   ' PITCH-LINE-1-A-PERF-1: floor run-break counter
+                fsKF = fsNF: fsKF2 = fsNF2
                 If fsIn Then
-                    fsR! = ftR!(fsFM, fsLod, fsU, fsVv) * clR!(fsCX, fsCY): fsG! = ftG!(fsFM, fsLod, fsU, fsVv) * clG!(fsCX, fsCY): fsB! = ftB!(fsFM, fsLod, fsU, fsVv) * clB!(fsCX, fsCY)
+                    fsR! = (ftR!(fsFM, fsLod, fsU, fsVv) * fsV! + ftR!(fsFM, fsL2, fsU, fsVv) * fsW!) * clR!(fsCX, fsCY)
+                    fsG! = (ftG!(fsFM, fsLod, fsU, fsVv) * fsV! + ftG!(fsFM, fsL2, fsU, fsVv) * fsW!) * clG!(fsCX, fsCY)
+                    fsB! = (ftB!(fsFM, fsLod, fsU, fsVv) * fsV! + ftB!(fsFM, fsL2, fsU, fsVv) * fsW!) * clB!(fsCX, fsCY)
                 Else
                     fsR! = ftR!(fsFM, 4, 0, 0) * fsUR!: fsG! = ftG!(fsFM, 4, 0, 0) * fsUG!: fsB! = ftB!(fsFM, 4, 0, 0) * fsUB!
                 End If
+                ' PITCH-LINE-1-A-PERF-1: final drawn color now (the exact FloorSpan math:
+                ' fog blend, clamp, Int, pack). A new run whose packed color equals the pending
+                ' run's extends it instead of flushing a Line — identical pixels, fewer draws.
+                fsCR! = fsR! * fsF! + fgR! * (1 - fsF!): fsCG! = fsG! * fsF! + fgG! * (1 - fsF!): fsCB! = fsB! * fsF! + fgB! * (1 - fsF!)
+                fscr& = Int(fsCR!)
+                If fscr& < 0 Then fscr& = 0
+                If fscr& > 255 Then fscr& = 255
+                fscg& = Int(fsCG!)
+                If fscg& < 0 Then fscg& = 0
+                If fscg& > 255 Then fscg& = 255
+                fscb& = Int(fsCB!)
+                If fscb& < 0 Then fscb& = 0
+                If fscb& > 255 Then fscb& = 255
+                fsPackF& = fscb& + fscg& * 256 + fscr& * 65536 - 16777216
+                If fsHaveF = 0 Then
+                    fsPendF& = fsPackF&: fsHaveF = 1
+                ElseIf fsPendF& <> fsPackF& Then
+                    If fsX1 >= fsPF Then
+                        If fsYF <= RH - 1 And fsYF >= 0 Then
+                            Line (fsPF, fsYF)-(fsX1, fsYF + 1), fsPendF&, BF
+                            fcDrawF& = fcDrawF& + 1
+                        End If
+                        fsPF = fsX1 + 1
+                    End If
+                    fsPendF& = fsPackF&
+                Else
+                    fcMergeF& = fcMergeF& + 1
+                End If
             End If
-            If fsNL <> fsKL Or fsNC <> fsKC Then
-                If fsKL <> -1 Then Gosub CeilSpan
-                fsKC = fsNC
+            If fsNL <> fsKL Or fsNC <> fsKC Or fsNC2 <> fsKC2 Then
+                fcBrkC& = fcBrkC& + 1   ' PITCH-LINE-1-A-PERF-1: ceiling run-break counter
+                fsKC = fsNC: fsKC2 = fsNC2
                 If fsIn Then
-                    fsU = fsSCX - fsCX * fsLn: fsVv = fsSCY - fsCY * fsLn
-                    fsQ2! = mtP!(fsCM) * 255 * ftS!(fsCM, fsLod, fsU, fsVv)
-                    fsUR2! = ftR!(fsCM, fsLod, fsU, fsVv) + (clR!(fsCX, fsCY) - fsUR!) * fsQ2!
-                    fsUG2! = ftG!(fsCM, fsLod, fsU, fsVv) + (clG!(fsCX, fsCY) - fsUG!) * fsQ2!
-                    fsUB2! = ftB!(fsCM, fsLod, fsU, fsVv) + (clB!(fsCX, fsCY) - fsUB!) * fsQ2!
+                    fsU = (fsSCX - fsCX * fsLn) * fsStep%: fsVv = (fsSCY - fsCY * fsLn) * fsStep%
+                    fsQ2! = mtP!(fsCM) * 255 * (ftS!(fsCM, fsLod, fsU, fsVv) * fsV! + ftS!(fsCM, fsL2, fsU, fsVv) * fsW!)
+                    fsUR2! = ftR!(fsCM, fsLod, fsU, fsVv) * fsV! + ftR!(fsCM, fsL2, fsU, fsVv) * fsW! + (clR!(fsCX, fsCY) - fsUR!) * fsQ2!
+                    fsUG2! = ftG!(fsCM, fsLod, fsU, fsVv) * fsV! + ftG!(fsCM, fsL2, fsU, fsVv) * fsW! + (clG!(fsCX, fsCY) - fsUG!) * fsQ2!
+                    fsUB2! = ftB!(fsCM, fsLod, fsU, fsVv) * fsV! + ftB!(fsCM, fsL2, fsU, fsVv) * fsW! + (clB!(fsCX, fsCY) - fsUB!) * fsQ2!
                 Else
                     fsUR2! = ftR!(fsCM, 4, 0, 0): fsUG2! = ftG!(fsCM, 4, 0, 0): fsUB2! = ftB!(fsCM, 4, 0, 0)
+                End If
+                ' PITCH-LINE-1-A-PERF-1: final drawn color now (the exact CeilSpan math), then
+                ' merge or flush exactly like the floor run above.
+                fsCR! = fsUR2! + (fgR! - fsUR2!) * (1 - fsF!) * 0.5
+                fsCG! = fsUG2! + (fgG! - fsUG2!) * (1 - fsF!) * 0.5
+                fsCB! = fsUB2! + (fgB! - fsUB2!) * (1 - fsF!) * 0.5
+                fscr& = Int(fsCR!)
+                If fscr& < 0 Then fscr& = 0
+                If fscr& > 255 Then fscr& = 255
+                fscg& = Int(fsCG!)
+                If fscg& < 0 Then fscg& = 0
+                If fscg& > 255 Then fscg& = 255
+                fscb& = Int(fsCB!)
+                If fscb& < 0 Then fscb& = 0
+                If fscb& > 255 Then fscb& = 255
+                fsPackC& = fscb& + fscg& * 256 + fscr& * 65536 - 16777216
+                If fsHaveC = 0 Then
+                    fsPendC& = fsPackC&: fsHaveC = 1
+                ElseIf fsPendC& <> fsPackC& Then
+                    If fsX1 >= fsPC Then
+                        If fsYC >= -1 And fsYC <= RH - 1 Then
+                            Line (fsPC, fsYC)-(fsX1, fsYC + 1), fsPendC&, BF
+                            fcDrawC& = fcDrawC& + 1
+                        End If
+                        fsPC = fsX1 + 1
+                    End If
+                    fsPendC& = fsPackC&
+                Else
+                    fcMergeC& = fcMergeC& + 1
                 End If
             End If
             fsKL = fsNL
@@ -7448,8 +7616,23 @@ DrawFloorCeil:
             If fsT! >= RW - 1 Then fsT! = RW: fsEnd = 1
             fsX1 = Int(fsT!) - 1: If fsEnd Then fsX1 = RW - 1   ' the run so far ends one pixel before the next texel
         Loop Until fsEnd
-        Gosub FloorSpan
-        Gosub CeilSpan
+        ' PITCH-LINE-1-A-PERF-1: final flush of the pending merged runs (fsX1 = RW-1 here)
+        If fsHaveF = 1 Then
+            If RW - 1 >= fsPF Then
+                If fsYF <= RH - 1 And fsYF >= 0 Then
+                    Line (fsPF, fsYF)-(RW - 1, fsYF + 1), fsPendF&, BF
+                    fcDrawF& = fcDrawF& + 1
+                End If
+            End If
+        End If
+        If fsHaveC = 1 Then
+            If RW - 1 >= fsPC Then
+                If fsYC >= -1 And fsYC <= RH - 1 Then
+                    Line (fsPC, fsYC)-(RW - 1, fsYC + 1), fsPendC&, BF
+                    fcDrawC& = fcDrawC& + 1
+                End If
+            End If
+        End If
     Next fsK
     Return
 
@@ -7459,7 +7642,17 @@ FloorSpan:
     If fsX1 < fsPF Then Return
     If fsYF <= RH - 1 And fsYF >= 0 Then
         fsCR! = fsR! * fsF! + fgR! * (1 - fsF!): fsCG! = fsG! * fsF! + fgG! * (1 - fsF!): fsCB! = fsB! * fsF! + fgB! * (1 - fsF!)
-        Line (fsPF, fsYF)-(fsX1, fsYF + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+        ' PERF-1-FIX: inline LtClamp% + _RGB32 (identical math, no call overhead per span)
+        fscr& = Int(fsCR!)
+        If fscr& < 0 Then fscr& = 0
+        If fscr& > 255 Then fscr& = 255
+        fscg& = Int(fsCG!)
+        If fscg& < 0 Then fscg& = 0
+        If fscg& > 255 Then fscg& = 255
+        fscb& = Int(fsCB!)
+        If fscb& < 0 Then fscb& = 0
+        If fscb& > 255 Then fscb& = 255
+        Line (fsPF, fsYF)-(fsX1, fsYF + 1), fscb& + fscg& * 256 + fscr& * 65536 - 16777216, BF
     End If
     fsPF = fsX1 + 1
     Return
@@ -7469,7 +7662,16 @@ CeilSpan:
         fsCR! = fsUR2! + (fgR! - fsUR2!) * (1 - fsF!) * 0.5
         fsCG! = fsUG2! + (fgG! - fsUG2!) * (1 - fsF!) * 0.5
         fsCB! = fsUB2! + (fgB! - fsUB2!) * (1 - fsF!) * 0.5
-        Line (fsPC, fsYC)-(fsX1, fsYC + 1), _RGB32(LtClamp%(fsCR!), LtClamp%(fsCG!), LtClamp%(fsCB!)), BF
+        fscr& = Int(fsCR!)
+        If fscr& < 0 Then fscr& = 0
+        If fscr& > 255 Then fscr& = 255
+        fscg& = Int(fsCG!)
+        If fscg& < 0 Then fscg& = 0
+        If fscg& > 255 Then fscg& = 255
+        fscb& = Int(fsCB!)
+        If fscb& < 0 Then fscb& = 0
+        If fscb& > 255 Then fscb& = 255
+        Line (fsPC, fsYC)-(fsX1, fsYC + 1), fscb& + fscg& * 256 + fscr& * 65536 - 16777216, BF
     End If
     fsPC = fsX1 + 1
     Return

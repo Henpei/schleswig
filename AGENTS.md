@@ -4,15 +4,72 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: STABILITY-PASS (parent a0f6d27 = FAS15F-2), card docs/cards/STABILITY-PASS.md.
-Autonomous pass over the known stability list (fas14c, fas15a, fas16d, fas10, 8l, 8g,
-6g-a): fas16d ROOT-CAUSED (a dt=0.05-clamped frame in the observation window zeroes
-muzzleT before flag 2 counts it) and FIXED test-side in Case 16 (lifetime measured from
-the fire frame to the end of the zeroing frame, transition frame counted); the other six
-items NOT REPRODUCED (PASS in classification, targeted and full-suite runs) and left
-unchanged per the card. Gate: build exit 0, VALIDATOR OK, full selftest 275 PASS then
-abort at the known out-of-scope 15e-danish-ceiling pixel flake (phase 97; phases 98-132
-not executed), replay suites green from a save-free cwd (see FLAKE WATCH).
+Working on: PITCH-LINE-1-A-PERF-1 (card docs/cards/PITCH-LINE-1.md + results
+addendum at its end), committed by captain override (PITCH-LINE-1-A-PERF-1-COMMIT
+card) — further changes need the captain's OK. The aligned floor/ceiling fade (PITCH-LINE-1-A) is
+KEPT and its FPS cost is fixed in Schleswig.bas: blurred levels
+are stored on coarser aligned grids AFTER the blur (P1 = 16,16,8,4,1 texels per
+cell; block mean replicated back onto the 16x16 logical grid, so sampling and
+the loose-ground shift stay in logical texel space; level 4 is flat and copied
+from (0,0) exactly), the floor/ceiling DDA walks fsStep% = 16/max(grid of the
+two active levels) logical texels per step (storage blocks and light cells are
+multiples of fsStep%, so every run boundary and light change is still hit
+exactly), and runs whose final packed color (fog + clamp + Int) equals the
+pending run's merge into one Line (bit-exact same pixels). Measured on the
+private virtual KWin backend (wl77, 1920x1080), interleaved 3-build, 2 runs
+each: default.map pre-A 58.6/58.3, slow-A 27.2/27.4, final 59.6/61.4
+(canonical binary 61.7); sewers01 pre-A 56.4/50.1, slow-A 26.8/27.7, final
+62.0/53.6 (canonical 61.5) — within 10% of the concurrent pre-A baseline,
+sim/wall 0.999, zero dt-clamp hits (slow-A had 2-3). Counters per frame:
+~15.1k DDA steps, ~13.6k/16.5k drawn spans, ~4.6k/5.9k merged runs. Visual
+probes (145 images/side, identical teleported cameras): transition row steps
+match slow-A (1.6-cell ceiling 0.20 vs 0.22, floor 0.09 vs 0.10; worst rows
+identical), walls 0 pixels changed, 99% of changed floor/ceiling pixels differ
+by <=2-3 RGB-sum (Int-boundary quantization from the approved coarser storage),
+internal pattern displacement unchanged (max 0.23 texels both builds; the
+cross-build far-ceiling phase differs 0.20-0.41 texels = sub-pixel on screen at
+9-16 cells). Gate on the canonical binary (MD5 28f91c469e4a6765feb404e84dc378f9):
+validator OK (27 maps); full selftest 275 PASS + known-red 15e@97 byte-identical
+(ceil=0xFF17120E); phases 98-100: 15f/15g PASS, 15h red with hash 105143926
+(parent slow-A 1678950007 on the SAME backend — the change is purely the
+intended floor/ceiling storage; re-pinning needs the captain's explicit
+decision, so this pass made NO commit); phases 101-132: 77 PASS / 0 FAIL; all
+five replay suites green from a save-free cwd (reload_replay green again at the
+restored frame rate, no retiming; an earlier pickup_zorder batch failure was a
+shared-/tmp-file race with a dying previous-suite process, green on rerun);
+schleswig.sav MD5 6c650d6c72e30894007c4942b2c85d9b unchanged. Evidence:
+docs/dumps/PITCH-LINE-1-A-PERF-1_main.png / _acts.png, logs in /tmp/pitch1/logs/.
+Also open: PERF-1-FIX + FOLLOWUP audit (parent f9fe16b = STABILITY-PASS), card
+docs/cards/PERF-1-FIX.md (results + followup addenda), committed together with
+PITCH-LINE-1-A-PERF-1 by captain override — further changes need the captain's OK. Render hot-path
+optimization for the ~33 FPS captain report: char-code Solid%, inlined
+_RGB32/LtClamp% color packing (provably equivalent), per-row floor hoists,
+direct-to-display render when no shake and not selftest. FOLLOWUP pass (no code
+change — no defect proven): directRender audited statically (same-size buffers,
+all Point( reads selftest-guarded, full row coverage at any pitch) and A/B
+tested from the normal path with one env-toggled disposable binary — ON vs OFF
+is pixel-identical (byte-identical cross dumps on forest01 and sewers01) and
+worth +12 fps forest01 / +8.3 fps sewers01 / +7 fps old-sewers01 (interleaved),
+sim/wall ~0.997 and zero clamp hits in every run. Captain's "halving"
+reproduced like-for-like within one session on identical pre-MAPS-V2 maps:
+519c706 91.9/85.7 fps vs f9fe16b parent 52.4/44.4 fps (1.75x/1.93x); the
+optimization recovers +27-33% on current maps. Remaining cost is the textured
+floor/ceiling + wall renderer itself (~85% of frame) — further gains need design
+decisions (resolution scaling, LOD blending), not minimal fixes. 15h root cause:
+C100_HASH_BASE& pinned at 519c706 was never re-pinned after MAPS V2 changed the
+pinned frame's pixels (parent and child hash byte-identical 1398483913 ≠ pinned
+1184275973; check 1 save-fidelity passes) — re-pin proposed as a separate card.
+Captain's bands/streaks: all observed abrupt changes trace to material/light
+engine DESIGN features (per-cell light steps, per-cell texture tiling seams,
+floor LOD switches at 1.6/4/9/18/30 cells, wall TX_AVG beyond 20 cells, 4-band
+wall shading) — not directRender (pixel-identical A/B); Wayland/VRR presentation
+tearing not reproducible on Xvfb. Gate re-verified with preserved logs:
+/tmp/gate2-full.log (275 PASS + known 15e@97, signature identical to parent),
+/tmp/gate2-filter-98-100.log (15f/15g PASS, 15h parked parent-identical),
+/tmp/gate2-filter-101-132.log (77 PASS/0 FAIL); five replay suites green from a
+save-free cwd; schleswig.sav MD5 unchanged; repo docs/dumps untouched. All
+numbers Xvfb :99 1920x1080 only — the captain's normal-Wayland-desktop FPS
+measurement is still owed.
 The CLOCK-1 interim wall clock REMAINS (mixed wall-Timer/dt architecture for
 CORE-1/TIMERS-1 — no fixed-step 60 Hz simulation yet, PERF-60 not complete).
 OPEN BALANCE ISSUE (captain decision, not fixed by any pass): with
@@ -91,7 +148,13 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
 1. Read this file + the prompt.
 2. Implement + bump strBuild$ (use latest commit
    hash shortform).
-3. One commit, push origin/main, English message.
+3. One selective LOCAL commit after a green gate,
+   English message. NO PUSH during ordinary passes —
+   push and release only when the captain explicitly
+   approves 0.4.0-beta as complete (captain rule,
+   PITCH-LINE-1-A-PERF-1 card, supersedes the old
+   "push origin/main" line). Any other push needs a
+   separate explicit yes.
 4. Report: changed lines (grep-proof where
    relevant), selftest status, commit hash, and a
    "SEN KLAR — André feel-test" checklist for
@@ -1133,7 +1196,13 @@ self-lit). Both maps mark the exit green once its cell has been seen.
 MATERIALS: MaterialData (name, pattern, parameter, six colors) and ZoneData (letter,
 act, wall, floor, ceiling) in Schleswig.bas are the only source; InitMaterials paints
 them once. Walls are 32 texel columns stored as vertical color runs; floors and
-ceilings 16x16 texels with four averaged levels, picked by distance. The light, fog
+ceilings 16x16 texels with four blurred levels, faded by distance. PITCH-LINE-1-A-PERF-1:
+the blurred levels are stored on coarser aligned grids after the blur (ftGrid% =
+16,16,8,4,1 texels per cell; block mean replicated back onto the 16x16 logical
+grid, so every read keeps its logical texel index and the per-cell loose-ground
+shift (multiples of 4 logical texels) stays integral), the DDA walks
+fsStep% = 16/max(grid of the two active levels) logical texels per step, and
+same-final-color runs merge into one Line. The light, fog
 and side-shade formulas are the 0.4.0 ones; a material only replaces the base color
 (pfWall*/pfGnd*/pfCeil* remain the reference averages). Patterns are pure functions
 (TexHash%, never Rnd). A new material = one DATA line, plus a Case in WallTex% or
