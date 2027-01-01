@@ -4,7 +4,20 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: WOLF-AGGRO-1 (card docs/cards/WOLF-AGGRO-1.md), parent 690ab47 =
+Working on: WOLF-AGGRO-1-CORRECT-1 (card docs/cards/WOLF-AGGRO-1-CORRECT-1.md),
+parent 077c568 = WOLF-AGGRO-1 (committed). CORRECT-1 (this pass, documentation/
+evidence correction only, no build no execution): commit 077c568 diff audited (no
+out-of-scope gameplay changes; finding F1: probe 107 expectations re-pinned per
+the ordered target 2, flagged for captain confirmation); two-build deviation
+restated (card allowed one build, two used -> the pass is RED against its gate
+contract, not an approved baseline for the next feature pass); final binary MD5
+6603e90931d0bf94153e176b9528634c confirmed read-only; replay suites each executed
+ONCE (ammo "OK x2" = RUNS=2 internal deterministic runs, and the ammo run is NOT
+accepted as authorized evidence under the standing ammo hold); phase 170 identified
+as the documented filter sentinel (no Case 170, asserts nothing); statuses preserved
+(15e@97 known-red stop, full-gate debt open, real-play kill/scream MANUAL/PENDING);
+manual captain test steps written in the CORRECT-1 card section 8. WOLF-AGGRO-1
+mechanics summary below is unchanged history.
 NORMAL-PLAY-1 (committed). WOLF-AGGRO-1 COMPLETE (this pass): (1) wolf
 yip/scream alert radius etRoarR!(ET_WOLF) 8 -> exactly 10 cells (other species
 unchanged); (2) a LETHAL crossbow bolt hit (hitSilent=1) on a wolf now makes the

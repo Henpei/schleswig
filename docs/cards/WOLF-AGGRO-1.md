@@ -315,3 +315,48 @@ contacted; wayland never enabled. /tmp/schleswig-iso-* runtime dirs removed.
 - Full-gate debt: one ordered full selftest reaching phases 98+ (blocked by known-red
   15e@97, byte-identical to baseline); known-red 15e@97 / 15h pin 105143926 unchanged.
 - Final visual approval. pushed: NO.
+
+---
+
+## CORRECTION ADDENDUM (WOLF-AGGRO-1-CORRECT-1, documentation-only pass on top of 077c568)
+
+Read-only correction pass; no build, no game execution, no test runs. Full
+details in docs/cards/WOLF-AGGRO-1-CORRECT-1.md. Key corrections to this card's
+report:
+
+1. Diff audit of commit 077c568: gameplay hunks are exactly the four ordered
+   targets (radius 10, crossbow+wolf death scream, wolfSearch guard, separation
+   pass); no out-of-scope gameplay, balance, timing, map, weapon or save changes
+   found. Finding F1 (reported, not fixed): probe 107's expected values were
+   changed (swCount/roarCount delta 0->1, pack wolf calm->woken) — ordered by
+   this card's target 2 but flagged for captain confirmation.
+2. Build deviation restated: the card allowed at most ONE build; TWO were used
+   (build 2 = probe-fixture-only corrections for 101/107). The pass therefore
+   does NOT have a contract-green gate regardless of the targeted PASS results.
+3. Final binary MD5 confirmed read-only from the existing binary:
+   6603e90931d0bf94153e176b9528634c (matches this card's report).
+4. Replay counts clarified from existing logs: each of the five suites was
+   executed ONCE (one ISO-RUN/game process per suite). ammo_replay_test's
+   "OK x2" means RUNS=2 INTERNAL deterministic scenario runs inside that single
+   execution (tools/ammo_replay_test.py line 89), not two executions. The ammo
+   run is NOT ACCEPTED AS AUTHORIZED EVIDENCE (standing ammo hold required a
+   separate explicit captain order; the previous prompt was ambiguous about
+   standard suites vs separate ammo investigations). Not rerun.
+5. Phase 170 identified: there is no Case 170; it is the documented filter
+   sentinel ("list one extra, for example 170, after the ones you want" —
+   AGENTS.md 0.4.0 selftest note). It runs no test body and asserts nothing;
+   it was included in targeted filter lists only as the terminal marker.
+6. Statuses preserved without reinterpretation: full selftest stopped at
+   known-red 15e@97 (phases 98+ not reached); full-gate debt remains open;
+   real-play crossbow kill/victim-scream evidence remains MANUAL/PENDING;
+   targeted probe PASS results remain reported evidence, not independent
+   verification.
+7. Manual captain test steps for the existing final binary (no rebuild, no
+   blind aiming automation) are written in docs/cards/WOLF-AGGRO-1-CORRECT-1.md
+   section 8: crossbow kill near a pack with a 10-cell scream wake, an 11-cell
+   no-aggro control, post-aggro search without permanent stacking, and
+   re-acquisition chase resumption.
+
+VERDICT: "Targeted functional evidence is strong, but the pass is RED against
+its gate contract and is not yet an approved baseline for the next feature
+pass."
