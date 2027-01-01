@@ -5,10 +5,14 @@ TEST-ISOLATION-1 (captain card). Every automated selftest / replay / audit / pro
 run MUST go through this runner. The runner refuses to launch the game unless it
 has created and verified a PRIVATE display itself:
 
-  --backend x11     private Xvfb server on a runner-selected display (1920x1080)
+  --backend x11     private Xvfb server on a runner-selected display (1920x1080,
+                    started with -extension RANDR so GLFW sees the true screen size)
   --backend wayland private headless kwin_wayland --virtual compositor with its own
-                    XDG_RUNTIME_DIR (mode 0700) and socket; no physical seat, no
-                    inherited input path
+                    XDG_RUNTIME_DIR (mode 0700) and socket. UNVERIFIED
+                    (TEST-ISOLATION-1-CORRECT-1 target D): no on-system proof that
+                    --virtual opens no physical seat/input devices — refused unless
+                    --allow-wayland-unverified is passed as an explicit captain
+                    decision.
 
 Missing tools, ambiguous environment, socket-verification failure or any other
 uncertainty means NO GAME LAUNCH and a nonzero exit with a clear log reason.
@@ -54,6 +58,14 @@ CAPTAIN_WAYLAND_SOCKETS = {"wayland-0", "wayland-1"}
 SCRUB_KEYS = {
     "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE",
     "SDL_VIDEODRIVER", "SDL_AUDIODRIVER", "SCHLESWIG_KEYLOG",
+    # TEST-ISOLATION-1-CORRECT-1 target C: inherited session paths must not let
+    # a child reach the captain's session bus, XSMP session manager, X authority
+    # file or desktop session through the environment. (dbus-run-session sets its
+    # own private bus address for the wayland compositor, so scrubbing the
+    # inherited value is safe there too.)
+    "DBUS_SESSION_BUS_ADDRESS", "SESSION_MANAGER", "XAUTHORITY",
+    "DESKTOP_SESSION", "XDG_CURRENT_DESKTOP", "GDMSESSION",
+    "XDG_SEAT", "XDG_VTNR",
 }
 
 started_pgroups = []   # process-group ids this runner started (cleanup only these)
@@ -302,6 +314,11 @@ def main():
     ap.add_argument("--xvfb", default=None, help="x11: Xvfb binary path override")
     ap.add_argument("--compositor", default=None, help="wayland: compositor binary path override")
     ap.add_argument("--dbus-run", default=None, help="wayland: dbus-run-session binary path override")
+    ap.add_argument("--allow-wayland-unverified", action="store_true",
+        help="wayland: explicit opt-in despite UNVERIFIED headless/input isolation "
+             "(TEST-ISOLATION-1-CORRECT-1 target D: no on-system code or docs prove "
+             "that kwin_wayland --virtual opens no physical seat/input devices; "
+             "captain decision required)")
     ap.add_argument("--log", default=None, help="log file (default <workdir>/isolation-run.log)")
     ap.add_argument("cmd", nargs=argparse.REMAINDER, help="command after --")
     args = ap.parse_args()
@@ -311,6 +328,21 @@ def main():
         cmd = cmd[1:]
     if not cmd:
         print("ISO-REFUSE reason=empty command (usage: ... -- <command...>)", flush=True)
+        sys.exit(2)
+
+    # TEST-ISOLATION-1-CORRECT-1 target D: the wayland backend is UNVERIFIED.
+    # Statically, on this system (kwin 6.8.4), nothing proves that
+    # kwin_wayland --virtual opens no physical seat / input devices: --help
+    # describes --virtual only as "Render to a virtual framebuffer" (an output
+    # statement), kwin_wayland links libinput.so.10, and no kwin source or docs
+    # are installed. The flag name alone is not proof. Fail closed unless the
+    # captain explicitly opts in after reviewing the CORRECT-1 report.
+    if args.backend == "wayland" and not args.allow_wayland_unverified:
+        print("ISO-REFUSE reason=wayland backend UNVERIFIED (TEST-ISOLATION-1-CORRECT-1 target D): "
+              "no static proof on this system that kwin_wayland --virtual opens no physical "
+              "seat/input devices (kwin 6.8.4 links libinput; --help describes --virtual only as "
+              "'Render to a virtual framebuffer'). Refusing to launch. Re-run with "
+              "--allow-wayland-unverified only after an explicit captain decision.", flush=True)
         sys.exit(2)
 
     workdir = Path(args.workdir).resolve()

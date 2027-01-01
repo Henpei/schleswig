@@ -4,9 +4,23 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: TEST-ISOLATION-1 (card docs/cards/TEST-ISOLATION-1.md), parent
-a1012b4 = GLOBAL-EXIT-1 (committed). FAIL-CLOSED ISOLATED TEST EXECUTION
-COMPLETE (this pass): after the captain stopped an earlier pass for running
+Working on: TEST-ISOLATION-1-CORRECT-1 (card docs/cards/TEST-ISOLATION-1-CORRECT-1.md),
+parent 1a5d7d8 = TEST-ISOLATION-1 (committed). STATIC SAFETY AUDIT + TARGETED
+CORRECTIONS COMPLETE (this pass): the TEST-ISOLATION-1 runner/guard remain in
+place; this pass audited them statically and fixed two confirmed runner defects
+(inherited session-path env vars — DBUS_SESSION_BUS_ADDRESS, SESSION_MANAGER,
+XAUTHORITY and desktop-session vars — are now scrubbed from every child env;
+and the wayland backend is now FAIL-CLOSED behind --allow-wayland-unverified
+because no on-system code or docs prove that kwin_wayland --virtual opens no
+physical seat/input devices — wayland is UNVERIFIED and was NOT executed this
+pass; X11 isolation IS proven: the Xvfb man page states "no physical input
+devices" and the private display exposed only virtual input devices).
+GATE STATE (accurate, supersedes the historical claims below): the ordered
+single full gate was NOT passed — the full selftest aborted at 8g@52 (documented
+load-dependent flake; PASS on filtered reclassification; journaled, NOT
+reclassified); filtered groups then covered phases 53-132; the full-gate debt
+remains OPEN for a later captain-ordered gate. Original TEST-ISOLATION-1
+context (historical): after the captain stopped an earlier pass for running
 "headless" tests on his active Plasma session (inherited DISPLAY/WAYLAND_DISPLAY;
 SDL_VIDEODRIVER=dummy is NOT honored by this QB64-PE build; the game does
 _FullScreen + pointer lock), ALL automated runs (selftest/replay/audit/probe)
@@ -29,7 +43,8 @@ checks a runner-written marker file (<private rt>/schleswig-iso-ok) plus env
 matching; GLFW tries Wayland before X11 unless XDG_SESSION_TYPE says otherwise
 (runner sets it explicitly); Xvfb's RANDR reports 1280x1024 regardless of
 -screen, so the runner starts Xvfb with -extension RANDR (game then sees the true
-1920x1080). Gate: validator OK; probes A-E all PASS (negative runner/in-game
+1920x1080). Historical TEST-ISOLATION-1 gate record (see correction above):
+validator OK; probes A-E all PASS (negative runner/in-game
 controls refuse with guard markers and no window; positive x11+wayland runs PASS
 phase 33 scripted input; 240-warp pointer storm on the private display left
 1116 playing frames with zero input influence); full selftest through the runner
@@ -41,6 +56,11 @@ executed twice via chain+isolation, not chased); 15h hash 105143926 ==
 captain-approved pin on the private wayland backend; all five replay suites OK
 (sequential, save-free copies). schleswig.sav MD5 unchanged; no runner-owned
 process or runtime dir left after any run. Full evidence in the card.
+CORRECTION (TEST-ISOLATION-1-CORRECT-1): the ordered single full gate was NOT
+passed (full run aborted at 8g@52; filtered groups followed); the wayland
+backend is now fail-closed (--allow-wayland-unverified required) and UNVERIFIED;
+the wayland executions listed above predate that change and are historical
+evidence only, not current approval.
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
@@ -95,7 +115,11 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   modes without a runner-issued identity (guard markers:
   /tmp/schleswig_isolation.log; a direct `./schleswig selftest` now exits cleanly
   WITHOUT running, by design, and opens no window):
-    python3 tools/run_isolated.py --backend wayland --workdir <disposable-copy> -- ./schleswig selftest
+    python3 tools/run_isolated.py --backend wayland --allow-wayland-unverified --workdir <disposable-copy> -- ./schleswig selftest
+      (wayland is UNVERIFIED per TEST-ISOLATION-1-CORRECT-1 target D: no on-system
+      proof that kwin_wayland --virtual opens no physical seat/input devices; the
+      flag is an explicit captain decision — without it the runner refuses.
+      X11 needs no flag; its isolation is proven.)
     python3 tools/run_isolated.py --backend x11    --workdir <disposable-copy> -- ./schleswig selftest
   The workdir must be a disposable copy OUTSIDE the repo containing no
   schleswig.sav (the runner refuses otherwise) and MUST include README.md

@@ -219,3 +219,26 @@ owned process remains. One selective local commit contains this pass's work.
   up perfectly (~15 runs verified: no process, no runtime dir left).
 - fas10 remains a parked timing-sensitive flake per earlier cards; the 720p/1080p
   runs disproved the screen-size hypothesis. Not investigated this pass.
+
+---
+
+## CORRECTION (added by TEST-ISOLATION-1-CORRECT-1)
+
+- **The ordered single full gate was NOT passed.** The full selftest aborted at
+  8g@52 (documented load-dependent flake); filtered groups then covered phases
+  53-132. The "Gate F RESULTS" and "Results summary" sections above describe
+  coverage and evidence, not a passed ordered gate. The full-gate debt remains
+  OPEN for a later captain-ordered gate. 8g was NOT reclassified (journaled as
+  the documented flake it is).
+- **The wayland backend is now UNVERIFIED and fail-closed.** No on-system code or
+  docs prove that kwin_wayland --virtual (kwin 6.8.4, links libinput) opens no
+  physical seat/input devices; `--help` describes --virtual only as "Render to a
+  virtual framebuffer". The runner now refuses `--backend wayland` unless
+  `--allow-wayland-unverified` is passed as an explicit captain decision. The
+  wayland executions recorded above predate that change and are historical
+  evidence only — they are NOT current isolation approval.
+- X11 isolation IS statically proven (Xvfb man page: "no physical input devices";
+  private display exposed only virtual input devices — see the CORRECT-1 card).
+- Two safety deviations from this pass are documented in its Deviations section
+  (inherited-WAYLAND_DISPLAY diagnostic probes; raw nohup& background launches)
+  and were not reproduced by the corrective pass.
