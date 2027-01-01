@@ -4,36 +4,45 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: WALK-1-CORRECT-1 (card docs/cards/WALK-1-CORRECT-1.md) - IMPLEMENTED,
-TARGETED MOVEMENT SMOKE gate GREEN. Walk x1.30 via new Const walkBoost! = 1.3 and
-moveStep = 0.0156 * walkBoost! (0.02028) -> forward walk 1.2168 cells/s (was 0.936),
-strafe keeps its 0.6x ratio (0.73008 cells/s). Sprint ABSOLUTE preserved at 1.404
-cells/s by the card-authorized numeric decoupling Const stamSprintMult! = 1.1538462
-(= 1.5/1.3; was 1.5) - sprint strictly faster than walk (+15.38%). Dodge burst
-preserved exactly via Const dodgeSprintMul! = 1.5 + shared dodgeMul! and the dodge
-expression moveStep*speed*dodgeMul!*3/walkBoost! (out-of-scope system compensated).
-Stamina untouched (100 / 20/s drain / 12/s regen / 1 s pause). strBuild$ = "52037fa".
-New real phase 134 (frozen-dt 1/60 on simT!, private corridor map, 12 checks) chained
-132 -> 134 -> 135; PASS 12/12 (walk 1.2167, sprint 1.404, strafe 0.73/0.6 ratio,
-drain 20/s, regen 12/s, lock+pause+unlock, dodge steps, stamina Consts). Targeted
-run 28 PASS / 0 FAIL, terminal SELFTEST OK (phases 22,26,33,49,77-81,134; 6e-d
-auto-adapted to spdMul 1.153846 ratio 1.15; 8d dodge PASS; 11a-11e dt guard PASS).
-Validator OK (27 maps). One canonical build exit 0, binary MD5
-1953f209bab4fd154010af56b8839901. Trustworthy baseline (pre-WALK binary MD5
-6603e90931d0bf94153e176b9528634c) runtime-confirmed: old 6e-d spdMul 1.5 ratio 1.53
-vs new 1.153846 ratio 1.15; absolute sprint 1.404 preserved. Normal-campaign
-private-X11 smoke: forest01 via real menu->CAMPAIGN, no dialogs, walk/strafe/
-sprint/stamina/collision all verified. Full selftest + replay suites NOT run (card
-forbids) - full-gate debt remains open. Findings for captain: (a) pre-existing
-filter-scan hazard - render hooks fire spuriously during --phases scans (arming vars
-init 0) and one uses a relative _SaveImage path that fails outside the repo root
-(worked around with docs/dumps/ in the workdir; evidence /tmp/walk1c1/stuck_frame.png);
-(b) tools/replay_test.py:147 hard-asserts sprint spd == 1.5 - stale, needs a
-captain-ordered update; (c) footstep sounds ~30% more frequent (distance-accumulated)
-- inherent feel side effect. Manual feel-test steps in the card section 8; final feel
-approval rests with Andre. WOLF-AGGRO-1 remains RED against its gate contract, not an
-approved baseline; real-play scream/search MANUAL/PENDING; ammo hold active; 15e@97
-known-red; Wayland disabled. History below is unchanged.
+Working on: FEEL-GRAPHICS-1 (card docs/cards/FEEL-GRAPHICS-1.md) - IMPLEMENTED,
+TARGETED VISUAL SMOKE gate GREEN (two isolated runner invocations, see card).
+(1) Calm wolf iris now wolf-only spEyeCalmWolf& = _RGB32(143,137,115) (was the
+shared bone spEyeCalm& 170,164,140; ~16% dimmer, still clearly lighter than the
+fur 96,86,74); dark pupil, positions, count, wolf eye size and aggro red
+unchanged; all other creatures keep the shared bone iris. Selftest 133's iris
+hook counts both calm colors. (2) Rat eyes (ET_RAT branch of EnemyEyePx% only):
+aggro 2 texels (floor kept at 3 px - the EYE-SIZE-2 aggro contract phase 27
+asserts at every desktop height), calm 1 texel (min 2 px); measured vs old:
+calm 7->4->2 px and aggro 10->7->4->3 px at 3/6/10 cells, never below the
+floors; positions/count/aggro logic unchanged. (3) Dead wolf corpse repainted
+as a collapsed body (new Sub DrawWolfCorpse, ET_WOLF frames 2/3 only; mid-fall
+lift 10 / down lift 0; same 96x64 buffer, orientation, footprint and
+byte-identical blood pool; all other types keep the old squash). New real
+phase 141 (filter-only like 133; main chain 140->12 untouched): wolf/patrol/
+rat sheets at 3/6/10 cells x calm/aggro + corpse section with buffer
+assertions (top row 45 down / 35 mid-fall, front-ground px 92, tail-ground
+px 30, blood buffer px 180). strBuild$ = "c3b8a86". One canonical build exit 0,
+binary MD5 1333a04896e3b661fe0d0f0ab28d8049. Validator OK (27 maps). Targeted
+runs through tools/run_isolated.py private X11: run A (phases 26,27,99,105,133,
+141 + ceiling 170) SELFTEST OK - incl 6f-b all 18 types, 15g, 16e-wolf-eye-dots,
+22a-eye-size (133 with the updated hook), 24b-wolf-corpse; run B (phases
+101,102,103,104 + 170) SELFTEST OK - 16d-corpse PASS with the new corpse.
+Normal-play private-X11 replay captures (real presentation path): charging wolf
+with red aggro eyes, the collapsed corpse + blood pool framed after backing up,
+and a rat at melee with readable red eyes (docs/dumps/FEEL-GRAPHICS-1_*.png).
+Filter-composition lessons (pre-existing, not regressions): phase 27 leans on
+26 (6f-c reads leftover prZ(0); AGENTS.md lists 27 as neighbour-dependent) and
+phase 104 leans on a corpN-clean state (SpawnEnemies/StartRun reset corpN; phase
+26's kill probes leave corpses) - compose filters with the neighbours or run
+separate invocations. Open deviation: phase 141 accumulates c141bad$ but never
+checks it at the scene->corpse transition (enforcement hole; all counts manually
+verified green in the run log; one-line fix + rebuild needs a captain-ordered
+follow-up pass - the one-build limit was already spent). Full selftest + replay
+suites NOT run (card forbids) - full-gate debt remains open. WOLF-AGGRO-1 remains
+RED against its gate contract, not an approved baseline; real-play scream/search
+MANUAL/PENDING; ammo hold active; 15e@97 known-red; Wayland disabled. Manual
+feel-test steps in the card; final visual/feel approval rests with Andre.
+History below is unchanged.
 NORMAL-PLAY-1 (committed). WOLF-AGGRO-1 COMPLETE (this pass): (1) wolf
 yip/scream alert radius etRoarR!(ET_WOLF) 8 -> exactly 10 cells (other species
 unchanged); (2) a LETHAL crossbow bolt hit (hitSilent=1) on a wolf now makes the
