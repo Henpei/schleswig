@@ -189,6 +189,13 @@ DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c1
 DIM c101map$, c101f, c101roar0, c101armT!, c101moveT!, c102wind, c102z!, c102dump, c102midMoved!   ' 0.3.0-c phases 101/102 extra probe vars
 DIM c107ok, c107i, c107sw0, c107roar0, c107shots0, c107t!, c107fired, c107dump, c107a5, c108ok, c108maxX!, c108saw, c108died, c108slot, c108dump, c108ms!, c108act, c108inwall, c108prev, c109ok, c109killed, c109corp0, c109slot0, c110ok, c110shots, c110t!, c110second!, c110fired, c110shots0, c111ok, c111a1, c111a2, c111a3, c111a4, c111a5, c111f1, c111f2, c111f3, c111f4, c111f5, c111q, c111i, c112ok, c112x, c112q, c112i   ' 0.3.0-d phases 107-112 (17a-17f) crossbow probe vars
 DIM c107map$, c108map$, c111map$   ' 0.3.0-d phase fixture maps
+DIM wolfSearch, wldx, wldy, wld, sepPass, sepI, sepJ, sepdx, sepdy, sepdist, seppush, sepnex, sepney   ' WOLF-AGGRO-1: search-mode flag + pack-separation pass vars
+DIM c135ok, c135i, c135map$, c135f, c135sw0, c135roar0, c135shots0, c135a5, c135fired, c135t0!
+DIM c136ok, c136i, c136map$, c136f, c136mode, c136sw0, c136roar0, c136shots0, c136a5, c136mag0, c136fired, c136t0!
+DIM c137ok, c137i, c137map$, c137f, c137sw0, c137roar0, c137shots0, c137mag0, c137fired, c137t0!
+DIM c138ok, c138i, c138j, c138map$, c138f, c138n, c138samp, c138fin, c138moveN(2), c138path!(2), c138maxD!(2), c138minPair!, c138hp0(2), c138lastX!(2), c138lastY!(2), c138dx!, c138dy!, c138d!, c138dd!, c138pd!, c138t0!
+DIM c139ok, c139i, c139map$, c139f, c139tp, c139d0!, c139d1!, c139pd!, c139t0!
+DIM c140ok, c140i, c140j, c140map$, c140f, c140samp, c140fin, c140minPair!, c140maxD!, c140hp0(2), c140pd!, c140t0!
 DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4), c113eW(4), c113eR(4), c113eP(4), c113q(4), c113mN(4), c113pN(4), c113wN(4), c113aN(4), c113wpM(4), c113wpX(4), c113door(4), c113key(4), c113sol, c113zone, c113zone2, c113openN, c113amN, c113enN, c113alive, c113kills0, c113t, c113s, c113hud$, c113msg$, c113name$(9), c113nd, c113un   ' 0.3.0-e phases 113-115 (forest maps/chain/roster) vars (+0.3.0-e.1 c113key, c113nd, c113un)
 DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e phase 116 render hook (forest lightmap dump + no-true-black scan) vars
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
@@ -369,7 +376,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "8f018c0"   ' NORMAL-PLAY-1: PhysKeyDown% LONG parameter (Shift codes no longer overflow) + enemy/corpse sprite blits target worldDest& (visible on the directRender normal-play path); parent 8f018c0 = EYE-SIZE-2
+Const strBuild$ = "690ab47"   ' WOLF-AGGRO-1: wolf scream radius 10, lethal-crossbow victim death-scream, post-aggro wolf search, pack separation; parent 690ab47 = NORMAL-PLAY-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -2520,6 +2527,24 @@ Do
                         If enType(i) = ET_BEAR Then enWindOn(i) = 0: enChargeT!(i) = 0: enZ(i) = 0
                     End If
                     If bearGo = 0 Then
+                    ' WOLF-AGGRO-1 JOB 4: a wolf that has ARRIVED at its last-known point
+                    ' (lostT > 2 s, within 0.6 cells) SEARCHES around it — for wolves the
+                    ' prowl below REPLACES the arrival pull (today both run in the same
+                    ' frame and the full-speed pull back to enLx/enLy overpowers the
+                    ' half-speed prowl, so the wolf freezes at the destination). Danes and
+                    ' other species keep the exact old order (pull + prowl). Sight
+                    ' re-acquisition (pass 1, edist < 6) refreshes enLastSeen -> lostT <= 2
+                    ' -> wolfSearch = 0 -> the normal chase resumes automatically.
+                    wolfSearch = 0
+                    If enType(i) = ET_WOLF Then
+                        lostT = Timer - enLastSeen(i)
+                        If lostT > 2 Then
+                            wldx = enLx(i) - enX(i): wldy = enLy(i) - enY(i)
+                            wld = Sqr(wldx * wldx + wldy * wldy)
+                            If wld < 0.6 Then wolfSearch = 1
+                        End If
+                    End If
+                    If wolfSearch = 0 Then
                     bcx = Int(enX(i)): bcy = Int(enY(i))
                     ' Fas 4A zigzag bias: per-enemy personal target-cell offset,
                     ' re-rolled every 0.5-1 s (random timing = own rhythm per enemy,
@@ -2602,6 +2627,7 @@ Do
                         End If
                     End If
                     End If   ' enHoldFire = 0 (0.2.0-c.3 JOB 2: musketeer holds his band while seen+LOS)
+                    End If   ' wolfSearch = 0 (WOLF-AGGRO-1 JOB 4: a searching wolf skips the arrival pull)
                     ' 0.2.0-d JOB 2 (quicksilver persistence): a woken enemy NEVER returns
                     ' to PATROLL — the old enCalmT 5 s calm-down and the lostT>7 fallback
                     ' are REMOVED (no timer calms a woken Dane). Without LOS the BFS field
@@ -2741,6 +2767,37 @@ Do
             End If
         End If
     Next i
+
+    ' WOLF-AGGRO-1 JOB 5: pack separation — wolves never remain stacked on identical
+    ' coordinates. Two relaxation iterations over wolf pairs (j > i); each overlapping
+    ' pair (< 0.5 cells) is pushed symmetrically apart toward exactly 0.5 cells along
+    ' their axis, per-axis OpenCell-clamped (never into a wall, same 0.2 margin as
+    ' movement). Other species and lone wolves are untouched; wolves never damage
+    ' packmates (melee only ever targets the player via edist).
+    For sepPass = 1 To 2
+        For sepI = 0 To EN_MAX - 1
+            If enActive(sepI) And enType(sepI) = ET_WOLF Then
+                For sepJ = sepI + 1 To EN_MAX - 1
+                    If enActive(sepJ) And enType(sepJ) = ET_WOLF Then
+                        sepdx = enX(sepI) - enX(sepJ): sepdy = enY(sepI) - enY(sepJ)
+                        sepdist = Sqr(sepdx * sepdx + sepdy * sepdy)
+                        If sepdist < 0.5 Then
+                            If sepdist < 0.01 Then
+                                sepdx = 1: sepdy = 0: sepdist = 1   ' exact stack: push along +x
+                            End If
+                            seppush = (0.5 - sepdist) * 0.5
+                            sepnex = enX(sepI) + sepdx / sepdist * seppush: sepney = enY(sepI) + sepdy / sepdist * seppush
+                            If OpenCell%(Int(sepnex + Sgn(sepnex - enX(sepI)) * 0.2), Int(enY(sepI))) Then enX(sepI) = sepnex
+                            If OpenCell%(Int(enX(sepI)), Int(sepney + Sgn(sepney - enY(sepI)) * 0.2)) Then enY(sepI) = sepney
+                            sepnex = enX(sepJ) - sepdx / sepdist * seppush: sepney = enY(sepJ) - sepdy / sepdist * seppush
+                            If OpenCell%(Int(sepnex + Sgn(sepnex - enX(sepJ)) * 0.2), Int(enY(sepJ))) Then enX(sepJ) = sepnex
+                            If OpenCell%(Int(enX(sepJ)), Int(sepney + Sgn(sepney - enY(sepJ)) * 0.2)) Then enY(sepJ) = sepney
+                        End If
+                    End If
+                Next sepJ
+            End If
+        Next sepI
+    Next sepPass
 
     ' Fas 4B: projectile physics (balls fly + collide, mortars land + splash)
     Gosub UpdateProjectiles
@@ -4705,7 +4762,8 @@ InitEnemyTypes:
     ' 0.2.0-d.2: roarRadius per typ — ett rop väcker lugna fiender inom 6 celler (datafält, kan justeras per typ)
     For i = 0 To ET_COUNT - 1: etRoarR!(i) = 6: Next i
     ' 0.3.0-c: the wolf YIP carries far (wakes the whole pack), the bear roar farther still; patrol shouts like a Dane
-    etRoarR!(ET_WOLF) = 8
+    ' WOLF-AGGRO-1 JOB 1: the wolf yip/scream alert radius is exactly 10 cells (was 8); other species unchanged
+    etRoarR!(ET_WOLF) = 10
     etRoarR!(ET_BEAR) = 10
     Return
 BestiaryData:
@@ -8795,6 +8853,16 @@ EnemyRoar:
 EnemyTakeHit:
     enHP(hitE) = enHP(hitE) - hitDmg
     If enHP(hitE) <= 0 Then
+        ' WOLF-AGGRO-1 JOB 2: a LETHAL crossbow bolt hit (hitSilent=1) makes a wolf victim
+        ' emit its existing death/aggro scream BEFORE the dead state suppresses vocalization,
+        ' so wolves within etRoarR!(ET_WOLF)=10 cells receive the same alert they would
+        ' receive from that scream after another weapon kill. Gated to silent-bolt hits on
+        ' ET_WOLF only — every other kill path is unchanged, and the enRoared latch inside
+        ' EnemyRoar prevents a second scream when the victim already yipped on an earlier
+        ' non-lethal hit. The projectile itself stays silent (wpSoundR!(WP_CROSSBOW)=0).
+        If hitSilent = 1 And enType(hitE) = ET_WOLF Then
+            roarE = hitE: Gosub EnemyRoar
+        End If
         ' 0.3.0-c: death anim + persistent corpse — the enemy deactivates now (as before),
         ' and a corpse floor decal spawns at the death cell; it plays the 2-frame fall
         ' (enBuf frame 2 -> 3 over CORPSE_FALL_T! s) at render, then persists (cap CORPSE_MAX)
@@ -11251,7 +11319,7 @@ SelftestDrive:
                 End If
                 ' kill all via the REAL kill path -> win -> result (level 1 of 5: NOT victory)
                 For c19i = 0 To EN_MAX - 1
-                    If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
+                    If enActive(c19i) Then hitE = c19i: hitDmg = 999: hitSilent = 0: Gosub EnemyTakeHit
                 Next c19i
                 winPending = 0
                 testFlag = 3: testT0 = Timer
@@ -11314,7 +11382,7 @@ SelftestDrive:
             End If
             If testFlag = 5 And state$ = "playing" Then
                 For c19i = 0 To EN_MAX - 1
-                    If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
+                    If enActive(c19i) Then hitE = c19i: hitDmg = 999: hitSilent = 0: Gosub EnemyTakeHit
                 Next c19i
                 winPending = 0
                 testFlag = 6: testT0 = Timer
@@ -11430,7 +11498,7 @@ SelftestDrive:
                     If c19alive > 0 Then
                         ' kill all via the REAL kill path (killsTotal++ per enemy)
                         For c19i = 0 To EN_MAX - 1
-                            If enActive(c19i) Then hitE = c19i: hitDmg = 999: Gosub EnemyTakeHit
+                            If enActive(c19i) Then hitE = c19i: hitDmg = 999: hitSilent = 0: Gosub EnemyTakeHit
                         Next c19i
                         hp = 100
                     End If
@@ -11766,7 +11834,7 @@ SelftestDrive:
                     If Timer - c21lastKill >= 8 Then
                         c21lastKill = Timer
                         For c21i = 0 To EN_MAX - 1
-                            If enActive(c21i) And c21killed < 99 Then hitE = c21i: hitDmg = 999: Gosub EnemyTakeHit: c21killed = c21killed + 1: c21i = 99
+                            If enActive(c21i) And c21killed < 99 Then hitE = c21i: hitDmg = 999: hitSilent = 0: Gosub EnemyTakeHit: c21killed = c21killed + 1: c21i = 99
                         Next c21i
                     End If
                     ' wave respawn every ~25s (SpawnEnemies: register reset path)
@@ -13906,7 +13974,7 @@ SelftestDrive:
                     Next c25i
                     If c25gx >= 0 Then
                         c25kills0 = killsTotal
-                        hitE = c25gx: hitDmg = 999
+                        hitE = c25gx: hitDmg = 999: hitSilent = 0
                         Gosub EnemyTakeHit
                         If killsTotal = c25kills0 + 1 And enActive(c25gx) = 0 Then
                             stMsg$ = "PASS 6c-c1-general-kill-registered (citadel05 G dödad via EnemyTakeHit: killsTotal " + Str$(c25kills0) + "->" + Str$(killsTotal) + ", fiende ur pool)"
@@ -14126,7 +14194,7 @@ SelftestDrive:
                                         End If
                                     Next c25k
                                     If c25door = 0 Then
-                                        hitE = c25bi: hitDmg = 9999: Gosub EnemyTakeHit: c25assist = c25assist + 1
+                                        hitE = c25bi: hitDmg = 9999: hitSilent = 0: Gosub EnemyTakeHit: c25assist = c25assist + 1
                                     End If
                                 Else
                                     ' gå BFS-gradient mot fienden
@@ -14270,7 +14338,7 @@ SelftestDrive:
                 ElseIf c25j = 1 And state$ = "playing" And Timer - c25t >= 0.3 Then
                     ' döda alla fiender via test-API -> win -> result (lvl<3) eller victory
                     For c25i = 0 To EN_MAX - 1
-                        If enActive(c25i) Then hitE = c25i: hitDmg = 9999: Gosub EnemyTakeHit
+                        If enActive(c25i) Then hitE = c25i: hitDmg = 9999: hitSilent = 0: Gosub EnemyTakeHit
                     Next c25i
                     c25j = 2: c25t = Timer
                 ElseIf c25j = 2 And state$ = "result" And Timer - c25t >= 1.5 Then
@@ -20428,12 +20496,16 @@ SelftestDrive:
                 gameMode$ = "arena"
                 For c101i = 0 To EN_MAX - 1: enActive(c101i) = 0: Next c101i
                 For c101i = 0 To PR_MAX: prActive(c101i) = 0: Next c101i
-                px = 8.5: py = 11.5: angle = -_Pi / 2: pitch = 0: hp = 100
+                px = 3.5: py = 6.5: angle = -_Pi / 2: pitch = 0: hp = 100
                 aiSeed& = 4242   ' seeded AiRnd# for the wake delays
-                enX(0) = 8.5: enY(0) = 8.5     ' spotter: dist 3 to player, LOS -> sight-wake + roar
-                enX(1) = 8.5: enY(1) = 2.5     ' dist to player 9 (no sight), to w0 6 <= roarR 8 -> yip-woken
-                enX(2) = 14.5: enY(2) = 8.5    ' dist to player 6.7 (no sight), to w0 6 -> yip-woken
-                enX(3) = 1.5: enY(3) = 1.5     ' dist to w0 9.9 > 8 -> stays PATROLL
+                ' WOLF-AGGRO-1 fixture (roarR 10): observers sit PERPENDICULAR to the
+                ' player-spotter axis so patrol drift (0.2 cells/s) can never bring them
+                ' within the 6-cell sight range during the 2 s window; the outlier stays
+                ' > 11 from the spotter. Distances are exact at the frame-1 roar.
+                enX(0) = 3.5: enY(0) = 3.5     ' spotter: dist 3 to player, LOS -> sight-wake + roar at (3.5,3.5)
+                enX(1) = 12.5: enY(1) = 3.5    ' 9.0 from w0 (<= roarR 10 -> yip-woken), 9.49 from player (no sight)
+                enX(2) = 12.5: enY(2) = 7.5    ' 9.85 from w0 (<= 10 -> yip-woken), 9.06 from player (no sight)
+                enX(3) = 13.5: enY(3) = 13.5   ' 14.14 from w0 (> 10 -> stays PATROLL), 12.2 from player
                 For c101i = 0 To 3
                     enActive(c101i) = 1: enType(c101i) = ET_WOLF
                     enHP(c101i) = etHP(ET_WOLF): enDmg(c101i) = etDmg(ET_WOLF): enSpd(c101i) = 0
@@ -20457,13 +20529,13 @@ SelftestDrive:
                     If enState(0) = 1 Then c101ok = c101ok + 1   ' spotter sight-woken to JAKT
                     If enState(1) = 1 And enState(2) = 1 Then c101ok = c101ok + 1   ' pack yip-woken to JAKT
                     If enState(3) = 0 Then c101ok = c101ok + 1   ' outside roar radius stays calm
-                    If Abs(enLx(1) - 8.5) < 0.01 And Abs(enLy(1) - 8.5) < 0.01 Then c101ok = c101ok + 1   ' converge on the SHOUT origin, not the player
+                    If Abs(enLx(1) - 3.5) < 0.01 And Abs(enLy(1) - 3.5) < 0.01 Then c101ok = c101ok + 1   ' converge on the SHOUT origin, not the player
                     If roarCount - c101roar0 = 1 Then c101ok = c101ok + 1   ' exactly ONE roar (shared channel, no cascade)
                     If c101armed = 1 And c101moveT! >= 0.25 And c101moveT! <= 0.9 Then c101ok = c101ok + 1   ' reaction delay 0.3-0.5 s
                     dtOverride! = 0
                     If c101ok = 6 Then
                         _SaveImage "docs/dumps/0.3.0-c_wolf.bmp", display&   ' captain's eye test (FOREST, wolf pack)
-                        stMsg$ = "PASS 16a-pack-yip (spotter JAKT; pack woken to JAKT after " + LTrim$(Str$(Int(c101moveT! * 100) / 100)) + " s (0.3-0.5 s delay); out-of-radius wolf calm; enLx/enLy = shout origin (8.5,8.5); roarCount delta = 1 exactly; dump docs/dumps/0.3.0-c_wolf.bmp)"
+                        stMsg$ = "PASS 16a-pack-yip (spotter JAKT; pack woken to JAKT after " + LTrim$(Str$(Int(c101moveT! * 100) / 100)) + " s (0.3-0.5 s delay); out-of-radius wolf calm; enLx/enLy = shout origin (3.5,3.5); roarCount delta = 1 exactly; roar radius 10 (WOLF-AGGRO-1); dump docs/dumps/0.3.0-c_wolf.bmp)"
                         Gosub STLog
                         testPhase = 102: testT0 = Timer: testFlag = 0
                     Else
@@ -20585,7 +20657,7 @@ SelftestDrive:
                 enHP(0) = etHP(ET_WOLF): enSpd(0) = 0: enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 enX(1) = 8.5: enY(1) = 12.5: enActive(1) = 1: enType(1) = ET_FOOT   ' living decoy, NEARER, same ray
                 enHP(1) = etHP(ET_FOOT): enSpd(1) = 0: enState(1) = 0: enFireT(1) = Timer + 99: enZigT(1) = Timer + 99
-                hitE = 0: hitDmg = 99: hitMelee = 0: Gosub EnemyTakeHit   ' kill the wolf -> AddCorpse
+                hitE = 0: hitDmg = 99: hitMelee = 0: hitSilent = 0: Gosub EnemyTakeHit   ' kill the wolf -> AddCorpse
                 c104at! = 30 / 60: c104scan = 0: c104rset = 0: c104enZi = -1: c104corpZi = -1: c104blood = 0
                 testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And c104scan = 1 Then
@@ -20720,10 +20792,15 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
-        Case 107  ' 0.3.0-d 17a-silent-fire: a crossbow bolt fired at an UNDETECTED wolf (dist 8 > 6,
-                  ' LOS but PATROLL) with a second wolf inside the roar radius: SoundWake is NEVER
-                  ' called (swCount unchanged), no roar (roarCount unchanged), wolf 2 stays PATROLL
-                  ' (enState=0, enWakeP=0) — and the bolt still one-shots wolf 1 (dmg 4 >= HP 3).
+        Case 107  ' 0.3.0-d 17a-silent-fire, REFINED by WOLF-AGGRO-1: a crossbow bolt fired at an
+                  ' UNDETECTED wolf (dist 8 > 6, LOS but PATROLL) stays silent IN FLIGHT and on
+                  ' non-lethal hits (wpSoundR!=0, hitSilent=1 suppresses the damage-roar), but a
+                  ' LETHAL bolt hit now makes the victim emit exactly ONE death/aggro scream
+                  ' before deactivation (WOLF-AGGRO-1 JOB 2): roarCount +1, ONE SoundWake, and
+                  ' the pack wolf 2 cells away (<= etRoarR!(ET_WOLF)=10) wakes after the 0.3-0.5 s
+                  ' forest reaction delay, hunting the SCREAM ORIGIN (the victim's cell) — the
+                  ' same alert it would receive after another weapon kill. The bolt still
+                  ' one-shots wolf 1 (dmg 4 >= HP 3).
             If testFlag = 0 Then
                 c107map$ = "/tmp/schleswig_30d107.map"
                 c101f = FreeFile
@@ -20740,7 +20817,7 @@ SelftestDrive:
                 px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 aiSeed& = 777
                 enX(0) = 10.5: enY(0) = 8.5   ' target wolf: dist 8 > detect 6 -> stays PATROLL
-                enX(1) = 12.5: enY(1) = 8.5   ' pack wolf: 2 cells from w0 (<= etRoarR! 8) — would wake on any roar
+                enX(1) = 12.5: enY(1) = 8.5   ' pack wolf: 2 cells from w0 (<= etRoarR! 10) — woken by the victim death-scream (WOLF-AGGRO-1)
                 For c107i = 0 To 1
                     enActive(c107i) = 1: enType(c107i) = ET_WOLF
                     enHP(c107i) = etHP(ET_WOLF): enDmg(c107i) = etDmg(ET_WOLF): enSpd(c107i) = 0
@@ -20772,18 +20849,20 @@ SelftestDrive:
                 If Timer - testT0 > 2.5 Then
                     c107ok = 0
                     If projSpawned - c107shots0 = 1 And prLastType = PR_BOLT Then c107ok = c107ok + 1   ' exactly one PR_BOLT spawned
-                    If swCount - c107sw0 = 0 Then c107ok = c107ok + 1   ' SoundWake NEVER called — silent fire
-                    If roarCount - c107roar0 = 0 Then c107ok = c107ok + 1   ' no roar on the kill either (hitSilent)
+                    If wpSoundR!(WP_CROSSBOW) = 0 Then c107ok = c107ok + 1   ' the projectile itself is silent (register lock)
+                    If swCount - c107sw0 = 1 Then c107ok = c107ok + 1   ' exactly ONE SoundWake — the victim scream (a noisy shot would add a second at fire time)
+                    If roarCount - c107roar0 = 1 Then c107ok = c107ok + 1   ' exactly ONE roar — the victim death-scream (WOLF-AGGRO-1 JOB 2)
                     If enActive(0) = 0 Then c107ok = c107ok + 1   ' the bolt one-shot the wolf
-                    If enState(1) = 0 And enWakeP(1) = 0 Then c107ok = c107ok + 1   ' pack wolf inside roar radius stays calm
+                    If enState(1) = 1 And enWakeP(1) = 0 Then c107ok = c107ok + 1   ' pack wolf woken + activated after the 0.3-0.5 s forest delay
+                    If Abs(enLx(1) - 10.5) < 0.35 And Abs(enLy(1) - 8.5) < 0.35 Then c107ok = c107ok + 1   ' hunts the SCREAM ORIGIN (victim cell; 0.35 tolerates pre-impact patrol drift)
                     If ammoN(5) = c107a5 - 1 Then c107ok = c107ok + 1   ' bolt pool decremented exactly once
                     dtOverride! = 0
-                    If c107ok = 6 Then
-                        stMsg$ = "PASS 17a-silent-fire (1 PR_BOLT spawned; swCount delta=0; roarCount delta=0; undetected wolf one-shot dead; pack wolf calm state=0 wakeP=0; ammoN(5) " + Str$(c107a5) + "->" + Str$(ammoN(5)) + "; dump docs/dumps/0.3.0-d_crossbow.bmp)"
+                    If c107ok = 8 Then
+                        stMsg$ = "PASS 17a-silent-fire (1 PR_BOLT spawned, wpSoundR=0; swCount delta=1 + roarCount delta=1 = exactly one victim death-scream on the lethal hit (WOLF-AGGRO-1); undetected wolf one-shot dead; pack wolf woken to JAKT hunting the scream origin (10.5,8.5); ammoN(5) " + Str$(c107a5) + "->" + Str$(ammoN(5)) + "; dump docs/dumps/0.3.0-d_crossbow.bmp)"
                         Gosub STLog
                         testPhase = 108: testT0 = Timer: testFlag = 0
                     Else
-                        stMsg$ = "FAIL 17a-silent-fire ok=" + Str$(c107ok) + "/6 bolts=" + Str$(projSpawned - c107shots0) + " lastType=" + Str$(prLastType) + " swD=" + Str$(swCount - c107sw0) + " roarD=" + Str$(roarCount - c107roar0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " a5=" + Str$(ammoN(5))
+                        stMsg$ = "FAIL 17a-silent-fire ok=" + Str$(c107ok) + "/8 bolts=" + Str$(projSpawned - c107shots0) + " lastType=" + Str$(prLastType) + " swD=" + Str$(swCount - c107sw0) + " roarD=" + Str$(roarCount - c107roar0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " lx=" + LTrim$(Str$(enLx(1))) + " ly=" + LTrim$(Str$(enLy(1))) + " a5=" + Str$(ammoN(5))
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
@@ -21149,7 +21228,7 @@ SelftestDrive:
                     gameMode$ = "arena"   ' disarm the win trigger during the sim
                     c113kills0 = killsTotal
                     For c113k = 0 To EN_MAX - 1
-                        If enActive(c113k) Then hitE = c113k: hitDmg = 9999: Gosub EnemyTakeHit
+                        If enActive(c113k) Then hitE = c113k: hitDmg = 9999: hitSilent = 0: Gosub EnemyTakeHit
                     Next c113k
                     If killsTotal <> c113kills0 + c113enN Then c113bad = c113bad + 1
                     c113alive = 0
@@ -21437,7 +21516,7 @@ SelftestDrive:
             If testFlag = 1 Then
                 If c118j = 1 And state$ = "playing" And Timer - c118t >= 0.3 Then
                     For c117i = 0 To EN_MAX - 1
-                        If enActive(c117i) Then hitE = c117i: hitDmg = 9999: Gosub EnemyTakeHit
+                        If enActive(c117i) Then hitE = c117i: hitDmg = 9999: hitSilent = 0: Gosub EnemyTakeHit
                     Next c117i
                     c118j = 2: c118t = Timer
                 ElseIf c118j = 2 And state$ = "result" And Timer - c118t >= 1.5 Then
@@ -22175,7 +22254,7 @@ SelftestDrive:
                 stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> forest01, pause -> sewers01 -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
                 stMsg$ = "PASS 21b-dev-loadout (weapons + ammo right after the jumps to forest01, sewers01, tower01 and after a reload with everything taken away; a normal campaign start gets none)": Gosub STLog
                 Gosub STRestore
-                testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end
+                testPhase = 135: testT0 = Timer: testFlag = 0   ' chain end: 132 -> 135 (WOLF-AGGRO-1 probes 135-140 -> fas12)
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
@@ -22238,6 +22317,482 @@ SelftestDrive:
                     simT! = 0: scAt! = 6 / 60: c133hook = 1: testT0 = Timer
                 ElseIf Timer - testT0 > 20 Then
                     stMsg$ = "FAIL 22a-eye-size timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            End If
+        Case 135  ' WOLF-AGGRO-1 23a-lethal-bolt-scream: a lethal crossbow hit on an UNDETECTED
+                  ' wolf (dist 8 > 6, PATROLL) emits exactly ONE victim death-scream before
+                  ' deactivation: roarCount +1, ONE SoundWake (the projectile itself is silent,
+                  ' wpSoundR!(WP_CROSSBOW)=0). An observer 9.0 cells from the victim (<= roarR 10,
+                  ' 12.04 from the player so sight cannot aggro it) wakes after the 0.3-0.5 s
+                  ' forest delay and hunts the SCREAM ORIGIN; an observer 11.0 cells away (> 10)
+                  ' stays calm. enLx tolerance 0.35 absorbs pre-impact PATROLL drift (0.2 cells/s).
+            If testFlag = 0 Then
+                c135map$ = "/tmp/schleswig_wolf135.map"
+                c135f = FreeFile
+                Open c135map$ For Output As #c135f
+                Print #c135f, String$(16, "#")
+                For c135i = 1 To 13: Print #c135f, "#" + String$(14, ".") + "#": Next c135i
+                Print #c135f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c135f, String$(16, "#")
+                Close #c135f
+                mapFile$ = c135map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c135i = 0 To EN_MAX - 1: enActive(c135i) = 0: Next c135i
+                For c135i = 0 To PR_MAX: prActive(c135i) = 0: Next c135i
+                px = 2.5: py = 2.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 9001
+                enX(0) = 10.5: enY(0) = 2.5    ' victim: dist 8 > detect 6 -> stays PATROLL
+                enX(1) = 10.5: enY(1) = 11.5   ' observer NEAR: 9.0 from victim (<= 10), 12.04 from player (no sight)
+                enX(2) = 10.5: enY(2) = 13.5   ' observer FAR: 11.0 from victim (> 10), 13.60 from player (no sight)
+                For c135i = 0 To 2
+                    enActive(c135i) = 1: enType(c135i) = ET_WOLF
+                    enHP(c135i) = etHP(ET_WOLF): enDmg(c135i) = etDmg(ET_WOLF): enSpd(c135i) = 0
+                    enState(c135i) = 0: enSeen(c135i) = 0: enFireT(c135i) = Timer + 99: enZigT(c135i) = Timer + 99
+                    enPatrolT(c135i) = Timer + 999: enCalmT(c135i) = Timer + 999
+                    enLx(c135i) = enX(c135i): enLy(c135i) = enY(c135i): enRoared(c135i) = 0
+                    enWindOn(c135i) = 0: enWakeP(c135i) = 0: enChargeT!(c135i) = 0: enZ(c135i) = 0
+                Next c135i
+                For c135i = 0 To WP_COUNT - 1: wpOwned(c135i) = 0: Next c135i
+                wpOwned(WP_AXE) = 1: wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW
+                wpMagNow(WP_CROSSBOW) = wpMag(WP_CROSSBOW): wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c135sw0 = swCount: c135roar0 = roarCount: c135shots0 = projSpawned: c135a5 = ammoN(5)
+                c135fired = 0: lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c135fired = 0 Then
+                    fireBtn = 1   ' REAL fire path, one frame (wpCool! gates repeat)
+                    c135fired = 1
+                End If
+                If Timer - testT0 > 3 Then
+                    c135ok = 0
+                    If projSpawned - c135shots0 = 1 And prLastType = PR_BOLT Then c135ok = c135ok + 1
+                    If wpSoundR!(WP_CROSSBOW) = 0 Then c135ok = c135ok + 1   ' projectile silent by register
+                    If swCount - c135sw0 = 1 Then c135ok = c135ok + 1   ' exactly ONE SoundWake = the victim scream
+                    If roarCount - c135roar0 = 1 Then c135ok = c135ok + 1   ' exactly ONE roar = the victim death-scream
+                    If enActive(0) = 0 Then c135ok = c135ok + 1   ' one-shot kill
+                    If enState(1) = 1 And enWakeP(1) = 0 Then c135ok = c135ok + 1   ' 9-cell observer woken + activated
+                    If Abs(enLx(1) - 10.5) < 0.35 And Abs(enLy(1) - 2.5) < 0.35 Then c135ok = c135ok + 1   ' hunts the SCREAM ORIGIN
+                    If enState(2) = 0 And enWakeP(2) = 0 Then c135ok = c135ok + 1   ' 11-cell observer NOT woken (> roarR 10)
+                    If ammoN(5) = c135a5 - 1 Then c135ok = c135ok + 1
+                    dtOverride! = 0
+                    If c135ok = 9 Then
+                        stMsg$ = "PASS 23a-lethal-bolt-scream (1 PR_BOLT, wpSoundR=0; swCount delta=1 + roarCount delta=1 = one victim death-scream; victim one-shot dead; 9-cell observer JAKT hunting scream origin (10.5,2.5); 11-cell observer calm; ammoN(5) " + Str$(c135a5) + "->" + Str$(ammoN(5)) + ")"
+                        Gosub STLog
+                        testPhase = 136: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 23a-lethal-bolt-scream ok=" + Str$(c135ok) + "/9 swD=" + Str$(swCount - c135sw0) + " roarD=" + Str$(roarCount - c135roar0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " lx1=" + LTrim$(Str$(enLx(1))) + " ly1=" + LTrim$(Str$(enLy(1))) + " s2=" + Str$(enState(2)) + " wp2=" + Str$(enWakeP(2)) + " a5=" + Str$(ammoN(5))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
+                End If
+            End If
+        Case 136  ' WOLF-AGGRO-1 23b-nonlethal-preserved: (mode 1) a NON-LETHAL crossbow hit on a
+                  ' wolf (HP boosted to 10, bolt dmg 4 -> 6) stays SILENT — no roar, no SoundWake,
+                  ' the pack observer inside roarR stays calm — while aggro-on-hit still promotes
+                  ' the victim to JAKT. (mode 2) a non-lethal MUSKET hit (dmg 1 vs HP 3 -> 2)
+                  ' still yips: exactly one roar + one SoundWake, the observer within roarR 10
+                  ' wakes after the forest delay and hunts the scream origin.
+            If testFlag = 0 Or testFlag = 3 Then
+                If testFlag = 0 Then c136mode = 1   ' first entry: mode 1 (crossbow); testFlag=3 re-inits for mode 2
+                c136map$ = "/tmp/schleswig_wolf136.map"
+                c136f = FreeFile
+                Open c136map$ For Output As #c136f
+                Print #c136f, String$(16, "#")
+                For c136i = 1 To 13: Print #c136f, "#" + String$(14, ".") + "#": Next c136i
+                Print #c136f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c136f, String$(16, "#")
+                Close #c136f
+                mapFile$ = c136map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c136i = 0 To EN_MAX - 1: enActive(c136i) = 0: Next c136i
+                For c136i = 0 To PR_MAX: prActive(c136i) = 0: Next c136i
+                px = 2.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 9002
+                enX(0) = 10.5: enY(0) = 8.5    ' victim: dist 8 > detect 6 -> stays PATROLL
+                enX(1) = 10.5: enY(1) = 13.5   ' observer: 5.0 from victim (<= roarR 10), 9.43 from player (no sight)
+                For c136i = 0 To 1
+                    enActive(c136i) = 1: enType(c136i) = ET_WOLF
+                    enHP(c136i) = etHP(ET_WOLF): enDmg(c136i) = etDmg(ET_WOLF): enSpd(c136i) = 0
+                    enState(c136i) = 0: enSeen(c136i) = 0: enFireT(c136i) = Timer + 99: enZigT(c136i) = Timer + 99
+                    enPatrolT(c136i) = Timer + 999: enCalmT(c136i) = Timer + 999
+                    enLx(c136i) = enX(c136i): enLy(c136i) = enY(c136i): enRoared(c136i) = 0
+                    enWindOn(c136i) = 0: enWakeP(c136i) = 0: enChargeT!(c136i) = 0: enZ(c136i) = 0
+                Next c136i
+                For c136i = 0 To WP_COUNT - 1: wpOwned(c136i) = 0: Next c136i
+                wpOwned(WP_AXE) = 1
+                If c136mode = 1 Then
+                    wpOwned(WP_CROSSBOW) = 1: wpCur = WP_CROSSBOW
+                    wpMagNow(WP_CROSSBOW) = wpMag(WP_CROSSBOW): wpRlT!(WP_CROSSBOW) = 0: ammoN(5) = 5
+                    enHP(0) = 10   ' boosted: bolt dmg 4 -> non-lethal (HP 6)
+                Else
+                    wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET
+                    wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0: ammoN(1) = 15
+                End If
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c136sw0 = swCount: c136roar0 = roarCount: c136shots0 = projSpawned
+                c136a5 = ammoN(5): c136mag0 = wpMagNow(WP_MUSKET)
+                c136fired = 0: lastShotTime = -99
+                testT0 = Timer
+                If c136mode = 1 Then testFlag = 1 Else testFlag = 2
+            ElseIf testFlag = 1 Or testFlag = 2 Then
+                If c136fired = 0 Then
+                    fireBtn = 1   ' REAL fire path, one frame
+                    c136fired = 1
+                End If
+                If Timer - testT0 > 2.5 Then
+                    c136ok = 0
+                    If c136mode = 1 Then
+                        If projSpawned - c136shots0 = 1 And prLastType = PR_BOLT Then c136ok = c136ok + 1
+                        If roarCount - c136roar0 = 0 Then c136ok = c136ok + 1   ' NO roar (hitSilent)
+                        If swCount - c136sw0 = 0 Then c136ok = c136ok + 1       ' NO SoundWake
+                        If enActive(0) = 1 And enHP(0) = 6 Then c136ok = c136ok + 1   ' survived with HP 10-4
+                        If enState(0) = 1 Then c136ok = c136ok + 1   ' aggro-on-hit still promotes to JAKT
+                        If enState(1) = 0 And enWakeP(1) = 0 Then c136ok = c136ok + 1   ' pack observer NOT woken
+                        If ammoN(5) = c136a5 - 1 Then c136ok = c136ok + 1
+                        dtOverride! = 0
+                        If c136ok = 7 Then
+                            stMsg$ = "PASS 23b-nonlethal-bolt-silent (non-lethal bolt: roarD=0 swD=0; victim HP 10->6 alive, aggro-on-hit JAKT; pack observer calm; ammoN(5) -1)"
+                            Gosub STLog
+                            c136mode = 2: testFlag = 3   ' re-init the shared fixture for mode 2
+                        Else
+                            stMsg$ = "FAIL 23b-nonlethal-bolt-silent ok=" + Str$(c136ok) + "/7 roarD=" + Str$(roarCount - c136roar0) + " swD=" + Str$(swCount - c136sw0) + " en0=" + Str$(enActive(0)) + " hp0=" + Str$(enHP(0)) + " s0=" + Str$(enState(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " a5=" + Str$(ammoN(5))
+                            Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                        End If
+                    Else
+                        If projSpawned - c136shots0 = 1 And prLastType = PR_BALL Then c136ok = c136ok + 1
+                        If roarCount - c136roar0 = 1 Then c136ok = c136ok + 1   ' the hit-yip
+                        If swCount - c136sw0 = 1 Then c136ok = c136ok + 1
+                        If enActive(0) = 1 And enHP(0) = 2 Then c136ok = c136ok + 1   ' survived HP 3-1
+                        If enState(0) = 1 Then c136ok = c136ok + 1
+                        If enState(1) = 1 And enWakeP(1) = 0 Then c136ok = c136ok + 1   ' observer woken + activated
+                        If Abs(enLx(1) - 10.5) < 0.35 And Abs(enLy(1) - 8.5) < 0.35 Then c136ok = c136ok + 1   ' hunts the scream origin (0.35 = pre-impact patrol drift)
+                        If wpMagNow(WP_MUSKET) = c136mag0 - 1 Then c136ok = c136ok + 1
+                        dtOverride! = 0
+                        If c136ok = 8 Then
+                            stMsg$ = "PASS 23b-nonlethal-musket-yip (non-lethal musket hit: roarD=1 swD=1; victim HP 3->2 alive JAKT; observer woken hunting scream origin; mag " + Str$(c136mag0) + "->" + Str$(wpMagNow(WP_MUSKET)) + ")"
+                            Gosub STLog
+                            testPhase = 137: testT0 = Timer: testFlag = 0
+                        Else
+                            stMsg$ = "FAIL 23b-nonlethal-musket-yip ok=" + Str$(c136ok) + "/8 roarD=" + Str$(roarCount - c136roar0) + " swD=" + Str$(swCount - c136sw0) + " en0=" + Str$(enActive(0)) + " hp0=" + Str$(enHP(0)) + " s0=" + Str$(enState(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " lx1=" + LTrim$(Str$(enLx(1))) + " ly1=" + LTrim$(Str$(enLy(1))) + " mag=" + Str$(wpMagNow(WP_MUSKET))
+                            Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                        End If
+                    End If
+                End If
+            End If
+        Case 137  ' WOLF-AGGRO-1 23c-blunderbuss-kill-no-double: a point-blank blunderbuss kill
+                  ' produces EXACTLY ONE roar total (no second scream on the lethal pellet — the
+                  ' enRoared latch + the hitSilent gate) and ONE SoundWake; the pack observer
+                  ' within roarR 10 wakes. The victim stands in a 1-cell corridor (walls at
+                  ' (9,7)/(9,9) = both perpendicular dodge cells) so the 0.7 dodge roll cannot
+                  ' move it and all 6 pellets connect deterministically. NOTE: in this open-LOS
+                  ' fixture the single roar is the frame-1 sight-wake (pass 1 runs before
+                  ' projectiles); the lethal-hit victim-scream path itself is proven by 135/136.
+            If testFlag = 0 Then
+                c137map$ = "/tmp/schleswig_wolf137.map"
+                c137f = FreeFile
+                Open c137map$ For Output As #c137f
+                Print #c137f, String$(16, "#")
+                For c137i = 1 To 13
+                    If c137i = 7 Or c137i = 9 Then
+                        Print #c137f, "#" + String$(8, ".") + "#" + String$(5, ".") + "#"   ' wall pillar at (9,row)
+                    Else
+                        Print #c137f, "#" + String$(14, ".") + "#"
+                    End If
+                Next c137i
+                Print #c137f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c137f, String$(16, "#")
+                Close #c137f
+                mapFile$ = c137map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c137i = 0 To EN_MAX - 1: enActive(c137i) = 0: Next c137i
+                For c137i = 0 To PR_MAX: prActive(c137i) = 0: Next c137i
+                px = 8.5: py = 8.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 9004
+                enX(0) = 9.5: enY(0) = 8.5     ' victim in the corridor, dist 1.0 (>= 0.8 -> JAKT transition, not ANFALL)
+                enX(1) = 12.5: enY(1) = 14.5   ' observer: 6.71 from victim (<= roarR 10), 7.21 from player (no sight)
+                For c137i = 0 To 1
+                    enActive(c137i) = 1: enType(c137i) = ET_WOLF
+                    enHP(c137i) = etHP(ET_WOLF): enDmg(c137i) = etDmg(ET_WOLF): enSpd(c137i) = 0
+                    enState(c137i) = 0: enSeen(c137i) = 0: enFireT(c137i) = Timer + 99: enZigT(c137i) = Timer + 99
+                    enPatrolT(c137i) = Timer + 999: enCalmT(c137i) = Timer + 999
+                    enLx(c137i) = enX(c137i): enLy(c137i) = enY(c137i): enRoared(c137i) = 0
+                    enWindOn(c137i) = 0: enWakeP(c137i) = 0: enChargeT!(c137i) = 0: enZ(c137i) = 0
+                Next c137i
+                For c137i = 0 To WP_COUNT - 1: wpOwned(c137i) = 0: Next c137i
+                wpOwned(WP_AXE) = 1: wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER
+                wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0: ammoN(2) = 4
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c137sw0 = swCount: c137roar0 = roarCount: c137shots0 = projSpawned: c137mag0 = wpMagNow(WP_BLUNDER)
+                c137fired = 0: lastShotTime = -99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c137fired = 0 Then
+                    fireBtn = 1   ' REAL fire path, one frame -> 6 pellets
+                    c137fired = 1
+                End If
+                If Timer - testT0 > 2.5 Then
+                    c137ok = 0
+                    If projSpawned - c137shots0 = 6 Then c137ok = c137ok + 1   ' 6 pellets spawned
+                    If roarCount - c137roar0 = 1 Then c137ok = c137ok + 1   ' exactly ONE roar — no double scream on the kill
+                    If swCount - c137sw0 = 1 Then c137ok = c137ok + 1        ' exactly ONE SoundWake
+                    If enActive(0) = 0 Then c137ok = c137ok + 1   ' victim dead (all pellets connected, no dodge in the corridor)
+                    If enState(1) = 1 And enWakeP(1) = 0 Then c137ok = c137ok + 1   ' observer woken + activated
+                    If wpMagNow(WP_BLUNDER) = c137mag0 - 1 Then c137ok = c137ok + 1
+                    dtOverride! = 0
+                    If c137ok = 6 Then
+                        stMsg$ = "PASS 23c-blunderbuss-kill-no-double (6 pellets; roarD=1 swD=1 = exactly one roar, no second scream on the lethal pellet; victim dead; observer woken to JAKT; mag " + Str$(c137mag0) + "->" + Str$(wpMagNow(WP_BLUNDER)) + ")"
+                        Gosub STLog
+                        testPhase = 138: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 23c-blunderbuss-kill-no-double ok=" + Str$(c137ok) + "/6 pellets=" + Str$(projSpawned - c137shots0) + " roarD=" + Str$(roarCount - c137roar0) + " swD=" + Str$(swCount - c137sw0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " mag=" + Str$(wpMagNow(WP_BLUNDER))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
+                End If
+            End If
+        Case 138  ' WOLF-AGGRO-1 23d-post-aggro-search: three JAKT wolves that have ARRIVED at
+                  ' their last-known point D=(12.5,12.5) (lostT=3 s > 2, within 0.6 cells) SEARCH
+                  ' around it: sampled positions show continued local movement (not a frozen
+                  ' stack), they stay within the search radius of D, never stack (separation
+                  ' pass), and never damage packmates or the player. Player at (1.5,1.5) is
+                  ' 15.56 from D — beyond 6 + search radius 3 — so sight can never end the search.
+            If testFlag = 0 Then
+                c138map$ = "/tmp/schleswig_wolf138.map"
+                c138f = FreeFile
+                Open c138map$ For Output As #c138f
+                Print #c138f, String$(16, "#")
+                For c138i = 1 To 13: Print #c138f, "#" + String$(14, ".") + "#": Next c138i
+                Print #c138f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c138f, String$(16, "#")
+                Close #c138f
+                mapFile$ = c138map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c138i = 0 To EN_MAX - 1: enActive(c138i) = 0: Next c138i
+                For c138i = 0 To PR_MAX: prActive(c138i) = 0: Next c138i
+                px = 1.5: py = 1.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 9003
+                enX(0) = 12.5: enY(0) = 12.5   ' all three AT the destination (initial stack — separation must resolve it)
+                enX(1) = 12.7: enY(1) = 12.5
+                enX(2) = 12.5: enY(2) = 12.7
+                For c138i = 0 To 2
+                    enActive(c138i) = 1: enType(c138i) = ET_WOLF
+                    enHP(c138i) = etHP(ET_WOLF): enDmg(c138i) = etDmg(ET_WOLF): enSpd(c138i) = etSpd!(ET_WOLF)
+                    enState(c138i) = 1: enSeen(c138i) = 0: enFireT(c138i) = Timer + 99: enZigT(c138i) = Timer + 99
+                    enLx(c138i) = 12.5: enLy(c138i) = 12.5: enLastSeen(c138i) = Timer - 3   ' lostT = 3 > 2 -> search mode
+                    enCalmT(c138i) = 0: enRoared(c138i) = 1: enWakeP(c138i) = 0: enPatrolT(c138i) = Timer + 999
+                    enWindOn(c138i) = 0: enChargeT!(c138i) = 0: enZ(c138i) = 0
+                    c138lastX!(c138i) = enX(c138i): c138lastY!(c138i) = enY(c138i)
+                    c138path!(c138i) = 0: c138moveN(c138i) = 0: c138maxD!(c138i) = 0: c138hp0(c138i) = enHP(c138i)
+                Next c138i
+                For c138i = 0 To WP_COUNT - 1: wpOwned(c138i) = 0: Next c138i
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c138samp = 0: c138minPair! = 99
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c138samp < 12 And Timer - testT0 >= 0.5 * (c138samp + 1) Then
+                    For c138i = 0 To 2
+                        c138dx! = enX(c138i) - c138lastX!(c138i): c138dy! = enY(c138i) - c138lastY!(c138i)
+                        c138d! = Sqr(c138dx! * c138dx! + c138dy! * c138dy!)
+                        c138path!(c138i) = c138path!(c138i) + c138d!
+                        If c138d! > 0.01 Then c138moveN(c138i) = c138moveN(c138i) + 1
+                        c138lastX!(c138i) = enX(c138i): c138lastY!(c138i) = enY(c138i)
+                        c138dd! = Sqr((enX(c138i) - 12.5) ^ 2 + (enY(c138i) - 12.5) ^ 2)
+                        If c138dd! > c138maxD!(c138i) Then c138maxD!(c138i) = c138dd!
+                    Next c138i
+                    For c138i = 0 To 2
+                        For c138j = c138i + 1 To 2
+                            c138pd! = Sqr((enX(c138i) - enX(c138j)) ^ 2 + (enY(c138i) - enY(c138j)) ^ 2)
+                            If c138pd! < c138minPair! Then c138minPair! = c138pd!
+                        Next c138j
+                    Next c138i
+                    c138samp = c138samp + 1
+                End If
+                If Timer - testT0 > 6 Then
+                    c138ok = 0
+                    For c138i = 0 To 2
+                        If c138path!(c138i) >= 0.5 Then c138ok = c138ok + 1   ' continued local movement (not frozen)
+                        If c138moveN(c138i) >= 3 Then c138ok = c138ok + 1     ' moving in >= 3 sample intervals
+                        If c138maxD!(c138i) <= 4.5 Then c138ok = c138ok + 1   ' stays local to the destination
+                        If enHP(c138i) = c138hp0(c138i) Then c138ok = c138ok + 1   ' no packmate damage
+                    Next c138i
+                    If c138minPair! > 0.3 Then c138ok = c138ok + 1   ' never stacked at any sample
+                    c138fin = 1
+                    For c138i = 0 To 2
+                        For c138j = c138i + 1 To 2
+                            c138pd! = Sqr((enX(c138i) - enX(c138j)) ^ 2 + (enY(c138i) - enY(c138j)) ^ 2)
+                            If c138pd! < 0.4 Then c138fin = 0
+                        Next c138j
+                    Next c138i
+                    If c138fin = 1 Then c138ok = c138ok + 1   ' settled separation at the end
+                    If hp = 100 Then c138ok = c138ok + 1   ' player untouched
+                    dtOverride! = 0
+                    If c138ok = 15 Then
+                        stMsg$ = "PASS 23d-post-aggro-search (3 wolves search around D=(12.5,12.5): path " + LTrim$(Str$(Int(c138path!(0) * 100) / 100)) + "/" + LTrim$(Str$(Int(c138path!(1) * 100) / 100)) + "/" + LTrim$(Str$(Int(c138path!(2) * 100) / 100)) + " cells over 6 s, max dist from D " + LTrim$(Str$(Int(c138maxD!(0) * 100) / 100)) + ", min pairwise " + LTrim$(Str$(Int(c138minPair! * 100) / 100)) + " — moving, local, separated, no packmate damage)"
+                        Gosub STLog
+                        testPhase = 139: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 23d-post-aggro-search ok=" + Str$(c138ok) + "/15 path=" + LTrim$(Str$(c138path!(0))) + "/" + LTrim$(Str$(c138path!(1))) + "/" + LTrim$(Str$(c138path!(2))) + " moveN=" + Str$(c138moveN(0)) + "/" + Str$(c138moveN(1)) + "/" + Str$(c138moveN(2)) + " maxD=" + LTrim$(Str$(c138maxD!(0))) + "/" + LTrim$(Str$(c138maxD!(1))) + "/" + LTrim$(Str$(c138maxD!(2))) + " minPair=" + LTrim$(Str$(c138minPair!)) + " fin=" + Str$(c138fin) + " hp=" + Str$(hp)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
+                End If
+            End If
+        Case 139  ' WOLF-AGGRO-1 23e-search-redetect: searching wolves keep hunting the OLD point
+                  ' (enLx/enLy unchanged while the player is far), but when the player appears
+                  ' within 6 cells with LOS near the destination, the existing sight rules
+                  ' refresh enLx/enLy/enLastSeen -> lostT <= 2 -> search ends and the chase
+                  ' resumes (wolf-to-player distance decreases).
+            If testFlag = 0 Then
+                c139map$ = "/tmp/schleswig_wolf139.map"
+                c139f = FreeFile
+                Open c139map$ For Output As #c139f
+                Print #c139f, String$(16, "#")
+                For c139i = 1 To 13: Print #c139f, "#" + String$(14, ".") + "#": Next c139i
+                Print #c139f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c139f, String$(16, "#")
+                Close #c139f
+                mapFile$ = c139map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c139i = 0 To EN_MAX - 1: enActive(c139i) = 0: Next c139i
+                For c139i = 0 To PR_MAX: prActive(c139i) = 0: Next c139i
+                px = 1.5: py = 1.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                aiSeed& = 9005
+                enX(0) = 12.5: enY(0) = 12.5   ' two searching wolves around D=(12.5,12.5)
+                enX(1) = 12.7: enY(1) = 12.6
+                For c139i = 0 To 1
+                    enActive(c139i) = 1: enType(c139i) = ET_WOLF
+                    enHP(c139i) = etHP(ET_WOLF): enDmg(c139i) = etDmg(ET_WOLF): enSpd(c139i) = etSpd!(ET_WOLF)
+                    enState(c139i) = 1: enSeen(c139i) = 0: enFireT(c139i) = Timer + 99: enZigT(c139i) = Timer + 99
+                    enLx(c139i) = 12.5: enLy(c139i) = 12.5: enLastSeen(c139i) = Timer - 3   ' search mode
+                    enCalmT(c139i) = 0: enRoared(c139i) = 1: enWakeP(c139i) = 0: enPatrolT(c139i) = Timer + 999
+                    enWindOn(c139i) = 0: enChargeT!(c139i) = 0: enZ(c139i) = 0
+                Next c139i
+                For c139i = 0 To WP_COUNT - 1: wpOwned(c139i) = 0: Next c139i
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c139tp = 0: c139d0! = -1
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c139tp = 0 And Timer - testT0 >= 2 Then
+                    ' pre-teleport check: still searching the OLD point, player far away
+                    c139ok = 0
+                    If Abs(enLx(0) - 12.5) < 0.01 And Abs(enLy(0) - 12.5) < 0.01 Then c139ok = c139ok + 1   ' enLx/enLy NOT live-tracked
+                    c139d0! = Sqr((enX(0) - 12.5) ^ 2 + (enY(0) - 12.5) ^ 2)
+                    If c139d0! > 0.05 Then c139ok = c139ok + 1   ' search movement active (wolf left the exact point)
+                    If c139ok <> 2 Then
+                        stMsg$ = "FAIL 23e-search-redetect pre-teleport ok=" + Str$(c139ok) + "/2 lx=" + LTrim$(Str$(enLx(0))) + " ly=" + LTrim$(Str$(enLy(0))) + " d0=" + LTrim$(Str$(c139d0!))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
+                    px = 12.5: py = 8.5   ' player appears 4 cells from D, LOS open, > 0.8 from any wolf -> sight rules apply, no ANFALL
+                    c139d1! = Sqr((enX(0) - px) ^ 2 + (enY(0) - py) ^ 2)
+                    c139tp = 1: c139t0! = Timer
+                ElseIf c139tp = 1 And Timer - c139t0! >= 1.5 Then
+                    c139ok = 0
+                    If enState(0) >= 1 Then c139ok = c139ok + 1
+                    If Abs(enLx(0) - 12.5) < 0.6 And Abs(enLy(0) - 8.5) < 0.6 Then c139ok = c139ok + 1   ' sight refreshed enLx/enLy to the player
+                    c139pd! = Sqr((enX(0) - px) ^ 2 + (enY(0) - py) ^ 2)
+                    If c139pd! < c139d1! - 0.2 Then c139ok = c139ok + 1   ' chase resumed: distance decreased
+                    dtOverride! = 0
+                    If c139ok = 3 Then
+                        stMsg$ = "PASS 23e-search-redetect (searching wolf kept the old point while the player was far; player at (12.5,8.5) within 6 + LOS -> enLx/enLy refreshed, chase resumed: dist " + LTrim$(Str$(Int(c139d1! * 100) / 100)) + "->" + LTrim$(Str$(Int(c139pd! * 100) / 100)) + ")"
+                        Gosub STLog
+                        testPhase = 140: testT0 = Timer: testFlag = 0
+                    Else
+                        stMsg$ = "FAIL 23e-search-redetect ok=" + Str$(c139ok) + "/3 s0=" + Str$(enState(0)) + " lx=" + LTrim$(Str$(enLx(0))) + " ly=" + LTrim$(Str$(enLy(0))) + " d=" + LTrim$(Str$(c139d1!)) + "->" + LTrim$(Str$(c139pd!))
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
+                End If
+            End If
+        Case 140  ' WOLF-AGGRO-1 23f-convergence-separation: three JAKT wolves converging on the
+                  ' SAME destination cell D=(8.5,8.5) from three sides never stack — the
+                  ' separation pass keeps every sampled pairwise distance above 0.3 and the
+                  ' settled cluster at >= 0.4, all within 2 cells of D, with no packmate damage.
+            If testFlag = 0 Then
+                c140map$ = "/tmp/schleswig_wolf140.map"
+                c140f = FreeFile
+                Open c140map$ For Output As #c140f
+                Print #c140f, String$(16, "#")
+                For c140i = 1 To 13: Print #c140f, "#" + String$(14, ".") + "#": Next c140i
+                Print #c140f, "#" + String$(7, ".") + "S" + String$(6, ".") + "#"   ' S at (8,14)
+                Print #c140f, String$(16, "#")
+                Close #c140f
+                mapFile$ = c140map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c140i = 0 To EN_MAX - 1: enActive(c140i) = 0: Next c140i
+                For c140i = 0 To PR_MAX: prActive(c140i) = 0: Next c140i
+                px = 1.5: py = 14.5: angle = 0: pitch = 0: hp = 100: plIF = 0   ' >= 6.7 from every wolf start (> 6: no sight)
+                aiSeed& = 9006
+                enX(0) = 8.5: enY(0) = 4.5     ' three wolves converging on D=(8.5,8.5) from N/W/E
+                enX(1) = 4.5: enY(1) = 8.5
+                enX(2) = 12.5: enY(2) = 8.5
+                For c140i = 0 To 2
+                    enActive(c140i) = 1: enType(c140i) = ET_WOLF
+                    enHP(c140i) = etHP(ET_WOLF): enDmg(c140i) = etDmg(ET_WOLF): enSpd(c140i) = etSpd!(ET_WOLF)
+                    enState(c140i) = 1: enSeen(c140i) = 0: enFireT(c140i) = Timer + 99: enZigT(c140i) = Timer + 99
+                    enLx(c140i) = 8.5: enLy(c140i) = 8.5: enLastSeen(c140i) = Timer   ' lostT = 0 -> chase D (not search yet)
+                    enCalmT(c140i) = 0: enRoared(c140i) = 1: enWakeP(c140i) = 0: enPatrolT(c140i) = Timer + 999
+                    enWindOn(c140i) = 0: enChargeT!(c140i) = 0: enZ(c140i) = 0
+                    c140hp0(c140i) = enHP(c140i)
+                Next c140i
+                For c140i = 0 To WP_COUNT - 1: wpOwned(c140i) = 0: Next c140i
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                areaProfile = PROFILE_FOREST
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c140samp = 0: c140minPair! = 99: c140maxD! = 0
+                testT0 = Timer: testFlag = 1
+            ElseIf testFlag = 1 Then
+                If c140samp < 20 And Timer - testT0 >= 0.25 * (c140samp + 1) Then
+                    For c140i = 0 To 2
+                        For c140j = c140i + 1 To 2
+                            c140pd! = Sqr((enX(c140i) - enX(c140j)) ^ 2 + (enY(c140i) - enY(c140j)) ^ 2)
+                            If c140pd! < c140minPair! Then c140minPair! = c140pd!
+                        Next c140j
+                        c140pd! = Sqr((enX(c140i) - 8.5) ^ 2 + (enY(c140i) - 8.5) ^ 2)
+                        If c140pd! > c140maxD! Then c140maxD! = c140pd!
+                    Next c140i
+                    c140samp = c140samp + 1
+                End If
+                If Timer - testT0 > 5 Then
+                    c140ok = 0
+                    If c140minPair! > 0.3 Then c140ok = c140ok + 1   ' never stacked at any sample
+                    c140fin = 1
+                    For c140i = 0 To 2
+                        For c140j = c140i + 1 To 2
+                            c140pd! = Sqr((enX(c140i) - enX(c140j)) ^ 2 + (enY(c140i) - enY(c140j)) ^ 2)
+                            If c140pd! < 0.4 Then c140fin = 0
+                        Next c140j
+                        c140pd! = Sqr((enX(c140i) - 8.5) ^ 2 + (enY(c140i) - 8.5) ^ 2)
+                        If c140pd! > 4 Then c140fin = 0   ' all converged near D (search radius 2-3 + slack)
+                        If enHP(c140i) <> c140hp0(c140i) Then c140fin = 0   ' no packmate damage
+                    Next c140i
+                    If c140fin = 1 Then c140ok = c140ok + 1
+                    If hp = 100 Then c140ok = c140ok + 1   ' player untouched
+                    dtOverride! = 0
+                    If c140ok = 3 Then
+                        stMsg$ = "PASS 23f-convergence-separation (3 wolves converging on D=(8.5,8.5): min pairwise " + LTrim$(Str$(Int(c140minPair! * 100) / 100)) + " over 20 samples, settled cluster >= 0.4 within 4 cells of D, no packmate damage)"
+                        Gosub STLog
+                        Gosub STRestore
+                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 140 -> fas12
+                    Else
+                        stMsg$ = "FAIL 23f-convergence-separation ok=" + Str$(c140ok) + "/3 minPair=" + LTrim$(Str$(c140minPair!)) + " fin=" + Str$(c140fin) + " maxD=" + LTrim$(Str$(c140maxD!)) + " hp=" + Str$(hp)
+                        Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    End If
                 End If
             End If
     End Select

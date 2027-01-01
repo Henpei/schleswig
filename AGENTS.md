@@ -4,27 +4,49 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: NORMAL-PLAY-1 (card docs/cards/NORMAL-PLAY-1.md), parent 8f018c0 =
-EYE-SIZE-2 (committed). BOTH EYE-SIZE-2 OPEN BUGS FIXED AND VERIFIED in normal
-play (real XTest input on private X11 via the runner): (1) "Illegal function
-call" at normal game start — PhysKeyDown% took a 16-bit c% parameter and the
-sprint checks pass Shift codes 100304/100303, which truncate negative and make
-_KeyDown raise the error on the first playing frame (automated modes exit before
-the read, so no selftest caught it; since 1a5d7d8). Fix: parameter c% → c& (LONG).
-Both Shift keys now sprint in real play (verified: dot moves 2 cells vs 1 walking,
-STA drains to 79 and regens). (2) Enemy/corpse bodies invisible in normal play —
-the four sprite blits hard-coded buf& as _PutImage destination while directRender
-(since 65f6cd3) draws the world to display& and skips the buf& copy; only
-Line-drawn eyes stayed visible. Fix: per-frame worldDest& (display& on the direct
-path, buf& otherwise) now targets the four blits, and BuildShadedSprite restores
-_Dest worldDest& instead of buf&. Verified A/B on the same scenario (parent:
-floating eyes; fixed: full body) and in the real campaign (full wolf body + red
-aggro eyes, "ENEMY DOWN" kill, corpse + blood pool on the floor). Gate: build
-exit 0, validator OK 27 maps, selftest filter 26,27,99,105 = 17 PASS/0 FAIL
-(eye contract intact: 15g two dots side 10, 16e 98 px two dots side 7), phase 133
-PASS (dumps unchanged in content — selftest buf& path untouched). strBuild$ =
-"8f018c0". Evidence dumps docs/dumps/NORMAL-PLAY-1_*.png. Full-gate debt, known-red
-15e@97/8g@52/15h and final visual approval remain with the captain. Previous passes:
+Working on: WOLF-AGGRO-1 (card docs/cards/WOLF-AGGRO-1.md), parent 690ab47 =
+NORMAL-PLAY-1 (committed). WOLF-AGGRO-1 COMPLETE (this pass): (1) wolf
+yip/scream alert radius etRoarR!(ET_WOLF) 8 -> exactly 10 cells (other species
+unchanged); (2) a LETHAL crossbow bolt hit (hitSilent=1) on a wolf now makes the
+victim emit its existing death/aggro scream (EnemyRoar) BEFORE deactivation in
+EnemyTakeHit — gated to silent-bolt hits on ET_WOLF only, so every other kill
+path is unchanged and the enRoared latch prevents double screams; the projectile
+itself stays silent (wpSoundR!(WP_CROSSBOW)=0); all 10 direct probe
+EnemyTakeHit call sites now set hitSilent=0 explicitly (stale-global hazard);
+(3) post-aggro wolf SEARCH: a wolf that arrived at its last-known point
+(lostT>2 s, within 0.6 cells) skips the arrival pull (new wolfSearch guard in
+Case 1) so the existing prowl (re-target every ~1.5 s, radius 2-3 cells, half
+speed) runs ALONE instead of being overpowered by the full-speed pull — Danes
+and other species keep the exact old order; sight re-acquisition (pass 1,
+edist<6) ends the search automatically; (4) pack SEPARATION: a post-pass-2
+relaxation pass (2 iterations, wolf pairs only) pushes overlapping wolves
+(<0.5 cells) symmetrically apart to 0.5 cells, per-axis OpenCell-clamped;
+wolves never damage packmates (melee targets only the player via edist).
+Probe 101 fixture repositioned for radius 10 (observers perpendicular to the
+player-spotter axis so patrol drift cannot cause sight-wake); probe 107
+rewritten honestly (0.3.0-d silence ruling refined: projectile + non-lethal
+hits stay silent, the lethal hit screams once and wakes the pack). New selftest
+phases 135-140 (23a-23f) chained 132 -> 135 -> ... -> 140 -> STRestore -> 12:
+23a lethal-bolt scream (9-cell observer woken hunting the scream origin,
+11-cell calm), 23b non-lethal bolt silent + musket yip preserved, 23c
+blunderbuss kill no double scream, 23d post-aggro search (3 wolves move
+2.7/2.1/1.7 cells over 6 s, min pairwise 0.49), 23e search re-detection
+(dist 4.43->2.7 chase resumed), 23f convergence separation (min pairwise 0.49).
+GATE: build exit 0 (TWO builds — deviation documented in the card: build 2 was
+a probe-fixture-only correction after build 1 proved all game code green;
+binary MD5 6603e90931d0bf94153e176b9528634c, strBuild$="690ab47"), validator
+OK 27 maps, targeted filter 26,27,99,101,105,107,135-140 = ALL PASS (27 needs
+neighbor 26 filtered in — documented prZ scan-window dependency), full
+selftest once = 275 PASS then known-red 15e@97 FAIL byte-identical to baseline
+(ceil=0xFF17120E; 8g@52 passed this run; phases 98+ not reached, same as
+baseline), all five replay suites OK (sequential, save-free, through the
+runner). Real normal-campaign captures on the new build
+(docs/dumps/WOLF-AGGRO-1_*.png): wolf body + red aggro eyes + crossbow HUD in
+real play; the real-play crossbow kill / victim-scream pack alert could not be
+driven blind within bounded effort (roaming wolves) — marked MANUAL/PENDING
+for the captain; deterministic proof is probes 135/107. schleswig.sav and all
+protected files byte-identical. Full-gate debt (phases 98+ in one ordered run),
+known-red 15e@97/15h and final visual/feel approval remain with the captain.
 EYE-SIZE-2 (8f018c0, card docs/cards/EYE-SIZE-2.md); TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
 parent 262886a = TEST-ISOLATION-1-CORRECT-1 (committed). CORRECT-2 COMPLETE (this
 pass): (A) the Wayland bypass is REMOVED — the CORRECT-1 opt-in flag
@@ -1341,3 +1363,40 @@ the mouse works before the first pointer lock. F9 does nothing while playing: pa
   the carved title letters (ttlG$). Selftest 132 (21a-dev-menu, 21b-dev-loadout) drives it
   with real keys, logs the loadout of all levels and writes docs/dumps/dev-menu_register.bmp
   and DEV-MENU-LOADOUT_jumps.bmp. It is the end of the phase chain.
+
+## SCHLESWIG WOLF-AGGRO-1 — victim screams, post-aggro search, pack separation (pass on top of 690ab47)
+- Wolf alert radius: etRoarR!(ET_WOLF) = 10 cells (was 8; bear stays 10, Danes 6).
+- Victim death-scream: in EnemyTakeHit's LETHAL branch, BEFORE AddCorpse/enActive=0,
+  `If hitSilent = 1 And enType(hitE) = ET_WOLF Then roarE = hitE: Gosub EnemyRoar`.
+  Only silent-bolt (crossbow) lethal hits on wolves scream; every other kill path is
+  unchanged; the enRoared latch prevents a second scream after an earlier yip; the
+  projectile stays silent (wpSoundR!(WP_CROSSBOW)=0, fire block only calls SoundWake
+  when wpSoundR!>0). SoundWake wakes only CALM (enState=0) enemies within the radius,
+  forest animals after the 0.3-0.5 s seeded delay, hunting the SCREAM ORIGIN.
+- Direct probe EnemyTakeHit call sites set hitSilent=0 explicitly (10 sites) — hitSilent
+  is a shared global and stale values would otherwise trigger screams in fixtures.
+- Post-aggro search (Case 1, inside `If bearGo = 0`): new wolfSearch flag — an ET_WOLF
+  with lostT = Timer - enLastSeen > 2 s AND within 0.6 cells of its enLx/enLy skips the
+  whole arrival-pull movement block (`If wolfSearch = 0 Then ... End If`), so the existing
+  prowl (enCalmT re-target every ~1.5 s, seeded AiRnd#, radius 2-3 cells around
+  enLx/enLy, OpenCell-clamped, move at enSpd*dt*0.5) runs ALONE. Previously both ran in
+  the same frame and the full-speed pull back to enLx/enLy overpowered the half-speed
+  prowl = frozen wolf at the destination. Other species keep the exact old order. Pass 1
+  sight (losOK And edist<6) refreshes enLastSeen/enLx/enLy -> lostT<=2 -> chase resumes.
+- Pack separation: after the pass-2 enemy loop, before UpdateProjectiles, two relaxation
+  iterations over active ET_WOLF pairs (j>i); pairs closer than 0.5 cells are pushed
+  symmetrically apart toward exactly 0.5 cells along their axis (exact stack -> +x),
+  per-axis OpenCell-clamped with the same 0.2 margin as movement. Melee only ever
+  damages the player (edist), so wolves never hurt packmates.
+- Selftest: probe 101 (16a-pack-yip) fixture repositioned for radius 10 — observers sit
+  perpendicular to the player-spotter axis (patrol drift 0.2 cells/s must never bring
+  them within the 6-cell sight range); probe 107 (17a) rewritten for the refined silence
+  ruling (projectile + non-lethal hits silent; lethal hit = exactly one scream, pack
+  woken hunting the scream origin; enLx/enLy tolerance 0.35 absorbs pre-impact patrol
+  drift). New phases 135-140 (23a-23f) chained 132 -> 135 -> 136 -> 137 -> 138 -> 139 ->
+  140 -> STRestore -> 12 (fas12); filter example: `--phases 135,136,137,138,139,140,170`.
+  Phase 27 (6f-c ball scan) depends on neighbor 26 leaving prZ(0)=0.5 — filter 26 in.
+- Chosen values (captain retains feel approval): search re-target interval ~1.5 s,
+  search radius 2-3 cells, search speed enSpd x 0.5, separation radius 0.5 cells,
+  arrival threshold 0.6 cells, lostT threshold 2 s (all pre-existing prowl constants
+  reused; only the pull-skip and the separation pass are new).
