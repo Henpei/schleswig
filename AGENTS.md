@@ -4,20 +4,28 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: WOLF-AGGRO-1-CORRECT-1 (card docs/cards/WOLF-AGGRO-1-CORRECT-1.md),
-parent 077c568 = WOLF-AGGRO-1 (committed). CORRECT-1 (this pass, documentation/
-evidence correction only, no build no execution): commit 077c568 diff audited (no
-out-of-scope gameplay changes; finding F1: probe 107 expectations re-pinned per
-the ordered target 2, flagged for captain confirmation); two-build deviation
-restated (card allowed one build, two used -> the pass is RED against its gate
-contract, not an approved baseline for the next feature pass); final binary MD5
-6603e90931d0bf94153e176b9528634c confirmed read-only; replay suites each executed
-ONCE (ammo "OK x2" = RUNS=2 internal deterministic runs, and the ammo run is NOT
-accepted as authorized evidence under the standing ammo hold); phase 170 identified
-as the documented filter sentinel (no Case 170, asserts nothing); statuses preserved
-(15e@97 known-red stop, full-gate debt open, real-play kill/scream MANUAL/PENDING);
-manual captain test steps written in the CORRECT-1 card section 8. WOLF-AGGRO-1
-mechanics summary below is unchanged history.
+Working on: WALK-1 (card docs/cards/WALK-1.md) - STOPPED BEFORE BUILDING at the
+static audit: the card's three constraints are mutually unsatisfiable. Verified
+source values: walk = moveStep 0.0156 * speed (dt*60) = 0.936 cells/s (strafe 0.6x
+= 0.5616 cells/s); sprint = walk * stamSprintMult! 1.5 = 1.404 cells/s absolute
+(spdMul multiplies the SAME moveStep*speed product in every movement block,
+lines 2116-2135); stamina 100 max / 20 per s drain / 12 per s regen after a 1 s
+post-empty pause. The card requires walk_new in [1.5, 2.0] x 0.936 = [1.404, 1.872]
+cells/s AND sprint absolute preserved at 1.404 AND sprint strictly faster than
+walk_new -> walk_new < 1.404, contradicting walk_new >= 1.404 (at exactly 1.5x they
+are equal, not faster). The conflict is scale-invariant (sprint/walk = 1.5
+structurally), so no runtime measurement can change it; satisfying all three would
+require decoupling sprint from the walk base = a movement redesign the card forbids.
+Per the card's explicit escape clause the pass stopped before building: NO code
+changes, NO build, NO game execution; strBuild$ left at "690ab47" (no
+implementation). Runtime baseline NOT MEASURED (structural proof makes it
+decision-irrelevant); existing binary MD5 6603e90931d0bf94153e176b9528634c
+provenance matches the expected pre-WALK source. Captain decision needed: lower the
+allowed walk range below 1.5x, or allow raising the sprint absolute speed, or
+decouple the sprint multiplier (new card + broader gate). WOLF-AGGRO-1 remains RED
+against its gate contract and NOT an approved baseline; its real-play scream/search
+acceptance stays MANUAL/PENDING; full-gate debt open; 15e@97 known-red; ammo hold
+active; Wayland disabled. History below is unchanged.
 NORMAL-PLAY-1 (committed). WOLF-AGGRO-1 COMPLETE (this pass): (1) wolf
 yip/scream alert radius etRoarR!(ET_WOLF) 8 -> exactly 10 cells (other species
 unchanged); (2) a LETHAL crossbow bolt hit (hitSilent=1) on a wolf now makes the
