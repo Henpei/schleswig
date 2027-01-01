@@ -4,7 +4,15 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
+Working on: EYE-SIZE-2 (card docs/cards/EYE-SIZE-2.md), parent 7897973 =
+TEST-ISOLATION-1-CORRECT-2. Creature/forest eye dots scale with the sprite
+(EnemyEyePx%), calm eyes get a dim iris. MICRO gate only; visual approval is the
+captain's. TWO OPEN BUGS found there, not fixed: (1) outside the selftest the enemy and
+corpse sprites are blitted to buf& while directRender draws to display&, so in
+normal play only the eye dots show (since 65f6cd3); (2) a normal game start stops at
+"Illegal function call" in PhysKeyDown% (since 1a5d7d8; c% is 16-bit, the Shift codes
+100304/100303 overflow). The selftest and replay cannot catch (2), the selftest not (1).
+Previous pass: TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
 parent 262886a = TEST-ISOLATION-1-CORRECT-1 (committed). CORRECT-2 COMPLETE (this
 pass): (A) the Wayland bypass is REMOVED — the CORRECT-1 opt-in flag
 (--allow-wayland-unverified) and the entire kwin_wayland implementation were
@@ -1290,6 +1298,12 @@ the aggro-driven color. Affects every enemy on a FOREST-profile map and every
 type >= ET_WOLF on any profile. Selftest pins updated: phase 27 (6f-b) sweeps
 creature types AGGRO (red expected for all types, one color source for all),
 phase 99 + 105 fixtures run their forest enemy AGGRO and count spEyeAlertRed&.
+EYE-SIZE-2: the dots are squares centered on the registered positions, sized by
+EnemyEyePx%(type, sprite height px, state): aggro 3 sprite texels (min 3 px), calm 2
+texels (min 2 px, iris spEyeCalm& + pupil EnemyEyeColor&), capped at 70% of the eye
+spacing. The Danes outside the forest keep their EnemyEyeRect strips. Probes 27, 99 and
+105 count the exact squares. Phase 133 (22a-eye-size, only with `--phases 133,170`, not
+in the full chain) writes the contact sheets docs/dumps/EYE-SIZE-2_*.bmp.
 
 ## DEV MENU (pass on top of ac25b3e)
 F9 in the start menu or in pause opens state "devmenu" (DevMenuOpen / DevMenuFrame): all

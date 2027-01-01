@@ -128,7 +128,7 @@ DIM c23f$, c23ln$, c23ch$, c23msg$, c23txt$, c23a, c23b, c23c, c23d, c23m, c23mx
 DIM c24key$, c24map$, c24i, c24j, c24t, c24m, c24ok, c24f, c24wx, c24wy, c24bad, c24x, c24y, dfx, dfy, dfx2, dfy2   ' Fas 24 (6B char-pairs + menu-blink) selftest vars
 DIM c25lvl, c25j, c25k, c25t, c25ok, c25bad, c25n, c25f, c25m, c25jw, c25nd, c25c$, c25hud$, c25alive, c25bi, c25bd, c25d, c25what, c25door, c25dx, c25dy, c25cx, c25cy, c25best, c25bnx, c25bny, c25nx2, c25ny2, c25y, c25kills0, c25assist, c25bot, c25hash&, c25doorX, c25doorY, c25gx, c25gy, c25msave, c25sh0, c25canFire, c25enF(5), c25enO(5), c25enU(5), c25enK(5), c25enG(5), c25wpExp(5), c25keyExp(5), c25doorN(5), c25go, c25i, c25x, c25north, c25north2, c25keyOK, c25seg, c25sum, c25ln$, c25f$, c25h&   ' Fas 25 (6C äkta kampanjbanor + 6D 6d-e/6d-f) selftest vars
 DIM c26key$, c26map$, c26i, c26j, c26k, c26t, c26ok, c26bad, c26f$, c26ln$, c26h&, c26txt$, c26x, c26y, c26c&, c26zone, c26found, c26ehF!, c26ehG!, c26ewF!, c26ewG!, c26px0, c26distW!, c26distS!, c26hp0, c26pr0, c26ang, c26f0, c26f1, c26p0, c26p1, c26blue, c26red, c26d, c26rockOK, c26redOK, c26goldOK, c26featherOK, c26spdMax!, c26lockSawBad, c26unlockSt, c26walkSprint, c26lockT, c26coat&, c26dbgZ$, c26dbgC$   ' Fas 26 (6E) selftest vars
-DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27mid, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27want   ' Fas 27 (6F-LITE) selftest vars (+0.3.0-e.1 c27mid)
+DIM c27arm, c27pass, c27done, c27i, c27j, c27t, c27ok, c27bad, c27n, c27x, c27y, c27c&, c27bx, c27by, c27type, c27ex0, c27ex1, c27ey0, c27ey1, c27eyeN, c27eyeBad, c27eyeL, c27eyeR, c27eyeType, c27ballN, c27ballW, c27coreN, c27oldW, c27scX0, c27scX1, c27faceX0, c27faceX1, c27zoneY0, c27zoneY1, c27mid, c27eco&, c27bdist!, c27eh!, c27ew!, c27base!, c27s0&, c27s1&, c27s2&, c27s3&, c27s4&, c27s5&, c27s6&, c27s7&, c27good, c27fx, c27fy, c27fc&, c27fb&, c27op, c27ox, c27oy, c27tx, c27ty, c27eyeW, c27want   ' Fas 27 (6F-LITE) selftest vars (+0.3.0-e.1 c27mid)
 DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, c28moved!, c28mvF, c28mvB, c28mvL, c28mvR, c28dx!, c28dy!, c28fwd!, c28j, c28t   ' Fas 28 (6F-FULL 6f-d) input-pipeline selftest vars
 DIM c28msg$   ' 6f-d: per-tangent diagnostiksträng
 DIM c29i, c29j, c29ok, c29pr0, c29hp0, c29t, c29dz!, c29h!, c29spd!   ' Fas 29 (6F-FULL 6f-e) pitch-aim selftest vars — c29spd!: 0.2.0-c.8 fixture ball-speed save/restore
@@ -182,7 +182,7 @@ DIM c95run, c95ok, c95hA&, c95hB&, c95l, c95t!   ' 0.3.0-b phase 95 frozen-dt fl
 DIM c96ok, c96min!, c96x, c96y, c96black, c96scan, c96at!, c96eff!, c96c&, c96dbg$   ' 0.3.0-b phase 96 no-true-black probe vars
 DIM c97ok, c97run, c97h&, c97h0&, c97h0b&, c97h1&, c97c&, c97x, c97y, c97at!, c97done, c97warm, c97cold, c97ceil&, c97c3&   ' 0.3.0-b phase 97 render-hash/pixel probe vars
 DIM c98ok   ' 0.3.0-b.1 phase 98 default-profile probe var
-DIM c99ok, c99i, c99scan, c99rset, c99eyes, c99x, c99y, c99zx, c99zy, c99at!, c99c&, c99rx0, c99rx1, c99ry0, c99ry1, c99l1!, c99lumLit!, c99lumDark!, c99px, c99py, c99p&, c99img&   ' 0.3.0-b.1 phase 99 FOREST sprite-shade probe vars
+DIM c99eyeW, c105eyeW, c99ok, c99i, c99scan, c99rset, c99eyes, c99x, c99y, c99zx, c99zy, c99at!, c99c&, c99rx0, c99rx1, c99ry0, c99ry1, c99l1!, c99lumLit!, c99lumDark!, c99px, c99py, c99p&, c99img&   ' 0.3.0-b.1 phase 99 FOREST sprite-shade probe vars
 DIM c100ok, c100done, c100at!, c100h&, c100bh&, c100rh&, c100c&, c100x, c100y, c100img&, c100ref&   ' 0.3.0-b.1 phase 100 frame-hash probe vars
 DIM c101ok, c101i, c101j, c101wolf, c101out, c101t0!, c101armed, c101moved!, c101firstMove!, c101seen&, c102ok, c102moved!, c102firstMove!, c102at!, c102scan, c102x0!, c102y0!   ' 0.3.0-c phases 101/102 pack-yip + bear-windup probe vars
 DIM c103ok, c103shots, c103shots0, c103t0!, c103wind, c103firstShot!, c104ok, c104n, c104i, c104scan, c104at!, c104t60!, c104dark!, c104lit!, c104shx, c104shy, c104px, c104py, c104frame, c104c&, c104x, c104y, c104rx0, c104rx1, c104ry0, c104ry1, c104rset, c104eyes, c104lumLit!, c104lumDark!, c104p&, c104img&, c104bkt, c105ok, c105eyes, c105scan, c105at!, c105rset, c105rx0, c105rx1, c105ry0, c105ry1, c105c&, c105x, c105y, c106ok, c106w, c106r, c106p   ' 0.3.0-c phases 103-106 probe vars
@@ -200,6 +200,7 @@ DIM mpFile$(26), mpName$(26), mpAct(26), mpRost$(26), mpPath(26), mpLad(26), mpS
 DIM mpS(26, 63, 63) As _Byte, mpD(63, 63), mpD2(63, 63), mpQX(4200), mpQY(4200), mpQh, mpQt, mpLim, mpShut, mpDone(63, 63) As _Byte, mpLine(63, 63) As _Byte
 DIM mpi, mpj, mpx, mpy, mpx2, mpy2, mpk, mpn, mpc$, mpc2$, mpBad$, mpEn$, mpWl$, mpRun, mpBest, mpHit, mpT1, mpT2, mpOpen, mpDn, mpHash&, mpCx, mpCy, mpBx, mpBy, mpBd
 DIM scName$(20), scLvl(20), scMode(20), scEt(20), scN, scK, scAt!, scHook, scDone, scB!, scS!, scX, scY, scDir, scDX, scDY, scL, scBX, scBY, scBDir, scImg&, scSrc&, scW, scH
+DIM c133st, c133d, c133hook, c133red, c133iris, c133c&, c133img&, c133eh!, c133w, c133p, c133bad$   ' EYE-SIZE-2 phase 133 evidence vars
 DIM lpA&, lpB&, lpC&, lpD&, lpE&, lpHook, lpN, lpX1, lpY1, lpX2, lpY2, lpH1&, lpH2&, lpH3&, lpR!, lpF!, lpOK, lpM
 DIM c119i, c119j, c119x, c119y, c119ok, c119bad, c119n, c119f, c119c$, c119d, c119min!, c119frac!, c119quad, c119qN, c119open5, c119solid, c119eff!, c119edge, c119cols, c119snout, c119ear, c119earC, c119tail, c119legs, c119runs, c119fr, c119img&, c119p&, c119bodyL, c119sh, c119legF!, c119snF!, c119c1&, c119c2&, c119c3&, c119at!, c119at2!, c119scan, c119rset, c119dump, c119pass2, c119rx0, c119rx1, c119ry0, c119ry1, c119black, c119minL, c119l, c119e0, c119e1, c119k0, c119k1, c119wy, c119wx, c119hit, c119q, c119y1   ' 0.3.0-e.1 phases 119-125 (keyless/density/spread/crossbow/light/wolf/moonlight) vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
@@ -368,7 +369,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "262886a"   ' TEST-ISOLATION-1-CORRECT-2: wayland bypass removed, runner identity hardened to per-run content-validated token; parent 262886a = TEST-ISOLATION-1-CORRECT-1
+Const strBuild$ = "7897973"   ' EYE-SIZE-2: eye dots scale with the sprite, calm eyes get a dim iris; parent 7897973 = TEST-ISOLATION-1-CORRECT-2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -666,7 +667,8 @@ DIM c27opaque%(ET_COUNT - 1, ESW - 1, ESH - 1)   ' 6F 6f-a/6f-b: sprite-buffer o
 DIM SHARED spUniformBlue&, spUniformDeep&, spOfficerBlue&, spGeneralRed&, spHatBlack&, spHatBrim&
 DIM SHARED spFootHat&, spMuskHat&, spCaptainBlue&   ' 0.2.0-e JOB 2: per-type uniform split (0.2.0-e.3: O/G hats are black again, K hat retinted blue — no extra hat vars)
 DIM SHARED spCrossWhite&, spGoldYellow&, spFaceSkin&, spBootBlack&, spMusketBrown&, spFeatherWhite&
-DIM SHARED spEyeDark&, spEyeAlertRed&
+DIM SHARED spEyeDark&, spEyeAlertRed&, spEyeCalm&
+DIM eP0, ePu, eCol&   ' EYE-SIZE-2 eye dot draw vars
 DIM SHARED enBallGlow&, enBallCore&   ' 6F FIX C: enemy ball colors (player ball stays plain white)
 DIM SHARED spWolfFur&, spWolfDark&, spWolfBelly&, spBearHide&, spBearDark&, spPatrolCoat&, spPatrolHat&, spBlood&   ' 0.3.0-c forest palette (+0.3.0-e.1 spWolfBelly) — MUST be DIM SHARED: DrawEnemySprite is a SUB and reads them (undimmed vars read as local 0 = transparent inside SUBs)
 ' 6E FIX C: z-order-probe (ritordning per frame) + 6E FIX B: senast renderade sprite-storlek (selftest-prober)
@@ -3457,6 +3459,7 @@ Do
         End If
     Next zi
 
+    If selftest And testPhase = 133 And testFlag = 2 Then enState(0) = c133st   ' EYE-SIZE-2 evidence: hold the calm/aggro state against the detection
     ' ======== UNIFIED BILLBOARD DRAW: far->near, per-column clip vs sprDist (walls) ========
     ' A nearer sprite is drawn AFTER the farther one and overwrites it only with
     ' its own pixels (_PutImage keeps transparent margins; Line draws only the
@@ -3642,8 +3645,9 @@ Do
                     If sbW!(sbk) > 14 Then
                         If areaProfile = PROFILE_FOREST Or et2 >= ET_WOLF Then
                             ' creature eyes: unshaded dots drawn AFTER the shaded blit so they pop in the
-                            ' dark. Positions and count per type (EnemyEyeDots/EnemyEyeBand); 1px in the
-                            ' forest, the act 2-7 creatures grow to 2-3px up close. Blind types have none.
+                            ' dark. Positions and count per type (EnemyEyeDots/EnemyEyeBand). Blind types have none.
+                            ' EYE-SIZE-2: a square centered on the registered dot, sized by EnemyEyePx%. Aggro =
+                            ' solid red; calm = a smaller dim iris (spEyeCalm&) with the dark pupil in the middle.
                             ' COLOR is aggro-driven like the Danes (CREATURE AGGRO EYES pass): calm =
                             ' spEyeDark&, JAKT/ANFALL = spEyeAlertRed& via EnemyEyeColor&(enState(i)).
                             ' (Was the fixed per-type etEyeC& since 0.4.0 — restored on the captain's card.)
@@ -3651,10 +3655,17 @@ Do
                                 eBx = etEyeX(et2, eSide): eBy = etEyeY(et2, eSide)
                                 eEx = drx0 + Int((eBx + 0.5) * (drx1 - drx0 + 1) / etBW(et2))
                                 eEy = dry0 + Int((eBy + 0.5) * (dry1 - dry0 + 1) / etBH(et2))
-                                eSz = 0: If et2 > ET_PATROL Then eSz = Int(sbH!(sbk) / etBH(et2) / 2): If eSz > 2 Then eSz = 2
-                                For eyDx = eEx To eEx + eSz
+                                eSz = EnemyEyePx%(et2, sbH!(sbk), enState(i))
+                                eEx = eEx - eSz \ 2: eEy = eEy - eSz \ 2
+                                eCol& = EnemyEyeColor&(enState(i)): ePu = 0
+                                If enState(i) < 1 Then eCol& = spEyeCalm&: ePu = eSz \ 3
+                                eP0 = (eSz - ePu) \ 2
+                                For eyDx = eEx To eEx + eSz - 1
                                     If eyDx >= 0 And eyDx <= RW - 1 Then
-                                        If drd! < sprDist(eyDx) Then Line (eyDx, eEy)-(eyDx, eEy + eSz), EnemyEyeColor&(enState(i))
+                                        If drd! < sprDist(eyDx) Then
+                                            Line (eyDx, eEy)-(eyDx, eEy + eSz - 1), eCol&
+                                            If eyDx >= eEx + eP0 And eyDx < eEx + eP0 + ePu Then Line (eyDx, eEy + eP0)-(eyDx, eEy + eP0 + ePu - 1), EnemyEyeColor&(enState(i))
+                                        End If
                                     End If
                                 Next eyDx
                             Next eSide
@@ -3917,6 +3928,22 @@ Do
         Next c99y
         _Source display&
         _SaveImage "docs/dumps/0.3.0-b1_forest_sprites.bmp", buf&   ' captain's eye test (FOREST profile, default.map, enemy at the fire pool)
+    End If
+    ' EYE-SIZE-2 evidence hook (phase 133): count the eye pixels in the sprite rect, then copy the view
+    ' center 1:1 into the contact sheet. Runs before the viewmodel, HUD and crosshair are drawn.
+    If selftest And testPhase = 133 And testFlag = 2 And c133hook = 1 And simT! >= scAt! And visN = 1 Then
+        c133hook = 2: c133red = 0: c133iris = 0
+        _Source buf&
+        For scY = Int(visEY0(0)) To Int(visEY1(0))
+            For scX = Int(visEX0(0)) To Int(visEX1(0))
+                c133c& = Point(scX, scY)   ' assign first
+                If c133c& = spEyeAlertRed& Then c133red = c133red + 1
+                If c133c& = spEyeCalm& Then c133iris = c133iris + 1
+            Next scX
+        Next scY
+        _Source display&
+        c133eh! = visEH(0)
+        _PutImage (c133d * 480, c133st * 380)-(c133d * 480 + 479, c133st * 380 + 379), buf&, c133img&, (RW \ 2 - 240, RH \ 2 - 170)-(RW \ 2 + 239, RH \ 2 + 209)
     End If
     ' 0.3.0-c probe 105 hook: count exact eye-dot pixels in the last drawn FOREST enemy rect (wolf)
     If selftest And testPhase = 105 And c105scan = 0 And c105rset = 1 And simT! >= c105at! Then
@@ -4716,6 +4743,7 @@ InitEnemyPalette:
     spFeatherWhite& = _RGB32(240, 240, 240)
     spEyeDark& = _RGB32(20, 20, 30)
     spEyeAlertRed& = _RGB32(255, 60, 60)
+    spEyeCalm& = _RGB32(170, 164, 140)   ' EYE-SIZE-2: dim bone iris around the dark pupil of a calm eye dot
     ' 6F FIX C: enemy ball = hot orange glow + white-hot core + dark rim (the rim is
     ' the shared 1px outline below); player ball stays plain white -> distinct color
     enBallGlow& = _RGB32(255, 110, 0)
@@ -4739,6 +4767,23 @@ Function EnemyEyeColor& (st%)
     Else
         EnemyEyeColor& = spEyeDark&
     End If
+End Function
+
+' EnemyEyePx% (EYE-SIZE-2): side in screen px of one creature/forest eye dot for a sprite of type t%
+' drawn h! px high. Aggro = 3 sprite texels (at least 3 px), calm = 2 texels (at least 2 px); two eyes
+' never take more than 70% of their spacing, so they stay two separate eyes at any distance.
+Function EnemyEyePx% (t%, h!, st%)
+    tx! = h! / etBH(t%)
+    If st% >= 1 Then
+        s% = Int(tx! * 3 + 0.5): If s% < 3 Then s% = 3
+    Else
+        s% = Int(tx! * 2 + 0.5): If s% < 2 Then s% = 2
+    End If
+    If etEyeN(t%) = 2 Then
+        c% = Int(Abs(etEyeX(t%, 1) - etEyeX(t%, 0)) * tx! * 0.7): If c% < 2 Then c% = 2
+        If s% > c% Then s% = c%
+    End If
+    EnemyEyePx% = s%
 End Function
 
 ' EnemyEyeRect (6F FIX B): maps a rectangle given in SPRITE-BUFFER coords
@@ -4769,7 +4814,7 @@ End Sub
 ' eye-mapping probe family (re-pointed to the new wolf buffer geometry, not deleted).
 Sub EnemyEyeBand (t%, by0, by1, bx0, bx1)
     If t% = ET_WOLF Or t% = ET_BEAR Or t% > ET_PATROL Then
-        ' 4 px around the registered eye dots (blit scaling and the 2-3px close-range dots)
+        ' 4 px around the registered eye dots (blit scaling and the 3-texel aggro dots of EYE-SIZE-2)
         by0 = etEyeY(t%, 0) - 4: by1 = etEyeY(t%, 0) + 6
         bx0 = etEyeX(t%, 0) - 4: bx1 = etEyeX(t%, 0) + 4
         If etEyeN(t%) = 2 Then bx1 = etEyeX(t%, 1) + 4
@@ -14991,8 +15036,9 @@ SelftestDrive:
                 ElseIf c27i = 1 And c27done = 1 And Timer - c27t >= 0.15 Then
                     If c27want < ET_WOLF Then
                         If c27eyeType = c27want And c27eyeN >= 4 And c27eyeBad = 0 And c27eyeL = 1 And c27eyeR = 1 Then c27ok = c27ok + 1
-                    Else   ' creatures: exactly the registered dots (0 = blind, 1 = side profile, 2 = both), all inside the band
-                        If c27eyeType = c27want And c27eyeN >= etEyeN(c27want) And c27eyeBad = 0 And (etEyeN(c27want) > 0 Or c27eyeN = 0) Then
+                    Else   ' creatures: exactly the registered dots (0 = blind, 1 = side profile, 2 = both) at the EYE-SIZE-2 size, all inside the band
+                        c27eyeW = EnemyEyePx%(c27want, RH / 6 * 0.9 * etScale!(c27want), 1)   ' EYE-SIZE-2: every dot is a full c27eyeW x c27eyeW square
+                        If c27eyeType = c27want And c27eyeN = etEyeN(c27want) * c27eyeW * c27eyeW And c27eyeW >= 3 And c27eyeBad = 0 Then
                             If etEyeN(c27want) < 2 Or (c27eyeL = 1 And c27eyeR = 1) Then c27ok = c27ok + 1 Else c27why$ = c27why$ + Str$(c27want)
                         Else
                             c27why$ = c27why$ + Str$(c27want) + ":" + LTrim$(Str$(c27eyeN)) + "/" + LTrim$(Str$(c27eyeBad))
@@ -15013,7 +15059,7 @@ SelftestDrive:
                     End If
                 ElseIf c27i = 2 Then
                     If c27ok = ET_COUNT + 1 Then   ' every type on patrol + 1 ALERT pass
-                        stMsg$ = "PASS 6f-b-eyes-in-band (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: every registered eye found (the crawler is blind), every eye pixel maps back into the per-type eye band of the sprite buffer (ZONE B face for the Danes, the registered eye dots for the creatures — EnemyEyeBand), 0 outside — shared EnemyEyeRect placement)"
+                        stMsg$ = "PASS 6f-b-eyes-in-band (all " + Str$(ET_COUNT) + " types incl G 1.4x + ALERT red: every registered eye found (the crawler is blind), every eye pixel maps back into the per-type eye band of the sprite buffer (ZONE B face for the Danes, the registered eye dots for the creatures — EnemyEyeBand), 0 outside — shared EnemyEyeRect placement; EYE-SIZE-2: every aggro creature dot is a full EnemyEyePx% square, 3+ px at 6 cells)"
                         Gosub STLog
                         testFlag = 3: testT0 = Timer: c27i = 0
                     Else
@@ -20227,10 +20273,10 @@ SelftestDrive:
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
-        Case 99   ' 0.3.0-b.1 FOREST sprite shading + 1px eyes on default.map ('p' fire pool at (10,10)):
+        Case 99   ' 0.3.0-b.1 FOREST sprite shading + eye dots on default.map ('p' fire pool at (10,10)):
                   ' enemy at the fire cell gets the max shade bucket; a bucket-0 (unlit) shaded cache
                   ' is clearly darker than the lit cache at the same source pixel; the rendered enemy
-                  ' rect contains EXACTLY 2 eye-dot pixels (1px each, no halo ring).
+                  ' rect contains EXACTLY 2 square eye dots of 3 sprite texels (EYE-SIZE-2), no halo ring.
             If testFlag = 0 Then
                 dtOverride! = 1 / 60
                 simT! = 0
@@ -20287,14 +20333,15 @@ SelftestDrive:
                 _Source display&
                 _Dest buf&
                 If c99lumLit! > 0 And c99lumDark! > 0 And c99lumLit! > c99lumDark! * 2 Then c99ok = c99ok + 1   ' lit cell clearly brighter than unlit
-                If c99eyes = 2 Then c99ok = c99ok + 1   ' exactly two 1px eye dots in the sprite rect (halo = 0 extra px)
+                c99eyeW = Int(3 * (RH / 4 * 0.9 * etScale!(ET_FOOT)) / ESH + 0.5)   ' EYE-SIZE-2: 3 texels at 4 cells, written out here on purpose
+                If c99eyes = 2 * c99eyeW * c99eyeW And c99eyeW >= 3 Then c99ok = c99ok + 1   ' exactly two square eye dots in the sprite rect (halo = 0 extra px)
                 dtOverride! = 0
                 If c99ok = 5 Then
-                    stMsg$ = "PASS 15g-forest-sprite-shade (light!(10,10)=1; unlit cell at (" + Str$(c99zx) + "," + Str$(c99zy) + "); lit enemy bucket=" + Str$(enShadeBkt(0)) + "/" + Str$(SHADE_BUCKETS - 1) + "; lit-vs-unlit cache lum " + Str$(Int(c99lumLit!)) + " vs " + Str$(Int(c99lumDark!)) + "; eye px in sprite rect=" + Str$(c99eyes) + " (1px dots, no halo); dump docs/dumps/0.3.0-b1_forest_sprites.bmp)"
+                    stMsg$ = "PASS 15g-forest-sprite-shade (light!(10,10)=1; unlit cell at (" + Str$(c99zx) + "," + Str$(c99zy) + "); lit enemy bucket=" + Str$(enShadeBkt(0)) + "/" + Str$(SHADE_BUCKETS - 1) + "; lit-vs-unlit cache lum " + Str$(Int(c99lumLit!)) + " vs " + Str$(Int(c99lumDark!)) + "; eye px in sprite rect=" + Str$(c99eyes) + " = two dots of side" + Str$(c99eyeW) + " (no halo); dump docs/dumps/0.3.0-b1_forest_sprites.bmp)"
                     Gosub STLog
                     testPhase = 100: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 15g-forest-sprite-shade ok=" + Str$(c99ok) + "/5 l1=" + LTrim$(Str$(c99l1!)) + " z=" + Str$(c99zx) + "," + Str$(c99zy) + " bkt=" + Str$(enShadeBkt(0)) + " lum=" + Str$(Int(c99lumLit!)) + "/" + Str$(Int(c99lumDark!)) + " eyes=" + Str$(c99eyes) + " scan=" + Str$(c99scan) + " simT=" + LTrim$(Str$(simT!))
+                    stMsg$ = "FAIL 15g-forest-sprite-shade ok=" + Str$(c99ok) + "/5 l1=" + LTrim$(Str$(c99l1!)) + " z=" + Str$(c99zx) + "," + Str$(c99zy) + " bkt=" + Str$(enShadeBkt(0)) + " lum=" + Str$(Int(c99lumLit!)) + "/" + Str$(Int(c99lumDark!)) + " eyes=" + Str$(c99eyes) + " side=" + Str$(c99eyeW) + " scan=" + Str$(c99scan) + " simT=" + LTrim$(Str$(simT!))
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
@@ -20590,8 +20637,8 @@ SelftestDrive:
                 stMsg$ = "FAIL 16d-corpse timeout flag=" + Str$(testFlag) + " scan=" + Str$(c104scan) + " simT=" + LTrim$(Str$(simT!))
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
-        Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two 1px pixels
-                  ' in the sprite rect, no halo ring (FOREST profile, default.map, fire cell).
+        Case 105  ' 0.3.0-c eye dots on a forest enemy (wolf): exactly two square dots
+                  ' of 3 sprite texels (EYE-SIZE-2) in the sprite rect, no halo ring (FOREST profile, default.map, fire cell).
                   ' CREATURE AGGRO EYES: the wolf is AGGRO, so the dots render in the
                   ' state-driven alert red RGB(255,60,60) (was fixed RGB(255,220,60) since 0.4.0)
             If testFlag = 0 Then
@@ -20611,12 +20658,13 @@ SelftestDrive:
                 testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And c105scan = 1 Then
                 dtOverride! = 0
-                If c105eyes = 2 Then
-                    stMsg$ = "PASS 16e-wolf-eye-dots (FOREST wolf sprite rect: exactly 2 px of aggro alert red RGB(255,60,60) = two 1px eye dots, no halo ring — state-driven color restored)"
+                c105eyeW = Int(3 * (RH / 4 * 0.9 * etScale!(ET_WOLF)) / WOLF_BH + 0.5)   ' EYE-SIZE-2: 3 texels at 4 cells, written out here on purpose
+                If c105eyes = 2 * c105eyeW * c105eyeW And c105eyeW >= 3 Then
+                    stMsg$ = "PASS 16e-wolf-eye-dots (FOREST wolf sprite rect: exactly" + Str$(c105eyes) + " px of aggro alert red RGB(255,60,60) = two eye dots of side" + Str$(c105eyeW) + ", no halo ring, state-driven color)"
                     Gosub STLog
                     testPhase = 106: testT0 = Timer: testFlag = 0
                 Else
-                    stMsg$ = "FAIL 16e-wolf-eye-dots eyes=" + Str$(c105eyes) + " (want 2)"
+                    stMsg$ = "FAIL 16e-wolf-eye-dots eyes=" + Str$(c105eyes) + " (want two dots of side" + Str$(c105eyeW) + ")"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf Timer - testT0 > 60 Then
@@ -22122,8 +22170,77 @@ SelftestDrive:
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
+        Case 133  ' EYE-SIZE-2 evidence, only through the phase filter (--phases 133,170): one contact sheet per
+                  ' enemy, 1:1 view centers, columns = 3/6/10 cells, rows = calm/aggro -> docs/dumps/EYE-SIZE-2_*.bmp.
+                  ' The dots are also counted: aggro = full red squares, calm = iris around the pupil and no red.
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                scK = 18: scMode(scK) = 7: scN = 0: c133bad$ = "": testFlag = 1
+            End If
+            If testFlag = 1 Then
+                Restore EyeSceneData   ' re-read from the top: other labels restore their own tables in between
+                For mpi = 0 To scN
+                    Read mpc$: If mpc$ = "END" Then Exit For
+                    Read scLvl(scK), scEt(scK)
+                Next mpi
+                If mpc$ = "END" Then
+                    dtOverride! = 0
+                    If c133bad$ <> "" Then stMsg$ = "FAIL 22a-eye-size" + c133bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    stMsg$ = "PASS 22a-eye-size (" + LTrim$(Str$(scN)) + " sheets written to docs/dumps/EYE-SIZE-2_*.bmp: 3/6/10 cells, calm + aggro)": Gosub STLog
+                    Gosub STRestore
+                    testPhase = 134: testT0 = Timer: testFlag = 0
+                Else
+                    scName$(scK) = mpc$
+                    gameMode$ = "campaign": lvlIdx = scLvl(scK): mapFile$ = lvlFile$(lvlIdx): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: amActive(mpi) = 0: pkActive(mpi) = 0: wpActive(mpi) = 0: keyActive(mpi) = 0: Next mpi
+                    For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
+                    corpN = 0: corpSlot = 0
+                    Gosub SceneFind
+                    If scB! < 0 Then stMsg$ = "FAIL 22a-eye-size no view for " + mpc$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    gameMode$ = "arena": bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1: popupMsg$ = "": hpMsg$ = ""
+                    dtOverride! = 1 / 60: c133img& = _NewImage(1440, 760, 32)
+                    c133st = 0: c133d = 0: c133hook = 0: testFlag = 2: state$ = "playing"
+                End If
+            End If
+            If testFlag = 2 Then
+                If c133hook = 2 Then
+                    c133w = EnemyEyePx%(scEt(scK), c133eh!, c133st): c133p = c133w \ 3
+                    stMsg$ = "22a " + scName$(scK) + " cells=" + LTrim$(Str$(Val(Mid$("030610", c133d * 2 + 1, 2)))) + " aggro=" + LTrim$(Str$(c133st)) + " side=" + LTrim$(Str$(c133w)) + " red=" + LTrim$(Str$(c133red)) + " iris=" + LTrim$(Str$(c133iris)): Gosub STLog
+                    If c133st = 0 And c133red > 0 Then c133bad$ = c133bad$ + " calm-red:" + scName$(scK)
+                    If c133st = 1 And c133red = 0 Then c133bad$ = c133bad$ + " no-red:" + scName$(scK)
+                    If scEt(scK) >= ET_WOLF Then
+                        If c133st = 1 And c133red <> etEyeN(scEt(scK)) * c133w * c133w Then c133bad$ = c133bad$ + " red-size:" + scName$(scK)
+                        If c133st = 0 And c133iris <> etEyeN(scEt(scK)) * (c133w * c133w - c133p * c133p) Then c133bad$ = c133bad$ + " iris-size:" + scName$(scK)
+                    End If
+                    c133hook = 0: c133d = c133d + 1
+                    If c133d > 2 Then c133d = 0: c133st = c133st + 1
+                End If
+                If c133st > 1 Then
+                    c133st = 1: scN = scN + 1
+                    _SaveImage "docs/dumps/EYE-SIZE-2_" + scName$(scK) + ".bmp", c133img&
+                    _FreeImage c133img&: testFlag = 1: testT0 = Timer
+                ElseIf c133hook = 0 Then
+                    scS! = Val(Mid$("030610", c133d * 2 + 1, 2))
+                    px = scBX + 0.5: py = scBY + 0.5: angle = scBDir * _Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
+                    enActive(0) = 1: enType(0) = scEt(scK): enX(0) = px + Int(dirX + 0.5) * scS!: enY(0) = py + Int(dirY + 0.5) * scS!
+                    If dirX < -0.5 Then enX(0) = px - scS!
+                    If dirY < -0.5 Then enY(0) = py - scS!
+                    enHP(0) = etHP(scEt(scK)): enSpd(0) = 0: enState(0) = c133st: enFireT(0) = Timer + 999: enZigT(0) = Timer + 999: enAnimF(0) = 0: enZ(0) = 0: enWindOn(0) = 0
+                    simT! = 0: scAt! = 6 / 60: c133hook = 1: testT0 = Timer
+                ElseIf Timer - testT0 > 20 Then
+                    stMsg$ = "FAIL 22a-eye-size timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            End If
     End Select
     Return
+
+' EYE-SIZE-2 phase 133: sheet name, level index, enemy type.
+EyeSceneData:
+DATA wolf,0,5
+DATA forest-patrol,0,7
+DATA rat,5,8
+DATA foot,15,0
+DATA END
 
 ' DevLoadoutText: dlT$ = the owned weapons and the ammo pools, for selftest 132.
 DevLoadoutText:
@@ -22380,6 +22497,9 @@ SceneFind:
                                 If CellAt$(mpx - scDY, mpy - scDX) = "t" Then scS! = scS! + 6
                                 If CellAt$(mpx + scDY, mpy + scDX) = "#" And CellAt$(mpx - scDY, mpy - scDX) = "#" Then scS! = scS! + 0.4
                             End If
+                    Case 7: For mpk = 0 To spLtN - 1   ' EYE-SIZE-2: a long view without a fire beside it
+                                If Abs(spLX(mpk) - mpx) <= 1 And Abs(spLY(mpk) - mpy) <= 1 Then scS! = scS! - 100
+                            Next mpk
                     Case 3: If mpj >= 1 And mpj <= 3 Then
                                 scS! = scS! + light!(mpx, mpy)
                                 If OpenCell%(mpx + scDY, mpy + scDX) Then scS! = scS! + 1
@@ -22395,6 +22515,7 @@ SceneFind:
                     If spLT(mpk) = LT_FIRE And Mid$(znCode$, znMap%(spLX(mpk), spLY(mpk)), 1) = "H" And Mid$(znCode$, znMap%(scX, scY), 1) = "H" Then If (spLX(mpk) - scX) * scDX + (spLY(mpk) - scY) * scDY > 1 And (spLX(mpk) - scX) * scDY = (spLY(mpk) - scY) * scDX Then scS! = scL
                 Next mpk
             End If
+            If scMode(scK) = 7 And scL < 11 Then scS! = -1
             If scMode(scK) = 6 Then scS! = -1: If mpx = exBX And mpy = exBY And scL < 8 Then scS! = scL
         End If
         If scS! > scB! Then scB! = scS!: scBX = scX: scBY = scY: scBDir = scDir

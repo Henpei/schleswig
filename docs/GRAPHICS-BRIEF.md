@@ -53,9 +53,11 @@ stay, Swedish terms are glossed inline.
 - FOREST campfires are placed, not scattered (MAPS V2): on or beside the
   main path, each in sight of the next, one after every encounter. They
   mark the way, the rest points and the next goal.
-- Forest enemy eyes: 1px, aggro-driven — calm dark RGB(20,20,30), alert red
-  RGB(255,60,60) (EnemyEyeColor&; restored after being fixed RGB(255,220,60)
-  in 0.4.0–MAPS V2).
+- Forest and creature eyes: square dots that scale with the sprite
+  (EYE-SIZE-2, EnemyEyePx%), aggro-driven (EnemyEyeColor&). Alert = solid red
+  RGB(255,60,60), 3 sprite texels, at least 3px. Calm = dark RGB(20,20,30)
+  pupil in a dim bone iris RGB(170,164,140), 2 texels, at least 2px. Two eyes
+  take at most 70% of their spacing. No halo, no glow.
 - The profiles darken from the forest to the labyrinth, recover in
   the citadel (the human war) and darken again toward the tower.
 - Moonlight is the only ambient light allowed without a visible
