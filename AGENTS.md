@@ -4,15 +4,28 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: EYE-SIZE-2 (card docs/cards/EYE-SIZE-2.md), parent 7897973 =
-TEST-ISOLATION-1-CORRECT-2. Creature/forest eye dots scale with the sprite
-(EnemyEyePx%), calm eyes get a dim iris. MICRO gate only; visual approval is the
-captain's. TWO OPEN BUGS found there, not fixed: (1) outside the selftest the enemy and
-corpse sprites are blitted to buf& while directRender draws to display&, so in
-normal play only the eye dots show (since 65f6cd3); (2) a normal game start stops at
-"Illegal function call" in PhysKeyDown% (since 1a5d7d8; c% is 16-bit, the Shift codes
-100304/100303 overflow). The selftest and replay cannot catch (2), the selftest not (1).
-Previous pass: TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
+Working on: NORMAL-PLAY-1 (card docs/cards/NORMAL-PLAY-1.md), parent 8f018c0 =
+EYE-SIZE-2 (committed). BOTH EYE-SIZE-2 OPEN BUGS FIXED AND VERIFIED in normal
+play (real XTest input on private X11 via the runner): (1) "Illegal function
+call" at normal game start — PhysKeyDown% took a 16-bit c% parameter and the
+sprint checks pass Shift codes 100304/100303, which truncate negative and make
+_KeyDown raise the error on the first playing frame (automated modes exit before
+the read, so no selftest caught it; since 1a5d7d8). Fix: parameter c% → c& (LONG).
+Both Shift keys now sprint in real play (verified: dot moves 2 cells vs 1 walking,
+STA drains to 79 and regens). (2) Enemy/corpse bodies invisible in normal play —
+the four sprite blits hard-coded buf& as _PutImage destination while directRender
+(since 65f6cd3) draws the world to display& and skips the buf& copy; only
+Line-drawn eyes stayed visible. Fix: per-frame worldDest& (display& on the direct
+path, buf& otherwise) now targets the four blits, and BuildShadedSprite restores
+_Dest worldDest& instead of buf&. Verified A/B on the same scenario (parent:
+floating eyes; fixed: full body) and in the real campaign (full wolf body + red
+aggro eyes, "ENEMY DOWN" kill, corpse + blood pool on the floor). Gate: build
+exit 0, validator OK 27 maps, selftest filter 26,27,99,105 = 17 PASS/0 FAIL
+(eye contract intact: 15g two dots side 10, 16e 98 px two dots side 7), phase 133
+PASS (dumps unchanged in content — selftest buf& path untouched). strBuild$ =
+"8f018c0". Evidence dumps docs/dumps/NORMAL-PLAY-1_*.png. Full-gate debt, known-red
+15e@97/8g@52/15h and final visual approval remain with the captain. Previous passes:
+EYE-SIZE-2 (8f018c0, card docs/cards/EYE-SIZE-2.md); TEST-ISOLATION-1-CORRECT-2 (card docs/cards/TEST-ISOLATION-1-CORRECT-2.md),
 parent 262886a = TEST-ISOLATION-1-CORRECT-1 (committed). CORRECT-2 COMPLETE (this
 pass): (A) the Wayland bypass is REMOVED — the CORRECT-1 opt-in flag
 (--allow-wayland-unverified) and the entire kwin_wayland implementation were

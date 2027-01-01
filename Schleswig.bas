@@ -369,7 +369,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "7897973"   ' EYE-SIZE-2: eye dots scale with the sprite, calm eyes get a dim iris; parent 7897973 = TEST-ISOLATION-1-CORRECT-2
+Const strBuild$ = "8f018c0"   ' NORMAL-PLAY-1: PhysKeyDown% LONG parameter (Shift codes no longer overflow) + enemy/corpse sprite blits target worldDest& (visible on the directRender normal-play path); parent 8f018c0 = EYE-SIZE-2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -411,7 +411,7 @@ DIM SHARED clId&(MAP_MAX - 1, MAP_MAX - 1)   ' packed light color: equal ids mer
 DIM SHARED ltR!(LT_MAX), ltG!(LT_MAX), ltB!(LT_MAX)
 DIM pmAct, pfi, pfm!, pfv$, blOX!, blOY!, blX, blY, blOK, blFace, blR!, blD!, blGo, blDX!, blDY!, blSX, blSY, blTX!, blTY!, blEX!, blEY!, blCX, blCY, blG, blX0, blX1, blY0, blY1
 DIM fsY, fsK, fsD!, fsWX!, fsWY!, fsSX!, fsSY!, fsCX, fsCY, fsTX!, fsTY!, fsDX!, fsDY!, fsT!, fsPX, fsId&, fsNew&, fsF!, fsEnd, fsX1, fsCol&, fsCeil&, fsR!, fsG!, fsB!, fsDepth, fsYF, fsYC, fsUR!, fsUG!, fsUB!, fsH2, fsCR!, fsCG!, fsCB!, fsQ!, fsMax!
-DIM wcr&, wcg&, wcb&, fscr&, fscg&, fscb&, fsWM, fsHM, fsPZ, directRender   ' PERF-1-FIX render optimization working vars
+DIM wcr&, wcg&, wcb&, fscr&, fscg&, fscb&, fsWM, fsHM, fsPZ, directRender, worldDest&   ' PERF-1-FIX render optimization working vars; worldDest& = NORMAL-PLAY-1: the buffer the world is drawn to this frame (display& on the directRender path, buf& otherwise) — sprite blits must target it
 DIM wcX, wcY, wcR!, wcG!, wcB!
 ' MAPS V2 MATERIALS: every surface has a material, looked up per map cell through its ZONE.
 ' Data: MaterialData + ZoneData (docs/GRAPHICS-BRIEF.md, material table). Textures are built once at
@@ -2965,8 +2965,10 @@ Do
     If selftest = 0 And shakeT <= 0 Then directRender = 1
     If directRender Then
         _Dest display&
+        worldDest& = display&   ' NORMAL-PLAY-1: sprite blits target the same buffer the world is drawn to
     Else
         _Dest buf&
+        worldDest& = buf&
     End If
     midY = RH \ 2
     Gosub UpdateFlicker   ' per-light flicker (simT!-based) + light colors per cell
@@ -3623,7 +3625,7 @@ Do
                         If sprDist(sx) < wmin! Then wmin! = sprDist(sx)
                     Next sx
                     If drd! < wmin! Then
-                        _PutImage (drx0, dry0)-(drx1, dry1), ebf&, buf&, (0, 0)-(etBW(et2) - 1, etBH(et2) - 1)
+                        _PutImage (drx0, dry0)-(drx1, dry1), ebf&, worldDest&, (0, 0)-(etBW(et2) - 1, etBH(et2) - 1)
                         ' 6F FIX A: the full-rect alpha overlay would darken the TRANSPARENT
                         ' margins too -> ghost box. Debug/collision visualization only, behind
                         ' Const dbgEnemyBox (OFF).
@@ -3634,7 +3636,7 @@ Do
                                 srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * etBW(et2))
                                 If srcX < 0 Then srcX = 0
                                 If srcX > etBW(et2) - 1 Then srcX = etBW(et2) - 1
-                                _PutImage (sx, dry0)-(sx, dry1), ebf&, buf&, (srcX, 0)-(srcX, etBH(et2) - 1)   ' world buffer buf& (same _Dest as walls)
+                                _PutImage (sx, dry0)-(sx, dry1), ebf&, worldDest&, (srcX, 0)-(srcX, etBH(et2) - 1)   ' world target worldDest& (same buffer as the walls this frame)
                                 If dbgEnemyBox And ealpha > 0 Then Line (sx, dry0)-(sx, dry1), _RGBA32(0, 0, 0, ealpha)
                             End If
                         Next sx
@@ -3751,14 +3753,14 @@ Do
                         If sprDist(sx) < wmin! Then wmin! = sprDist(sx)
                     Next sx
                     If drd! < wmin! Then
-                        _PutImage (drx0, dry0)-(drx1, dry1), cbf&, buf&, (0, 0)-(etBW(ct7) - 1, etBH(ct7) - 1)
+                        _PutImage (drx0, dry0)-(drx1, dry1), cbf&, worldDest&, (0, 0)-(etBW(ct7) - 1, etBH(ct7) - 1)
                     Else
                         For sx = drx0 To drx1
                             If drd! < sprDist(sx) Then
                                 srcX = Int((sx - drx0 + 0.5) / (drx1 - drx0 + 1) * etBW(ct7))
                                 If srcX < 0 Then srcX = 0
                                 If srcX > etBW(ct7) - 1 Then srcX = etBW(ct7) - 1
-                                _PutImage (sx, dry0)-(sx, dry1), cbf&, buf&, (srcX, 0)-(srcX, etBH(ct7) - 1)
+                                _PutImage (sx, dry0)-(sx, dry1), cbf&, worldDest&, (srcX, 0)-(srcX, etBH(ct7) - 1)
                             End If
                         Next sx
                     End If
@@ -5804,10 +5806,17 @@ Function IsoGuardOK% (cp$)
     IsoGuardOK% = -1
 End Function
 
-Function PhysKeyDown% (c%)
+Function PhysKeyDown% (c&)
     ' TEST-ISOLATION-1 input seal: automated modes return 0 WITHOUT any physical read.
+    ' NORMAL-PLAY-1 FIX: the parameter is LONG (&), not INTEGER (%). QB64 % is
+    ' 16-bit signed, and the sprint checks (lines ~1920/2058) pass the Shift codes
+    ' 100304/100303 (VK+QBVK_LSHIFT/RSHIFT), which overflow a % parameter: the code
+    ' truncates to a negative value and _KeyDown raises "Illegal function call" on
+    ' the first playing frame of a NORMAL game (automated modes exit before the
+    ' read, which is why no selftest or replay ever caught it — present since
+    ' 1a5d7d8). All existing call-site codes (27..20480, 100303/100304) fit LONG.
     If AutoMode% Then Exit Function
-    PhysKeyDown% = _KeyDown(c%)
+    PhysKeyDown% = _KeyDown(c&)
 End Function
 
 Function PhysMouseButton% (b%)
@@ -22570,7 +22579,9 @@ SceneSave:
 
 ' BuildShadedSprite: shcBuf&(shcEt, shcFr, shcBkt) = enBuf&(shcEt, shcFr) with every opaque pixel
 ' multiplied by the bucket's light value and a half-strength ambient tint of the active profile.
-' Transparent pixels stay transparent. Restores _Dest buf& (the only render caller draws there).
+' Transparent pixels stay transparent. Restores _Dest to the frame's world target (worldDest&:
+' display& on the directRender path, buf& otherwise) — NORMAL-PLAY-1: restoring buf& here lost
+' every later _Dest-relative draw of the frame (eyes, Line-drawn billboards) in normal play.
 BuildShadedSprite:
     shcFl! = pfFloor!(areaProfile)
     shcF! = shcFl! + (1 - shcFl!) * shcBkt / (SHADE_BUCKETS - 1)
@@ -22596,7 +22607,7 @@ BuildShadedSprite:
         Next shx
     Next shy
     _Source display&
-    _Dest buf&
+    _Dest worldDest&
     Return
 
 ' G77Setup (0.2.0-g): reset the world to the shared twin-run scenario — open row-12 corridor of the
