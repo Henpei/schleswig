@@ -348,7 +348,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "f9fe16b"   ' PERF-1-FIX: render hot-path optimization (wall/floor-ceil color math, floor hoists, Solid% char codes, direct display render) + PITCH-LINE-1-A (floor/ceiling detail fade); parent f9fe16b = STABILITY-PASS
+Const strBuild$ = "65f6cd3"   ' GLOBAL-EXIT-1-FLAKES-1: every game-initiated terminal routes via STExit (ShutdownSound+System) in all run modes; parent 65f6cd3 = PITCH-LINE-1-A-PERF-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -1408,15 +1408,15 @@ Do
             End If
         End If
     ElseIf state$ = "dead" Then
-        ' SELFTEST-EXIT-1-FIX-1: shared user-quit path — selftest branch exits cleanly, normal play keeps End
+        ' GLOBAL-EXIT-1: every run mode terminates via STExit (ShutdownSound + System).
+        ' Probe-verified (wl77 Wayland + Xvfb, real window): End waits on the QB64-PE
+        ' "Press any key" prompt; System exits the whole process cleanly in every mode.
         If k$ = Chr$(27) Or _KeyDown(27) Then
             If selftest Then
                 stMsg$ = "selftest quit via dead-screen ESC"
                 Gosub STLog
-                STExit
-            Else
-                End
             End If
+            STExit
         End If
         ' FPS-TIMING-CLOCK-1-FAS7-ISOLATE: loud failure — player death during fas7 must never hang
         If selftest And testPhase = 7 Then
@@ -1638,7 +1638,7 @@ Do
         _Display
         If selftest Then Gosub SelftestDrive   ' fas12: observera state=result här
     ElseIf state$ = "victory" Then
-        If auditMode Then auWhy$ = "cleared": Gosub AuditNext   ' 6H STEG 5: sista banan klar -> summering + End
+        If auditMode Then auWhy$ = "cleared": Gosub AuditNext   ' 6H STEG 5: sista banan klar -> summering + STExit
         ' 5C SEGER-SKÄRM: campaign finished (last level of levels.lst cleared).
         ' Stats table: score, total kills, per-level times, best. Buttons:
         ' PLAY AGAIN (restart campaign at level 1, score zeroed) / QUIT.
@@ -5764,12 +5764,13 @@ Sub ShutdownSound
     Close #sndDbg
 End Sub
 
-' SELFTEST-EXIT-2: ONE centralized termination for every selftest-reachable terminal.
-' Callers log their own message first, then call STExit — sound cleanup (ShutdownSound)
-' + immediate process exit (System; probe-verified: no QB64-PE "Press any key" prompt,
-' no lingering window). Behavior-identical to the former inline ShutdownSound+System
-' pairs, replaced at all 494 sites. Normal gameplay/menu exit never calls STExit:
-' QuitGame and the shared-path Else branches keep End.
+' SELFTEST-EXIT-2 + GLOBAL-EXIT-1: ONE centralized termination for every game-initiated
+' terminal in EVERY run mode. Callers log their own message first, then call STExit —
+' sound cleanup (ShutdownSound) + immediate process exit (System). Probe-verified under
+' wl77 Wayland and Xvfb with a real window: End and fall-through wait on the QB64-PE
+' "Press any key" prompt (process still alive); System exits the whole process, rc=0,
+' window closed, in every environment. Exit code stays 0 on all paths; PASS/FAIL
+' authority is the log, never the exit code.
 Sub STExit
     ShutdownSound
     System
@@ -5782,16 +5783,18 @@ End Sub
 ' QuitGame: ENDA avsluts-sökvägen — meny-ESC och QUIT GAME-knappen går båda hit.
 ' MUS-REVERT: INGEN _MOUSESHOW någonstans i kodbasen (grep-bevis: 0 träffar) —
 ' låset från app-start förstörs bara när processen dör (compositorn städar).
-' Själva exit är ren (End städar via QB64-PE).
+' EXIT: via STExit (ShutdownSound + System) — probe-verified clean process exit in
+' every run mode (GLOBAL-EXIT-1); End hung on the QB64-PE key prompt with a window.
 QuitGame:
     lockDestroys = lockDestroys + 1   ' markör: exit (inga _MOUSESHOW-anrop finns)
-    ' SELFTEST-EXIT-1-FIX-1: QuitGame is selftest-reachable (fatal screen q/ESC, menu quit) — clean exit for selftest only
+    ' GLOBAL-EXIT-1: the single normal-exit funnel terminates via STExit in EVERY run
+    ' mode (was: selftest-only STExit, normal play End — which hangs on the QB64-PE
+    ' "Press any key" prompt whenever a real window exists; probe-verified).
     If selftest Then
         stMsg$ = "selftest quit via QuitGame"
         Gosub STLog
-        STExit
     End If
-    End
+    STExit
 
 ' EngageLock: ENDA lås-sättningen — livstids-lås vid första fade-slutet
 ' (resp. selftest-init). lockEngaged=1 innebär att riktig pekare är dold resten
@@ -6856,14 +6859,12 @@ MatByName:
         If mtName$(mtj) = mtk$ Then Return
     Next mtj
     Print "unknown material " + mtk$
-    ' SELFTEST-EXIT-1-FIX-1: shared loud-fatal path — selftest branch logs and exits cleanly, normal play keeps End
+    ' GLOBAL-EXIT-1: loud-fatal terminates via STExit in every run mode (was: normal play End)
     If selftest Then
         stMsg$ = "FAIL unknown material " + mtk$
         Gosub STLog
-        STExit
-    Else
-        End
     End If
+    STExit
 
 ' PaintWall: 32 texel columns, each stored as runs of one color (split at the four shade bands), plus
 ' column TX_AVG = the average color for far walls. mtP! = first self-lit color index (6 = none).
@@ -8248,7 +8249,8 @@ AuditNext:
     If auLvl >= lvlN Then
         auMsg$ = "AUDIT DONE: all " + LTrim$(Str$(lvlN)) + " levels cleared by bot"
         Gosub AuLog
-        End
+        ' GLOBAL-EXIT-1: audit completion terminates via STExit (was End)
+        STExit
     End If
     lvlIdx = lvlIdx + 1
     Gosub LoadLevel
@@ -8927,8 +8929,8 @@ ReplayDeathAbort:
     Print #rdf, "REPLAY DIED (script /tmp/schleswig_replay.scr, token " + LTrim$(Str$(replayN)) + ")"
     Close #rdf
     If selftest = 0 Then
-        ShutdownSound
-        End
+        ' GLOBAL-EXIT-1: replay death abort terminates via STExit (was inline ShutdownSound+End)
+        STExit
     End If
     Return
 
@@ -9060,7 +9062,8 @@ SelftestDrive:
     ' (centralized: ShutdownSound + System) after its own logging. QB64-PE's End shows
     ' "Press any key to continue" and waits for a key (probe-verified under Xvfb: no-key
     ' control still alive at 20 s; Return key -> exit rc=0). System exits immediately,
-    ' rc=0, window closed. Normal game/menu exit (QuitGame) intentionally keeps End.
+    ' rc=0, window closed. GLOBAL-EXIT-1: normal game/menu exit (QuitGame) also routes
+    ' through STExit.
     ' 0.2.0-k PHASE FILTER: with phaseFilter$ set, non-selected phases are skipped by advancing
     ' the chain. Default (phaseFilter$ = "") is unchanged.
     ' 0.2.0-m JOB 7: the scan end is CHAIN-DRIVEN, not a hardcoded number — the scan terminates

@@ -4,89 +4,34 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: PITCH-LINE-1-A-PERF-1 (card docs/cards/PITCH-LINE-1.md + results
-addendum at its end), committed by captain override (PITCH-LINE-1-A-PERF-1-COMMIT
-card) — further changes need the captain's OK. The aligned floor/ceiling fade (PITCH-LINE-1-A) is
-KEPT and its FPS cost is fixed in Schleswig.bas: blurred levels
-are stored on coarser aligned grids AFTER the blur (P1 = 16,16,8,4,1 texels per
-cell; block mean replicated back onto the 16x16 logical grid, so sampling and
-the loose-ground shift stay in logical texel space; level 4 is flat and copied
-from (0,0) exactly), the floor/ceiling DDA walks fsStep% = 16/max(grid of the
-two active levels) logical texels per step (storage blocks and light cells are
-multiples of fsStep%, so every run boundary and light change is still hit
-exactly), and runs whose final packed color (fog + clamp + Int) equals the
-pending run's merge into one Line (bit-exact same pixels). Measured on the
-private virtual KWin backend (wl77, 1920x1080), interleaved 3-build, 2 runs
-each: default.map pre-A 58.6/58.3, slow-A 27.2/27.4, final 59.6/61.4
-(canonical binary 61.7); sewers01 pre-A 56.4/50.1, slow-A 26.8/27.7, final
-62.0/53.6 (canonical 61.5) — within 10% of the concurrent pre-A baseline,
-sim/wall 0.999, zero dt-clamp hits (slow-A had 2-3). Counters per frame:
-~15.1k DDA steps, ~13.6k/16.5k drawn spans, ~4.6k/5.9k merged runs. Visual
-probes (145 images/side, identical teleported cameras): transition row steps
-match slow-A (1.6-cell ceiling 0.20 vs 0.22, floor 0.09 vs 0.10; worst rows
-identical), walls 0 pixels changed, 99% of changed floor/ceiling pixels differ
-by <=2-3 RGB-sum (Int-boundary quantization from the approved coarser storage),
-internal pattern displacement unchanged (max 0.23 texels both builds; the
-cross-build far-ceiling phase differs 0.20-0.41 texels = sub-pixel on screen at
-9-16 cells). Gate on the canonical binary (MD5 28f91c469e4a6765feb404e84dc378f9):
-validator OK (27 maps); full selftest 275 PASS + known-red 15e@97 byte-identical
-(ceil=0xFF17120E); phases 98-100: 15f/15g PASS, 15h red with hash 105143926
-(parent slow-A 1678950007 on the SAME backend — the change is purely the
-intended floor/ceiling storage; re-pinning needs the captain's explicit
-decision, so this pass made NO commit); phases 101-132: 77 PASS / 0 FAIL; all
-five replay suites green from a save-free cwd (reload_replay green again at the
-restored frame rate, no retiming; an earlier pickup_zorder batch failure was a
-shared-/tmp-file race with a dying previous-suite process, green on rerun);
-schleswig.sav MD5 6c650d6c72e30894007c4942b2c85d9b unchanged. Evidence:
-docs/dumps/PITCH-LINE-1-A-PERF-1_main.png / _acts.png, logs in /tmp/pitch1/logs/.
-Also open: PERF-1-FIX + FOLLOWUP audit (parent f9fe16b = STABILITY-PASS), card
-docs/cards/PERF-1-FIX.md (results + followup addenda), committed together with
-PITCH-LINE-1-A-PERF-1 by captain override — further changes need the captain's OK. Render hot-path
-optimization for the ~33 FPS captain report: char-code Solid%, inlined
-_RGB32/LtClamp% color packing (provably equivalent), per-row floor hoists,
-direct-to-display render when no shake and not selftest. FOLLOWUP pass (no code
-change — no defect proven): directRender audited statically (same-size buffers,
-all Point( reads selftest-guarded, full row coverage at any pitch) and A/B
-tested from the normal path with one env-toggled disposable binary — ON vs OFF
-is pixel-identical (byte-identical cross dumps on forest01 and sewers01) and
-worth +12 fps forest01 / +8.3 fps sewers01 / +7 fps old-sewers01 (interleaved),
-sim/wall ~0.997 and zero clamp hits in every run. Captain's "halving"
-reproduced like-for-like within one session on identical pre-MAPS-V2 maps:
-519c706 91.9/85.7 fps vs f9fe16b parent 52.4/44.4 fps (1.75x/1.93x); the
-optimization recovers +27-33% on current maps. Remaining cost is the textured
-floor/ceiling + wall renderer itself (~85% of frame) — further gains need design
-decisions (resolution scaling, LOD blending), not minimal fixes. 15h root cause:
-C100_HASH_BASE& pinned at 519c706 was never re-pinned after MAPS V2 changed the
-pinned frame's pixels (parent and child hash byte-identical 1398483913 ≠ pinned
-1184275973; check 1 save-fidelity passes) — re-pin proposed as a separate card.
-Captain's bands/streaks: all observed abrupt changes trace to material/light
-engine DESIGN features (per-cell light steps, per-cell texture tiling seams,
-floor LOD switches at 1.6/4/9/18/30 cells, wall TX_AVG beyond 20 cells, 4-band
-wall shading) — not directRender (pixel-identical A/B); Wayland/VRR presentation
-tearing not reproducible on Xvfb. Gate re-verified with preserved logs:
-/tmp/gate2-full.log (275 PASS + known 15e@97, signature identical to parent),
-/tmp/gate2-filter-98-100.log (15f/15g PASS, 15h parked parent-identical),
-/tmp/gate2-filter-101-132.log (77 PASS/0 FAIL); five replay suites green from a
-save-free cwd; schleswig.sav MD5 unchanged; repo docs/dumps untouched. All
-numbers Xvfb :99 1920x1080 only — the captain's normal-Wayland-desktop FPS
-measurement is still owed.
-The CLOCK-1 interim wall clock REMAINS (mixed wall-Timer/dt architecture for
-CORE-1/TIMERS-1 — no fixed-step 60 Hz simulation yet, PERF-60 not complete).
-OPEN BALANCE ISSUE (captain decision, not fixed by any pass): with
-sim/wall ~1.0 the player's dt-driven reload is ~30% slower in wall time relative to
-the wall-Timer enemy melee (0.7 s), so a point-blank musket fight vs a melee enemy
-now kills the player before shot 3 (parent survived with hp~10). See the card doc
-addendum.
-See "DEV MENU" at the end. Before it: MAPS V2 (main path, exits, materials),
-creature aggro eyes, the dev menu.
-Earlier: 0.4.0 THE FULL CAMPAIGN, card docs/cards/0.4.0-FULL-CAMPAIGN.md.
-ROADMAP after 0.4.0: the captain's feel-test of the whole campaign; then the
-boss-key machinery (RUSTY IRON KEY / EXIT KEY register types) + the
-"are you sure? pickups left" exit prompt + the score rework, per docs/AREA-BRIEF-FOREST.md section 4; wall
-themes and props per area; the enemy redesign before 1.0.0. Briefs:
-docs/AREA-BRIEF-FOREST.md, docs/GRAPHICS-BRIEF.md, docs/MUSIC-BRIEF.md, canon:
-docs/BACKSTORY.md (never edited by a pass). Work cards live in docs/cards/.
-
+Working on: GLOBAL-EXIT-1-FLAKES-1 (card docs/cards/GLOBAL-EXIT-1-FLAKES-1.md),
+parent 65f6cd3 = PITCH-LINE-1-A-PERF-1 (committed; the aligned floor/ceiling fade
+is KEPT and its FPS cost fixed — that pass's measurements live in
+docs/cards/PITCH-LINE-1.md). GLOBAL EXIT COMPLETE (this pass): every
+game-initiated termination path in every run mode routes through Sub STExit
+(ShutdownSound + System). The five former End sites — dead-screen ESC, QuitGame
+(the single normal-exit funnel), MatByName loud-fatal unknown-material, AuditNext
+AUDIT DONE, ReplayDeathAbort — are routed; zero End statements remain in
+Schleswig.bas (grep-proof), System appears only inside STExit, and the main loop
+is an infinite Do..Loop (no fall-through terminal). Probe-verified with a
+disposable QB64-PE probe outside the repo (wl77 Wayland + Xvfb :99 + SDL dummy):
+End and fall-through HANG the process whenever a real window exists (the QB64-PE
+"Press any key" wait; headless dummy exits rc=0 and masks the bug); System exits
+the whole process rc=0 in ~0.3 s in every environment, window closed. Game-level
+before/after pairs on wl77, keypress-free scripted input, save-free copies: menu
+quit (q / ESC / QUIT row), pause AVSLUTA, fatal-screen q, replay death abort and
+audit AUDIT DONE all HUNG on the parent binary (60-201 s alive, killed only after
+PID+command recording) and exit rc=0 in 0.4-62 s on the fixed binary at the same
+scripted taps, with the /tmp/schleswig_snd.log "SND shutdown" line proving
+cleanup before exit; selftest PASS, FAIL and the fas7 20 s watchdog terminals
+exit cleanly (rc=0). Exit code stays 0 on every path — PASS/FAIL authority is
+the log, never the exit code. OS/window-X close is OS-initiated, out of scope.
+Full probe table in the card addendum; the locked rule is in PROCESS EXIT below.
+Gate: validator OK; full selftest 275 PASS + 15e@97 FAIL byte-identical to the
+parent baseline (ceil=0xFF17120E, known-red documented); segments 98-100 (15f/
+15g/15h PASS, 15h hash 105143926 == captain-approved pin on wl77) and 101-132
+(77 PASS / 0 FAIL) SELFTEST OK; all five replay suites OK (ammo 2/2). No new or
+changed failure vs the parent baseline. schleswig.sav MD5 unchanged.
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
@@ -354,6 +299,44 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   copied to a save-free directory. reload_replay also showed one intermittent
   harness-timing flake (passed on both parent and child binaries in other runs) —
   journal, do not chase.
+
+## PROCESS EXIT (GLOBAL-EXIT-1 — locked rule)
+- ONE termination mechanism for every game-initiated terminal in EVERY run mode:
+  Sub STExit = ShutdownSound + System. Callers log their own message first, then
+  call STExit. Zero End statements remain in Schleswig.bas; System appears only
+  inside STExit; the main loop is an infinite Do..Loop (no fall-through).
+- Probe evidence (disposable probe outside the repo): with a real window (wl77
+  Wayland, Xvfb :99) End and fall-through wait on the QB64-PE "Press any key"
+  prompt — the process stays alive; headless SDL dummy exits rc=0 and masks the
+  bug (why the headless replay suites never caught it). System exits the whole
+  process rc=0 in ~0.3 s in every environment, window closed.
+- Exit code is 0 on all paths (System default); PASS/FAIL authority is the log.
+- Normal gameplay/menu quit included — no run mode keeps End. OS/window-X close
+  is OS-initiated and out of scope. Never re-introduce a bare End or System
+  outside STExit; new terminal paths must call STExit after their logging and
+  cleanup.
+
+
+- GLOBAL-EXIT-1-FLAKES-1 gate (parent 65f6cd3, wl77 1920x1080, save-free copies
+  with README.md): full selftest 275 PASS then 15e-danish-ceiling@97 FAIL
+  byte-identical to the parent baseline (ceil=0xFF17120E) — known-red, documented,
+  not chased; phases 1-96 all PASS incl. fas10-occlusion, fas14c, fas15a, fas16d,
+  6g-a, 8g, 8j/8k/8l (phases 55-57) — no parked timing/environmental flake
+  reproduced. Segment 98-100: 15f/15g PASS, 15h PASS with the captain-approved
+  pin C100_HASH_BASE& = 105143926 (wl77 backend hash 105143926 == pin; rendered-
+  pixel hash verified on wl77 only — backend dependence untested elsewhere; do
+  not re-pin without a separate captain decision). Segment 101-132: 77 PASS /
+  0 FAIL. Replay suites: replay_test, combat_replay, pickup_zorder, reload_replay
+  OK; ammo_replay run1 FAILED on the parent baseline on scenario fullBC
+  (menu->playing reached, 0 pickup events) while run2 passed, and both runs
+  passed on the fixed binary — intermittent harness-timing flake class (previous
+  pass 4/4 ammo runs green); journal, do not chase; the two-run ammo requirement
+  exists for exactly this reason.
+- Test-copy requirement: selftest 6d-c reads README.md (fallback
+  docs/BUILD-AND-RUN.md) from the cwd for the pickup-color legend check — every
+  save-free test copy MUST include README.md, else the full selftest aborts at
+  "FAIL 6d-c ok=1/2 bad=0 readme=0" (test-setup artifact, not a game failure).
+
 
 ## 0.2.0 backlog (opens right after the v0.1.0-beta release)
 - MAP-BRIEF.md — the map module, fully specced (corner minimap + M-map).
