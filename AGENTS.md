@@ -4,7 +4,17 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: FEEL-GRAPHICS-1 (card docs/cards/FEEL-GRAPHICS-1.md) - IMPLEMENTED,
+Working on: FEEL-GRAPHICS-2 (card docs/cards/FEEL-GRAPHICS-2.md) - WIP / RED.
+Iris and rat eyes verified, unchanged. DrawWolfCorpse repainted, but the corpse still
+looks flat on screen: the corpse projection (kch, all species) scales height by 0.35,
+so a corpse buffer must be painted about 3x too tall to look right. Judge corpse art on
+the rendered sheet, never on the buffer alone. Phase 141 now enforces c141bad$ through
+C141Gate (rendered negative control first); its corpse probe does not check on-screen
+proportions. Normal-play evidence is missing: x11grab on the runner's Xvfb records only
+the cursor; copy /tmp/schleswig_replay.bmp during the run instead. Filter that covers
+26 and 104 in one run: put 87 between them (its StartRun clears the corpses).
+strBuild$ = "0a52869", binary MD5 041ee9f3bcf8fdbbaa604b5a49bf90b7.
+Previous: FEEL-GRAPHICS-1 (card docs/cards/FEEL-GRAPHICS-1.md) - IMPLEMENTED,
 TARGETED VISUAL SMOKE gate GREEN (two isolated runner invocations, see card).
 (1) Calm wolf iris now wolf-only spEyeCalmWolf& = _RGB32(143,137,115) (was the
 shared bone spEyeCalm& 170,164,140; ~16% dimmer, still clearly lighter than the
@@ -34,7 +44,7 @@ Filter-composition lessons (pre-existing, not regressions): phase 27 leans on
 26 (6f-c reads leftover prZ(0); AGENTS.md lists 27 as neighbour-dependent) and
 phase 104 leans on a corpN-clean state (SpawnEnemies/StartRun reset corpN; phase
 26's kill probes leave corpses) - compose filters with the neighbours or run
-separate invocations. Open deviation: phase 141 accumulates c141bad$ but never
+separate invocations. Open deviation (FIXED in FEEL-GRAPHICS-2): phase 141 accumulates c141bad$ but never
 checks it at the scene->corpse transition (enforcement hole; all counts manually
 verified green in the run log; one-line fix + rebuild needs a captain-ordered
 follow-up pass - the one-build limit was already spent). Full selftest + replay

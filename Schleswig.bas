@@ -210,6 +210,7 @@ DIM mpi, mpj, mpx, mpy, mpx2, mpy2, mpk, mpn, mpc$, mpc2$, mpBad$, mpEn$, mpWl$,
 DIM scName$(20), scLvl(20), scMode(20), scEt(20), scN, scK, scAt!, scHook, scDone, scB!, scS!, scX, scY, scDir, scDX, scDY, scL, scBX, scBY, scBDir, scImg&, scSrc&, scW, scH
 DIM c133st, c133d, c133hook, c133red, c133iris, c133c&, c133img&, c133eh!, c133w, c133p, c133bad$   ' EYE-SIZE-2 phase 133 evidence vars
 DIM c141st, c141d, c141hook, c141red, c141wolfIris, c141sharedIris, c141c&, c141img&, c141eh!, c141w, c141p, c141bad$, c141oldW, c141cap, c141tx!, c141ok, c141top2, c141top3, c141fg, c141tail, c141bblood, c141blood, c141rx0, c141rx1, c141ry0, c141ry1, c141rset, c141x, c141y, c141pix&, c141src&   ' FEEL-GRAPHICS-1 phase 141 evidence vars
+DIM c141neg, c141fail, c141pre$, c141n, c141rh, c141fl$, c141a, c141c, c141lim, c141oldA, c141oldC, c141ear, c141hind, c141xMin, c141xMax   ' FEEL-GRAPHICS-2 phase 141 gate + floor-check vars
 DIM lpA&, lpB&, lpC&, lpD&, lpE&, lpHook, lpN, lpX1, lpY1, lpX2, lpY2, lpH1&, lpH2&, lpH3&, lpR!, lpF!, lpOK, lpM
 DIM c119i, c119j, c119x, c119y, c119ok, c119bad, c119n, c119f, c119c$, c119d, c119min!, c119frac!, c119quad, c119qN, c119open5, c119solid, c119eff!, c119edge, c119cols, c119snout, c119ear, c119earC, c119tail, c119legs, c119runs, c119fr, c119img&, c119p&, c119bodyL, c119sh, c119legF!, c119snF!, c119c1&, c119c2&, c119c3&, c119at!, c119at2!, c119scan, c119rset, c119dump, c119pass2, c119rx0, c119rx1, c119ry0, c119ry1, c119black, c119minL, c119l, c119e0, c119e1, c119k0, c119k1, c119wy, c119wx, c119hit, c119q, c119y1   ' 0.3.0-e.1 phases 119-125 (keyless/density/spread/crossbow/light/wolf/moonlight) vars
 DIM shcEt, shcFr, shcBkt, shcF!, shc&, shr, shg, shb, shx, shy, shcImg&   ' 0.3.0-b.1 BuildShadedSprite label vars (dedicated names — GOSUB labels share scope; shcImg& = temp handle, _Dest/_PutImage need a plain var, not an array element)
@@ -379,7 +380,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "c3b8a86"   ' FEEL-GRAPHICS-1: wolf-only calm iris spEyeCalmWolf& (143,137,115), rat eyes smaller (aggro 2 texels floor 3 px / calm 1 texel min 2 px), wolf corpse = collapsed body (DrawWolfCorpse), evidence phase 141; parent c3b8a86 = WALK-1-CORRECT-1
+Const strBuild$ = "0a52869"   ' FEEL-GRAPHICS-2: wolf corpse repainted (head, ears, stiff legs, tail and belly read apart), phase 141 enforces c141bad$ with a rendered negative control; parent 0a52869 = FEEL-GRAPHICS-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -3530,7 +3531,10 @@ Do
     Next zi
 
     If selftest And testPhase = 133 And testFlag = 2 Then enState(0) = c133st   ' EYE-SIZE-2 evidence: hold the calm/aggro state against the detection
-    If selftest And testPhase = 141 And testFlag = 2 Then enState(0) = c141st   ' FEEL-GRAPHICS-1 evidence: hold the calm/aggro state against the detection
+    If selftest And testPhase = 141 And testFlag = 2 Then
+        enState(0) = c141st   ' FEEL-GRAPHICS-1 evidence: hold the calm/aggro state against the detection
+        If c141neg = 1 Then enState(0) = 1   ' FEEL-GRAPHICS-2 negative control: render AGGRO while the probe expects calm
+    End If
     ' ======== UNIFIED BILLBOARD DRAW: far->near, per-column clip vs sprDist (walls) ========
     ' A nearer sprite is drawn AFTER the farther one and overwrites it only with
     ' its own pixels (_PutImage keeps transparent margins; Line draws only the
@@ -4054,7 +4058,7 @@ Do
                 If _Red32(c141pix&) > _Green32(c141pix&) + 1 And _Red32(c141pix&) > _Blue32(c141pix&) + 1 And _Red32(c141pix&) >= 2 Then c141blood = c141blood + 1
             Next c141x
         Next c141y
-        _PutImage (0, 0)-(959, 379), buf&, c141img&, (RW \ 2 - 480, RH \ 2 - 190)-(RW \ 2 + 479, RH \ 2 + 189)
+        _PutImage (0, 0)-(959, 479), buf&, c141img&, (RW \ 2 - 480, RH \ 2 - 100)-(RW \ 2 + 479, RH \ 2 + 379)
         _Source display&
     End If
     ' 0.3.0-c probe 105 hook: count exact eye-dot pixels in the last drawn FOREST enemy rect (wolf)
@@ -4991,47 +4995,52 @@ InitEnemySprites:
     _Dest display&
     Return
 
-' DrawWolfCorpse (FEEL-GRAPHICS-1): the dead wolf as a COLLAPSED body lying on the ground,
-' painted with the same procedural helpers (SpEll/SpLimb/Line) and palette as the living
-' wolf (DrawBeast ET_WOLF). Replaces the old vertical squash of the standing sprite, which
-' read as a wrung-out rag. lift! = 0 paints the fully-down frame (corpse frame 3); lift! = 10
-' the mid-fall frame (corpse frame 2) with the body raised and the legs still reaching the
-' ground row. Buffer WOLF_BW x WOLF_BH (96x64), ground row 63, nose toward +x — the same
+' DrawWolfCorpse (FEEL-GRAPHICS-1, pose repainted in FEEL-GRAPHICS-2): the dead wolf lying on
+' its flank, painted with the same procedural helpers (SpEll/SpLimb/SpTri/Line) and palette as
+' the living wolf (DrawBeast ET_WOLF). Every part must read apart at game distance: dark back,
+' light belly, both ears up against the neck, open jaw with the tongue out, stiff light near
+' legs with dark paws, darker far legs, limp tail. lift! = 0 paints the fully-down frame (corpse
+' frame 3); lift! = 10 the mid-fall frame (corpse frame 2): body raised, paws on the ground.
+' Buffer WOLF_BW x WOLF_BH (96x64), ground row 63, columns 2-88, nose toward +x - the same
 ' orientation as the living sprite, so the billboard projection, footprint and collision are
 ' unchanged. The blood pool is drawn by the caller after this body, exactly as for every
 ' other type. Paints into the current _Dest (enBuf&(ET_WOLF, fr)).
 Sub DrawWolfCorpse (lift!)
-    g = WOLF_BH - 1
     fur& = spWolfFur&: dk& = spWolfDark&: be& = spWolfBelly&: lt& = _RGB32(114, 104, 92)
-    lf! = lift!
-    ' limp tail trailing behind on the ground
-    SpLimb 24, 58 - lf! * 0.4, 8, 62, 5, 3, fur&
-    SpLimb 10, 61, 2, g, 3, 2, dk&
-    ' far legs tucked under the body (darker)
-    SpLimb 34, 56 - lf!, 30, 62, 5, 3, dk&
-    SpLimb 60, 55 - lf!, 64, 61, 5, 3, dk&
-    ' low torso slab + haunch + chest
-    Line (22, 48 - lf!)-(58, 61 - lf!), fur&, BF
-    SpEll 30, 54 - lf!, 12, 7, fur&
-    SpEll 52, 53 - lf!, 13, 8, fur&
-    Line (24, 47 - lf!)-(56, 48 - lf!), dk&, BF           ' saddle
-    SpLimb 26, 60 - lf!, 56, 61 - lf!, 3, 3, be&           ' light underside stripe
-    ' near front legs folded forward along the ground
-    SpLimb 50, 59 - lf!, 72, 62, 5, 3, fur&
-    Line (72, 61)-(80, g), dk&, BF                         ' paw
-    SpLimb 42, 60 - lf! * 0.5, 62, g, 4, 3, fur&
-    ' neck + low head
-    SpLimb 56, 52 - lf!, 68, 58 - lf! * 0.5, 10, 7, fur&
-    SpEll 73, 58 - lf! * 0.5, 7, 5, fur&
-    ' snout + jaw + nose
-    SpLimb 77, 60 - lf! * 0.5, 87, 62, 6, 4, lt&
-    SpLimb 78, 62 - lf! * 0.5, 86, g, 3, 2, be&
-    Line (86, 60)-(88, 62), _RGB32(20, 18, 18), BF
-    ' ears laid back along the neck
-    SpLimb 68, 54 - lf! * 0.5, 60, 50 - lf! * 0.5, 4, 2, dk&
-    SpLimb 72, 53 - lf! * 0.5, 64, 48 - lf! * 0.5, 3, 2, fur&
-    ' closed eye slit
-    Line (71, 56)-(75, 56), spEyeDark&
+    lf! = lift!: hd! = lift! * 0.5
+    nz = Int(lift! * 0.3)                                   ' nose drop of the mid-fall frame
+    ' limp tail on the ground
+    SpLimb 20, 57 - lf! * 0.6, 10, 61, 5, 5, fur&
+    SpLimb 10, 61, 2, 62, 4, 2, dk&
+    ' far legs, darker and stiff
+    SpLimb 26, 53 - lf!, 10, 55 - lf! * 0.2, 6, 3, dk&
+    SpLimb 56, 55 - lf!, 76, 60, 5, 3, dk&
+    ' body on its flank: haunch, rib cage, dark back, light belly
+    SpEll 27, 51 - lf!, 11, 9, fur&
+    SpEll 50, 50 - lf!, 13, 10, fur&
+    Line (27, 44 - lf!)-(50, 58 - lf!), fur&, BF
+    SpLimb 20, 44 - lf!, 38, 43 - lf!, 3, 3, dk&
+    SpLimb 38, 43 - lf!, 54, 41 - lf!, 3, 3, dk&
+    SpEll 41, 57 - lf!, 13, 3, be&
+    ' neck and head thrown forward, both ears up
+    SpLimb 56, 48 - lf!, 69, 55 - hd!, 14, 9, fur&
+    SpLimb 53, 42 - lf!, 66, 50 - hd!, 3, 3, dk&
+    SpTri 63, 42 - hd!, 66, 71, 52 - hd!, dk&
+    SpTri 70, 42 - hd!, 69, 75, 52 - hd!, fur&
+    SpEll 73, 55 - hd!, 7, 5, fur&
+    ' snout, open jaw, nose, tongue, closed eye
+    SpLimb 76, 55 - hd!, 87, 56 - hd! * 0.6, 6, 4, lt&
+    SpLimb 78, 59 - hd!, 85, 60 - hd! * 0.6, 2, 2, be&
+    Line (86, 54 - nz)-(88, 56 - nz), _RGB32(20, 18, 18), BF
+    SpLimb 81, 58 - hd! * 0.8, 84, 61 - hd! * 0.6, 2, 2, _RGB32(150, 74, 70)
+    SpLimb 71, 53 - hd!, 75, 55 - hd!, 2, 2, spEyeDark&
+    ' near legs, light and stiff: hind leg back, front leg forward under the head
+    SpLimb 28, 55 - lf!, 16, 58 - lf! * 0.2, 8, 4, lt&
+    SpLimb 16, 58 - lf! * 0.2, 7, 58 - lf! * 0.1, 4, 3, lt&
+    Line (4, 57 - Int(lf! * 0.1))-(7, 59 - Int(lf! * 0.1)), dk&, BF
+    SpLimb 52, 56 - lf!, 64, 61, 7, 4, lt&
+    SpLimb 64, 61, 79, 62, 3, 3, lt&
+    Line (79, 61)-(83, 63), dk&, BF
 End Sub
 
 ' DrawEnemySprite (6E FIX A): procedur-ritad dansk soldat i enBuf&(t, fr).
@@ -23055,7 +23064,7 @@ SelftestDrive:
             End If
         Case 141  ' FEEL-GRAPHICS-1 evidence, only through the phase filter (--phases ...,141,170):
                   ' one contact sheet per creature (wolf / forest-patrol / rat), columns = 3/6/10
-                  ' cells, rows = calm/aggro -> docs/dumps/FEEL-GRAPHICS-1_*.bmp, then a wolf-corpse
+                  ' cells, rows = calm/aggro -> docs/dumps/FEEL-GRAPHICS-2_*.bmp, then a wolf-corpse
                   ' section. Asserts the pass targets: the calm wolf iris uses ONLY the wolf-only
                   ' color (shared bone count = 0), aggro red is unchanged, the rat eyes match the
                   ' new smaller register and never exceed the old formula, the forest patrol is an
@@ -23065,6 +23074,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 scK = 18: scMode(scK) = 7: scN = 0: c141bad$ = "": testFlag = 1
+                c141neg = 1: c141n = 0   ' FEEL-GRAPHICS-2: the first scene runs as the negative control
             End If
             If testFlag = 1 Then
                 Restore FeelSceneData   ' re-read from the top: other labels restore their own tables in between
@@ -23073,6 +23083,30 @@ SelftestDrive:
                     Read scLvl(scK), scEt(scK)
                 Next mpi
                 If mpc$ = "END" Then
+                    ' FEEL-GRAPHICS-2: rat eye sizes at small and large desktop heights (the sprite height
+                    ' formula of the billboard projection): floors 3 px aggro / 2 px calm, unless the
+                    ' 70%-of-spacing cap (never under 2 px) is tighter; never larger than the old formula.
+                    For mpi = 1 To 6
+                        c141rh = Val(Mid$("060007200768090010801440", mpi * 4 - 3, 4))
+                        c141fl$ = ""
+                        For mpj = 0 To 2
+                            scS! = Val(Mid$("030610", mpj * 2 + 1, 2))
+                            c141eh! = c141rh / scS! * 0.9 * etScale!(ET_RAT): c141tx! = c141eh! / etBH(ET_RAT)
+                            c141a = EnemyEyePx%(ET_RAT, c141eh!, 1): c141c = EnemyEyePx%(ET_RAT, c141eh!, 0)
+                            c141cap = Int(Abs(etEyeX(ET_RAT, 1) - etEyeX(ET_RAT, 0)) * c141tx! * 0.7): If c141cap < 2 Then c141cap = 2
+                            c141lim = 3: If c141cap < 3 Then c141lim = c141cap
+                            c141oldA = Int(c141tx! * 3 + 0.5): If c141oldA < 3 Then c141oldA = 3
+                            If c141oldA > c141cap Then c141oldA = c141cap
+                            c141oldC = Int(c141tx! * 2 + 0.5): If c141oldC < 2 Then c141oldC = 2
+                            If c141oldC > c141cap Then c141oldC = c141cap
+                            If c141a < c141lim Or c141c < 2 Or c141a > c141oldA Or c141c > c141oldC Then c141bad$ = c141bad$ + " rat-floor:" + LTrim$(Str$(c141rh)) + "/" + LTrim$(Str$(scS!))
+                            c141fl$ = c141fl$ + " cells=" + LTrim$(Str$(scS!)) + " aggro=" + LTrim$(Str$(c141a)) + "(old" + Str$(c141oldA) + ") calm=" + LTrim$(Str$(c141c)) + "(old" + Str$(c141oldC) + ")"
+                        Next mpj
+                        stMsg$ = "24a rat-floor desktop-height=" + LTrim$(Str$(c141rh)) + c141fl$: Gosub STLog
+                    Next mpi
+                    If c141n <> 18 Then c141bad$ = c141bad$ + " scene-count:" + LTrim$(Str$(c141n))   ' an empty run must not pass
+                    Gosub C141Gate   ' FEEL-GRAPHICS-2: any eye-scene violation ends the run here
+                    stMsg$ = "PASS 24a-feel-graphics (18 rendered eye views + 18 rat floor sizes, c141bad$ empty at the scene-to-corpse transition)": Gosub STLog
                     ' --- all eye scenes done -> wolf corpse section on forest01 ---
                     gameMode$ = "campaign": lvlIdx = 0: mapFile$ = lvlFile$(0): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: amActive(mpi) = 0: pkActive(mpi) = 0: wpActive(mpi) = 0: keyActive(mpi) = 0: Next mpi
@@ -23083,12 +23117,12 @@ SelftestDrive:
                     gameMode$ = "arena": bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1: popupMsg$ = "": hpMsg$ = ""
                     dtOverride! = 1 / 60: simT! = 0
                     px = scBX + 0.5: py = scBY + 0.5: angle = scBDir * _Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
-                    ' two wolf corpses 3 and 7 cells ahead, already fully down (frame 3)
-                    enType(0) = ET_WOLF: enX(0) = px + dirX * 3: enY(0) = py + dirY * 3: hitE = 0: Gosub AddCorpse
+                    ' two wolf corpses, close-up (2 cells) and normal play distance (5 cells), already fully down (frame 3)
+                    enType(0) = ET_WOLF: enX(0) = px + dirX * 2: enY(0) = py + dirY * 2: hitE = 0: Gosub AddCorpse
                     corpT0!(corpSlot - 1) = simT! - 1
-                    enX(0) = px + dirX * 7: enY(0) = py + dirY * 7: hitE = 0: Gosub AddCorpse
+                    enX(0) = px + dirX * 5: enY(0) = py + dirY * 5: hitE = 0: Gosub AddCorpse
                     corpT0!(corpSlot - 1) = simT! - 1
-                    c141img& = _NewImage(960, 380, 32)
+                    c141img& = _NewImage(960, 480, 32)
                     c141hook = 1: c141rset = 0: testFlag = 3: state$ = "playing": testT0 = Timer   ' hook armed: the render hook captures once simT! >= 10/60
                 Else
                     scName$(scK) = mpc$
@@ -23137,12 +23171,25 @@ SelftestDrive:
                         If c141st = 0 And c141sharedIris <> etEyeN(scEt(scK)) * (c141w * c141w - c141p * c141p) Then c141bad$ = c141bad$ + " patrol-iris-size:" + scName$(scK)
                         If c141st = 0 And c141wolfIris <> 0 Then c141bad$ = c141bad$ + " patrol-wolf-iris:" + scName$(scK)
                     End If
+                    c141n = c141n + 1
+                    If c141neg = 1 Then
+                        ' FEEL-GRAPHICS-2 negative control: the frame above was rendered AGGRO while the
+                        ' assertions expected calm, so they must have tripped and the gate must fail.
+                        Gosub C141Gate
+                        If c141fail = 0 Or InStr(c141bad$, "calm-red") = 0 Or InStr(c141bad$, "wolf-iris-size") = 0 Then
+                            stMsg$ = "FAIL 24a-negative-control the gate did not trip, bad=" + c141bad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                        End If
+                        stMsg$ = "PASS 24a-negative-control (aggro rendered as calm was caught:" + c141bad$ + "; fixture reset)": Gosub STLog
+                        c141bad$ = "": c141neg = 0: c141n = 0: c141st = 0: c141d = -1: scN = 0: enActive(0) = 0
+                        _FreeImage c141img&: c141hook = 0: testFlag = 1: testT0 = Timer
+                        Return   ' the real scenes start from the top next frame
+                    End If
                     c141hook = 0: c141d = c141d + 1
                     If c141d > 2 Then c141d = 0: c141st = c141st + 1
                 End If
                 If c141st > 1 Then
                     c141st = 1: scN = scN + 1
-                    _SaveImage "docs/dumps/FEEL-GRAPHICS-1_" + scName$(scK) + ".bmp", c141img&
+                    _SaveImage "docs/dumps/FEEL-GRAPHICS-2_" + scName$(scK) + ".bmp", c141img&
                     _FreeImage c141img&: testFlag = 1: testT0 = Timer
                 ElseIf c141hook = 0 Then
                     scS! = Val(Mid$("030610", c141d * 2 + 1, 2))
@@ -23159,7 +23206,7 @@ SelftestDrive:
             If testFlag = 3 Then
                 If c141hook = 2 Then
                     ' buffer assertions on the corpse frames themselves (deterministic)
-                    c141top2 = -1: c141top3 = -1: c141fg = 0: c141tail = 0: c141bblood = 0
+                    c141top2 = -1: c141top3 = -1: c141fg = 0: c141tail = 0: c141bblood = 0: c141ear = 0: c141hind = 0: c141xMin = 999: c141xMax = -1
                     c141src& = enBuf&(ET_WOLF, 3): _Source c141src&
                     For c141y = 0 To WOLF_BH - 1
                         For c141x = 0 To WOLF_BW - 1
@@ -23169,6 +23216,10 @@ SelftestDrive:
                                 If c141x >= 74 And c141y >= 56 Then c141fg = c141fg + 1
                                 If c141x <= 12 And c141y >= 60 Then c141tail = c141tail + 1
                                 If c141pix& = spBlood& Then c141bblood = c141bblood + 1
+                                If c141x >= 66 And c141x <= 78 And c141y <= 48 Then c141ear = c141ear + 1
+                                If c141x <= 12 And c141y <= 58 Then c141hind = c141hind + 1
+                                If c141x < c141xMin Then c141xMin = c141x
+                                If c141x > c141xMax Then c141xMax = c141x
                             End If
                         Next c141x
                     Next c141y
@@ -23185,19 +23236,21 @@ SelftestDrive:
                     If c141top2 >= 0 And c141top2 < c141top3 Then c141ok = c141ok + 1   ' mid-fall frame sits higher than the down frame
                     If c141fg > 0 Then c141ok = c141ok + 1   ' snout/nose/paw forward on the ground (old squash: zero here)
                     If c141tail > 0 Then c141ok = c141ok + 1   ' tail trailing on the ground (old squash: zero here)
-                    If c141bblood >= 150 Then c141ok = c141ok + 1   ' blood pool present in the buffer
+                    If c141bblood = 180 Then c141ok = c141ok + 1   ' the exact 45 x 4 blood pool, nothing drawn over it
+                    If c141ear > 0 And c141hind > 0 Then c141ok = c141ok + 1   ' FEEL-GRAPHICS-2: ear above the head, stiff hind leg off the ground (both zero in the first corpse)
+                    If c141xMin = 2 And c141xMax = 88 Then c141ok = c141ok + 1   ' same columns as the first corpse
                     If corpN = 2 Then c141ok = c141ok + 1
                     If c141blood > 5 Then c141ok = c141ok + 1   ' blood visible on screen in the rendered corpse rect
                     dtOverride! = 0
-                    If c141ok = 7 Then
-                        _SaveImage "docs/dumps/FEEL-GRAPHICS-1_corpse.bmp", c141img&
-                        stMsg$ = "PASS 24b-wolf-corpse (collapsed body: top row " + LTrim$(Str$(c141top3)) + " down / " + LTrim$(Str$(c141top2)) + " mid-fall; front-ground px " + LTrim$(Str$(c141fg)) + ", tail-ground px " + LTrim$(Str$(c141tail)) + "; blood buffer px " + LTrim$(Str$(c141bblood)) + ", on-screen rect px " + LTrim$(Str$(c141blood)) + "; dump docs/dumps/FEEL-GRAPHICS-1_corpse.bmp)"
+                    If c141ok = 9 Then
+                        _SaveImage "docs/dumps/FEEL-GRAPHICS-2_corpse.bmp", c141img&
+                        stMsg$ = "PASS 24b-wolf-corpse (collapsed body: top row " + LTrim$(Str$(c141top3)) + " down / " + LTrim$(Str$(c141top2)) + " mid-fall; front-ground px " + LTrim$(Str$(c141fg)) + ", tail-ground px " + LTrim$(Str$(c141tail)) + "; ear px " + LTrim$(Str$(c141ear)) + ", hind-leg px " + LTrim$(Str$(c141hind)) + ", columns " + LTrim$(Str$(c141xMin)) + "-" + LTrim$(Str$(c141xMax)) + "; blood buffer px " + LTrim$(Str$(c141bblood)) + ", on-screen rect px " + LTrim$(Str$(c141blood)) + "; dump docs/dumps/FEEL-GRAPHICS-2_corpse.bmp)"
                         Gosub STLog
                         _FreeImage c141img&
                         Gosub STRestore
                         testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 141 -> fas12
                     Else
-                        stMsg$ = "FAIL 24b-wolf-corpse ok=" + Str$(c141ok) + "/7 top3=" + Str$(c141top3) + " top2=" + Str$(c141top2) + " fg=" + Str$(c141fg) + " tail=" + Str$(c141tail) + " bblood=" + Str$(c141bblood) + " corpN=" + Str$(corpN) + " screenBlood=" + Str$(c141blood)
+                        stMsg$ = "FAIL 24b-wolf-corpse ok=" + Str$(c141ok) + "/9 ear=" + Str$(c141ear) + " hind=" + Str$(c141hind) + " cols=" + Str$(c141xMin) + Str$(c141xMax) + " top3=" + Str$(c141top3) + " top2=" + Str$(c141top2) + " fg=" + Str$(c141fg) + " tail=" + Str$(c141tail) + " bblood=" + Str$(c141bblood) + " corpN=" + Str$(corpN) + " screenBlood=" + Str$(c141blood)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 ElseIf Timer - testT0 > 20 Then
@@ -23214,6 +23267,19 @@ DATA forest-patrol,0,7
 DATA rat,5,8
 DATA foot,15,0
 DATA END
+
+' C141Gate (FEEL-GRAPHICS-2): the one check of c141bad$ for phase 141. A violation logs the detailed
+' FAIL and SELFTEST FAIL and ends the run. In the negative control (c141neg = 1) the same lines are
+' logged with a prefix and only the exit is held back; c141fail reports the verdict.
+C141Gate:
+    c141fail = 0
+    If c141bad$ = "" Then Return
+    c141fail = 1: c141pre$ = ""
+    If c141neg = 1 Then c141pre$ = "NEG-CONTROL (expected) "
+    stMsg$ = c141pre$ + "FAIL 24a-feel-graphics" + c141bad$: Gosub STLog
+    stMsg$ = c141pre$ + "SELFTEST FAIL": Gosub STLog
+    If c141neg = 0 Then STExit
+    Return
 
 ' FEEL-GRAPHICS-1 phase 141: sheet name, level index, enemy type (wolf, patrol control, rat).
 FeelSceneData:
