@@ -4,34 +4,43 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: GLOBAL-EXIT-1-FLAKES-1 (card docs/cards/GLOBAL-EXIT-1-FLAKES-1.md),
-parent 65f6cd3 = PITCH-LINE-1-A-PERF-1 (committed; the aligned floor/ceiling fade
-is KEPT and its FPS cost fixed — that pass's measurements live in
-docs/cards/PITCH-LINE-1.md). GLOBAL EXIT COMPLETE (this pass): every
-game-initiated termination path in every run mode routes through Sub STExit
-(ShutdownSound + System). The five former End sites — dead-screen ESC, QuitGame
-(the single normal-exit funnel), MatByName loud-fatal unknown-material, AuditNext
-AUDIT DONE, ReplayDeathAbort — are routed; zero End statements remain in
-Schleswig.bas (grep-proof), System appears only inside STExit, and the main loop
-is an infinite Do..Loop (no fall-through terminal). Probe-verified with a
-disposable QB64-PE probe outside the repo (wl77 Wayland + Xvfb :99 + SDL dummy):
-End and fall-through HANG the process whenever a real window exists (the QB64-PE
-"Press any key" wait; headless dummy exits rc=0 and masks the bug); System exits
-the whole process rc=0 in ~0.3 s in every environment, window closed. Game-level
-before/after pairs on wl77, keypress-free scripted input, save-free copies: menu
-quit (q / ESC / QUIT row), pause AVSLUTA, fatal-screen q, replay death abort and
-audit AUDIT DONE all HUNG on the parent binary (60-201 s alive, killed only after
-PID+command recording) and exit rc=0 in 0.4-62 s on the fixed binary at the same
-scripted taps, with the /tmp/schleswig_snd.log "SND shutdown" line proving
-cleanup before exit; selftest PASS, FAIL and the fas7 20 s watchdog terminals
-exit cleanly (rc=0). Exit code stays 0 on every path — PASS/FAIL authority is
-the log, never the exit code. OS/window-X close is OS-initiated, out of scope.
-Full probe table in the card addendum; the locked rule is in PROCESS EXIT below.
-Gate: validator OK; full selftest 275 PASS + 15e@97 FAIL byte-identical to the
-parent baseline (ceil=0xFF17120E, known-red documented); segments 98-100 (15f/
-15g/15h PASS, 15h hash 105143926 == captain-approved pin on wl77) and 101-132
-(77 PASS / 0 FAIL) SELFTEST OK; all five replay suites OK (ammo 2/2). No new or
-changed failure vs the parent baseline. schleswig.sav MD5 unchanged.
+Working on: TEST-ISOLATION-1 (card docs/cards/TEST-ISOLATION-1.md), parent
+a1012b4 = GLOBAL-EXIT-1 (committed). FAIL-CLOSED ISOLATED TEST EXECUTION
+COMPLETE (this pass): after the captain stopped an earlier pass for running
+"headless" tests on his active Plasma session (inherited DISPLAY/WAYLAND_DISPLAY;
+SDL_VIDEODRIVER=dummy is NOT honored by this QB64-PE build; the game does
+_FullScreen + pointer lock), ALL automated runs (selftest/replay/audit/probe)
+must now go through tools/run_isolated.py, which creates and verifies a PRIVATE
+display itself (runner-owned Xvfb for --backend x11, or headless kwin_wayland
+--virtual with a private 0700 XDG_RUNTIME_DIR for --backend wayland) and refuses
+to launch anything otherwise (nonzero exit + clear ISO-REFUSE reason). The game
+defense-in-depth: $SCREENHIDE (line 1) defers the runtime's startup window to
+_ScreenShow, which sits AFTER the pre-fullscreen isolation guard (IsoGuardOK%),
+so an unisolated automated run opens NO window at all; the guard re-verifies the
+runner identity every frame (loop-top) and before pointer lock; automated modes
+are physically sealed from real keyboard/mouse state (PhysKeyDown%/
+PhysMouseButton%/DrainMouseQueue wrappers, gated _KeyHit drain, gated keylog,
+gated menu/result/victory/dev-menu mouse, replay/audit playing-input branch) —
+manual play is unchanged. Runtime facts probe-verified this pass: libqb creates
+a 640x400 window at process startup before any BASIC code (hence $SCREENHIDE);
+_FileExists cannot see unix sockets (S_ISREG) and EOF() is immediately true on
+procfs (st_size=0), so endpoint verification lives in the runner and the game
+checks a runner-written marker file (<private rt>/schleswig-iso-ok) plus env
+matching; GLFW tries Wayland before X11 unless XDG_SESSION_TYPE says otherwise
+(runner sets it explicitly); Xvfb's RANDR reports 1280x1024 regardless of
+-screen, so the runner starts Xvfb with -extension RANDR (game then sees the true
+1920x1080). Gate: validator OK; probes A-E all PASS (negative runner/in-game
+controls refuse with guard markers and no window; positive x11+wayland runs PASS
+phase 33 scripted input; 240-warp pointer storm on the private display left
+1116 playing frames with zero input influence); full selftest through the runner
+on private kwin --virtual 1920x1080: phases 1-51 PASS (219 PASS lines), aborted
+at 8g@52 (documented load-dependent flake — PASS on filtered reclassification,
+journaled not chased); filtered groups covered 53-132 with no new failure;
+15e@97 FAIL ceil=0xFF17120E byte-identical to the parent baseline (known-red,
+executed twice via chain+isolation, not chased); 15h hash 105143926 ==
+captain-approved pin on the private wayland backend; all five replay suites OK
+(sequential, save-free copies). schleswig.sav MD5 unchanged; no runner-owned
+process or runtime dir left after any run. Full evidence in the card.
 ## EVIDENCE DUMPS
 Selftests and verifiers that need visual proof write screenshots to docs/dumps/.
 Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
@@ -81,6 +90,24 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   → ALL phases must PASS, log:
   /tmp/schleswig_selftest.log
 - Report exactly: "SELFTEST OK, n PASS / 0 FAIL".
+- AUTOMATED RUNS (TEST-ISOLATION-1, mandatory): selftest/replay/audit/probe runs
+  MUST go through the fail-closed isolated runner — the game refuses automated
+  modes without a runner-issued identity (guard markers:
+  /tmp/schleswig_isolation.log; a direct `./schleswig selftest` now exits cleanly
+  WITHOUT running, by design, and opens no window):
+    python3 tools/run_isolated.py --backend wayland --workdir <disposable-copy> -- ./schleswig selftest
+    python3 tools/run_isolated.py --backend x11    --workdir <disposable-copy> -- ./schleswig selftest
+  The workdir must be a disposable copy OUTSIDE the repo containing no
+  schleswig.sav (the runner refuses otherwise) and MUST include README.md
+  (phase 6d-c reads it from cwd) plus maps/, tools/, the font and the binary.
+  Replay suites: wrap `python3 tools/<suite>.py` the same way, strictly
+  sequentially (shared /tmp/schleswig_replay.scr). Phase filter: the HIGHEST
+  listed phase is a terminal marker and is skipped when reached by the scan —
+  list one extra higher phase after the ones you want. Never launch any GUI
+  executable when DISPLAY/WAYLAND_DISPLAY/XDG_RUNTIME_DIR could resolve to the
+  captain's active session; never run background jobs via nohup& inside a tool
+  call (the runtime kills the tree on call end, orphaning displays) — use
+  managed background processes.
 - fas14c-dodge KNOWN FAILURE FIXED in 6M (root cause: the fixture set
   fireBtn=1 for a single frame, but with the 6H magazine an empty musket mag
   turns that frame into only a reload START (pool 1->0), so the ball never
@@ -274,6 +301,10 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   chase.
   STABILITY-PASS (a0f6d27): both NOT REPRODUCED — 8g PASS in the classification run,
   8l PASS in a filter 57,170 run (identical A/B trajectory hash). Left unchanged.
+  TEST-ISOLATION-1 gate (child of a1012b4, private kwin --virtual 1920x1080):
+  full run aborted at 8g@52 (ok=7/8 n=0) under pass load; 8g PASS on the filtered
+  reclassification run (group 52-70, 30 PASS / 0 FAIL) — environmental, journaled,
+  not chased. 15e@97 FAIL ceil=0xFF17120E byte-identical to baseline (known-red).
   Latent (unreachable in the current fixture): 8g's s3 store guard `c52n < 12` writes
   c52ang!(c52n+6) into arrays DIM 0 To 11 — out of range if >6 player pellets were
   ever active at that capture.

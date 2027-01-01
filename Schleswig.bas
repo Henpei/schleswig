@@ -1,3 +1,8 @@
+$SCREENHIDE
+' TEST-ISOLATION-1: $SCREENHIDE (above) defers runtime window creation until _ScreenShow
+' (after the isolation guard below) — an unisolated automated run then never opens any
+' window. Probe-verified: without it, libqb creates a 640x400 window at process startup
+' before any BASIC code runs (main-thread-gui.cpp initialize_glut).
 ' ============================================================================
 ' SCHLESWIG v0.1.0-beta  -- raycaster-FPS i QB64-PE (Linux/Wayland)
 ' ============================================================================
@@ -29,6 +34,21 @@
 ' Schleswig i QB64 (Linux) - 1920x1080, WASD + mouselook, FPS-matare, ingen LIMIT
 ' ======== INITIERING: fönster, GL, karta, variabler, pickups ========
 ' fönster = skrivbordets faktiska upplösning (1920x1080 ger samma läge som tidigare)
+' TEST-ISOLATION-1: fail-closed isolation guard. Automated modes (selftest/replay/
+' audit) may ONLY run under a runner-issued identity (tools/run_isolated.py) that
+' matches the actual display environment. The real mode flags are parsed later in
+' init, so the command line is sniffed here; the guard runs BEFORE _NewImage/
+' _FullScreen so an unisolated automated run can never open a window.
+DIM SHARED earlyAuto%, earlyCmd$
+earlyCmd$ = LCase$(LTrim$(RTrim$(Command$)))
+earlyAuto% = 0
+If Left$(earlyCmd$, 8) = "selftest" Then earlyAuto% = -1
+If Left$(earlyCmd$, 6) = "replay" Then earlyAuto% = -1
+If earlyCmd$ = "audit" Then earlyAuto% = -1
+If earlyAuto% Then
+    If IsoGuardOK%("pre-fullscreen") = 0 Then STExit
+End If
+_ScreenShow   ' TEST-ISOLATION-1: the runtime window is created HERE — only after the guard passed (manual play: guard returns instantly, flow unchanged)
 display& = _NewImage(_DesktopWidth, _DesktopHeight, 32)
 Screen display&
 _FullScreen
@@ -348,7 +368,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "65f6cd3"   ' GLOBAL-EXIT-1-FLAKES-1: every game-initiated terminal routes via STExit (ShutdownSound+System) in all run modes; parent 65f6cd3 = PITCH-LINE-1-A-PERF-1
+Const strBuild$ = "a1012b4"   ' TEST-ISOLATION-1: fail-closed isolated test execution (runner + in-game guard + input seal); parent a1012b4 = GLOBAL-EXIT-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -975,6 +995,11 @@ Do
 
     ' ======== INPUT: tangenter (WASD/pilar/ESC/SPACE) + mustömning ========
 
+    ' TEST-ISOLATION-1: re-verify the runner identity every frame in automated
+    ' modes, BEFORE any input read (InKey$/_KeyHit/mouse) this frame.
+    If AutoMode% Then
+        If IsoGuardOK%("loop-top") = 0 Then STExit
+    End If
     k$ = InKey$
     If k$ = Chr$(0) Then k$ = Chr$(0) + InKey$
     ' 6I: drain _KeyHit every frame into the event-driven key-state overlay.
@@ -986,21 +1011,23 @@ Do
     ' via SCHLESWIG_KEYLOG instead — see keylog block below.)
     lifeFr& = lifeFr& + 1   ' 6I-FU3: monotonic lifetime frame counter (frames resets each second for FPS)
     khits$ = ""
-    khi = _KeyHit
-    While khi <> 0
-        kcn& = KeyNorm&(Abs(khi))   ' 6I-FU3: normalize shift/case variants to one key id
-        If khi < 0 Then
-            If kcn& >= 0 And kcn& <= 255 Then keyEv%(kcn&) = -1
-        Else
-            If kcn& >= 0 And kcn& <= 255 Then keyEv%(kcn&) = 1
-        End If
-        If keyLogOn Then khits$ = khits$ + LTrim$(Str$(khi)) + ":" + KeyName$(kcn&) + " "
+    If AutoMode% = 0 Then   ' TEST-ISOLATION-1: automated modes never drain real key events (scripted E-tokens write keyEv% directly)
         khi = _KeyHit
-    Wend
+        While khi <> 0
+            kcn& = KeyNorm&(Abs(khi))   ' 6I-FU3: normalize shift/case variants to one key id
+            If khi < 0 Then
+                If kcn& >= 0 And kcn& <= 255 Then keyEv%(kcn&) = -1
+            Else
+                If kcn& >= 0 And kcn& <= 255 Then keyEv%(kcn&) = 1
+            End If
+            If keyLogOn Then khits$ = khits$ + LTrim$(Str$(khi)) + ":" + KeyName$(kcn&) + " "
+            khi = _KeyHit
+        Wend
+    End If
     ' 6I-FU2 STEG 5: SCHLESWIG_KEYLOG=1 -> /tmp/schleswig_keylog.txt, but ONLY on
     ' events (khits$), anomalies (OVERLAY-STALE / STICKY-OVERRIDE) or state change
     ' + a heartbeat every 300 frames — NOT per frame (André's session was 10714 rows).
-    If keyLogOn Then
+    If keyLogOn And AutoMode% = 0 Then   ' TEST-ISOLATION-1: keylog is a manual-play debug tool only
         klLine$ = ""
         If khits$ <> "" Then klLine$ = "fr=" + LTrim$(Str$(lifeFr&)) + " st=" + state$ + " hits=" + khits$ + " mb=" + LTrim$(Str$(_MouseButton(1)))
         If klLine$ = "" And state$ <> keyLogLastSt$ Then klLine$ = "fr=" + LTrim$(Str$(lifeFr&)) + " STATE " + keyLogLastSt$ + "->" + state$
@@ -1140,20 +1167,24 @@ Do
         ' FIX 2: ESC i menu avslutar fortfarande, men inte precis efter ESC från
         ' result-skärmen (held ESC skulle annars bledda in i meny-grenen).
         ' 5D: Q in menu quits too.
-        If state$ = "menu" And (k$ = Chr$(27) Or _KeyDown(27) Or k$ = "q" Or k$ = "Q") And Timer - escCool > 0.3 Then Gosub QuitGame
-        While _MouseInput: WEND   ' töm muskön så inget läcker till playing
-        mx = _MouseX: my = _MouseY
+        If state$ = "menu" And (k$ = Chr$(27) Or PhysKeyDown%(27) Or k$ = "q" Or k$ = "Q") And Timer - escCool > 0.3 Then Gosub QuitGame
+        DrainMouseQueue   ' TEST-ISOLATION-1: automated modes never touch the physical mouse queue
+        If AutoMode% = 0 Then
+            mx = _MouseX: my = _MouseY
+        Else
+            mx = 0: my = 0   ' TEST-ISOLATION-1: no physical pointer read in automated modes
+        End If
         ' 5D pick menu (no-arg / IDE F5): number keys 1/2 select directly,
         ' W/S or arrows move the highlight, ENTER/E confirms the highlight.
         If state$ = "menu" And menuPick Then
             ' selftest 5D fas20: inject the pick keys
             If selftest And testPhase = 20 And testFlag = 1 And inj20a = 0 Then k$ = "1": inj20a = 1
             If selftest And testPhase = 20 And testFlag = 3 And inj20c = 0 Then k$ = "2": inj20c = 1
-            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then
+            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or PhysKeyDown%(18432) Then
                 selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3   ' 0.2.0-o: wrap over all three rows
                 PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: menu move blip
             End If
-            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then
+            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or PhysKeyDown%(20480) Then
                 selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1   ' 0.2.0-o: wrap over all three rows
                 PlaySound SND_BLIP_MOVE
             End If
@@ -1174,11 +1205,11 @@ Do
         ' KEY-nav (always active, even after the lock): W/S or up/down arrows
         ' move the selection; E (KeyUse) selects. SPACE is NOT a menu selector.
         ' 0.2.0-f: main menu has 3 rows — 1 CONTINUE (checkpoint, grayed when no save), 2 NEW GAME, 3 QUIT GAME
-        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432)) Then
+        If state$ = "menu" And menuPick = 0 And (k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or PhysKeyDown%(18432)) Then
             selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
             PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: menu move blip
         End If
-        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480)) Then
+        If state$ = "menu" And menuPick = 0 And (k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or PhysKeyDown%(20480)) Then
             selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
             PlaySound SND_BLIP_MOVE
         End If
@@ -1233,7 +1264,7 @@ Do
         ' klick väljer. Efter låset (lockEngaged=1) är pekaren borta — då gäller
         ' enbart tangent-nav ovan (selIdx).
         hover = 0
-        If state$ = "menu" And lockEngaged = 0 Then
+        If state$ = "menu" And lockEngaged = 0 And AutoMode% = 0 Then   ' TEST-ISOLATION-1: no hover/click from a physical pointer in automated modes
             If menuPick = 0 And ButtonHit%(mx, my, contX0, contY0, contX1, contY1) Then hover = 1   ' 0.2.0-f: CONTINUE row (main menu only)
             If ButtonHit%(mx, my, btnX0, btnY0, btnX1, btnY1) Then hover = 2 - menuPick   ' main: NEW GAME=2; pick: CAMPAIGN=1
             If ButtonHit%(mx, my, quitX0, quitY0, quitX1, quitY1) Then hover = 3 - menuPick   ' main: QUIT=3; pick: ARENA=2
@@ -1243,7 +1274,7 @@ Do
                 If hover > 0 Then PlaySound SND_BLIP_MOVE   ' 0.2.0-m JOB 4: hover/move blip via the sound register
             End If
             If hover > 0 Then selIdx = hover   ' håll tangent-markering synkad
-            If (selftest = 0 And _MouseButton(1)) And hover > 0 And state$ = "menu" Then   ' 6B-KOMPLETT: ingen riktig mus under selftest
+            If PhysMouseButton%(1) And hover > 0 And state$ = "menu" Then   ' TEST-ISOLATION-1: physical click sealed in automated modes (wrapper returns 0)
                 PlaySound SND_BLIP_OK   ' 0.2.0-m JOB 4: click-confirm blip
                 If menuPick Then
                     pickAct = hover
@@ -1347,6 +1378,9 @@ Do
                 ' LIVSTIDS-LÅS vid FÖRSTA fade-slutet — app-livets ENDA hide.
                 ' INGEN _MOUSESHOW finns i kodbasen (grep-bevis: 0 aktiva anrop).
                 If lockEngaged = 0 Then
+                    If AutoMode% Then   ' TEST-ISOLATION-1: verify runner identity before pointer lock
+                        If IsoGuardOK%("pre-pointer-lock") = 0 Then STExit
+                    End If
                     _MOUSEHIDE _DISABLE
                     lockEngages = lockEngages + 1
                     lockEngaged = 1
@@ -1411,7 +1445,7 @@ Do
         ' GLOBAL-EXIT-1: every run mode terminates via STExit (ShutdownSound + System).
         ' Probe-verified (wl77 Wayland + Xvfb, real window): End waits on the QB64-PE
         ' "Press any key" prompt; System exits the whole process cleanly in every mode.
-        If k$ = Chr$(27) Or _KeyDown(27) Then
+        If k$ = Chr$(27) Or PhysKeyDown%(27) Then
             If selftest Then
                 stMsg$ = "selftest quit via dead-screen ESC"
                 Gosub STLog
@@ -1457,10 +1491,10 @@ Do
             ' 5C: death on level N -> RESTART LEVEL (SAME level, per-level-segment
             ' score restored, restarts++) or QUIT. Death NEVER advances to the
             ' next level automatically.
-            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
-            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+            If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or PhysKeyDown%(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
+            If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or PhysKeyDown%(20480) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
             deadAct = 0
-            If k$ = "r" Or k$ = "R" Or k$ = " " Or _KeyDown(Asc("R")) Or _KeyDown(32) Or KeyUseHit%(k$) Then deadAct = 1
+            If k$ = "r" Or k$ = "R" Or k$ = " " Or PhysKeyDown%(Asc("R")) Or PhysKeyDown%(32) Or KeyUseHit%(k$) Then deadAct = 1
             If k$ = "q" Or k$ = "Q" Then deadAct = 2
             If deadAct = 1 Then
                 restarts = restarts + 1
@@ -1472,7 +1506,7 @@ Do
                 Gosub QuitGame
             End If
         End If
-        If gameMode$ <> "campaign" And (k$ = "r" Or k$ = "R" Or k$ = " " Or _KeyDown(Asc("R")) Or _KeyDown(32)) Then
+        If gameMode$ <> "campaign" And (k$ = "r" Or k$ = "R" Or k$ = " " Or PhysKeyDown%(Asc("R")) Or PhysKeyDown%(32)) Then
             ' reset ALLT -> tillbaka till menyn
             hp = 100: ammoN(1) = startAmmo
             Gosub PlayerStartInit: pitch = 0   ' 0.2.0-b: start from map 'S', facing per S-row rule (up/down)
@@ -1553,11 +1587,11 @@ Do
         resPanelHalf = Int(RH * 240 / 1080)   ' panel rymmer statistik + textrader
         resEscY = RH \ 2 + Int(RH * 70 / 1080)
         mb = 0
-        While _MouseInput: WEND   ' töm muskön
+        DrainMouseQueue   ' TEST-ISOLATION-1: automated modes never touch the physical mouse queue
         ' 6B-KOMPLETT: under selftest är riktig mus AVSTÄNGD (hermetiskt test) —
         ' ett fantom-klick från sessionen fick annars result->CONTINUE att trigga
-        If selftest = 0 Then
-            If _MouseButton(1) Then mb = 1
+        If AutoMode% = 0 Then   ' TEST-ISOLATION-1: gate extended from selftest to every automated mode
+            If PhysMouseButton%(1) Then mb = 1
         End If
         ' selftest fas12: simulera klick (testFlag=2 -> fortsätt till nästa runda)
         If selftest And testPhase = 12 And testFlag = 2 Then mb = 1
@@ -1565,7 +1599,7 @@ Do
         If selftest And testPhase = 16 And testFlag = 0 Then mb = 1
         ' selftest 5C fas19: drive CONTINUE (next campaign level) via injected click
         If selftest And testPhase = 19 And (testFlag = 4 Or testFlag = 13) Then mb = 1
-        If (k$ = Chr$(27) Or _KeyDown(27)) And Timer - escCool > 0.3 Then
+        If (k$ = Chr$(27) Or PhysKeyDown%(27)) And Timer - escCool > 0.3 Then
             ' ESC i result -> PAUS (resumeState=result; FORTSÄTT återgår hit)
             resumeState$ = "result"
             pauseT0 = Timer
@@ -1643,13 +1677,13 @@ Do
         ' Stats table: score, total kills, per-level times, best. Buttons:
         ' PLAY AGAIN (restart campaign at level 1, score zeroed) / QUIT.
         ' W/S or arrows move the selection, E/ENTER/click activates, ESC quits.
-        While _MouseInput: WEND   ' töm muskön
+        DrainMouseQueue   ' TEST-ISOLATION-1: automated modes never touch the physical mouse queue
         mb = 0
-        If selftest = 0 Then mb = _MouseButton(1)   ' 6B-KOMPLETT: hermetiskt selftest (ingen riktig mus)
+        If AutoMode% = 0 Then mb = PhysMouseButton%(1)   ' TEST-ISOLATION-1: hermetic automated modes (was selftest-only gate)
         ' selftest 5C fas19: PLAY AGAIN via injected E (selIdx=1)
         If selftest And testPhase = 19 And (testFlag = 7 Or testFlag = 14) And inj19v = 0 Then k$ = "e": inj19v = 1
-        If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
-        If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
+        If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or PhysKeyDown%(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 2
+        If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or PhysKeyDown%(20480) Then selIdx = selIdx + 1: If selIdx > 2 Then selIdx = 1
         If (KeyUseHit%(k$) Or k$ = Chr$(13) Or mb) And state$ = "victory" Then
             If selIdx = 1 Then
                 ' PLAY AGAIN: restart the campaign at level 1, score zeroed
@@ -1664,7 +1698,7 @@ Do
                 Gosub QuitGame
             End If
         End If
-        If (k$ = Chr$(27) Or _KeyDown(27)) And Timer - escCool > 0.3 Then Gosub QuitGame
+        If (k$ = Chr$(27) Or PhysKeyDown%(27)) And Timer - escCool > 0.3 Then Gosub QuitGame
         ' rendera seger-skärmen: statistik + 2 knappar
         _Dest display&
         ' 0.4.0 CAMPAIGN COMPLETE: campaign totals, the closing line, a per-level table (9 per row)
@@ -1737,7 +1771,7 @@ Do
         End If
         ' selftest fas16c: resume from pause via ESC once the guard window passed
         If selftest And testPhase = 16 And testFlag = 7 And inj16r = 0 And Timer - escCool > 0.4 And Timer - testT0 > 0.6 Then k$ = Chr$(27): inj16r = 1
-        While _MouseInput: WEND   ' töm muskön (rörelse ägs av playing)
+        DrainMouseQueue   ' TEST-ISOLATION-1: automated modes never touch the physical mouse queue (rörelse ägs av playing)
         ' 3 knappar, uniform bredd (längsta label + 2*padX), staplade under titeln
         padX = Int(btnFontSize * 0.9): If padX < 12 Then padX = 12
         BtnTextW strResume$, w1: BtnTextW strRestartRound$, w2: BtnTextW strQuitPause$, w3
@@ -1749,11 +1783,11 @@ Do
         BtnGeom pauBtnW, RW \ 2, pB1Y1 + Int(RH * 14 / 1080), pB2X0, pB2Y0, pB2X1, pB2Y1
         BtnGeom pauBtnW, RW \ 2, pB2Y1 + Int(RH * 14 / 1080), pB3X0, pB3Y0, pB3X1, pB3Y1
         ' tangent-markering: W/S eller upp/ner-pil, wrapar 1..3
-        If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or _KeyDown(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
-        If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or _KeyDown(20480) Then selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
+        If k$ = "w" Or k$ = "W" Or k$ = Chr$(0) + "H" Or PhysKeyDown%(18432) Then selIdx = selIdx - 1: If selIdx < 1 Then selIdx = 3
+        If k$ = "s" Or k$ = "S" Or k$ = Chr$(0) + "P" Or PhysKeyDown%(20480) Then selIdx = selIdx + 1: If selIdx > 3 Then selIdx = 1
         pauAct = 0
         If k$ = Chr$(13) Or KeyUseHit%(k$) Then pauAct = selIdx   ' ENTER kept as extra; E (KeyUse) selects
-        If (k$ = Chr$(27) Or _KeyDown(27)) And Timer - escCool > 0.3 Then pauAct = 1   ' ESC i paus = FORTSÄTT
+        If (k$ = Chr$(27) Or PhysKeyDown%(27)) And Timer - escCool > 0.3 Then pauAct = 1   ' ESC i paus = FORTSÄTT
         If pauAct = 1 Then
             ' FORTSÄTT: återgå utan reset; pausens längd dras bort från run-tiden
             If resumeState$ = "playing" And runTimeFrozen < 0 Then runT0 = runT0 + (Timer - pauseT0)
@@ -1787,11 +1821,11 @@ Do
         _PrintString ((RW - Len(strFatalQuit$) * 8) \ 2, RH \ 2 + 24), strFatalQuit$
         If selftest Then stMsg$ = "fatal screen shown: " + fatalMsg$: Gosub STLog
         _Display
-        If k$ = "q" Or k$ = "Q" Or k$ = Chr$(27) Or _KeyDown(27) Then Gosub QuitGame
+        If k$ = "q" Or k$ = "Q" Or k$ = Chr$(27) Or PhysKeyDown%(27) Then Gosub QuitGame
     Else
 
     ' ESC i playing -> PAUS (inte längre End; avsluta sker via pausmenyn)
-    If k$ = Chr$(27) Or _KeyDown(27) Or (selftest And testPhase = 13 And (testFlag = 6 Or testFlag = 10)) Or (selftest And testPhase = 16 And testFlag = 6) Then
+    If k$ = Chr$(27) Or PhysKeyDown%(27) Or (selftest And testPhase = 13 And (testFlag = 6 Or testFlag = 10)) Or (selftest And testPhase = 16 And testFlag = 6) Then
         resumeState$ = "playing"
         pauseT0 = Timer
         escCool = Timer
@@ -1842,7 +1876,7 @@ Do
         Next doorI
     End If
     ' debug-knapp: G = -5 HP (min 0), bara i playing-läge
-    If k$ = "g" Or k$ = "G" Or _KeyDown(Asc("G")) Then
+    If k$ = "g" Or k$ = "G" Or PhysKeyDown%(Asc("G")) Then
         hp = hp - 5
         dmgTaken = dmgTaken + 5      ' highscore: G-debug räknas som skada
         If hp < 0 Then hp = 0
@@ -1867,8 +1901,8 @@ Do
     If KeyDown2%(Asc("S")) Or (selftest And (k$ = "s" Or k$ = "S" Or injMvB)) Then mvB = 1
     If KeyDown2%(Asc("A")) Or (selftest And (k$ = "a" Or k$ = "A" Or injMvL)) Then mvL = 1
     If KeyDown2%(Asc("D")) Or (selftest And (k$ = "d" Or k$ = "D" Or injMvR)) Then mvR = 1
-    If _KeyDown(19200) Or (selftest And (k$ = Chr$(0) + "K" Or injTurnL)) Then turnL = 1
-    If _KeyDown(19712) Or (selftest And (k$ = Chr$(0) + "M" Or injTurnR)) Then turnR = 1
+    If PhysKeyDown%(19200) Or (selftest And (k$ = Chr$(0) + "K" Or injTurnL)) Then turnL = 1
+    If PhysKeyDown%(19712) Or (selftest And (k$ = Chr$(0) + "M" Or injTurnR)) Then turnR = 1
     anglePrev = angle   ' Fas 4C: captured before turn input -> turnDelta covers keys+mouse
     If turnL Then angle = angle - turnStep * speed
     If turnR Then angle = angle + turnStep * speed
@@ -1881,7 +1915,7 @@ Do
     sprintOn = 0
     ' 6G FIX 1: Shift-tangenterna är VK+QBVK_LSHIFT/RSHIFT = 100304/100303 i denna QB64-PE
     ' (42/54 är numpadtecken där och matchade ALDRIG riktig Shift -> sprint var död i riktigt spel)
-    If state$ = "playing" And (_KeyDown(100304) Or _KeyDown(100303) Or sprintInj Or (replayMode And keySimShift)) Then
+    If state$ = "playing" And (PhysKeyDown%(100304) Or PhysKeyDown%(100303) Or sprintInj Or (replayMode And keySimShift)) Then
         If sprintLock = 0 And stamina! > 0 And (mvF Or mvB) Then sprintOn = 1
     End If
     If sprintOn Then
@@ -1945,7 +1979,7 @@ Do
         If dkey$ = "/" Then dkey$ = "7"         ' Swedish layout: Shift+7 = /
         If dkey$ >= "1" And dkey$ <= "7" Then wk = Val(dkey$) - 1   ' digits 1..WP_COUNT
         For wsc = 2 To 8   ' scancodes 2..8 = digit keys 1..7
-            wscD = _KeyDown(wsc)
+            If AutoMode% = 0 Then wscD = _KeyDown(wsc) Else wscD = 0   ' TEST-ISOLATION-1 seal (phase 50 injects wscD after this read)
             If selftest And testPhase = 50 Then
                 If c50scan = wsc Or c50scan2 = wsc Then wscD = 1   ' selftest injection
                 If c50noScan Then wscD = 0   ' selftest: disable the scancode path
@@ -2019,7 +2053,7 @@ Do
             ' OCCLUDED open cell, PATROLL, no player knowledge); SHIFT+Z/X/C/V/B = the old
             ' instant combat spawn (~5 cells ahead, LOS cell, JAKT-promoted). Shift in real
             ' play = the Shift keycodes; selftest/replay inject UPPERCASE letters for SHIFT.
-            trShiftDown = _KeyDown(100304) Or _KeyDown(100303) Or (replayMode And keySimShift) Or (selftest And Len(k$) = 1 And k$ >= "A" And k$ <= "Z")
+            trShiftDown = PhysKeyDown%(100304) Or PhysKeyDown%(100303) Or (replayMode And keySimShift) Or (selftest And Len(k$) = 1 And k$ >= "A" And k$ <= "Z")
             If trZ And Not trPZ Then trT = ET_FOOT: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trX And Not trPX Then trT = ET_OFFICER: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trC And Not trPC Then trT = ET_MUSKETEER: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
@@ -2131,6 +2165,14 @@ Do
         mdx = 0: mdy = 0: mmx = 0: mmy = 0
         fireBtn = 0
         Gosub SelftestDrive
+    ElseIf AutoMode% Then
+        ' TEST-ISOLATION-1: replay/audit never read the physical mouse. Scripted
+        ' fire arrives through the existing injection paths (keySimFire / auFire).
+        mdx = 0: mdy = 0: mmx = 0: mmy = 0: wheelRaw = 0
+        fireBtn = 0
+        If replayMode And keySimFire Then fireBtn = 1   ' 6H: replay-token F+ avfyrar
+        If auditMode Then fireBtn = auFire   ' 6H STEG 5: audit-bot avfyrar
+        If fireBtn Then lockHint = 0   ' första klicket i rundan
     Else
         If _MouseButton(1) Then dummy = _MouseMovementX
         ' VARFÖR värdena läses INUTI loopen: libqb pushar ett "reset-event"
@@ -2147,8 +2189,6 @@ Do
         mmy = mdy
         If Abs(mmx) > 300 Then mmx = 0
         fireBtn = _MouseButton(1)
-        If replayMode And keySimFire Then fireBtn = 1   ' 6H: replay-token F+ avfyrar
-        If auditMode Then fireBtn = auFire   ' 6H STEG 5: audit-bot avfyrar
         If fireBtn Then lockHint = 0   ' första klicket i rundan
     End If
     angle = angle + mmx * mouseSens * speed
@@ -5612,6 +5652,90 @@ Function KeyName$ (c&)
     End If
 End Function
 
+' ============================================================================
+' TEST-ISOLATION-1 — fail-closed isolated test execution (captain card).
+' Automated modes (selftest/replay/audit) must ONLY run through
+' tools/run_isolated.py, which creates and verifies a PRIVATE display and issues
+' the identity env vars verified below. These helpers are the in-game
+' defense-in-depth: IsoGuardOK% checks the identity against the actual display
+' environment, and the Phys*/Drain wrappers make automated modes physically
+' unable to read real keyboard/mouse state. Manual play (AutoMode = 0) is
+' completely unchanged.
+' ============================================================================
+Function AutoMode%
+    ' -1 when any automated mode is active (selftest, replay or audit).
+    AutoMode% = -(selftest Or replayMode Or auditMode)
+End Function
+
+Function IsoGuardOK% (cp$)
+    ' Returns -1 when OK to proceed, 0 when refused (caller must STExit).
+    ' Manual play returns -1 immediately and is never affected.
+    ' Verification: runner-issued identity env vars must match the actual display
+    ' environment, and the runner's isolation marker (a REGULAR file the runner
+    ' writes into the private XDG_RUNTIME_DIR only after it created and verified
+    ' the private display) must exist. _FileExists works for regular files; unix
+    ' sockets themselves cannot be checked from BASIC (libqb FS_FileExists
+    ' requires S_ISREG; /proc/net/unix reading fails because EOF() is immediately
+    ' true on procfs files with st_size=0 — both probe-verified), so endpoint
+    ' verification lives in the runner (primary boundary) and the marker here.
+    If AutoMode% = 0 And earlyAuto% = 0 Then IsoGuardOK% = -1: Exit Function
+    Dim reason$, be$, di$, rt$, f%
+    reason$ = ""
+    be$ = LCase$(Environ$("SCHLESWIG_TEST_BACKEND"))
+    di$ = Environ$("SCHLESWIG_TEST_DISPLAY")
+    rt$ = Environ$("XDG_RUNTIME_DIR")
+    If Environ$("SCHLESWIG_TEST_ISOLATION") <> "1" Then reason$ = "missing SCHLESWIG_TEST_ISOLATION=1"
+    If reason$ = "" And be$ <> "x11" And be$ <> "wayland" Then reason$ = "bad SCHLESWIG_TEST_BACKEND='" + be$ + "'"
+    If reason$ = "" And di$ = "" Then reason$ = "missing SCHLESWIG_TEST_DISPLAY"
+    If reason$ = "" Then
+        If be$ = "x11" Then
+            If Environ$("WAYLAND_DISPLAY") <> "" Then reason$ = "WAYLAND_DISPLAY set under x11 isolation"
+            If reason$ = "" And Environ$("DISPLAY") <> di$ Then reason$ = "DISPLAY='" + Environ$("DISPLAY") + "' != identity '" + di$ + "'"
+            If reason$ = "" And Left$(di$, 1) <> ":" Then reason$ = "bad x11 display id '" + di$ + "'"
+        Else
+            If Environ$("DISPLAY") <> "" Then reason$ = "DISPLAY set under wayland isolation"
+            If reason$ = "" And Environ$("WAYLAND_DISPLAY") <> di$ Then reason$ = "WAYLAND_DISPLAY='" + Environ$("WAYLAND_DISPLAY") + "' != identity '" + di$ + "'"
+        End If
+    End If
+    If reason$ = "" And rt$ = "" Then reason$ = "XDG_RUNTIME_DIR missing"
+    If reason$ = "" And Not _FileExists(rt$ + "/schleswig-iso-ok") Then reason$ = "isolation marker " + rt$ + "/schleswig-iso-ok missing (runner did not verify a private display)"
+    If reason$ <> "" Then
+        f% = FreeFile
+        Open "/tmp/schleswig_isolation.log" For Append As #f%
+        Print #f%, "ISOLATION-GUARD-REFUSE checkpoint=" + cp$ + " reason=" + reason$ + " cmd=" + Command$
+        Close #f%
+        Print "ISOLATION-GUARD-REFUSE checkpoint=" + cp$ + " reason=" + reason$
+        IsoGuardOK% = 0
+        Exit Function
+    End If
+    If cp$ <> "loop-top" Then   ' OK markers only at the one-shot checkpoints (no per-frame flood)
+        f% = FreeFile
+        Open "/tmp/schleswig_isolation.log" For Append As #f%
+        Print #f%, "ISOLATION-GUARD-OK checkpoint=" + cp$ + " backend=" + be$ + " display=" + di$
+        Close #f%
+    End If
+    IsoGuardOK% = -1
+End Function
+
+Function PhysKeyDown% (c%)
+    ' TEST-ISOLATION-1 input seal: automated modes return 0 WITHOUT any physical read.
+    If AutoMode% Then Exit Function
+    PhysKeyDown% = _KeyDown(c%)
+End Function
+
+Function PhysMouseButton% (b%)
+    ' TEST-ISOLATION-1 input seal: automated modes return 0 WITHOUT any physical read.
+    If AutoMode% Then Exit Function
+    PhysMouseButton% = _MouseButton(b%)
+End Function
+
+Sub DrainMouseQueue
+    ' TEST-ISOLATION-1 input seal: automated modes never touch the physical mouse
+    ' event queue (SDL drops overflow; nothing is derived from it either way).
+    If AutoMode% Then Exit Sub
+    While _MouseInput: WEND
+End Sub
+
 Function KeyDown2% (c%)
     ' 6I-FU3: RELEASE ALWAYS WINS, both directions, on NORMALIZED key ids.
     '  - polling _KeyDown (libqb keyheld vector, updated synchronously in
@@ -5626,9 +5750,11 @@ Function KeyDown2% (c%)
     kcn& = KeyNorm&(c%)
     polD = 0
     If replayMode And c% >= 0 And c% <= 127 And keySim%(c%) Then polD = 1
-    If _KeyDown(c%) Then polD = 1
-    If c% >= 65 And c% <= 90 Then
-        If _KeyDown(c% + 32) Then polD = 1
+    If AutoMode% = 0 Then   ' TEST-ISOLATION-1: automated modes poll scripted input only
+        If _KeyDown(c%) Then polD = 1
+        If c% >= 65 And c% <= 90 Then
+            If _KeyDown(c% + 32) Then polD = 1
+        End If
     End If
     If polD = 0 Then Exit Function   ' polling says UP -> not down, even if a stale keyEv%=1 says down
     If kcn& >= 0 And kcn& <= 255 And keyEv%(kcn&) = -1 Then Exit Function   ' event release (any code variant) overrides stuck keyheld
@@ -5800,6 +5926,9 @@ QuitGame:
 ' (resp. selftest-init). lockEngaged=1 innebär att riktig pekare är dold resten
 ' av sessionen och menyerna körs med virtuell pekare (vCurX/vCurY).
 Sub EngageLock
+    If AutoMode% Then   ' TEST-ISOLATION-1: verify runner identity before pointer lock
+        If IsoGuardOK%("pre-pointer-lock-sub") = 0 Then STExit
+    End If
     _MOUSEHIDE _DISABLE
     lockEngages = lockEngages + 1
     lockEngaged = 1
@@ -5826,8 +5955,8 @@ Function KeyUseHit% (k$)
     ' annars kunna trigga t.ex. result-skärmens CONTINUE mitt i ett test
     If k$ = Chr$(KeyUse) Or k$ = UCase$(Chr$(KeyUse)) Then
         KeyUseHit% = -1
-    ElseIf selftest = 0 And _KeyDown(KeyUse) Then
-        KeyUseHit% = -1
+    ElseIf AutoMode% = 0 Then   ' TEST-ISOLATION-1: physical E sealed in every automated mode (nested If — And does not short-circuit)
+        If _KeyDown(KeyUse) Then KeyUseHit% = -1 Else KeyUseHit% = 0
     Else
         KeyUseHit% = 0
     End If
@@ -6090,7 +6219,12 @@ DevMenuOpen:
             End If
         Next dvI
     Next dvC
-    dvMX = _MouseX: dvMY = _MouseY: dvMB = 1
+    If AutoMode% = 0 Then
+        dvMX = _MouseX: dvMY = _MouseY
+    Else
+        dvMX = 0: dvMY = 0   ' TEST-ISOLATION-1: no physical pointer read in automated modes
+    End If
+    dvMB = 1
     _KeyClear
     state$ = "devmenu"
     Return
@@ -6115,8 +6249,8 @@ DevMenuFrame:
         dvSel = dvC: PlaySound SND_BLIP_MOVE
     End If
     If k$ = Chr$(13) Or KeyUseHit%(k$) Then dvGo = 1
-    While _MouseInput: Wend
-    If lockEngaged = 0 And selftest = 0 Then   ' a pointer exists only before the first lock
+    DrainMouseQueue   ' TEST-ISOLATION-1: automated modes never touch the physical mouse queue
+    If lockEngaged = 0 And AutoMode% = 0 Then   ' TEST-ISOLATION-1: a physical pointer exists only in manual play before the first lock
         dvHov = -1
         For dvI = 0 To dvN - 1
             If dvKind(dvI) > 0 Then If ButtonHit%(_MouseX, _MouseY, dvX(dvI), dvY(dvI), dvX(dvI) + dvW, dvY(dvI) + dvLH - 1) Then dvHov = dvI
