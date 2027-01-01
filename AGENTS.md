@@ -4,28 +4,36 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: WALK-1 (card docs/cards/WALK-1.md) - STOPPED BEFORE BUILDING at the
-static audit: the card's three constraints are mutually unsatisfiable. Verified
-source values: walk = moveStep 0.0156 * speed (dt*60) = 0.936 cells/s (strafe 0.6x
-= 0.5616 cells/s); sprint = walk * stamSprintMult! 1.5 = 1.404 cells/s absolute
-(spdMul multiplies the SAME moveStep*speed product in every movement block,
-lines 2116-2135); stamina 100 max / 20 per s drain / 12 per s regen after a 1 s
-post-empty pause. The card requires walk_new in [1.5, 2.0] x 0.936 = [1.404, 1.872]
-cells/s AND sprint absolute preserved at 1.404 AND sprint strictly faster than
-walk_new -> walk_new < 1.404, contradicting walk_new >= 1.404 (at exactly 1.5x they
-are equal, not faster). The conflict is scale-invariant (sprint/walk = 1.5
-structurally), so no runtime measurement can change it; satisfying all three would
-require decoupling sprint from the walk base = a movement redesign the card forbids.
-Per the card's explicit escape clause the pass stopped before building: NO code
-changes, NO build, NO game execution; strBuild$ left at "690ab47" (no
-implementation). Runtime baseline NOT MEASURED (structural proof makes it
-decision-irrelevant); existing binary MD5 6603e90931d0bf94153e176b9528634c
-provenance matches the expected pre-WALK source. Captain decision needed: lower the
-allowed walk range below 1.5x, or allow raising the sprint absolute speed, or
-decouple the sprint multiplier (new card + broader gate). WOLF-AGGRO-1 remains RED
-against its gate contract and NOT an approved baseline; its real-play scream/search
-acceptance stays MANUAL/PENDING; full-gate debt open; 15e@97 known-red; ammo hold
-active; Wayland disabled. History below is unchanged.
+Working on: WALK-1-CORRECT-1 (card docs/cards/WALK-1-CORRECT-1.md) - IMPLEMENTED,
+TARGETED MOVEMENT SMOKE gate GREEN. Walk x1.30 via new Const walkBoost! = 1.3 and
+moveStep = 0.0156 * walkBoost! (0.02028) -> forward walk 1.2168 cells/s (was 0.936),
+strafe keeps its 0.6x ratio (0.73008 cells/s). Sprint ABSOLUTE preserved at 1.404
+cells/s by the card-authorized numeric decoupling Const stamSprintMult! = 1.1538462
+(= 1.5/1.3; was 1.5) - sprint strictly faster than walk (+15.38%). Dodge burst
+preserved exactly via Const dodgeSprintMul! = 1.5 + shared dodgeMul! and the dodge
+expression moveStep*speed*dodgeMul!*3/walkBoost! (out-of-scope system compensated).
+Stamina untouched (100 / 20/s drain / 12/s regen / 1 s pause). strBuild$ = "52037fa".
+New real phase 134 (frozen-dt 1/60 on simT!, private corridor map, 12 checks) chained
+132 -> 134 -> 135; PASS 12/12 (walk 1.2167, sprint 1.404, strafe 0.73/0.6 ratio,
+drain 20/s, regen 12/s, lock+pause+unlock, dodge steps, stamina Consts). Targeted
+run 28 PASS / 0 FAIL, terminal SELFTEST OK (phases 22,26,33,49,77-81,134; 6e-d
+auto-adapted to spdMul 1.153846 ratio 1.15; 8d dodge PASS; 11a-11e dt guard PASS).
+Validator OK (27 maps). One canonical build exit 0, binary MD5
+1953f209bab4fd154010af56b8839901. Trustworthy baseline (pre-WALK binary MD5
+6603e90931d0bf94153e176b9528634c) runtime-confirmed: old 6e-d spdMul 1.5 ratio 1.53
+vs new 1.153846 ratio 1.15; absolute sprint 1.404 preserved. Normal-campaign
+private-X11 smoke: forest01 via real menu->CAMPAIGN, no dialogs, walk/strafe/
+sprint/stamina/collision all verified. Full selftest + replay suites NOT run (card
+forbids) - full-gate debt remains open. Findings for captain: (a) pre-existing
+filter-scan hazard - render hooks fire spuriously during --phases scans (arming vars
+init 0) and one uses a relative _SaveImage path that fails outside the repo root
+(worked around with docs/dumps/ in the workdir; evidence /tmp/walk1c1/stuck_frame.png);
+(b) tools/replay_test.py:147 hard-asserts sprint spd == 1.5 - stale, needs a
+captain-ordered update; (c) footstep sounds ~30% more frequent (distance-accumulated)
+- inherent feel side effect. Manual feel-test steps in the card section 8; final feel
+approval rests with Andre. WOLF-AGGRO-1 remains RED against its gate contract, not an
+approved baseline; real-play scream/search MANUAL/PENDING; ammo hold active; 15e@97
+known-red; Wayland disabled. History below is unchanged.
 NORMAL-PLAY-1 (committed). WOLF-AGGRO-1 COMPLETE (this pass): (1) wolf
 yip/scream alert radius etRoarR!(ET_WOLF) 8 -> exactly 10 cells (other species
 unchanged); (2) a LETHAL crossbow bolt hit (hitSilent=1) on a wolf now makes the

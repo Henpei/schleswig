@@ -156,6 +156,7 @@ DIM c46s, c46ok, c46pe0, c46seen, c46losA, c46losB   ' Fas 46 (0.2.0-c 8a LOS st
 DIM c47s, c47ok, c47pe0, c47tDet!, c47first!, c47wind, c47amber   ' Fas 47 (0.2.0-c 8b fire discipline; 0.2.0-c.2: c47amber = no-amber-box probe) vars
 DIM c48s, c48ok, c48pe0, c48seed&, c48r!, c48devN!, c48devF!, c48ang!, c48aim!, c48pi   ' Fas 48 (0.2.0-c 8c range+spread) vars
 DIM c49s, c49ok, c49bad, c49key$, c49hp0, c49dmg0, c49t0!, c49px0, c49py0   ' Fas 49 (0.2.0-c 8d player dodge) vars
+DIM c134ok, c134bad$, c134map$, c134f, c134i, c134px0, c134py0, c134t0!, c134spdW!, c134spdS!, c134spdL!, c134st0!, c134drain!, c134regen!, c134lockT!, c134dstep!   ' WALK-1-CORRECT-1 phase 134 movement probe vars
 DIM c50s, c50ok, c50key$, c50scan, c50scan2, c50noChar, c50noScan   ' Fas 50 (0.2.0-c 8e shift+weapon switch + c.3 scancode path) vars
 DIM c51s, c51ok, c51n, c51pe0, c51off!, c51aim!, c51pi, c51open   ' Fas 51 (0.2.0-c 8f muzzle spawn offset) vars
 DIM c52s, c52ok, c52n, c52pe0, c52ang!(0 To 11), c52spd!(0 To 11), c52dz!(0 To 11), c52base!, c52base2!, c52mn!, c52mx!, c52diff, c52hp0, c52pi, c52same, c52dzsame, c52ma!, c52md!   ' Fas 52 (0.2.0-c 8g blunderbuss scatter + c.3 vertical scatter) vars — c52base2!: 0.2.0-c.8 fixture ball-speed save/restore
@@ -363,7 +364,8 @@ Next i
 angle = 0
 pitch = 0
 state$ = "menu"
-moveStep = 0.0156   ' 6F FIX E: +30% (var 0.012 efter 2026-11-23-bumpen, var 0.01 före); strafe = 0.6x oförändrad
+Const walkBoost! = 1.3   ' WALK-1-CORRECT-1: normal forward walk x1.30 (card-ordered); 0.936 -> 1.2168 cells/s
+moveStep = 0.0156 * walkBoost!   ' WALK-1-CORRECT-1: was 0.0156 (0.936 cells/s, 6F FIX E) -> 0.02028 (1.2168 cells/s); strafe keeps its 0.6x ratio -> 0.73008 cells/s
 turnStep = 0.04
 mouseSens = 0.002
 Const pitchSens = 2
@@ -376,7 +378,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "690ab47"   ' WOLF-AGGRO-1: wolf scream radius 10, lethal-crossbow victim death-scream, post-aggro wolf search, pack separation; parent 690ab47 = NORMAL-PLAY-1
+Const strBuild$ = "52037fa"   ' WALK-1-CORRECT-1: walk x1.30 (1.2168 cells/s), strafe 0.6x kept, sprint absolute 1.404 cells/s preserved (stamSprintMult! = 1.5/1.3), dodge burst preserved; parent 52037fa = WALK-1 stop record
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -684,7 +686,7 @@ DIM SHARED zProbeX, zProbeY, zProbeC&, zProbeB, zProbeR, zpdx, zpdy, zpx, zpy   
 DIM SHARED zDrawOrder$
 DIM SHARED renEH!, renEW!, renType, wmin!
 ' 6E FIX G: sprint + stamina
-DIM SHARED stamina!, sprintLock, spdMul, sprintInj, sprintOn, stamPauseUntil!   ' sprintInj = selftest-injektion (hermetiskt); stamPauseUntil! = 6F FIX E: när regen-pulsen börjar igen efter tömning
+DIM SHARED stamina!, sprintLock, spdMul, dodgeMul!, sprintInj, sprintOn, stamPauseUntil!   ' sprintInj = selftest-injektion (hermetiskt); stamPauseUntil! = 6F FIX E: när regen-pulsen börjar igen efter tömning; dodgeMul! = WALK-1-CORRECT-1: dodge keeps the pre-pass spdMul (1 / 1.5) so the burst is unchanged
 DIM SHARED injMvF, injMvB, injMvL, injMvR, injTurnL, injTurnR   ' 6F FIX A: hermetisk rörelse-injektion för selftest (i riktigt spel läses rörelse ENBART via _KEYDOWN-polling)
 ' 6G FIX 1/2: replay-mode — simulerade OS-tangenter som matas in i SAMMA polling-pipeline som riktiga
 DIM SHARED replayMode, keySim%(0 To 127), keySimShift, keySimFire   ' keySim% indexeras med VERSAL ascii (65..90); keySimShift = båda Shift; keySimFire = avfyra (6H reload-test)
@@ -696,7 +698,8 @@ Const stamMax! = 100
 Const stamDrain! = 20      ' stamina/s vid sprint
 Const stamRegen! = 12      ' stamina/s vid vila/gång (6F FIX E: var 10 gång / 20 stillastående)
 Const stamPause! = 1       ' 6F FIX E: regen-paus (s) efter tömning — förhindrar pulsande
-Const stamSprintMult! = 1.5   ' 6F FIX E: sprint x1.5 (var x1.25)
+Const stamSprintMult! = 1.1538462   ' WALK-1-CORRECT-1: = 1.5 / walkBoost! (1.5/1.3) — card-authorized numeric decoupling: sprint ABSOLUTE stays 1.404 cells/s at the new 1.2168 cells/s walk base; was 1.5 (6F FIX E)
+Const dodgeSprintMul! = 1.5   ' WALK-1-CORRECT-1: the PRE-pass sprint multiplier, kept for the dodge burst only (via dodgeMul!) so the burst speed is unchanged
 stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0   ' 6E FIX G + 6F FIX E: sprint-state init (efter Const — QB64 kräver Const före användning)
 ' 6E FIX H: ljud-probe (senast spelade ljudets id + f0)
 DIM SHARED sndLastId, sndLastF0!
@@ -1921,6 +1924,7 @@ Do
     ' (anti-puls); annars regen 12/s vid vila/gång. Sprint kräver stamina > 0.
     ' spdMul används av rörelseblocken nedan.
     spdMul = 1
+    dodgeMul! = 1   ' WALK-1-CORRECT-1: dodge factor mirrors the pre-pass spdMul (1 when walking)
     sprintOn = 0
     ' 6G FIX 1: Shift-tangenterna är VK+QBVK_LSHIFT/RSHIFT = 100304/100303 i denna QB64-PE
     ' (42/54 är numpadtecken där och matchade ALDRIG riktig Shift -> sprint var död i riktigt spel)
@@ -1936,7 +1940,10 @@ Do
     End If
     If stamina! > stamMax! Then stamina! = stamMax!
     If stamina! < 0 Then stamina! = 0
-    If sprintOn And sprintLock = 0 Then spdMul = stamSprintMult!   ' låset gäller direkt (även på framen då stamina når 0)
+    If sprintOn And sprintLock = 0 Then   ' låset gäller direkt (även på framen då stamina når 0)
+        spdMul = stamSprintMult!
+        dodgeMul! = dodgeSprintMul!   ' WALK-1-CORRECT-1: dodge keeps the pre-pass sprint factor 1.5 — burst unchanged
+    End If
 
     ' 6A: vapenval + QTD easter egg (endast i playing)
     If state$ = "playing" Then
@@ -2139,9 +2146,12 @@ Do
     ' 0.2.0-c: dodge-burst — 3x hastighet i 0.25 s åt sidled/bakåt, SAMMA
     ' vägg-kontroller som vanlig gång (samma OpenCell%-klämpar, så dodgen kan
     ' aldrig klippa in i en vägg — selftest 49 provar Solid% varje frame)
+    ' WALK-1-CORRECT-1: dodgeMul! carries the pre-pass spdMul (1 / 1.5) and
+    ' / walkBoost! removes the walk increase from the dodge base, so the burst
+    ' is exactly the pre-pass speed (2.808 cells/s walking, 4.212 sprinting).
     If plDodgeT0! > -90 And Timer - plDodgeT0! < 0.25 Then
-        nx = px + plDodgeDX! * moveStep * speed * spdMul * 3
-        ny = py + plDodgeDY! * moveStep * speed * spdMul * 3
+        nx = px + plDodgeDX! * moveStep * speed * dodgeMul! * 3 / walkBoost!
+        ny = py + plDodgeDY! * moveStep * speed * dodgeMul! * 3 / walkBoost!
         If OpenCell%(Int(nx + Sgn(nx - px) * 0.2), Int(py)) Then px = nx
         If OpenCell%(Int(px), Int(ny + Sgn(ny - py) * 0.2)) Then py = ny
     End If
@@ -22254,7 +22264,7 @@ SelftestDrive:
                 stMsg$ = "PASS 21a-dev-menu (F9: 27 levels in 7 acts; start menu -> forest01, pause -> sewers01 -> tower01, map reloaded, closed to pause, back to the start menu)": Gosub STLog
                 stMsg$ = "PASS 21b-dev-loadout (weapons + ammo right after the jumps to forest01, sewers01, tower01 and after a reload with everything taken away; a normal campaign start gets none)": Gosub STLog
                 Gosub STRestore
-                testPhase = 135: testT0 = Timer: testFlag = 0   ' chain end: 132 -> 135 (WOLF-AGGRO-1 probes 135-140 -> fas12)
+                testPhase = 134: testT0 = Timer: testFlag = 0   ' chain end: 132 -> 134 (WALK-1-CORRECT-1 movement probe) -> 135 (WOLF-AGGRO-1 probes 135-140 -> fas12)
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 21a-dev-menu timeout step" + Str$(testFlag) + " state=" + state$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
@@ -22317,6 +22327,147 @@ SelftestDrive:
                     simT! = 0: scAt! = 6 / 60: c133hook = 1: testT0 = Timer
                 ElseIf Timer - testT0 > 20 Then
                     stMsg$ = "FAIL 22a-eye-size timeout " + scName$(scK): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            End If
+        Case 134  ' WALK-1-CORRECT-1 movement probe: frozen-dt (1/60) fixed-course
+                  ' measurement on a private corridor map, simT! (dt-accumulated clock)
+                  ' as the time base, so every measured speed is load-independent.
+                  ' Verifies: forward walk = 1.2168 cells/s (exactly 1.30x the pre-pass
+                  ' 0.936), strafe keeps the 0.6 relationship (0.73008 cells/s), sprint
+                  ' ABSOLUTE preserved at 1.404 cells/s and strictly faster than walk,
+                  ' stamina drain 20/s, regen 12/s, lock + 1 s post-empty pause + unlock
+                  ' unchanged, stamina Consts unchanged, and the dodge burst identical
+                  ' to pre-pass (0.0468 cells/frame walking; 0.0936 cells/frame for
+                  ' sprint-walk + burst combined, which also pins the sprint walk step).
+            If testFlag = 0 Then
+                c134map$ = "/tmp/schleswig_walk134.map"
+                c134f = FreeFile
+                Open c134map$ For Output As #c134f
+                Print #c134f, String$(40, "#")
+                For c134i = 1 To 7
+                    If c134i = 4 Then
+                        Print #c134f, "#.S" + String$(36, ".") + "#"   ' S at (2,4)
+                    Else
+                        Print #c134f, "#" + String$(38, ".") + "#"
+                    End If
+                Next c134i
+                Print #c134f, String$(40, "#")
+                Close #c134f
+                mapFile$ = c134map$: Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                gameMode$ = "arena"
+                For c134i = 0 To EN_MAX - 1: enActive(c134i) = 0: amActive(c134i) = 0: pkActive(c134i) = 0: wpActive(c134i) = 0: keyActive(c134i) = 0: Next c134i
+                For c134i = 0 To PR_MAX: prActive(c134i) = 0: Next c134i
+                corpN = 0: corpSlot = 0
+                px = 2.5: py = 4.5: angle = 0: pitch = 0: hp = 100: plIF = 0
+                stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                injMvF = 0: injMvB = 0: injMvL = 0: injMvR = 0
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0
+                bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+                popupMsg$ = "": hpMsg$ = ""
+                dtOverride! = 1 / 60: simT! = 0
+                state$ = "playing"
+                c134ok = 0: c134bad$ = ""
+                ' WALK leg: forward, no sprint, 1.0 s of simT!
+                injMvF = 1
+                c134px0 = px: c134py0 = py: c134t0! = simT!
+                testFlag = 1: testT0 = Timer
+            ElseIf testFlag = 1 Then
+                If simT! - c134t0! >= 1 Then
+                    c134spdW! = (px - c134px0) / (simT! - c134t0!)
+                    If Abs(c134spdW! - 1.2168) <= 0.01 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " walk=" + LTrim$(Str$(c134spdW!))
+                    injMvF = 0
+                    ' SPRINT leg setup: same course start, full stamina
+                    px = 2.5: py = 4.5: stamina! = stamMax!: sprintLock = 0: stamPauseUntil! = 0
+                    sprintInj = 1: injMvF = 1
+                    c134px0 = px: c134py0 = py: c134t0! = simT!: c134st0! = stamina!
+                    testFlag = 2: testT0 = Timer
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 134-walk timeout": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 2 Then
+                If simT! - c134t0! >= 1 Then
+                    c134spdS! = (px - c134px0) / (simT! - c134t0!)
+                    c134drain! = (c134st0! - stamina!) / (simT! - c134t0!)
+                    If Abs(c134spdS! - 1.404) <= 0.01 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " sprint=" + LTrim$(Str$(c134spdS!))
+                    If c134spdS! > c134spdW! + 0.05 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " sprint-not-faster"
+                    If Abs(c134drain! - stamDrain!) <= 0.5 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " drain=" + LTrim$(Str$(c134drain!))
+                    sprintInj = 0: injMvF = 0
+                    ' STRAFE leg setup: mvR (south with angle=0), no sprint
+                    px = 2.5: py = 4.5: stamina! = stamMax!: sprintLock = 0: stamPauseUntil! = 0
+                    injMvR = 1
+                    c134px0 = px: c134py0 = py: c134t0! = simT!
+                    testFlag = 3: testT0 = Timer
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 134-sprint timeout": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 3 Then
+                If simT! - c134t0! >= 1 Then
+                    c134spdL! = (py - c134py0) / (simT! - c134t0!)
+                    If Abs(c134spdL! - 0.73008) <= 0.01 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " strafe=" + LTrim$(Str$(c134spdL!))
+                    If Abs(c134spdL! / c134spdW! - 0.6) <= 0.01 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " strafe-ratio=" + LTrim$(Str$(c134spdL! / c134spdW!))
+                    injMvR = 0
+                    ' REGEN leg setup: standing, stamina 50, no pause pending
+                    stamina! = 50: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0
+                    c134st0! = stamina!: c134t0! = simT!
+                    testFlag = 4: testT0 = Timer
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 134-strafe timeout": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 4 Then
+                If simT! - c134t0! >= 1 Then
+                    c134regen! = (stamina! - c134st0!) / (simT! - c134t0!)
+                    If Abs(c134regen! - stamRegen!) <= 0.5 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " regen=" + LTrim$(Str$(c134regen!))
+                    ' LOCK leg setup: sprint with 1 stamina -> hits 0 -> lock
+                    stamina! = 1: sprintLock = 0: sprintInj = 1: injMvF = 1: stamPauseUntil! = 0
+                    testFlag = 5: testT0 = Timer
+                ElseIf Timer - testT0 > 30 Then
+                    stMsg$ = "FAIL 134-regen timeout": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 5 Then
+                If sprintLock = 1 Then
+                    If spdMul = 1 And stamina! = 0 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " lock(spd=" + LTrim$(Str$(spdMul)) + ",stam=" + LTrim$(Str$(stamina!)) + ")"
+                    c134lockT! = Timer
+                    sprintInj = 0: injMvF = 0
+                    testFlag = 6: testT0 = Timer
+                ElseIf Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 134-no-lock stamina=" + LTrim$(Str$(stamina!)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 6 Then
+                If sprintLock = 0 Then
+                    If stamina! > 0 And Timer - c134lockT! >= stamPause! - 0.5 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " unlock(stam=" + LTrim$(Str$(stamina!)) + ",dt=" + LTrim$(Str$(Timer - c134lockT!)) + ")"
+                    ' DODGE walk leg setup: one burst frame only, no walk input.
+                    ' plDodgeT0! = Timer + 1 keeps the 0.25 s burst window open across
+                    ' slow frames; the burst is cleared right after the measured frame.
+                    px = 2.5: py = 4.5: plDodgeT0! = Timer + 1: plDodgeDX! = 1: plDodgeDY! = 0: plDodgeCD! = 0
+                    c134px0 = px: c134py0 = py
+                    testFlag = 7: testT0 = Timer
+                ElseIf Timer - testT0 > 15 Then
+                    stMsg$ = "FAIL 134-no-unlock stamina=" + LTrim$(Str$(stamina!)) + " lock=" + Str$(sprintLock): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            ElseIf testFlag = 7 Then
+                ' one frame after the dodge trigger: measure the single burst step
+                c134dstep! = px - c134px0
+                If Abs(c134dstep! - 0.0468) <= 0.001 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " dodge-walk-step=" + LTrim$(Str$(c134dstep!))
+                plDodgeT0! = -99
+                ' DODGE sprint leg setup: sprint walk step + burst in one frame
+                px = 2.5: py = 4.5: stamina! = stamMax!: sprintLock = 0: sprintInj = 1: injMvF = 1
+                plDodgeT0! = Timer + 1: plDodgeDX! = 1: plDodgeDY! = 0: plDodgeCD! = 0
+                c134px0 = px: c134py0 = py
+                testFlag = 8: testT0 = Timer
+            ElseIf testFlag = 8 Then
+                c134dstep! = px - c134px0
+                If Abs(c134dstep! - 0.0936) <= 0.001 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " dodge-sprint-step=" + LTrim$(Str$(c134dstep!))
+                plDodgeT0! = -99: sprintInj = 0: injMvF = 0: stamina! = stamMax!: sprintLock = 0
+                ' stamina register preservation (Consts untouched by this pass)
+                If stamMax! = 100 And stamDrain! = 20 And stamRegen! = 12 And stamPause! = 1 Then c134ok = c134ok + 1 Else c134bad$ = c134bad$ + " stamina-consts"
+                If c134bad$ = "" Then
+                    stMsg$ = "PASS 134-walk-sprint-strafe (frozen dt 1/60 on simT!: walk=" + LTrim$(Str$(Int(c134spdW! * 10000) / 10000)) + " cells/s = 1.30x pre-pass 0.936; sprint=" + LTrim$(Str$(Int(c134spdS! * 10000) / 10000)) + " cells/s = absolute 1.404 preserved and strictly faster; strafe=" + LTrim$(Str$(Int(c134spdL! * 10000) / 10000)) + " cells/s (0.6 ratio); drain=" + LTrim$(Str$(Int(c134drain! * 100) / 100)) + "/s; regen=" + LTrim$(Str$(Int(c134regen! * 100) / 100)) + "/s; lock + 1 s pause + unlock ok; dodge burst steps preserved; " + Str$(c134ok) + "/12 checks)"
+                    Gosub STLog
+                    Gosub STRestore
+                    testPhase = 135: testT0 = Timer: testFlag = 0
+                Else
+                    stMsg$ = "FAIL 134-movement ok=" + Str$(c134ok) + "/12" + c134bad$
+                    Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
         Case 135  ' WOLF-AGGRO-1 23a-lethal-bolt-scream: a lethal crossbow hit on an UNDETECTED
