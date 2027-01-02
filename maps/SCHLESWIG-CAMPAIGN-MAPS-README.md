@@ -3,7 +3,8 @@
 NOTE (MAPS V2): this file is the ORIGINAL design note of five maps that no longer
 exist in this form. citadel01-05.map (campaign positions 16-20) are now generated
 like all other maps: one main path and an exit. citadel01-03 have optional key vaults;
-citadel05 needs the bronze, silver and gold key, in that order (KEY-PROGRESSION-1).
+citadel05 needs the bronze, silver and gold key, in that order (KEY-PROGRESSION-1),
+and has three optional vaults and the platinum key (KEY-PROGRESSION-1-CORRECT-5).
 Current rosters and rules: tools/genmaps/spec.py and AGENTS.md.
 
 Design: Vibe | Validated: 64x64, closed border, exactly 1 S per map,

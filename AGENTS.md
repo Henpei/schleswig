@@ -4,7 +4,16 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: KEY-PROGRESSION-1 (card docs/cards/KEY-PROGRESSION-1.md) - IMPLEMENTED. TARGETED
+Working on: KEY-PROGRESSION-1-CORRECT-5 (card docs/cards/KEY-PROGRESSION-1-CORRECT-5.md) - IMPLEMENTED, light gate
+GREEN (canonical build, validator OK 27 maps, map-diff scope check; NO selftest phase and no replay suite was run,
+by the captain's order). The 14 vault doors of CORRECT-1 are locked again; iron and platinum keys are carried
+across levels and open two optional vaults each: see the last section. strBuild$ = "b9c1ab0". Final approval rests
+with Andre.
+Previous: KEY-PROGRESSION-1-CORRECT-1 - its tool edits are part of CORRECT-5. Its blocker ("Python 3.14 drift") was a
+wrong conclusion: `generate.py <dir> forest05` skips the overlap rule against the other forest maps and so takes
+another seed. The full run `python3 -B tools/genmaps/generate.py maps` reproduces all committed maps here (Python 3.14).
+Never judge the generator by a single-map run.
+Previous: KEY-PROGRESSION-1 (card docs/cards/KEY-PROGRESSION-1.md) - IMPLEMENTED. TARGETED
 gate GREEN (173 PASS / 0 FAIL, validator OK 27 maps); full selftest and replay suites NOT run (card), so the
 full-gate debt and the known-red items of ARSENAL-9-1-R2 stay open. Required key gates on seven maps: see the last
 section. strBuild$ = "46c2890", binary MD5 c3ad172d7f30d1f4d8a0cbf878b4ca5e. Final approval rests with Andre.
@@ -349,7 +358,8 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   directory. Line 1 = magic "SCHLESWIG-SAVE", line 2 = SAVE_VERSION (2 since ARSENAL-9-1-R2), then one
   integer field per line: level index, hp, doneScore, shotsFired, dmgTaken,
   runElapsed, segShots, segDmg, segElapsed, wpOwned mask, wpCur, wpMagNow per
-  weapon, ammoN per type. EVERY field is validated on load (numeric + range);
+  weapon, ammoN per type, thN per throwable, carried keys (1 iron + 2 platinum; the line is missing in version 2
+  files from before KEY-PROGRESSION-1-CORRECT-5, which load without those keys). EVERY field is validated on load (numeric + range);
   any failure or missing file = INCOMPATIBLE.
 - Written exactly once per level-clear advance (VIDARE), never mid-level.
   NEW GAME does NOT delete the save; it is overwritten at the next level clear.
@@ -556,8 +566,8 @@ enemies, lowercase = keys:
   'F' FOOT  'O' OFFICER  'U' MUSKETEER  'K' CAPTAIN  'G' GENERAL (enemy spawns)
   'W' WOLF  'R' BEAR  'P' FOREST PATROL (0.3.0-c forest enemies)
   'M' medkit   'A' ammo pickup TYPE 1 (musköt)
-  'd' wood door (E always opens)   '1' bronze  '2' silver  '3' gold door (E + key)
-  'b' bronze key   's' silver key   'g' gold key
+  'd' wood door (E always opens)   '1' bronze  '2' silver  '3' gold door (E + key)   '4' iron   '5' platinum
+  'b' bronze key   's' silver key   'g' gold key   'j' iron key   'a' platinum key
 0.3.0-b LIGHT CHARS (same normalize-to-'.' rule; recorded in the light list
 spLX/spLY/spLT, lightmap built once in ParseMap via BuildLightmap):
   'p' FIRE POOL (warm point light RGB(255,140,40), radius 3, flicker ±15% ~7 Hz;
@@ -720,7 +730,7 @@ crossbow of forest02 before its bear); q + A <= 10.
 FOREST: a chain of campfires along the path, each in sight of the next, one after
 every pack. INDOOR: every open cell within BFS 12 of a 't', at most 30.
 KEYS (KEY-PROGRESSION-1, full rules in its section below): required gates on forest05, sewers05, labyrinth05,
-hattery01 (bronze) and citadel05, labs05, tower01 (bronze, silver, gold); optional vaults on citadel01/02/03.
+hattery01 (bronze) and citadel05, labs05, tower01 (bronze, silver, gold); optional vaults on those maps and on citadel01/02/03.
 ACT 1 ROSTER (unchanged from 0.4.0): wolves 4/10/12/10/12, bears 0/1/0/1/2,
 patrols 0/1/1/2/2 on forest01-05, in packs of 2-4 along the path.
 
@@ -1508,13 +1518,17 @@ The FIRE SIPHON took the place of the blunderbuss (a second musket in all but na
 ## SCHLESWIG KEY-PROGRESSION-1 — required key gates
 | maps | required, in order | optional vaults |
 |---|---|---|
-| forest05, sewers05, labyrinth05, hattery01 | bronze | none |
-| citadel05, labs05, tower01 | bronze, silver, gold | none |
+| forest05, sewers05, hattery01 | bronze | bronze |
+| labyrinth05 | bronze | bronze, iron |
+| citadel05 | bronze, silver, gold | silver, gold, iron |
+| labs05 | bronze, silver, gold | bronze, platinum |
+| tower01 | bronze, silver, gold | platinum |
 | citadel01 / 02 / 03 | none | bronze / silver / bronze + silver |
 | the other 17 | none | none |
-- DATA: spec.PROGRESSION (keys, gates, vaults with their contents). A key type is required OR optional on a map, never both.
-- GENERATOR: Map.gate_pass runs last, on the finished map, without random numbers: it opens the locked side rooms of the
-  carved layout (the b/s/g/1/2/3 of ROSTER), closes narrow places of the main path between two packs with two door
+- DATA: spec.PROGRESSION (keys, gates, vaults with their contents). A key type may serve a gate
+  AND a vault of one map (CORRECT-1): they are told apart by their cells, gate = on the main path.
+- GENERATOR: Map.gate_pass runs last, on the finished map, without random numbers: it takes off the vault keys of the
+  carved layout (the b/s/g of ROSTER; its vault doors stay locked), closes narrow places of the main path between two packs with two door
   cells (+ wall for the rest of the width) and lays key n ONE step beside the path between gate n-1 and gate n, so it is
   seen but has to be picked up on purpose. Nothing else moves; maps without gates are not touched.
 - VALIDATOR: main path = S -> X with the required gates open. check_keys: staged BFS from no keys; exit shut without
@@ -1531,3 +1545,17 @@ The FIRE SIPHON took the place of the blunderbuss (a second musket in all but na
 - SELFTEST: 149 -> 151 (26a-key-gates) -> 152 (26b-key-bot) -> STRestore -> 12.
 - PARALLEL RUNS: every selftest writes /tmp/schleswig_*; run groups side by side only with a private /tmp each:
   unshare -Urmn sh -c 'mount -t tmpfs t /tmp; ... python3 tools/run_isolated.py --backend x11 ...'.
+
+### KEY-PROGRESSION-1-CORRECT-5 — carried keys
+| key | char | door | RGB (key = door tint) | pickup | optional vaults |
+|---|---|---|---|---|---|
+| iron | j | 4 | 96,96,96 | sewers05 (43,24) | labyrinth05, citadel05 |
+| platinum | a | 5 | 228,238,248 | citadel05 (8,12), behind the gold gate | labs05, tower01 |
+- SCOPE (Andre's ruling): only iron and platinum are carried across levels (hasIron, hasPlat). Bronze, silver and gold are
+  cleared at every level start, so each required gate still needs the key of its own map. No key is ever consumed.
+- StartRun alone clears the carried keys. Death and RESTART LEVEL keep them. The dev loadout grants those of the earlier maps.
+- HUD order: B I S G P. SAVE_VERSION stays 2, one more line at the end of the file.
+- DATA: spec.CARRIED, PROGRESSION carry / vaults. GENERATOR: Map.carry_pass runs after gate_pass, without random numbers,
+  and only turns '#' into the new room and '.' into the key. VALIDATOR: check_carried = one pickup, exactly two vaults,
+  both on later maps; check_keys = exit and required keys reachable with every vault door blocked.
+- BOTS never open 4 / 5 (BotBfs). Selftest pins and phase 151's gate search were adapted but NOT run.

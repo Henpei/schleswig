@@ -332,9 +332,11 @@ DIM mapSrc$(MAP_MAX - 1), mapTmp$(MAP_MAX - 1)
 DIM spEnT(EN_MAX - 1), spEnX(EN_MAX - 1), spEnY(EN_MAX - 1), spEnN     ' Fas 5A: enemy spawns from map (F/O/U/K/G)
 DIM spPkX(EN_MAX - 1), spPkY(EN_MAX - 1), spPkN                 ' medkits (M)
 DIM spAmX(EN_MAX - 1), spAmY(EN_MAX - 1), spAmN                 ' ammo (A)
-DIM spKeyT(EN_MAX - 1), spKeyX(EN_MAX - 1), spKeyY(EN_MAX - 1), spKeyN  ' keys: 1=bronze 2=silver 3=gold (b/s/g)
+DIM spKeyT(EN_MAX - 1), spKeyX(EN_MAX - 1), spKeyY(EN_MAX - 1), spKeyN  ' keys: 1=bronze 2=silver 3=gold 4=iron 5=platinum (b/s/g/j/a) = the door chars 1-5
 DIM keyX(EN_MAX - 1), keyY(EN_MAX - 1), keyType(EN_MAX - 1), keyActive(EN_MAX - 1)
-DIM hasBronze, hasSilver, hasGold               ' Fas 5A: owned keys
+DIM hasBronze, hasSilver, hasGold               ' Fas 5A: owned keys, for the current level only (ApplyMapSpawns clears them)
+DIM hasIron, hasPlat                            ' KEY-PROGRESSION-1-CORRECT-5: iron and platinum stay with the player for the whole run and in the save; only StartRun clears them
+DIM svKeys, slKey$                              ' save: carried keys, 1 = iron, 2 = platinum
 DIM plStartX, plStartY                          ' player start cell ('S')
 DIM loadedMapFile$, lmPath$, lmOK, pmOK, srcN
 ' Fas 5C: level progression / campaign (maps/levels.lst). DIM SHARED: these are
@@ -393,7 +395,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "46c2890"   ' KEY-PROGRESSION-1: required key gates on seven maps, progression-aware map rules and bots; parent 46c2890 = ARSENAL-9-1-R2
+Const strBuild$ = "b9c1ab0"   ' KEY-PROGRESSION-1-CORRECT-5: old vaults locked again, iron and platinum key with two vaults each; parent b9c1ab0 = KEY-PROGRESSION-1
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -504,17 +506,25 @@ Const strKeys$ = "KEYS:"                           ' Fas 5A: HUD keys row (owned
 Const strNeedBronze$ = "NEED BRONZE KEY"           ' Fas 5A: locked door, missing key (2 s HUD msg)
 Const strNeedSilver$ = "NEED SILVER KEY"
 Const strNeedGold$ = "NEED GOLD KEY"
+Const strNeedIron$ = "NEED IRON KEY"
+Const strNeedPlat$ = "NEED PLATINUM KEY"
 Const strDoorOpen$ = "DOOR OPEN"                   ' Fas 5A: door opened with E
 Const strGotBronze$ = "GOT BRONZE KEY"             ' Fas 5A: key pickups
 Const strGotSilver$ = "GOT SILVER KEY"
 Const strGotGold$ = "GOT GOLD KEY"
+Const strGotIron$ = "GOT IRON KEY"
+Const strGotPlat$ = "GOT PLATINUM KEY"
 ' 0.3.0-a center-popup strings (metal word matches the door/lock palette: '1'=bronze, '2'=silver, '3'=gold)
 Const strPopBronzeKey$ = "Picked up bronze key"
 Const strPopSilverKey$ = "Picked up silver key"
 Const strPopGoldKey$ = "Picked up gold key"
+Const strPopIronKey$ = "Picked up iron key"
+Const strPopPlatKey$ = "Picked up platinum key"
 Const strPopFindBronze$ = "Find the bronze key"
 Const strPopFindSilver$ = "Find the silver key"
 Const strPopFindGold$ = "Find the gold key"
+Const strPopFindIron$ = "Find the iron key"
+Const strPopFindPlat$ = "Find the platinum key"
 Const strFatalQuit$ = "Press Q to quit"            ' Fas 5A-hotfix2: fatal map-load error screen
 Const strFps$ = "FPS:"                             ' debug line + window title
 Const strMedkit$ = "+25 HP"                        ' medkit pickup
@@ -1918,7 +1928,7 @@ Do
         state$ = "paused"
     End If
     ' Fas 5A: doors — E (KeyUse) while standing next to a door cell tries to open it.
-    ' 'd' always opens; '1'/'2'/'3' need bronze/silver/gold key (else 2 s HUD msg).
+    ' 'd' always opens; '1'/'2'/'3'/'4'/'5' need the bronze/silver/gold/iron/platinum key (else 2 s HUD msg).
     ' Opened doors stay open for the rest of the round (V1, no re-close).
     If state$ = "playing" And (KeyUseHit%(k$) Or ((auditMode Or kpBot) And auUseE)) Then   ' 6H STEG 5: audit-bot öppnar dörrar
         doorPX = Int(px): doorPY = Int(py)
@@ -1928,7 +1938,7 @@ Do
             If doorI = 2 Then doorCX = doorPX: doorCY = doorPY + 1
             If doorI = 3 Then doorCX = doorPX: doorCY = doorPY - 1
             doorCh$ = CellAt$(doorCX, doorCY)
-            If doorCh$ = "d" Or doorCh$ = "1" Or doorCh$ = "2" Or doorCh$ = "3" Then
+            If DoorChar%(doorCh$) Then
                 If doorOpen%(doorCX, doorCY) = 0 Then
                     If doorCh$ = "d" Then
                         doorOpen%(doorCX, doorCY) = 1
@@ -1940,10 +1950,14 @@ Do
                         If doorCh$ = "1" And hasBronze = 0 Then doorNeed = 1
                         If doorCh$ = "2" And hasSilver = 0 Then doorNeed = 1
                         If doorCh$ = "3" And hasGold = 0 Then doorNeed = 1
+                        If doorCh$ = "4" And hasIron = 0 Then doorNeed = 1
+                        If doorCh$ = "5" And hasPlat = 0 Then doorNeed = 1
                         If doorNeed Then
                             If doorCh$ = "1" Then hpMsg$ = strNeedBronze$: popupMsg$ = strPopFindBronze$
                             If doorCh$ = "2" Then hpMsg$ = strNeedSilver$: popupMsg$ = strPopFindSilver$
                             If doorCh$ = "3" Then hpMsg$ = strNeedGold$: popupMsg$ = strPopFindGold$
+                            If doorCh$ = "4" Then hpMsg$ = strNeedIron$: popupMsg$ = strPopFindIron$
+                            If doorCh$ = "5" Then hpMsg$ = strNeedPlat$: popupMsg$ = strPopFindPlat$
                             hpMsgTime = Timer: popupT0! = simT!   ' 0.3.0-a: center popup, simT!-based
                             PlaySoundVol SND_HIT, 0.3
                             PlaySoundVol SND_CLICK, 0.6   ' 0.3.0-a: short door-rattle blip via the existing sound path
@@ -2426,6 +2440,8 @@ Do
                 If keyType(i) = 1 Then hasBronze = 1: hpMsg$ = strGotBronze$: popupMsg$ = strPopBronzeKey$: popupT0! = simT!
                 If keyType(i) = 2 Then hasSilver = 1: hpMsg$ = strGotSilver$: popupMsg$ = strPopSilverKey$: popupT0! = simT!
                 If keyType(i) = 3 Then hasGold = 1: hpMsg$ = strGotGold$: popupMsg$ = strPopGoldKey$: popupT0! = simT!
+                If keyType(i) = 4 Then hasIron = 1: hpMsg$ = strGotIron$: popupMsg$ = strPopIronKey$: popupT0! = simT!
+                If keyType(i) = 5 Then hasPlat = 1: hpMsg$ = strGotPlat$: popupMsg$ = strPopPlatKey$: popupT0! = simT!
                 hpMsgTime = Timer
                 PlaySound SND_PICKUP
             End If
@@ -3089,6 +3105,10 @@ Do
                 wcM = mtDoor: wcR! = wcR! * 0.549: wcG! = wcG! * 0.549: wcB! = wcB! * 0.62
             ElseIf hitCh$ = "3" Then
                 wcM = mtDoor: wcR! = wcR! * 0.678: wcG! = wcG! * 0.58: wcB! = wcB! * 0.2
+            ElseIf hitCh$ = "4" Then   ' iron: neutral gray 96,96,96
+                wcM = mtDoor: wcR! = wcR! * 0.376: wcG! = wcG! * 0.376: wcB! = wcB! * 0.376
+            ElseIf hitCh$ = "5" Then   ' platinum: cool near-white 228,238,248
+                wcM = mtDoor: wcR! = wcR! * 0.894: wcG! = wcG! * 0.933: wcB! = wcB! * 0.973
             End If
         End If
         wsK = wcM
@@ -3236,10 +3256,12 @@ Do
                     keyX0 = Int(keyCx - keyW / 2): keyX1 = Int(keyCx + keyW / 2)
                     If keyX0 < 0 Then keyX0 = 0
                     If keyX1 > RW - 1 Then keyX1 = RW - 1
-                    ' 0.3.0-a metal palette: bronze 140,92,44 / silver 190,195,205 / gold 235,180,90
+                    ' 0.3.0-a metal palette: bronze 140,92,44 / silver 190,195,205 / gold 235,180,90 / iron 96,96,96 / platinum 228,238,248
                     If keyType(i) = 1 Then keyCol& = _RGB32(140, 92, 44)
                     If keyType(i) = 2 Then keyCol& = _RGB32(190, 195, 205)
                     If keyType(i) = 3 Then keyCol& = _RGB32(235, 180, 90)
+                    If keyType(i) = 4 Then keyCol& = _RGB32(96, 96, 96)
+                    If keyType(i) = 5 Then keyCol& = _RGB32(228, 238, 248)
                     If keyX1 >= keyX0 Then
                         sbK(sbN) = 2: sbI(sbN) = i: sbD!(sbN) = keyDistP: sbT(sbN) = keyType(i)
                         sbX0(sbN) = keyX0: sbX1(sbN) = keyX1: sbY0(sbN) = Int(keyBase - keyH): sbY1(sbN) = Int(keyBase)
@@ -4637,11 +4659,13 @@ Do
     _PrintString (hpX0, hudY - 84), thHud$
     ' Fas 5A: keys row — only OWNED keys are shown (HUD is drawn after the weapon
     ' sprite, so it always has precedence over the viewmodel)
-    If hasBronze Or hasSilver Or hasGold Then
+    If hasBronze Or hasSilver Or hasGold Or hasIron Or hasPlat Then
         keyHud$ = strKeys$
-        If hasBronze Then keyHud$ = keyHud$ + " B"
+        If hasBronze Then keyHud$ = keyHud$ + " B"   ' in the order of the campaign: bronze, iron, silver, gold, platinum
+        If hasIron Then keyHud$ = keyHud$ + " I"
         If hasSilver Then keyHud$ = keyHud$ + " S"
         If hasGold Then keyHud$ = keyHud$ + " G"
+        If hasPlat Then keyHud$ = keyHud$ + " P"
         Color _RGB32(255, 215, 0)
         _PrintString (hpX0, hudY - 18), keyHud$
     End If
@@ -6461,6 +6485,7 @@ StartRun:
     ' LoadLevel (CONTINUE/RESTART) rör INTE vapen-state — vapen behålls mellan banor.
     For i = 1 To AMMO_N: ammoN(i) = 0: segAmmoN(i) = 0: Next i
     For i = 1 To TH_N: thN(i) = 0: Next i
+    hasIron = 0: hasPlat = 0   ' the carried keys: gone only with a fresh run
     ammoN(1) = startAmmo
     For i = 0 To WP_COUNT - 1: wpOwned(i) = 0: wpMagNow(i) = wpMag(i): wpRlT!(i) = 0: Next i
     wpOwned(WP_AXE) = 1: wpCur = WP_AXE: wpSwitchT! = 0: wpSwingT = 0
@@ -6584,6 +6609,10 @@ DevLoadout:
                 While Not Eof(dlF)
                     Line Input #dlF, dlS$
                     If Left$(dlS$, 1) <> "@" Then   ' material lines are not map cells
+                        If dlI < dlLvl Then   ' the carried keys of the earlier maps
+                            If InStr(dlS$, "j") Then hasIron = 1
+                            If InStr(dlS$, "a") Then hasPlat = 1
+                        End If
                         If InStr(dlS$, "x") Then wpOwned(WP_CROSSBOW) = 1: dlGot = 1
                         If InStr(dlS$, "m") Then wpOwned(WP_MUSKET) = 1: dlGot = 1
                         If InStr(dlS$, "n") Then wpOwned(WP_STAR) = 1: dlGot = 1
@@ -7020,8 +7049,8 @@ FireDraw:
 '   'S' player start (CASE: 'S' != 's'!)
 '   'F','O','U','K','G' = FOOT/OFFICER/MUSKETEER/CAPTAIN/GENERAL enemy spawns
 '   'M' medkit  'A' ammoN(1) pickup
-'   'd' wood door (E always opens)  '1'/'2'/'3' = bronze/silver/gold door
-'   'b','s','g' = bronze/silver/gold KEY pickups (lowercase = keys, uppercase = enemies)
+'   'd' wood door (E always opens)  '1'/'2'/'3'/'4'/'5' = bronze/silver/gold/iron/platinum door
+'   'b','s','g','j','a' = bronze/silver/gold/iron/platinum KEY pickups (lowercase = keys, uppercase = enemies)
 ' Row length = width, row count = height. Malformed (ragged rows / bad char)
 ' -> safe default grid + log, never a crash.
 
@@ -7125,7 +7154,7 @@ Function WallChar% (ch$)
 End Function
 
 Function DoorChar% (ch$)
-    If ch$ = "d" Or ch$ = "1" Or ch$ = "2" Or ch$ = "3" Then
+    If ch$ = "d" Or ch$ = "1" Or ch$ = "2" Or ch$ = "3" Or ch$ = "4" Or ch$ = "5" Then
         DoorChar% = 1
     Else
         DoorChar% = 0
@@ -7138,7 +7167,7 @@ Function Solid% (cx, cy)
     ' (those functions still own char meaning), but decided on the character CODE
     ' so the wall-DDA hot path avoids the CellAt$/Mid$ string allocation and the
     ' WallChar%/DoorChar% string compares. Committed grids only contain
-    ' '#'(35) ' '(32) 't'(116) '.'(46) and doors 'd'(100) '1'(49) '2'(50) '3'(51);
+    ' '#'(35) ' '(32) 't'(116) '.'(46) and doors 'd'(100) '1'(49) .. '5'(53);
     ' out-of-bounds reads as ' ' = solid, exactly as CellAt$ returned.
     If cx < 0 Or cy < 0 Or cx >= mapW Or cy >= mapH Then
         Solid% = 1
@@ -7150,7 +7179,7 @@ Function Solid% (cx, cy)
         Solid% = 1   ' '#', ' ', 't' = wall
         Exit Function
     End If
-    If sch = 100 Or sch = 49 Or sch = 50 Or sch = 51 Then
+    If sch = 100 Or (sch >= 49 And sch <= 53) Then
         Solid% = 1 - doorOpen%(cx, cy)   ' closed door = wall, open door = walkable
         Exit Function
     End If
@@ -7292,14 +7321,16 @@ ParseMap:
                         spWpX(spWpN) = px2: spWpY(spWpN) = py2: spWpN = spWpN + 1
                     End If
                     good = 1
-                Case "d", "1", "2", "3"
+                Case "d", "1", "2", "3", "4", "5"
                     prow$ = prow$ + ch$: good = 1   ' door stays in grid (render color)
-                Case "b", "s", "g"
+                Case "b", "s", "g", "j", "a"
                     prow$ = prow$ + "."
                     If spKeyN < 10 Then
                         If ch$ = "b" Then spKeyT(spKeyN) = 1
                         If ch$ = "s" Then spKeyT(spKeyN) = 2
                         If ch$ = "g" Then spKeyT(spKeyN) = 3
+                        If ch$ = "j" Then spKeyT(spKeyN) = 4   ' 'i' (iron) and 'p' (platinum) were taken
+                        If ch$ = "a" Then spKeyT(spKeyN) = 5
                         spKeyX(spKeyN) = px2: spKeyY(spKeyN) = py2: spKeyN = spKeyN + 1
                     End If
                     good = 1
@@ -8683,7 +8714,8 @@ End Function
 ' magic, version, lvlIdx, hp, doneScore&, shotsFired, dmgTaken, runElapsed, segShots,
 ' segDmg, segElapsed, wpOwned-mask, wpCur, wpMagNow(0..WP_COUNT-1), ammoN(1..AMMO_N).
 ' thN(1..TH_N). All integers. Files of an older SAVE_VERSION fail validation loudly and take the
-' INCOMPATIBLE path — by design. The bag is written exactly, whatever its size (see bagMax&&).
+' INCOMPATIBLE path — by design. KEY-PROGRESSION-1-CORRECT-5: one more line at the end, the carried keys (1 iron +
+' 2 platinum); a version 2 file without it was written before those keys existed and loads without them. The bag is written exactly, whatever its size (see bagMax&&).
 SaveGame:
     svf = FreeFile
     Open saveFile$ For Output As #svf
@@ -8707,6 +8739,7 @@ SaveGame:
     For wi = 0 To WP_COUNT - 1: Print #svf, wpMagNow(wi): Next wi
     For wi = 1 To AMMO_N: Print #svf, ammoN(wi): Next wi
     For wi = 1 To TH_N: Print #svf, thN(wi): Next wi
+    Print #svf, hasIron + 2 * hasPlat
     Close #svf
     Return
 
@@ -8728,7 +8761,13 @@ LoadSave:
         If Eof(svf) Then Close #svf: Return
         Line Input #svf, slv$(sli)
     Next sli
-    If Not Eof(svf) Then Close #svf: Return   ' trailing garbage = incompatible
+    svKeys = 0
+    If Not Eof(svf) Then
+        Line Input #svf, slKey$
+        If Not Eof(svf) Then Close #svf: Return   ' trailing garbage = incompatible
+        If SaveNumOK%(slKey$) = 0 Then Close #svf: Return
+        svKeys = Val(slKey$): If svKeys < 0 Or svKeys > 3 Then Close #svf: Return
+    End If
     Close #svf
     For sli = 1 To 11 + WP_COUNT + AMMO_N + TH_N
         If SaveNumOK%(slv$(sli)) = 0 Then Return
@@ -8794,6 +8833,7 @@ ContinueAction:
             If (svWpMask And (2 ^ wi)) Then wpOwned(wi) = 1 Else wpOwned(wi) = 0
             wpMagNow(wi) = svMag(wi): wpRlT!(wi) = 0
         Next wi
+        hasIron = svKeys And 1: hasPlat = svKeys \ 2
         wpCur = svWpCur
         For wi = 1 To TH_N: thN(wi) = svTh(wi): segThN(wi) = thN(wi): Next wi
         For wi = 1 To AMMO_N: ammoN(wi) = svAmmo(wi): segAmmoN(wi) = ammoN(wi): Next wi
@@ -8807,7 +8847,7 @@ ContinueAction:
     Return
 
 ' ApplyMapSpawns: push map spawn lists into the live arrays; reset keys + doors
-' (each round starts with all doors closed and no keys).
+' (each round starts with all doors closed and no keys but the carried ones, iron and platinum).
 ApplyMapSpawns:
     For i = 0 To EN_MAX - 1
         If i < spPkN Then pkX(i) = spPkX(i) + 0.5: pkY(i) = spPkY(i) + 0.5: pkActive(i) = 1 Else pkActive(i) = 0
@@ -15127,7 +15167,7 @@ SelftestDrive:
                         If c25c$ = "U" Then c25enU(c25i) = c25n
                         If c25c$ = "K" Then c25enK(c25i) = c25n
                         If c25c$ = "G" Then c25enG(c25i) = c25n
-                        If InStr("123", c25c$) Then c25doorN(c25i) = c25doorN(c25i) + c25n
+                        If InStr("12345", c25c$) Then c25doorN(c25i) = c25doorN(c25i) + c25n
                     Next c25x
                 Next c25i
                 c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_SIPHON: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON
@@ -15187,7 +15227,7 @@ SelftestDrive:
                     For c25y = 0 To mapH - 1
                         For c25x = 0 To mapW - 1
                             c25c$ = CellAt$(c25x, c25y)
-                            If c25c$ = "1" Or c25c$ = "2" Or c25c$ = "3" Then c25nd = c25nd + 1
+                            If InStr("12345", c25c$) Then c25nd = c25nd + 1
                         Next c25x
                     Next c25y
                     If c25nd <> c25doorN(c25lvl - 15) Then c25ok = 0
@@ -15467,7 +15507,7 @@ SelftestDrive:
                                         If c25k = 2 Then c25dx = Int(px): c25dy = Int(py) + 1
                                         If c25k = 3 Then c25dx = Int(px): c25dy = Int(py) - 1
                                         c25c$ = CellAt$(c25dx, c25dy)
-                                        If (c25c$ = "d" Or c25c$ = "1" Or c25c$ = "2" Or c25c$ = "3") And doorOpen%(c25dx, c25dy) = 0 Then
+                                        If DoorChar%(c25c$) And doorOpen%(c25dx, c25dy) = 0 Then
                                             c24key$ = "e": c25door = 1: c25k = 99
                                         End If
                                     Next c25k
@@ -22856,14 +22896,14 @@ SelftestDrive:
                     For c119j = 0 To srcN - 1   ' raw-file census: no key chars, no door chars at all
                         For c119x = 1 To Len(mapSrc$(c119j))
                             c119c$ = Mid$(mapSrc$(c119j), c119x, 1)
-                            If InStr("bsgd123", c119c$) > 0 Then c119bad = 1
+                            If InStr("bsgjad12345", c119c$) > 0 Then c119bad = 1
                         Next c119x
                     Next c119j
                     c119n = 0   ' parsed grid: no door chars remain, no keys in the spawn list
                     For c119y = 0 To mapH - 1
                         For c119x = 0 To mapW - 1
                             c119c$ = CellAt$(c119x, c119y)
-                            If c119c$ = "d" Or c119c$ = "1" Or c119c$ = "2" Or c119c$ = "3" Then c119n = c119n + 1
+                            If DoorChar%(c119c$) Then c119n = c119n + 1
                         Next c119x
                     Next c119y
                     If c119n <> 0 Or spKeyN <> 0 Then c119bad = 1
@@ -24933,6 +24973,12 @@ SelftestDrive:
                                 kpD = kpX + (kpI = 0) - (kpI = 1): kpH = kpY + (kpI = 2) - (kpI = 3)
                                 If bfsD(kpD, kpH) >= 0 Then kpDoorX = kpX: kpDoorY = kpY: px = kpD + 0.5: py = kpH + 0.5
                             Next kpI
+                            If kpDoorX >= 0 Then   ' a vault door can have the char of the gate: the gate is the one that leads on to the exit
+                                epOpen$ = "12345": Mid$(epOpen$, kpT, 1) = "-": Gosub EpDoors: doorOpen%(kpX, kpY) = 1
+                                bfsTX = exX: bfsTY = exY: Gosub BFSCompute: If bfsD(Int(px), Int(py)) < 0 Then kpDoorX = -1
+                                epOpen$ = Left$(mpReq$(kpMap), kpK - 1): Gosub EpDoors
+                                bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute: bfsForX = -1: bfsForY = -1
+                            End If
                         End If
                     Next kpX: Next kpY
                     If kpDoorX < 0 Then kpBad$ = kpBad$ + " no-way-to-gate" + Str$(kpT): kpK = kpK + 1: Return
@@ -25169,29 +25215,29 @@ DATA forest01,The Forest Path,FOREST,M01W04X01p06q02x01,77,2,3602,0,-
 DATA forest02,The Burned Farms,FOREST,M02P01R01W10X01p07q04x01,88,4,3526,0,-
 DATA forest03,The Wolf Dens,FOREST,M02P01W12X01o01p08q04,92,4,3520,0,-
 DATA forest04,The Patrol Road,FOREST,M02P02R01W10X01p08q04,98,4,3396,0,-
-DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R02W12X01b01d01m01o01p10q05,103,7,3359,0,1
+DATA forest05,The Hunter's Cabin,FOREST,104A02M03P02R02W12X01b01d01m01o01p10q05,103,7,3361,0,1
 DATA sewers01,The Outfall,SEWERS,A03M01X01q02r06,88,5,3684,14,-
 DATA sewers02,The Rats' Warren,SEWERS,A04M01X01o01q02r08,107,6,3593,16,-
 DATA sewers03,The Silver Water,SEWERS,A04M01X01i01q02r10u01,113,6,3532,15,-
 DATA sewers04,The Old Drains,SEWERS,A05M02X01o01q02r12,129,7,3517,19,-
-DATA sewers05,The Waste Heap,SEWERS,102A05M02X01Z01b01q02r12,140,7,3452,20,1
+DATA sewers05,The Waste Heap,SEWERS,104A05M02X01Z01b01j01q02r12,140,7,3454,20,1
 DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01n01q02,110,6,3316,17,-
 DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01i01q02,110,6,3288,18,-
 DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02N01X01q02,132,7,3270,19,-
 DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02N02X01q02,122,7,3239,17,-
-DATA labyrinth05,The Lost Standard,LABYRINTH,102A06C05L06M02X01Y01b01q02,115,8,3134,19,1
+DATA labyrinth05,The Lost Standard,LABYRINTH,104402A06C05L06M03X01Y01b01i01q03,115,9,3116,19,1
 DATA citadel01,The Outskirts,CITADEL,102A06F16M01X01b01m01q02,110,8,3321,19,-
 DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01i01q02s01,104,8,3326,18,-
 DATA citadel03,The Outer Rampart,CITADEL,102202A07B02C02F08M02O04U04X01b01f01k01q02s01,110,9,3198,18,-
 DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01i01q02,119,9,3257,19,-
-DATA citadel05,The Citadel,CITADEL,102202302A08B01C01D03F06G01K02M02O04U03X01b01c01g01q02s01,110,10,3218,19,123
-DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08i01q03u01,118,9,3189,20,1
+DATA citadel05,The Citadel,CITADEL,102204304402A08B02C01D03F06G01K02M03O04U03X01a01b01c01g01i01q02s01,110,10,3206,19,123
+DATA hattery01,The Hattery,HATTERY,104A06H01M02X01b01h08i01q03u01,118,9,3191,20,1
 DATA labs01,The Undercroft,LABS,A06E06M01X01e01q03z01,164,9,3131,25,-
 DATA labs02,The Still Room,LABS,A06E08M01X01q03z01,156,9,3138,24,-
 DATA labs03,The Vivaria,LABS,A07E10M02X01q03u01z01,194,10,3019,27,-
 DATA labs04,The Calcination,LABS,A07E12M02X01q03z01,194,10,3024,28,-
-DATA labs05,The Specimen Chamber,LABS,102202302A07E10M02V01X01b01g01q03s01u01z01,155,10,3101,27,123
-DATA tower01,Uraniborg,TOWER,102202302A08E06M01T01X01b01g01k01q02s01v02z01,211,10,3465,24,123
+DATA labs05,The Specimen Chamber,LABS,104202302502A07E10M03V01X01b01g01q03s01u02z02,155,10,3083,27,123
+DATA tower01,Uraniborg,TOWER,102202302502A08E06M02T01X01b01g01k01q02s01v03z02,211,10,3445,24,123
 
 
 ' MpBfs (0.4.0): breadth-first walk over map mpi from the queued source cells (mpD = 0), limit
@@ -25228,12 +25274,12 @@ MapCheck:
     If mapValid = 0 Or loadFatal Or mapW <> 64 Or mapH <> 64 Or srcN <> 64 Or mapBadN <> 0 Then mpBad$ = " format": Return
     Select Case mpAct(mpi)
         Case PROFILE_FOREST: mpWl$ = "#.SXWRPMAb1dpwxqmto"
-        Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1oiu"
-        Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1nNi"
+        Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1oiuj"
+        Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1nNi4"
         Case PROFILE_HATTERY: mpWl$ = "#.SXhHMAqtb1iu"
-        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtbsg123pezu"
-        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtwvzbsg123"
-        Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tqi"
+        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtbsg123pezu5"
+        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtwvzbsg1235"
+        Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tqi4a"
     End Select
     mpn = 0: mpk = 0: mpj = 0: mpT1 = 0: lpN = 0: lpM = 0
     For mpy = 0 To 63
@@ -25241,7 +25287,7 @@ MapCheck:
             mpc$ = Mid$(mapSrc$(mpy), mpx + 1, 1)
             mpS(mpi, mpx, mpy) = 0
             If InStr("#t", mpc$) Then mpS(mpi, mpx, mpy) = 1
-            If InStr("d123", mpc$) Then mpS(mpi, mpx, mpy) = 2
+            If InStr("d12345", mpc$) Then mpS(mpi, mpx, mpy) = 2
             If InStr(mpWl$, mpc$) = 0 Then mpBad$ = mpBad$ + " illegal:" + mpc$
             If (mpx = 0 Or mpy = 0 Or mpx = 63 Or mpy = 63) And mpc$ <> "#" Then mpBad$ = mpBad$ + " border"
             If mpc$ = "S" Then If mpx <> 32 Or mpy <> 59 Then mpBad$ = mpBad$ + " S-cell"
@@ -25397,8 +25443,8 @@ SceneFind:
 ExitProbe:
     epBad$ = "": epDist = -1: epReq$ = "": epOrd$ = ""
     If exX < 0 Then epBad$ = " no-exit": Return
-    For epT = 1 To 3
-        epOpen$ = "d" + Left$("123", epT - 1) + Mid$("123", epT + 1): Gosub EpDoors
+    For epT = 1 To 5
+        epOpen$ = "d" + Left$("12345", epT - 1) + Mid$("12345", epT + 1): Gosub EpDoors
         bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
         If bfsD(exX, exY) < 0 Then epReq$ = epReq$ + LTrim$(Str$(epT))
     Next epT
@@ -25425,7 +25471,7 @@ ExitProbe:
         If bfsD(spEnX(epK), spEnY(epK)) < 0 Then epN = epN + 1
     Next epK
     If epN Then epBad$ = epBad$ + " locked-enemies:" + Str$(epN)
-    epOpen$ = "d123": Gosub EpDoors
+    epOpen$ = "d12345": Gosub EpDoors
     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
     epN = 0
     For yy = 0 To mapH - 1: For xx = 0 To mapW - 1
@@ -25445,7 +25491,7 @@ EpDoors:
     Return
 
 ' BotBfs (KEY-PROGRESSION-1): BFSCompute to (bfsTX, bfsTY) for a walker who opens the locked doors he holds
-' the key of. The doors are open for the count only. The enemies' shared field is marked stale.
+' the key of. The doors are open for the count only. Iron and platinum doors stay shut for bots: only vaults have them. The enemies' shared field is marked stale.
 BotBfs:
     kpDN = 0
     For kpY = 0 To mapH - 1: For kpX = 0 To mapW - 1

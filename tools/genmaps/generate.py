@@ -193,14 +193,16 @@ class Map:
         raise SystemExit(f"{s.name}: no place for the EXTRAS")
 
     def gate_pass(s, dz):
-        """KEY-PROGRESSION-1: the finished map gets its required gates. The locked side rooms of the layout open (their
-        key type is needed on the main path), then every gate closes a narrow place of the main path between two
-        packs: two door cells, the rest of the width walled up. Key n lies beside the path between gate n-1 and
-        gate n, after a pack where there is one. No random numbers: the first combination that passes every rule wins,
-        best score first. Nothing else on the map moves."""
+        """KEY-PROGRESSION-1: the finished map gets its required gates. The layout's vault KEYS come off (the
+        required keys replace them) but the vault DOORS stay locked (KEY-PROGRESSION-1-CORRECT-1, captain's
+        ruling: optional vaults locked again with their parent key types; the required keys are permanent flags
+        in the game and open the vaults of the same type too). Every gate closes a narrow place of the main path
+        between two packs: two door cells, the rest of the width walled up. Key n lies beside the path between
+        gate n-1 and gate n, after a pack where there is one. No random numbers: the first combination that
+        passes every rule wins, best score first. Nothing else on the map moves."""
         need = gates(s.name); g = s.g
         if not need: return
-        for c in V.cells(g, "bsg123"): g[c[1]][c[0]] = "."
+        for c in V.cells(g, "bsg"): g[c[1]][c[0]] = "."
         path = V.main_path(g); L = len(path) - 1; at = V.along(path); ex = path[-1]; foes = [at(e) for e in V.cells(g, ENEMIES[s.act])]
         groups = [sorted(at(e) for e in p) for p in V.packs(g, V.cells(g, ENEMIES[s.act]))]; cand = []; whole = len(V.open_set(g))
         for i in range(GATE_LEAD + 6, L - 3):
@@ -238,11 +240,51 @@ class Map:
                 after = [a2(e) for e in V.cells(g, ENEMIES[s.act]) if prev < a2(e) < j - GATE_LEAD - 3]; t0 = max(after) + 3 if after else (prev + j) / 2
                 if not seg: ok = False; break
                 k = min(sorted(seg), key=lambda c: abs(a2(c) - t0)); g[k[1]][k[0]] = DOORS[ch]; prev = j
-            bad = V.check(s.name, g, dz, s.zones)[0] if ok else ["no place for a key"]
+            bad = V.check(s.name, g, dz, s.zones, 2)[0] if ok else ["no place for a key"]
             if not bad: return
             w = "".join(c for c in bad[0] if not c.isdigit()); why[w] = why.get(w, 0) + 1
             for y in range(N): g[y][:] = base[y]
         raise SystemExit(f"{s.name}: no place for the gates, {len(cand)} sites, {why}")
+
+    def carry_pass(s, dz):
+        """KEY-PROGRESSION-1-CORRECT-5: the CARRIED keys (iron, platinum) and their optional vaults, on the otherwise
+        finished map. A key lies KEY_BESIDE the path between the last gate and the exit. A vault is a room cut into
+        solid rock beside the path, behind two door cells, its loot along the back wall. No random numbers: the best
+        place that passes every rule wins. Only '#' of the new room and the '.' under the key change."""
+        g = s.g; need = gates(s.name); path = V.main_path(g, need); L = len(path) - 1; at = V.along(path)
+        if not carry(s.name) and not any(d in CARRIED for d in vaults(s.name)): return
+        dp = V.bfs(g, path, V.SHUT); foes = V.cells(g, ENEMIES[s.act]); stops = [i for i, (x, y) in enumerate(path) if g[y][x] in V.LOCKS]
+        for k in carry(s.name):
+            a = stops[-1]; free = [c for c, d in dp.items() if d == KEY_BESIDE and g[c[1]][c[0]] == "." and a + 4 <= at(c) <= L - 4
+                                   and not any(g[c[1]+f][c[0]+e] in "pX" + V.LOCKS for e, f in V.DIRS) and all(abs(c[0]-x) + abs(c[1]-y) > 1 for x, y in foes)]
+            x, y = min(free, key=lambda c: (abs(at(c) - (a + (L - a) * .4)), c)); g[y][x] = k
+        zoned = {(x, y) for _, x0, y0, x1, y1 in s.zones for x in range(x0, x1+1) for y in range(y0, y1+1)}; lit = V.bfs(g, V.cells(g, "t"), limit=TORCH_BFS - 4); cand = []
+        for (x, y), d in dp.items():
+            i = at((x, y))
+            if d > VAULT_OFF or (x, y) not in lit or g[y][x] != "." or i < 12 or any(abs(i - q) <= GATE_PACK for q in stops): continue
+            for dx, dy in V.DIRS:
+                a, b = abs(dy), abs(dx)                                        # along the door wall
+                if (x+a, y+b) not in dp or g[y+b][x+a] != ".": continue
+                for n, (w, h) in enumerate(VAULT_ROOMS):
+                    for o in range(1, w - 2):
+                        door = [(x+dx, y+dy), (x+dx+a, y+dy+b)]
+                        room = [(x + dx*(2+v) + a*(u-o), y + dy*(2+v) + b*(u-o)) for v in range(h) for u in range(w)]; body = set(room) | set(door)
+                        rim = {(p+e, q+f) for p, q in body for e in (-1, 0, 1) for f in (-1, 0, 1)} - body - {(p-dx, q-dy) for p, q in door}
+                        rim = {c for c in rim if (c[0]-x)*dx + (c[1]-y)*dy > 0}        # the corridor side is the corridor's business
+                        if body & zoned or not all(0 <= p < N and 0 <= q < N and g[q][p] == "#" for p, q in body | rim) or any(p in (0, N-1) or q in (0, N-1) for p, q in body): continue
+                        cand.append((round(abs(i/L - VAULT_AT) + .05*n, 4), i, (x, y), (dx, dy), o, door, room, w)); break
+        for d, loot in vaults(s.name).items():
+            if d not in CARRIED: continue
+            old = [r[:] for r in g]
+            for _, _, _, _, _, door, room, w in sorted(cand):
+                for x, y in room: g[y][x] = "."
+                for x, y in door: g[y][x] = d
+                back = room[-w:]
+                for c, q in zip(loot, (back[0], back[-1], back[w//2])): g[q[1]][q[0]] = c
+                bad = V.check(s.name, g, dz, s.zones)[0]
+                if not bad: break
+                for y in range(N): g[y][:] = old[y]
+            else: raise SystemExit(f"{s.name}: no place for vault {d}, {len(cand)} sites")
 
     def fires(s, path, spots, dp):
         """campfire chain: from every fire the next one is in sight; one follows every pack (rest point);
@@ -542,7 +584,7 @@ def build(name, others):
             opn = V.open_set(m.g)
             if any(len(opn & o) / min(len(opn), len(o)) > OVERLAP_MAX - .01 for o in others): raise Retry("overlap")
             m.content(); bad, _ = V.check(name, m.g, DEFAULT_ZONE[m.act], m.zones, 0)
-            if not bad: m.extras(DEFAULT_ZONE[m.act]); m.gate_pass(DEFAULT_ZONE[m.act]); return m, seed
+            if not bad: m.extras(DEFAULT_ZONE[m.act]); m.gate_pass(DEFAULT_ZONE[m.act]); m.carry_pass(DEFAULT_ZONE[m.act]); return m, seed
             why = bad[0]
         except Retry as e: why = str(e)
         why = "".join(c for c in why if not c.isdigit()); last[why] = last.get(why, 0) + 1

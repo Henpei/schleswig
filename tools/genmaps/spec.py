@@ -30,32 +30,43 @@ ENEMIES = {
 BOSS = {"SEWERS": "Z", "LABYRINTH": "Y", "CITADEL": "G", "HATTERY": "H", "LABS": "V", "TOWER": "T"}
 WHITELIST = {
     "FOREST": "#.SXWRPMAbd1pxqmo",
-    "SEWERS": "#.SXrZMAqtb1oiu",
-    "LABYRINTH": "#.SXCLYMAqtb1nNi",
-    "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tqi",
+    "SEWERS": "#.SXrZMAqtb1oiuj",
+    "LABYRINTH": "#.SXCLYMAqtb1nNi4",
+    "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tqi4a",
     "HATTERY": "#.SXhHMAqtb1iu",
-    "LABS": "#.SXEVMAqtbsg123ezu",
-    "TOWER": "#.SXETkMAqtvzbsg123",
+    "LABS": "#.SXEVMAqtbsg123ezu5",
+    "TOWER": "#.SXETkMAqtvzbsg1235",
 }
-DOORS = {"1": "b", "2": "s", "3": "g"}     # locked doors and their keys
+DOORS = {"1": "b", "2": "s", "3": "g", "4": "j", "5": "a"}     # locked doors and their keys: bronze, silver, gold, iron, platinum
+CARRIED = "45"        # KEY-PROGRESSION-1-CORRECT-5: keys the player carries to later maps (one pickup, two optional vaults each)
 
 # KEY-PROGRESSION-1. Per map: keys = required key types in the order they are found; gates = the required doors
 # across the main path, in path order (gate n opens with key n); vaults = optional side rooms: door -> the
-# pickups behind it. A key type is either required or optional on a map, never both. No entry = a keyless map.
+# pickups behind it. No entry = a keyless map.
+# KEY-PROGRESSION-1-CORRECT-1 (captain's ruling): a key type MAY serve both a required gate and an optional
+# vault on the same map (forest05, sewers05, labyrinth05, hattery01, citadel05, labs05). The keys are permanent
+# flags in the game, so one key opens every door of its type; the validator tells the doors apart by their
+# CELLS (gate = lock cell on the main path, vault = any other lock cell), never by their char alone.
+# KEY-PROGRESSION-1-CORRECT-5: carry = a CARRIED key lying on this map, beside the main path behind its last gate;
+# the vaults of a CARRIED door are carved by Map.carry_pass and their loot comes on top of ROSTER and EXTRAS.
 PROGRESSION = {
-    "forest05": dict(keys="b", gates="1"),
-    "sewers05": dict(keys="b", gates="1"),
-    "labyrinth05": dict(keys="b", gates="1"),
+    "forest05": dict(keys="b", gates="1", vaults={"1": "AMq"}),
+    "sewers05": dict(keys="b", gates="1", carry="j", vaults={"1": "AAM"}),
+    "labyrinth05": dict(keys="b", gates="1", vaults={"1": "AAM", "4": "Miq"}),
     "citadel01": dict(vaults={"1": "AA"}),
     "citadel02": dict(vaults={"2": "ABM"}),
     "citadel03": dict(vaults={"1": "ACM", "2": "AA"}),
-    "citadel05": dict(keys="bsg", gates="123"),
-    "hattery01": dict(keys="b", gates="1"),
-    "labs05": dict(keys="bsg", gates="123"),
-    "tower01": dict(keys="bsg", gates="123"),
+    "citadel05": dict(keys="bsg", gates="123", carry="a", vaults={"2": "AMq", "3": "AA", "4": "BMi"}),
+    "hattery01": dict(keys="b", gates="1", vaults={"1": "AMq"}),
+    "labs05": dict(keys="bsg", gates="123", vaults={"1": "AMq", "5": "Muz"}),
+    "tower01": dict(keys="bsg", gates="123", vaults={"5": "Mvz"}),
 }
 def gates(name): return PROGRESSION.get(name, {}).get("gates", "")
-def vaults(name): return PROGRESSION.get(name, {}).get("vaults", {})
+def vaults(name, stage=3): return {d: v for d, v in PROGRESSION.get(name, {}).get("vaults", {}).items() if stage > 2 or d not in CARRIED}
+def carry(name): return PROGRESSION.get(name, {}).get("carry", "")
+VAULT_ROOMS = ((5, 4), (4, 4), (5, 3), (4, 3))   # size of a CARRIED vault: along the door wall, away from it; first that fits
+VAULT_AT = .5         # wanted position of its door along the main path
+VAULT_OFF = 4         # its door is at most this many steps off the path
 KEY_BESIDE = 1        # a required key lies exactly this many steps beside the main path: in sight, picked up on purpose
 GATE_PACK = 4         # no enemy within this many path steps of a gate
 GATE_LEAD = 8         # at least this many path steps from a required key to its gate
@@ -63,7 +74,8 @@ GATE_AT = {1: [.66], 3: [.34, .6, .84]}   # wanted gate positions along the main
 GATE_WIDTH = 7        # widest corridor a gate may close
 
 # the b/s/g and 1/2/3 of ROSTER are the locked side rooms of the carved layout; on a map with gates the gate pass
-# takes them off again and sets the PROGRESSION keys and doors instead (wanted() below = the finished map)
+# takes the layout KEYS off again (the required keys replace them) but leaves the vault DOORS locked
+# (KEY-PROGRESSION-1-CORRECT-1) and sets the PROGRESSION keys and gate doors on top (wanted() = the finished map)
 # exact counts of every non-structural char ('#', '.', 'S', 'X', 't', 'p' are not roster items;
 # the campfires of a forest map follow from the FIRE_* rules)
 ROSTER = {
@@ -107,12 +119,18 @@ EXTRAS = {
     "labs01": dict(e=1, z=1), "labs02": dict(z=1), "labs03": dict(z=1, u=1), "labs04": dict(z=1), "labs05": dict(z=1, u=1),
     "tower01": dict(v=2, z=1),
 }
-def wanted(name, stage=2):
-    """counts of the map: stage 0 = ROSTER, 1 = + EXTRAS, 2 = the finished map with its gates"""
+def wanted(name, stage=3):
+    """counts of the map: stage 0 = ROSTER, 1 = + EXTRAS, 2 = + gates, 3 = + CARRIED keys and their vaults (the finished map)"""
     c = {**ROSTER[name], **(EXTRAS.get(name, {}) if stage else {})}
-    if stage == 2 and gates(name):
-        for k in "bsg123": c.pop(k, None)
-        for d in gates(name): c[DOORS[d]] = 1; c[d] = 2
+    if stage >= 2 and gates(name):
+        for k in "bsg": c.pop(k, None)                      # the layout vault keys are replaced by the required keys
+        for d in gates(name): c[DOORS[d]] = 1; c[d] = c.get(d, 0) + 2   # gate doors on top of any vault doors of the same char
+    if stage >= 3:
+        for k in carry(name): c[k] = 1
+        for d, loot in vaults(name).items():
+            if d in CARRIED:
+                c[d] = 2
+                for k in loot: c[k] = c.get(k, 0) + 1
     return c
 # packs in path order; the boss pack is last, in front of the exit
 PACKS = {

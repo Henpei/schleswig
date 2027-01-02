@@ -49,7 +49,8 @@ folder and the font resolve.
 - Every level has an EXIT: reaching it clears the level, enemies alive or not. On most
   levels the way is open from the start; the last level of every act has locked gates
   across the way (bronze, silver, gold), and each key lies beside the path before its
-  gate. Side trails and the locked vaults of the citadel are optional
+  gate. Side trails and locked vaults are optional. An iron and a platinum key, once
+  found, stay with you for the rest of the campaign and open two vaults each
 - Walls, floors and ceilings painted in code per place: bark and moss, log cabin,
   wet brick, cut stone, timber and plaster, steel and tile
 - 27 maps, 19 enemy types and a boss at the end of most acts
@@ -83,7 +84,7 @@ can tell them apart at a distance:
 - Ammo `z` (storm globe, sulphur): **lime** box
 - Ammo `v` (KRUTAL flasks): **mint** box
 - Medkit `M`: red square box with a white cross
-- Keys `b`/`s`/`g`: key silhouettes in bronze / silver / gold
+- Keys `b`/`s`/`g`/`j`/`a`: key silhouettes in bronze / silver / gold / iron (dark gray) / platinum (near-white)
 - Weapon pickups: their own weapon color with a glint
 - Throwables `o`/`i`/`u`: small pictures of a torch, a clay fire pot and a silver pot
 

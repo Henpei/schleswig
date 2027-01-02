@@ -71,7 +71,7 @@ invalid map -> "INVALID MAP: <path> line <r> col <c>: <why>. Press Q to quit."
 line, `<file.map>|<display name>|<profile>`; file order = play order and the LAST line
 is the end of the campaign. A level is cleared by reaching its EXIT:
 enemies do not have to be dead. Seven levels (5, 10, 15, 20, 21, 26, 27) have locked gates on the
-way; their keys lie on the same level, each before its gate. Clearing a non-final level offers CONTINUE, which
+way; their keys lie on the same level, each before its gate. Iron and platinum keys are kept across levels and open optional vaults only. Clearing a non-final level offers CONTINUE, which
 loads the next level (score carries over, enemy/wave state is fully reset).
 Clearing the last level shows the CAMPAIGN COMPLETE screen (total time,
 shots, damage and score, per-level lines) with PLAY AGAIN / QUIT. Death offers RESTART LEVEL (same
@@ -129,7 +129,7 @@ Maps are data, written by the committed generator and checked by the validator:
   passes through them and hits what stands behind.
   Weapons and ammo carry over between campaign levels (only a fresh round resets them;
   RESTART LEVEL keeps weapons and restores ammo to the level-segment start).
-- E: open door (keys needed for 1/2/3 doors)
+- E: open door (keys needed for 1/2/3/4/5 doors)
 - R (on the death screen): restart (campaign: RESTART LEVEL = same level; arena/single: full restart to menu)
 - ESC: pause/quit
 
@@ -224,8 +224,8 @@ One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key)
 `F`/`O`/`U`/`K`/`G` = foot/officer/musketeer/captain/general spawn,
 `W`/`R`/`P` = wolf/bear/forest patrol spawn (0.3.0-c),
 `X` exit (reaching it clears the level; a map without one is cleared by killing
-everything), `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
-door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
+everything), `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3`/`4`/`5` = bronze/silver/gold/iron/platinum
+door (E needs the key), `b`/`s`/`g`/`j`/`a` = bronze/silver/gold/iron/platinum key pickups,
 `y`/`x`/`m`/`n`/`f`/`k`/`c`/`e` = weapon pickups (axe/crossbow/musket/morningstar/fire
 siphon/machine musket/hand cannon/storm globe),
 `B`/`C`/`D`/`q`/`z`/`v` = ammo pickups types 2-7 (naphtha/machine musket/cannon/bolts/
@@ -255,7 +255,7 @@ can tell them apart at a distance:
 - Ammo `v` (KRUTAL flasks): **mint** box
 - Medkit `M`: red **square** box with a centered white cross (square = distinct
   from the rectangular ammo boxes)
-- Keys `b`/`s`/`g`: bronze / silver / gold colored keys
+- Keys `b`/`s`/`g`/`j`/`a`: bronze / silver / gold / iron (dark gray) / platinum (near-white) colored keys
 - Weapon pickups: keep their own weapon color with a glint
 - Throwables `o`/`i`/`u`: small pictures of a torch, a clay fire pot and a silver pot
 
