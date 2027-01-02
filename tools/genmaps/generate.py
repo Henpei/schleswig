@@ -188,9 +188,61 @@ class Map:
                 else:
                     for i in range(n):
                         t = L * (i + .2 + .6 * r.random()) / n; drop(ch, [c for c in dp if dp[c] <= 2 and ds[c] > 8 and abs(at(c) - t) <= 8])
-            if not V.check(s.name, g, dz, s.zones)[0]: return
+            if not V.check(s.name, g, dz, s.zones, 1)[0]: return
             for c in put: g[c[1]][c[0]] = "."
         raise SystemExit(f"{s.name}: no place for the EXTRAS")
+
+    def gate_pass(s, dz):
+        """KEY-PROGRESSION-1: the finished map gets its required gates. The locked side rooms of the layout open (their
+        key type is needed on the main path), then every gate closes a narrow place of the main path between two
+        packs: two door cells, the rest of the width walled up. Key n lies beside the path between gate n-1 and
+        gate n, after a pack where there is one. No random numbers: the first combination that passes every rule wins,
+        best score first. Nothing else on the map moves."""
+        need = gates(s.name); g = s.g
+        if not need: return
+        for c in V.cells(g, "bsg123"): g[c[1]][c[0]] = "."
+        path = V.main_path(g); L = len(path) - 1; at = V.along(path); ex = path[-1]; foes = [at(e) for e in V.cells(g, ENEMIES[s.act])]
+        groups = [sorted(at(e) for e in p) for p in V.packs(g, V.cells(g, ENEMIES[s.act]))]; cand = []; whole = len(V.open_set(g))
+        for i in range(GATE_LEAD + 6, L - 3):
+            x, y = path[i]; dx, dy = path[i+1][0] - x, path[i+1][1] - y
+            if (x - path[i-1][0], y - path[i-1][1]) != (dx, dy): continue            # a straight step: the gate stands square in the way
+            if any(abs(f - i) <= GATE_PACK for f in foes) or any(p[0] < i < p[-1] for p in groups): continue
+            a, b = abs(dy), abs(dx); run = [(x, y)]
+            while g[run[-1][1]+b][run[-1][0]+a] not in V.SOLID: run.append((run[-1][0]+a, run[-1][1]+b))
+            while g[run[0][1]-b][run[0][0]-a] not in V.SOLID: run.insert(0, (run[0][0]-a, run[0][1]-b))
+            if not 2 <= len(run) <= GATE_WIDTH or any(g[q[1]][q[0]] != "." for q in run): continue
+            k = run.index((x, y))
+            for pair in ((k, k+1), (k-1, k)):
+                if pair[0] < 0 or pair[1] >= len(run): continue
+                door = [run[q] for q in pair]
+                if any(g[q[1]+t*dy][q[0]+t*dx] not in ".p" for q in door for t in (-1, 1)): continue    # free floor (or a campfire) before and behind both halves
+                if any(g[q[1]+f][q[0]+e] == "t" for q in run for e, f in V.DIRS): continue            # no torch in the frame
+                old = [r[:] for r in g]
+                for q in run: g[q[1]][q[0]] = "#"
+                for q in door: g[q[1]][q[0]] = "1"
+                ok = ex not in V.bfs(g, [START], "1") and len(V.bfs(g, [START])) == len(V.open_set(g)) == whole - len(run) + 2
+                for y2 in range(N): g[y2][:] = old[y2]
+                if ok: cand.append((i, len(run), run, door)); break
+        want = GATE_AT[len(need)]; import itertools
+        cols = [sorted(cand, key=lambda c: abs(c[0]/L - w) * 100 + 2 * c[1])[:14] for w in want]
+        combos = sorted(itertools.product(*cols), key=lambda t: sum(abs(c[0]/L - w) * 100 + 2 * c[1] for c, w in zip(t, want))); base = [r[:] for r in g]; why = {}
+        for t in combos:
+            pos = [c[0] for c in t]
+            if any(b - a < GATE_LEAD + 6 for a, b in zip(pos, pos[1:])): continue
+            for (_, _, run, door), ch in zip(t, need):
+                for q in run: g[q[1]][q[0]] = "#"
+                for q in door: g[q[1]][q[0]] = ch
+            p2 = V.main_path(g, need); dp = V.bfs(g, p2, V.SHUT); a2 = V.along(p2); gi = [next((i for i, q in enumerate(p2) if g[q[1]][q[0]] == ch), -1) for ch in need]; prev = 4; ok = bool(p2) and min(gi) > 0
+            for ch, j in zip(need, gi) if ok else ():
+                seg = [c for c, d in dp.items() if d == KEY_BESIDE and g[c[1]][c[0]] == "." and prev + 3 <= a2(c) <= j - GATE_LEAD and not any(g[c[1]+f][c[0]+e] in "pX" + V.LOCKS for e, f in V.DIRS)]
+                after = [a2(e) for e in V.cells(g, ENEMIES[s.act]) if prev < a2(e) < j - GATE_LEAD - 3]; t0 = max(after) + 3 if after else (prev + j) / 2
+                if not seg: ok = False; break
+                k = min(sorted(seg), key=lambda c: abs(a2(c) - t0)); g[k[1]][k[0]] = DOORS[ch]; prev = j
+            bad = V.check(s.name, g, dz, s.zones)[0] if ok else ["no place for a key"]
+            if not bad: return
+            w = "".join(c for c in bad[0] if not c.isdigit()); why[w] = why.get(w, 0) + 1
+            for y in range(N): g[y][:] = base[y]
+        raise SystemExit(f"{s.name}: no place for the gates, {len(cand)} sites, {why}")
 
     def fires(s, path, spots, dp):
         """campfire chain: from every fire the next one is in sight; one follows every pack (rest point);
@@ -489,8 +541,8 @@ def build(name, others):
             if m.cabin: cabin_step(m)
             opn = V.open_set(m.g)
             if any(len(opn & o) / min(len(opn), len(o)) > OVERLAP_MAX - .01 for o in others): raise Retry("overlap")
-            m.content(); bad, _ = V.check(name, m.g, DEFAULT_ZONE[m.act], m.zones, extras=False)
-            if not bad: m.extras(DEFAULT_ZONE[m.act]); return m, seed
+            m.content(); bad, _ = V.check(name, m.g, DEFAULT_ZONE[m.act], m.zones, 0)
+            if not bad: m.extras(DEFAULT_ZONE[m.act]); m.gate_pass(DEFAULT_ZONE[m.act]); return m, seed
             why = bad[0]
         except Retry as e: why = str(e)
         why = "".join(c for c in why if not c.isdigit()); last[why] = last.get(why, 0) + 1

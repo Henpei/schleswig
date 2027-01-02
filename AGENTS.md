@@ -4,7 +4,11 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: ARSENAL-9-1-R2 (card docs/cards/ARSENAL-9-1-R2.md) - IMPLEMENTED, WIP / RED only on
+Working on: KEY-PROGRESSION-1 (card docs/cards/KEY-PROGRESSION-1.md) - IMPLEMENTED. TARGETED
+gate GREEN (173 PASS / 0 FAIL, validator OK 27 maps); full selftest and replay suites NOT run (card), so the
+full-gate debt and the known-red items of ARSENAL-9-1-R2 stay open. Required key gates on seven maps: see the last
+section. strBuild$ = "46c2890", binary MD5 c3ad172d7f30d1f4d8a0cbf878b4ca5e. Final approval rests with Andre.
+Previous: ARSENAL-9-1-R2 (card docs/cards/ARSENAL-9-1-R2.md) - committed 46c2890, WIP / RED only on
 failures the parent has too (15e@97; the sprint 1.5 assertions of replay_test and
 combat_replay_test, stale since WALK-1). Nine weapons, unlimited bag, torch / fire pot /
 quicksilver pot, skeletons, SAVE_VERSION 2: see the last section of this file. Final visual and
@@ -707,15 +711,16 @@ checks all 27 (`python3 -B tools/genmaps/validate.py`, must print VALIDATOR OK);
 `validate.py --table` prints the MapTable DATA lines the selftest pins.
 SHAPE: the map starts solid; one self-avoiding MAIN PATH is carved from 'S' (32,59)
 to 'X', then dead-end SIDE BRANCHES with optional pickups. Unused space stays wall.
-RULES (all in validate.check): exit reachable with every door shut, in a niche with
+RULES (all in validate.check): exit reachable with every door shut (on a gated map: with the required
+keys only, see KEYS), in a niche with
 three walls; no second route; side branches at most 22 steps deep; enemies stand in
 packs within 3 steps of the path, none within 12 steps of S, the boss last; weapons
 and keys at most 1 step from the path and BEFORE the enemies that need them (the
-crossbow of forest02 before its bear); q + A <= 10; keys open optional vaults only.
+crossbow of forest02 before its bear); q + A <= 10.
 FOREST: a chain of campfires along the path, each in sight of the next, one after
 every pack. INDOOR: every open cell within BFS 12 of a 't', at most 30.
-KEYS: vaults on forest05, sewers05, labyrinth05, citadel01/02/03/05, hattery01,
-labs05. No key and no locked door is ever needed to finish a level.
+KEYS (KEY-PROGRESSION-1, full rules in its section below): required gates on forest05, sewers05, labyrinth05,
+hattery01 (bronze) and citadel05, labs05, tower01 (bronze, silver, gold); optional vaults on citadel01/02/03.
 ACT 1 ROSTER (unchanged from 0.4.0): wolves 4/10/12/10/12, bears 0/1/0/1/2,
 patrols 0/1/1/2/2 on forest01-05, in packs of 2-4 along the path.
 
@@ -1496,6 +1501,33 @@ The FIRE SIPHON took the place of the blunderbuss (a second musket in all but na
 - SAVE_VERSION 2. Version 1 saves are INCOMPATIBLE (loud). Payload: 11 fields, magazines, bag, throwables.
 - MAPS: spec.py EXTRAS places the new things; generate.py carves the same levels as before and only adds
   them. default.map is edited by hand. KRUTAL flasks exist on tower01 only.
-- SELFTEST: 142-149 (25a-25h) chained 140 -> 142 -> ... -> 149 -> STRestore -> 12; 150 (25i, filter only)
+- SELFTEST: 142-149 (25a-25h) chained 140 -> 142 -> ... -> 149 -> 151; 150 (25i, filter only)
   writes docs/dumps/ARSENAL-9-1-R2_{weapons,action,world}.bmp. Helpers ATRoom / ATEnemy / ATStep run the
   real weapon code with a chosen dt and no frames in between.
+
+## SCHLESWIG KEY-PROGRESSION-1 — required key gates
+| maps | required, in order | optional vaults |
+|---|---|---|
+| forest05, sewers05, labyrinth05, hattery01 | bronze | none |
+| citadel05, labs05, tower01 | bronze, silver, gold | none |
+| citadel01 / 02 / 03 | none | bronze / silver / bronze + silver |
+| the other 17 | none | none |
+- DATA: spec.PROGRESSION (keys, gates, vaults with their contents). A key type is required OR optional on a map, never both.
+- GENERATOR: Map.gate_pass runs last, on the finished map, without random numbers: it opens the locked side rooms of the
+  carved layout (the b/s/g/1/2/3 of ROSTER), closes narrow places of the main path between two packs with two door
+  cells (+ wall for the rest of the width) and lays key n ONE step beside the path between gate n-1 and gate n, so it is
+  seen but has to be picked up on purpose. Nothing else moves; maps without gates are not touched.
+- VALIDATOR: main path = S -> X with the required gates open. check_keys: staged BFS from no keys; exit shut without
+  the required keys; leave-one-key-out per key; no key behind its own or a later gate; keys in gate order; no enemy
+  within 4 path steps of a gate; vaults never needed, contents as in PROGRESSION; nothing closed for good.
+  `--table` prints the gates as the last MapTable column.
+- ENGINE: doors, keys, HUD and save are the old ones. ExitProbe finds the required gates from the map itself (epReq$,
+  leave one out) and the pick-up order (epOrd$); MapCheck compares both with the table. It leaves all doors shut:
+  before measuring a walk use epOpen$ = epReq$: Gosub EpDoors.
+- BOTS: BotGoal = the exit if the keys in hand lead there, else the nearest key in reach; BotBfs counts doors whose key
+  is held as open. The audit bot and the campaign bot (6c-d) both use it. 6c-d no longer teleports to
+  pickups behind closed doors and checks the key / gate order on every gated map.
+- REPLAY TOKENS: "@x,y,deg" walks to a cell and faces deg, "!name" saves /tmp/schleswig_replay_name.bmp.
+- SELFTEST: 149 -> 151 (26a-key-gates) -> 152 (26b-key-bot) -> STRestore -> 12.
+- PARALLEL RUNS: every selftest writes /tmp/schleswig_*; run groups side by side only with a private /tmp each:
+  unshare -Urmn sh -c 'mount -t tmpfs t /tmp; ... python3 tools/run_isolated.py --backend x11 ...'.

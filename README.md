@@ -46,8 +46,10 @@ folder and the font resolve.
   quicksilver pot (T). They leave burning or poisonous pools that hurt whoever
   stands in them, you included
 - No limit on the ammunition you carry; magazines still have to be reloaded
-- Every level has an EXIT, open from the start: reaching it clears the level. Side
-  trails and locked vaults are optional
+- Every level has an EXIT: reaching it clears the level, enemies alive or not. On most
+  levels the way is open from the start; the last level of every act has locked gates
+  across the way (bronze, silver, gold), and each key lies beside the path before its
+  gate. Side trails and the locked vaults of the citadel are optional
 - Walls, floors and ceilings painted in code per place: bark and moss, log cabin,
   wet brick, cut stone, timber and plaster, steel and tile
 - 27 maps, 19 enemy types and a boss at the end of most acts

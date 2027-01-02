@@ -1,7 +1,7 @@
 """Campaign map specification (MAPS V2): structure rules, rosters, packs, material zones.
 ONE source for generate.py and validate.py. Maps are DATA: the game never runs any of this."""
 
-EXIT = "X"            # the level exit: exactly one per map, reachable with every door shut
+EXIT = "X"            # the level exit: exactly one per map; on a map with required keys every one of them is needed to reach it
 RUN_MAX = {"FOREST": 30, "SEWERS": 28, "LABYRINTH": 30, "CITADEL": 30, "HATTERY": 30, "LABS": 52, "TOWER": 30}   # longest straight open run
 ROUTE_MIN = 55        # shortest S -> X walk
 BRANCH_MAX = 22       # deepest cell of a side branch, BFS from the main path
@@ -34,11 +34,36 @@ WHITELIST = {
     "LABYRINTH": "#.SXCLYMAqtb1nNi",
     "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tqi",
     "HATTERY": "#.SXhHMAqtb1iu",
-    "LABS": "#.SXEVMAqtb1ezu",
-    "TOWER": "#.SXETkMAqtvz",
+    "LABS": "#.SXEVMAqtbsg123ezu",
+    "TOWER": "#.SXETkMAqtvzbsg123",
 }
-DOORS = {"1": "b", "2": "s", "3": "g"}     # locked vault doors (always optional side rooms) and their keys
+DOORS = {"1": "b", "2": "s", "3": "g"}     # locked doors and their keys
 
+# KEY-PROGRESSION-1. Per map: keys = required key types in the order they are found; gates = the required doors
+# across the main path, in path order (gate n opens with key n); vaults = optional side rooms: door -> the
+# pickups behind it. A key type is either required or optional on a map, never both. No entry = a keyless map.
+PROGRESSION = {
+    "forest05": dict(keys="b", gates="1"),
+    "sewers05": dict(keys="b", gates="1"),
+    "labyrinth05": dict(keys="b", gates="1"),
+    "citadel01": dict(vaults={"1": "AA"}),
+    "citadel02": dict(vaults={"2": "ABM"}),
+    "citadel03": dict(vaults={"1": "ACM", "2": "AA"}),
+    "citadel05": dict(keys="bsg", gates="123"),
+    "hattery01": dict(keys="b", gates="1"),
+    "labs05": dict(keys="bsg", gates="123"),
+    "tower01": dict(keys="bsg", gates="123"),
+}
+def gates(name): return PROGRESSION.get(name, {}).get("gates", "")
+def vaults(name): return PROGRESSION.get(name, {}).get("vaults", {})
+KEY_BESIDE = 1        # a required key lies exactly this many steps beside the main path: in sight, picked up on purpose
+GATE_PACK = 4         # no enemy within this many path steps of a gate
+GATE_LEAD = 8         # at least this many path steps from a required key to its gate
+GATE_AT = {1: [.66], 3: [.34, .6, .84]}   # wanted gate positions along the main path
+GATE_WIDTH = 7        # widest corridor a gate may close
+
+# the b/s/g and 1/2/3 of ROSTER are the locked side rooms of the carved layout; on a map with gates the gate pass
+# takes them off again and sets the PROGRESSION keys and doors instead (wanted() below = the finished map)
 # exact counts of every non-structural char ('#', '.', 'S', 'X', 't', 'p' are not roster items;
 # the campfires of a forest map follow from the FIRE_* rules)
 ROSTER = {
@@ -82,6 +107,13 @@ EXTRAS = {
     "labs01": dict(e=1, z=1), "labs02": dict(z=1), "labs03": dict(z=1, u=1), "labs04": dict(z=1), "labs05": dict(z=1, u=1),
     "tower01": dict(v=2, z=1),
 }
+def wanted(name, stage=2):
+    """counts of the map: stage 0 = ROSTER, 1 = + EXTRAS, 2 = the finished map with its gates"""
+    c = {**ROSTER[name], **(EXTRAS.get(name, {}) if stage else {})}
+    if stage == 2 and gates(name):
+        for k in "bsg123": c.pop(k, None)
+        for d in gates(name): c[DOORS[d]] = 1; c[d] = 2
+    return c
 # packs in path order; the boss pack is last, in front of the exit
 PACKS = {
     "forest01": ["WW", "WW"], "forest02": ["WWW", "WWW", "PWW", "RWW"], "forest03": ["WWW", "WWW", "WWW", "PWWW"],

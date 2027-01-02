@@ -210,6 +210,9 @@ DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e pha
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
 Const LM_HASH_F01& = 1810714387   ' forest01 lightmap (phase 128)
+DIM mpReq$(26), epReq$, epOrd$, epOpen$, epT, epBest   ' KEY-PROGRESSION-1: required gates per map (table), ExitProbe: required / pick-up order / doors standing open
+DIM kpDN, kpDX(63), kpDY(63), kpTX, kpTY, kpBest, kpX, kpY, kpC, kpH, kpI, kpD, kpGot$, kpBot, kpN, kpS, kpT, kpK, kpBad$, kpLog$, kpT0!, kpSave!, kpDoorX, kpDoorY, kpMap, kpKeyN   ' key-aware bot navigation + phases 151/152
+DIM kpGo, kpGoX, kpGoY, kpGoA!   ' replay token "@x,y,deg"
 DIM atKey$, atBad$, atI, atJ, atK, atCnt, atT, atX!, atY!, atDt!, atS, atS2, atHp, atHp2, atLog$, atA!, atB!, atCut, atLv(WP_COUNT), atImg&, atF, atW, atW2&&, atSh, atC&, atHp3, atL$, atH&
 DIM c116p, c37bg&, c124t(20), c124n, c124k, c124r!, c124l!
 DIM c119bad$, epBad$, epDist, epN, epK
@@ -390,7 +393,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "f5fb566"   ' ARSENAL-9-1-R2: nine weapons, unlimited bag, throwables and pools, skeletons; parent f5fb566 = FEEL-GRAPHICS-2
+Const strBuild$ = "46c2890"   ' KEY-PROGRESSION-1: required key gates on seven maps, progression-aware map rules and bots; parent 46c2890 = ARSENAL-9-1-R2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -1202,6 +1205,11 @@ Do
                 If kcn& >= 0 And kcn& <= 255 Then
                     If evc < 0 Then keyEv%(kcn&) = -1 Else keyEv%(kcn&) = 1
                 End If
+            ElseIf Left$(rtok$, 1) = "@" Then   ' KEY-PROGRESSION-1: "@x,y,deg" = walk to that cell (real movement and doors), then face deg
+                kpI = InStr(rtok$, ","): kpK = InStr(kpI + 1, rtok$, ",")
+                kpGoX = Val(Mid$(rtok$, 2, kpI - 2)): kpGoY = Val(Mid$(rtok$, kpI + 1, kpK - kpI - 1)): kpGoA! = Val(Mid$(rtok$, kpK + 1)) * _Pi / 180: kpGo = 1
+            ElseIf Left$(rtok$, 1) = "!" Then   ' "!name" = the last finished frame -> /tmp/schleswig_replay_name.bmp
+                _SaveImage "/tmp/schleswig_replay_" + Mid$(rtok$, 2) + ".bmp", display&
             ElseIf rlen = 1 Then
                 k$ = rtok$   ' tap: one-frame InKey$ event (real menu/select path)
             End If
@@ -1912,7 +1920,7 @@ Do
     ' Fas 5A: doors — E (KeyUse) while standing next to a door cell tries to open it.
     ' 'd' always opens; '1'/'2'/'3' need bronze/silver/gold key (else 2 s HUD msg).
     ' Opened doors stay open for the rest of the round (V1, no re-close).
-    If state$ = "playing" And (KeyUseHit%(k$) Or (auditMode And auUseE)) Then   ' 6H STEG 5: audit-bot öppnar dörrar
+    If state$ = "playing" And (KeyUseHit%(k$) Or ((auditMode Or kpBot) And auUseE)) Then   ' 6H STEG 5: audit-bot öppnar dörrar
         doorPX = Int(px): doorPY = Int(py)
         For doorI = 0 To 3
             If doorI = 0 Then doorCX = doorPX + 1: doorCY = doorPY
@@ -2169,7 +2177,8 @@ Do
         mapKeyPrev = mmkDown
         ' 6H STEG 5 audit-bot: rörelse/sikte/vapen sätts här (före rörelseblocket);
         ' auFire kopplas in efter mus-läsningen nedan.
-        If auditMode Then Gosub AuditBot
+        If auditMode Or kpBot Then Gosub AuditBot   ' kpBot: selftest phase 152 drives the same bot
+        If kpGo Then Gosub ReplayWalk
     End If
 
     dirX = Cos(angle)
@@ -8956,21 +8965,15 @@ AuditBot:
                 End If
             Next auI
         End If
-        If auTx < 0 And exX >= 0 Then auTx = exX: auTy = exY   ' MAPS V2: the goal is the exit
-        If auTx < 0 Then auTx = Int(enX(auBi)): auTy = Int(enY(auBi))
-        bfsTX = auTx: bfsTY = auTy: Gosub BFSCompute
         auCx = Int(px): auCy = Int(py)
-        If bfsD(auCx, auCy) < 0 Then
-            ' mål onåbart (stängd dörr/nyckel saknas) — gå till närmaste aktiva nyckel först
-            auTx = -1: auTy = -1: auPd = 1000000
-            For auI = 0 To EN_MAX - 1
-                If keyActive(auI) Then
-                    auD = Sqr((keyX(auI) - px) ^ 2 + (keyY(auI) - py) ^ 2)
-                    If auD < auPd Then auPd = auD: auTx = Int(keyX(auI)): auTy = Int(keyY(auI))
-                End If
-            Next auI
-            If auTx >= 0 Then bfsTX = auTx: bfsTY = auTy: Gosub BFSCompute
+        ' KEY-PROGRESSION-1: a pickup or enemy in reach (doors with the key in hand count as open), else
+        ' the goal of the map: the exit, or the nearest key that can be reached (BotGoal)
+        If auTx < 0 And exX < 0 Then auTx = Int(enX(auBi)): auTy = Int(enY(auBi))
+        If auTx >= 0 Then
+            bfsTX = auTx: bfsTY = auTy: Gosub BotBfs
+            If bfsD(auCx, auCy) < 0 Then auTx = -1
         End If
+        If auTx < 0 Then Gosub BotGoal: auTx = kpTX: auTy = kpTY
         auBest = bfsD(auCx, auCy): auNx = -1: auNy = -1
         For auJ = 0 To 3
             If auJ = 0 Then auNx2 = auCx + 1: auNy2 = auCy
@@ -15188,8 +15191,8 @@ SelftestDrive:
                         Next c25x
                     Next c25y
                     If c25nd <> c25doorN(c25lvl - 15) Then c25ok = 0
-                    Gosub ApplyMapSpawns: Gosub ExitProbe   ' MAPS V2: exit + keys reachable with every door shut
-                    If epBad$ <> "" Then c25ok = 0
+                    Gosub ApplyMapSpawns: Gosub ExitProbe   ' every required key in order, then the exit; vaults optional
+                    If epBad$ <> "" Or epReq$ <> mpReq$(c25lvl - 1) Or epOrd$ <> epReq$ Then c25ok = 0
                     ' HUD-hash == grid-hash + visningsnamn
                     lvlIdx = c25lvl - 1
                     c25hud$ = HudLevelTag$
@@ -15353,20 +15356,31 @@ SelftestDrive:
                     wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET : wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET): wpRlT!(WP_MUSKET) = 0   ' 6H fullt magasin
                     For c25i = 0 To ET_COUNT - 1: etDodge!(c25i) = 0: Next c25i
                     c25msave = moveStep: moveStep = 0.08
-                    c25lvl = 1: c25min = 999: c25assist = 0: c25bot = 0: c25go = 0: c25sh0 = shotsFired
+                    c25lvl = 1: c25min = 999: c25assist = 0: c25bot = 0: c25go = 0: c25sh0 = shotsFired: kpGot$ = "": kpKeyN = 0
                     Gosub LoadLevel
                     c25t = Timer
                 ElseIf state$ = "playing" And c25j = 1 And c25go = 1 Then
-                    ' MAPS V2: the goal is the EXIT: walk the last steps of the main path into it, leftover
-                    ' enemies alive (c22wd = distance to the exit, every door shut)
-                    hp = 100: fireBtn = 0: c25cx = Int(px): c25cy = Int(py): c25bnx = -1
-                    For c25k = 0 To 3
-                        c25nx2 = c25cx + (c25k = 0) - (c25k = 1): c25ny2 = c25cy + (c25k = 2) - (c25k = 3)
-                        If c25nx2 >= 0 And c25nx2 < mapW And c25ny2 >= 0 And c25ny2 < mapH Then
-                            If c22wd(c25nx2, c25ny2) >= 0 And c22wd(c25nx2, c25ny2) < c22wd(c25cx, c25cy) Then c25bnx = c25nx2: c25bny = c25ny2
+                    ' MAPS V2: the goal is the EXIT, leftover enemies alive
+                    ' KEY-PROGRESSION-1: BotGoal = the exit, or the key that is next in line. Long empty stretches are
+                    ' skipped; the last steps to every key, through every gate and into the exit are walked.
+                    hp = 100: fireBtn = 0: c24key$ = "": Gosub BotTrack: Gosub BotGoal
+                    If kpTX < 0 Then stMsg$ = "FAIL 6c-d no way to a key or the exit on level " + Str$(lvlIdx + 1) + " so far:" + kpGot$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    c25cx = Int(px): c25cy = Int(py): c25nd = 0: Gosub BotNext
+                    If kpX >= 0 Then
+                        If kpC Then
+                            c24key$ = "e"
+                        Else
+                            angle = _ATan2(kpY + 0.5 - py, kpX + 0.5 - px): c24key$ = "w"
+                            While kpX >= 0 And kpC = 0: c25cx = kpX: c25cy = kpY: c25nd = c25nd + 1: Gosub BotNext: Wend
+                            If c25nd > 10 Then   ' skip to 6 steps before the next key, gate or exit
+                                c25cx = Int(px): c25cy = Int(py)
+                                For c25k = 1 To c25nd - 6: Gosub BotNext: c25cx = kpX: c25cy = kpY: Next c25k
+                                px = c25cx + 0.5: py = c25cy + 0.5: c24key$ = ""
+                            End If
                         End If
-                    Next c25k
-                    If c25bnx >= 0 Then angle = _ATan2(c25bny + 0.5 - py, c25bnx + 0.5 - px): c24key$ = "w"
+                    ElseIf Int(px) = kpTX And Int(py) = kpTY Then
+                        angle = _ATan2(kpTY + 0.5 - py, kpTX + 0.5 - px): c24key$ = "w"   ' on the cell, not yet on the key
+                    End If
                     If Timer - c25t > 30 Then stMsg$ = "FAIL 6c-d exit not reached on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 ElseIf state$ = "playing" And c25j = 1 Then
                     ' 6B-KOMPLETT: jakt bara när vi INTE väntar på CONTINUE (c25j=2) —
@@ -15374,27 +15388,31 @@ SelftestDrive:
                     ' och kampanjen stannar på andra result-skärmen (c25j fastnar på 2)
                     hp = 100   ' (winPending rörs INTE — spelets win-trigger måste få brinna)
                     If ammoN(1) < c25min Then c25min = ammoN(1)
-                    c24key$ = ""
-                    ' 1) samla närmaste pickup (ammo/vapen/nyckel) via teleport
-                    c25bi = -1: c25bd = 1E+30
+                    c24key$ = "": Gosub BotTrack
+                    ' 1) samla närmaste pickup (ammo/vapen) via teleport — KEY-PROGRESSION-1: never through a closed
+                    ' door, and the keys are left for the walk to the exit
+                    bfsTX = Int(px): bfsTY = Int(py): Gosub BFSCompute: bfsForX = -1: bfsForY = -1
+                    c25bi = -1: c25bd = 1E+30: c25what = 0
                     For c25i = 0 To EN_MAX - 1
-                        If amActive(c25i) Or wpActive(c25i) Or keyActive(c25i) Then
-                            If amActive(c25i) Then c25d = Sqr((amX(c25i) - px) ^ 2 + (amY(c25i) - py) ^ 2)
-                            If wpActive(c25i) Then c25d = Sqr((wpX(c25i) - px) ^ 2 + (wpY(c25i) - py) ^ 2)
-                            If keyActive(c25i) Then c25d = Sqr((keyX(c25i) - px) ^ 2 + (keyY(c25i) - py) ^ 2)
-                            If c25d < c25bd Then c25bd = c25d: c25bi = c25i: c25what = 1
+                        If amActive(c25i) Then
+                            c25d = Sqr((amX(c25i) - px) ^ 2 + (amY(c25i) - py) ^ 2)
+                            If c25d < c25bd And bfsD(Int(amX(c25i)), Int(amY(c25i))) >= 0 Then c25bd = c25d: c25bi = c25i: c25what = 1
+                        End If
+                        If wpActive(c25i) Then
+                            c25d = Sqr((wpX(c25i) - px) ^ 2 + (wpY(c25i) - py) ^ 2)
+                            If c25d < c25bd And bfsD(Int(wpX(c25i)), Int(wpY(c25i))) >= 0 Then c25bd = c25d: c25bi = c25i: c25what = 2
                         End If
                     Next c25i
                     If c25bi >= 0 Then
-                        If amActive(c25bi) Then px = amX(c25bi): py = amY(c25bi)
-                        If wpActive(c25bi) Then px = wpX(c25bi): py = wpY(c25bi)
-                        If keyActive(c25bi) Then px = keyX(c25bi): py = keyY(c25bi)
+                        If c25what = 1 Then px = amX(c25bi): py = amY(c25bi)
+                        If c25what = 2 Then px = wpX(c25bi): py = wpY(c25bi)
                         fireBtn = 0
                     Else
                         ' 2) jaga närmaste levande fiende
                         c25alive = 0: c25bi = -1: c25bd = 1E+30
                         For c25i = 0 To EN_MAX - 1
-                            If enActive(c25i) Then
+                            c25x = 0: If enActive(c25i) Then c25x = bfsD(Int(enX(c25i)), Int(enY(c25i))) >= 0   ' behind a gate = not his fight
+                            If c25x Then
                                 c25alive = c25alive + 1
                                 c25d = Sqr((enX(c25i) - px) ^ 2 + (enY(c25i) - py) ^ 2)
                                 If c25d < c25bd Then c25bd = c25d: c25bi = c25i
@@ -15484,30 +15502,22 @@ SelftestDrive:
                             End If
                         End If
                     End If
-                    ' MAPS V2: a short fight proves combat and ammo; then on to the exit, 10 steps before it
+                    ' MAPS V2: a short fight proves combat and ammo; then on to the keys and the exit
                     If c25alive = 0 And c25bi < 0 Or Timer - c25t >= 5 Then
-                        bfsTX = exX: bfsTY = exY: Gosub BFSCompute
-                        For c25y = 0 To mapH - 1: For c25x = 0 To mapW - 1: c22wd(c25x, c25y) = bfsD(c25x, c25y): Next c25x: Next c25y
-                        If exX < 0 Or c22wd(plStartX, plStartY) < 0 Then stMsg$ = "FAIL 6c-d no open way S -> X on level " + Str$(lvlIdx + 1): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                        c25cx = plStartX: c25cy = plStartY
-                        While c22wd(c25cx, c25cy) > 10
-                            For c25k = 0 To 3
-                                c25nx2 = c25cx + (c25k = 0) - (c25k = 1): c25ny2 = c25cy + (c25k = 2) - (c25k = 3)
-                                If c22wd(c25nx2, c25ny2) = c22wd(c25cx, c25cy) - 1 Then c25cx = c25nx2: c25cy = c25ny2: Exit For
-                            Next c25k
-                        Wend
-                        px = c25cx + 0.5: py = c25cy + 0.5: fireBtn = 0: c25go = 1: c25t = Timer
+                        fireBtn = 0: c25go = 1: c25t = Timer
                     End If
                 ElseIf state$ = "result" And gameMode$ = "campaign" And lvlIdx < lvlN - 1 And c25j = 1 Then
-                    ' CONTINUE till nästa bana
+                    ' CONTINUE till nästa bana — KEY-PROGRESSION-1: first the required keys and gates of this one, in order
+                    Gosub C25Keys
                     c24key$ = "e": c25j = 2
                 ElseIf state$ = "playing" And c25j = 2 Then
                     c24key$ = ""
-                    c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer: c25go = 0
+                    c25j = 1: c25lvl = lvlIdx + 1: c25t = Timer: c25go = 0: kpGot$ = ""
                 ElseIf state$ = "victory" Then
+                    Gosub C25Keys
                     c25bot = shotsFired - c25sh0
                     If lvlIdx = lvlN - 1 And c25min >= 1 Then   ' 0.3.0-e: victory after lst position 27 (Uraniborg)
-                        stMsg$ = "PASS 6c-d-campaign-1-27-ammo-bot (hela kampanjen 1->27 klarad (forest01 -> tower01): seger på sista banan, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + ")"
+                        stMsg$ = "PASS 6c-d-campaign-1-27-ammo-bot (hela kampanjen 1->27 klarad (forest01 -> tower01): seger på sista banan, min ammoN(1)=" + Str$(c25min) + " (aldrig 0), bot-skott=" + Str$(c25bot) + ", test-API-assist=" + Str$(c25assist) + "; required keys collected and gates opened in order on " + LTrim$(Str$(kpKeyN)) + " maps)"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 6c-d lvlIdx=" + Str$(lvlIdx) + " minAmmo=" + Str$(c25min)
@@ -21327,18 +21337,18 @@ SelftestDrive:
                 stMsg$ = "FAIL 14c-key-sprite timeout state=" + state$
                 Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
-        Case 92   ' MAPS V2 14d-key-vaults: in the citadel keys open OPTIONAL vaults only. On all five
-                  ' maps the exit, every key and every enemy are reachable with all doors shut, and
-                  ' with the doors open no cell is sealed (ExitProbe).
+        Case 92   ' 14d-key-vaults (KEY-PROGRESSION-1): in the citadel the keys of 01-03 open OPTIONAL vaults: no door is
+                  ' needed for exit, keys and enemies. citadel05 needs bronze, silver and gold, in that order.
             If testFlag = 0 Then
                 c92ok = 0
                 For c92i = 1 To 5
                     mapFile$ = "maps/citadel0" + LTrim$(Str$(c92i)) + ".map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                     Gosub ExitProbe
-                    If epBad$ = "" Then c92ok = c92ok + 1 Else stMsg$ = "14d-key-vaults " + mapFile$ + epBad$: Gosub STLog
+                    c92c$ = "": If c92i = 5 Then c92c$ = "123"
+                    If epBad$ = "" And epReq$ = c92c$ And epOrd$ = c92c$ Then c92ok = c92ok + 1 Else stMsg$ = "14d-key-vaults " + mapFile$ + epBad$ + " required=" + epReq$ + " order=" + epOrd$: Gosub STLog
                 Next c92i
                 If c92ok = 5 Then
-                    stMsg$ = "PASS 14d-key-vaults (citadel01-05: exit, keys and enemies reachable with every door shut; doors open: no sealed cell)"
+                    stMsg$ = "PASS 14d-key-vaults (citadel01-04: exit, keys and enemies reachable with every door shut; citadel05: bronze, silver, gold needed in that order; doors open: no sealed cell)"
                     Gosub STLog
                     ' chain end: 92 -> 93 (0.3.0-b light-engine probes follow)
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -22924,6 +22934,7 @@ SelftestDrive:
             If testFlag = 0 Then
                 For c119i = 1 To 5
                     mapFile$ = "maps/forest0" + LTrim$(Str$(c119i)) + ".map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    Gosub ExitProbe: epOpen$ = epReq$: Gosub EpDoors   ' the walk goes through the required gates
                     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
                     mpk = 9999: mpn = 0
                     For c119j = 0 To spEnN - 1
@@ -23193,7 +23204,7 @@ SelftestDrive:
                 mpi = testFlag: lvlIdx = mpi: mapFile$ = lvlFile$(mpi): Gosub LoadMapAuto
                 Gosub MapCheck
                 If mpBad$ <> "" Then stMsg$ = "FAIL 20b-map " + mpFile$(mpi) + mpBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (main path " + LTrim$(Str$(epDist)) + " steps, exit open, enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the path " + LTrim$(Str$(mpT2)) + ", solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ")"
+                stMsg$ = "PASS 20b-map " + mpFile$(mpi) + " (main path " + LTrim$(Str$(epDist)) + " steps, required gates " + mpReq$(mpi) + ", enemies=" + LTrim$(Str$(spEnN)) + ", nearest enemy to S " + LTrim$(Str$(mpT1)) + ", farthest from the path " + LTrim$(Str$(mpT2)) + ", solids=" + LTrim$(Str$(mpSolid(mpi))) + ", torches=" + LTrim$(Str$(mpTorch(mpi))) + ")"
                 Gosub STLog
                 testFlag = testFlag + 1: testT0 = Timer
             Else
@@ -24808,7 +24819,7 @@ SelftestDrive:
                 atLog$ = "25h-progression (first found on level: " + atL$ + "in slot order; dev loadout = exactly the weapons of the earlier levels, KRUTAL never; " + LTrim$(Str$(atCnt)) + " skeletons, all in the labyrinth after the star; " + LTrim$(Str$(atHp)) + " torches, " + LTrim$(Str$(atHp2)) + " fire pots, " + LTrim$(Str$(atHp3)) + " quicksilver pots)"
                 Gosub ATDone
                 Gosub STRestore
-                testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 149 -> fas12
+                testPhase = 151: testT0 = Timer: testFlag = 0   ' 149 -> 151 (150 = evidence, filter only)
             End If
         Case 150  ' ARSENAL-9-1-R2 evidence, only through the phase filter (--phases 150,170): three sheets of
                   ' nine real frames each -> docs/dumps/ARSENAL-9-1-R2_{weapons,action,world}.bmp
@@ -24887,6 +24898,95 @@ SelftestDrive:
                     End If
                 ElseIf atF > 400 Then
                     stMsg$ = "FAIL 25i-evidence scene" + Str$(atS): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            End If
+        Case 151  ' KEY-PROGRESSION-1 26a-key-gates: every required gate of the campaign with the real E key: shut and "NEED"
+                  ' without a key, shut with the two OTHER keys in hand, open with its own; the HUD names the key.
+            hp = 100
+            If testFlag = 0 Then
+                Gosub MapTableRead: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                kpMap = -1: kpN = 0: kpBad$ = "": kpLog$ = "": testFlag = 1
+            ElseIf testFlag = 1 Then   ' next map with gates
+                Do: kpMap = kpMap + 1: If kpMap > 26 Then Exit Do
+                Loop While mpReq$(kpMap) = ""
+                If kpMap > 26 Then
+                    If kpN <> 13 Then kpBad$ = kpBad$ + " gates=" + Str$(kpN)
+                    atLog$ = "26a-key-gates (13 required gates on 7 maps with the real E key: shut without a key, shut with the two other keys, open with their own;" + kpLog$ + ")"
+                    atBad$ = kpBad$: Gosub ATDone
+                    Gosub STRestore: testPhase = 152: testT0 = Timer: testFlag = 0
+                Else
+                    gameMode$ = "campaign": lvlIdx = kpMap: mapFile$ = lvlFile$(kpMap): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    Gosub ExitProbe: If epBad$ <> "" Or epReq$ <> mpReq$(kpMap) Or epOrd$ <> epReq$ Then kpBad$ = kpBad$ + " " + mpFile$(kpMap) + epBad$ + ":" + epReq$ + "/" + epOrd$
+                    gameMode$ = "arena": For kpI = 0 To EN_MAX - 1: enActive(kpI) = 0: Next kpI
+                    kpLog$ = kpLog$ + " " + mpFile$(kpMap) + " " + mpReq$(kpMap): kpK = 1: testFlag = 2
+                End If
+            ElseIf testFlag = 2 Then   ' stand in front of gate kpK on the near side
+                If kpK > Len(mpReq$(kpMap)) Then
+                    testFlag = 1
+                Else
+                    kpT = Val(Mid$(mpReq$(kpMap), kpK, 1)): epOpen$ = Left$(mpReq$(kpMap), kpK - 1): Gosub EpDoors
+                    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute: bfsForX = -1: bfsForY = -1
+                    kpDoorX = -1
+                    For kpY = 1 To mapH - 2: For kpX = 1 To mapW - 2
+                        If CellAt$(kpX, kpY) = LTrim$(Str$(kpT)) And kpDoorX < 0 Then
+                            For kpI = 0 To 3
+                                kpD = kpX + (kpI = 0) - (kpI = 1): kpH = kpY + (kpI = 2) - (kpI = 3)
+                                If bfsD(kpD, kpH) >= 0 Then kpDoorX = kpX: kpDoorY = kpY: px = kpD + 0.5: py = kpH + 0.5
+                            Next kpI
+                        End If
+                    Next kpX: Next kpY
+                    If kpDoorX < 0 Then kpBad$ = kpBad$ + " no-way-to-gate" + Str$(kpT): kpK = kpK + 1: Return
+                    angle = _ATan2(kpDoorY + 0.5 - py, kpDoorX + 0.5 - px): pitch = 0: state$ = "playing"
+                    hasBronze = 0: hasSilver = 0: hasGold = 0: hpMsg$ = "": popupMsg$ = "": atKey$ = "e": kpS = 0: kpT0! = Timer: testFlag = 3
+                End If
+            ElseIf testFlag = 3 And atKey$ = "" And Timer - kpT0! > 0.05 Then
+                kpC = doorOpen%(kpDoorX, kpDoorY)
+                If kpS < 2 Then
+                    c89map$ = strNeedBronze$: If kpT = 2 Then c89map$ = strNeedSilver$
+                    If kpT = 3 Then c89map$ = strNeedGold$
+                    If kpC Or hpMsg$ <> c89map$ Or Left$(popupMsg$, 8) <> "Find the" Or Solid%(kpDoorX, kpDoorY) = 0 Then kpBad$ = kpBad$ + " " + mpFile$(kpMap) + "-gate" + Str$(kpT) + "-step" + Str$(kpS) + "-not-refused"
+                End If
+                If kpS = 2 Then
+                    kpN = kpN + 1
+                    If kpC = 0 Or Solid%(kpDoorX, kpDoorY) Or hpMsg$ <> strDoorOpen$ Or keyHud$ <> strKeys$ + " " + Mid$("BSG", kpT, 1) Then kpBad$ = kpBad$ + " " + mpFile$(kpMap) + "-gate" + Str$(kpT) + "-not-opened"
+                    kpK = kpK + 1: testFlag = 2
+                Else
+                    kpS = kpS + 1: hpMsg$ = "": popupMsg$ = "": atKey$ = "e": kpT0! = Timer
+                    hasBronze = (kpT = 1) + 1: hasSilver = (kpT = 2) + 1: hasGold = (kpT = 3) + 1   ' the two others
+                    If kpS = 2 Then hasBronze = 1 - hasBronze: hasSilver = 1 - hasSilver: hasGold = 1 - hasGold
+                End If
+            End If
+        Case 152  ' KEY-PROGRESSION-1 26b-key-bot: the audit bot itself walks the seven gated maps from S into the exit,
+                  ' enemies and other pickups taken away: real movement, real key pickups, real doors. Fixed steps of 1/20 s.
+            hp = 100
+            If testFlag = 0 Then
+                Gosub MapTableRead: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                kpMap = -1: kpN = 0: kpBad$ = "": kpKeyN = 0: kpSave! = moveStep: moveStep = 0.08: atL$ = "": testFlag = 1
+            ElseIf testFlag = 1 Then
+                kpBot = 0
+                Do: kpMap = kpMap + 1: If kpMap > 26 Then Exit Do
+                Loop While mpReq$(kpMap) = ""
+                If kpMap > 26 Then
+                    moveStep = kpSave!: dtOverride! = 0
+                    If kpN <> 7 Then kpBad$ = kpBad$ + " maps=" + Str$(kpN)
+                    atLog$ = "26b-key-bot (the audit bot took every required key, opened every gate and reached the exit on " + LTrim$(Str$(kpN)) + " maps:" + atL$ + ")"
+                    atBad$ = kpBad$: Gosub ATDone
+                    Gosub STRestore: testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 152 -> fas12
+                Else
+                    gameMode$ = "campaign": lvlIdx = kpMap: mapFile$ = lvlFile$(kpMap): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                    gameMode$ = "arena"   ' the exit must not end the phase
+                    For kpI = 0 To EN_MAX - 1: enActive(kpI) = 0: amActive(kpI) = 0: wpActive(kpI) = 0: pkActive(kpI) = 0: tpActive(kpI) = 0: Next kpI
+                    Gosub PlayerStartInit: pitch = 0: state$ = "playing": dtOverride! = 1 / 20: auLvl = 0: kpGot$ = ""
+                    atF = 0: kpBot = 1: testFlag = 2
+                End If
+            ElseIf testFlag = 2 Then
+                Gosub BotTrack: atF = atF + 1
+                If Int(px) = exX And Int(py) = exY Then
+                    Gosub KpWant: kpN = kpN + 1: atL$ = atL$ + " " + mpFile$(kpMap) + " " + kpGot$
+                    If kpGot$ <> kpLog$ Then kpBad$ = kpBad$ + " " + mpFile$(kpMap) + " walk=" + kpGot$ + " want=" + kpLog$
+                    testFlag = 1
+                ElseIf atF > 4000 Then
+                    kpBad$ = kpBad$ + " " + mpFile$(kpMap) + " stuck at" + Str$(Int(px)) + "," + LTrim$(Str$(Int(py))) + " walk=" + kpGot$: testFlag = 1
                 End If
             End If
     End Select
@@ -25056,42 +25156,42 @@ DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100
 
 ' MapTableRead (MAPS V2): the locked campaign table: file, display name, act, roster (char + two
 ' digits each), length of the main path S -> X, ammo pickups A + q, solid cells (doors shut),
-' torches. Printed from the generated maps by `validate.py --table`; phases 40 and 127 pin it.
+' torches, required gates in order (- = none). Printed from the generated maps by `validate.py --table`; phases 40 and 127 pin it.
 MapTableRead:
     Restore MapTable
     For mpi = 0 To 26
-        Read mpFile$(mpi), mpName$(mpi), mpc$, mpRost$(mpi), mpPath(mpi), mpLad(mpi), mpSolid(mpi), mpTorch(mpi)
+        Read mpFile$(mpi), mpName$(mpi), mpc$, mpRost$(mpi), mpPath(mpi), mpLad(mpi), mpSolid(mpi), mpTorch(mpi), mpReq$(mpi): If mpReq$(mpi) = "-" Then mpReq$(mpi) = ""
         mpAct(mpi) = ProfileFromName%(mpc$)
     Next mpi
     Return
 MapTable:
-DATA forest01,The Forest Path,FOREST,M01W04X01p06q02x01,77,2,3602,0
-DATA forest02,The Burned Farms,FOREST,M02P01R01W10X01p07q04x01,88,4,3526,0
-DATA forest03,The Wolf Dens,FOREST,M02P01W12X01o01p08q04,92,4,3520,0
-DATA forest04,The Patrol Road,FOREST,M02P02R01W10X01p08q04,98,4,3396,0
-DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R02W12X01b01d01m01o01p10q05,103,7,3357,0
-DATA sewers01,The Outfall,SEWERS,A03M01X01q02r06,88,5,3684,14
-DATA sewers02,The Rats' Warren,SEWERS,A04M01X01o01q02r08,107,6,3593,16
-DATA sewers03,The Silver Water,SEWERS,A04M01X01i01q02r10u01,113,6,3532,15
-DATA sewers04,The Old Drains,SEWERS,A05M02X01o01q02r12,129,7,3517,19
-DATA sewers05,The Waste Heap,SEWERS,102A05M02X01Z01b01q02r12,140,7,3452,20
-DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01n01q02,110,6,3316,17
-DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01i01q02,110,6,3288,18
-DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02N01X01q02,132,7,3270,19
-DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02N02X01q02,122,7,3239,17
-DATA labyrinth05,The Lost Standard,LABYRINTH,102A06C05L06M02X01Y01b01q02,115,8,3134,19
-DATA citadel01,The Outskirts,CITADEL,102A06F16M01X01b01m01q02,110,8,3321,19
-DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01i01q02s01,104,8,3326,18
-DATA citadel03,The Outer Rampart,CITADEL,102202A07B02C02F08M02O04U04X01b01f01k01q02s01,110,9,3198,18
-DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01i01q02,119,9,3257,19
-DATA citadel05,The Citadel,CITADEL,202302A08B01C01D03F06G01K02M02O04U03X01c01g01q02s01,110,10,3205,19
-DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08i01q03u01,118,9,3187,20
-DATA labs01,The Undercroft,LABS,A06E06M01X01e01q03z01,164,9,3131,25
-DATA labs02,The Still Room,LABS,A06E08M01X01q03z01,156,9,3138,24
-DATA labs03,The Vivaria,LABS,A07E10M02X01q03u01z01,194,10,3019,27
-DATA labs04,The Calcination,LABS,A07E12M02X01q03z01,194,10,3024,28
-DATA labs05,The Specimen Chamber,LABS,102A07E10M02V01X01b01q03u01z01,155,10,3094,27
-DATA tower01,Uraniborg,TOWER,A08E06M01T01X01k01q02v02z01,211,10,3455,24
+DATA forest01,The Forest Path,FOREST,M01W04X01p06q02x01,77,2,3602,0,-
+DATA forest02,The Burned Farms,FOREST,M02P01R01W10X01p07q04x01,88,4,3526,0,-
+DATA forest03,The Wolf Dens,FOREST,M02P01W12X01o01p08q04,92,4,3520,0,-
+DATA forest04,The Patrol Road,FOREST,M02P02R01W10X01p08q04,98,4,3396,0,-
+DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R02W12X01b01d01m01o01p10q05,103,7,3359,0,1
+DATA sewers01,The Outfall,SEWERS,A03M01X01q02r06,88,5,3684,14,-
+DATA sewers02,The Rats' Warren,SEWERS,A04M01X01o01q02r08,107,6,3593,16,-
+DATA sewers03,The Silver Water,SEWERS,A04M01X01i01q02r10u01,113,6,3532,15,-
+DATA sewers04,The Old Drains,SEWERS,A05M02X01o01q02r12,129,7,3517,19,-
+DATA sewers05,The Waste Heap,SEWERS,102A05M02X01Z01b01q02r12,140,7,3452,20,1
+DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01n01q02,110,6,3316,17,-
+DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01i01q02,110,6,3288,18,-
+DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02N01X01q02,132,7,3270,19,-
+DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02N02X01q02,122,7,3239,17,-
+DATA labyrinth05,The Lost Standard,LABYRINTH,102A06C05L06M02X01Y01b01q02,115,8,3134,19,1
+DATA citadel01,The Outskirts,CITADEL,102A06F16M01X01b01m01q02,110,8,3321,19,-
+DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01i01q02s01,104,8,3326,18,-
+DATA citadel03,The Outer Rampart,CITADEL,102202A07B02C02F08M02O04U04X01b01f01k01q02s01,110,9,3198,18,-
+DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01i01q02,119,9,3257,19,-
+DATA citadel05,The Citadel,CITADEL,102202302A08B01C01D03F06G01K02M02O04U03X01b01c01g01q02s01,110,10,3218,19,123
+DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08i01q03u01,118,9,3189,20,1
+DATA labs01,The Undercroft,LABS,A06E06M01X01e01q03z01,164,9,3131,25,-
+DATA labs02,The Still Room,LABS,A06E08M01X01q03z01,156,9,3138,24,-
+DATA labs03,The Vivaria,LABS,A07E10M02X01q03u01z01,194,10,3019,27,-
+DATA labs04,The Calcination,LABS,A07E12M02X01q03z01,194,10,3024,28,-
+DATA labs05,The Specimen Chamber,LABS,102202302A07E10M02V01X01b01g01q03s01u01z01,155,10,3101,27,123
+DATA tower01,Uraniborg,TOWER,102202302A08E06M01T01X01b01g01k01q02s01v02z01,211,10,3465,24,123
 
 
 ' MpBfs (0.4.0): breadth-first walk over map mpi from the queued source cells (mpD = 0), limit
@@ -25131,8 +25231,8 @@ MapCheck:
         Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1oiu"
         Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1nNi"
         Case PROFILE_HATTERY: mpWl$ = "#.SXhHMAqtb1iu"
-        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtb1pezu"
-        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtwvz"
+        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtbsg123pezu"
+        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtwvzbsg123"
         Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tqi"
     End Select
     mpn = 0: mpk = 0: mpj = 0: mpT1 = 0: lpN = 0: lpM = 0
@@ -25170,14 +25270,17 @@ MapCheck:
             If mpn <> mpk Then mpBad$ = mpBad$ + " roster:" + mpc$ + Str$(mpn)
         End If
     Next mpj
-    ' the walk: exit, keys, enemies with every door shut; no sealed cell; length as locked
+    ' the walk: required keys in order, then exit, keys, enemies; no sealed cell; length as locked
     Gosub ExitProbe: mpBad$ = mpBad$ + epBad$
+    If epReq$ <> mpReq$(mpi) Or epOrd$ <> mpReq$(mpi) Then mpBad$ = mpBad$ + " gates:" + epReq$ + "/" + epOrd$
     If epDist <> mpPath(mpi) Then mpBad$ = mpBad$ + " path:" + Str$(epDist)
     If epDist < 0 Then Return
     ' enemies stand on the path: at most 3 steps from the shortest walks S -> X, none within 12 of S
+    epOpen$ = epReq$: Gosub EpDoors
     bfsTX = exX: bfsTY = exY: Gosub BFSCompute
     For mpy = 0 To 63: For mpx = 0 To 63: mpD(mpx, mpy) = bfsD(mpx, mpy): Next mpx: Next mpy
     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+    epOpen$ = "": Gosub EpDoors
     mpT1 = 999: mpT2 = 0: mpn = 0
     For mpj = 0 To spEnN - 1
         mpk = bfsD(spEnX(mpj), spEnY(mpj)): If mpk < mpT1 Then mpT1 = mpk
@@ -25285,14 +25388,32 @@ SceneFind:
     Next scDir: Next scX: Next scY
     Return
 
-' ExitProbe (MAPS V2): the loaded map's walk rules -> epBad$, epDist = steps S -> X. With every door
-' shut: exit, keys and enemies reachable. With every door open: no sealed cell.
+' ExitProbe (KEY-PROGRESSION-1): the loaded map's walk rules -> epBad$, epDist = steps S -> X with the
+' required gates open. Found from the map itself, without the table:
+'   epReq$ = door types that are needed: all other doors open, this one shut, and the exit is out of reach
+'            (leave one key out); epOrd$ = the same types in the order their keys can be picked up.
+' With those keys: exit, every key and every enemy reachable, optional vaults shut. All doors open: no sealed cell.
+' Leaves every door shut.
 ExitProbe:
-    epBad$ = "": epDist = -1
+    epBad$ = "": epDist = -1: epReq$ = "": epOrd$ = ""
     If exX < 0 Then epBad$ = " no-exit": Return
-    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 0: Next xx: Next yy
-    bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+    For epT = 1 To 3
+        epOpen$ = "d" + Left$("123", epT - 1) + Mid$("123", epT + 1): Gosub EpDoors
+        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+        If bfsD(exX, exY) < 0 Then epReq$ = epReq$ + LTrim$(Str$(epT))
+    Next epT
+    Do
+        epOpen$ = epOrd$: Gosub EpDoors
+        bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
+        epT = 0: epBest = 99999
+        For epK = 0 To spKeyN - 1
+            epN = bfsD(spKeyX(epK), spKeyY(epK))
+            If epN >= 0 And epN < epBest And InStr(epReq$, LTrim$(Str$(spKeyT(epK)))) > 0 And InStr(epOrd$, LTrim$(Str$(spKeyT(epK)))) = 0 Then epBest = epN: epT = spKeyT(epK)
+        Next epK
+        If epT Then epOrd$ = epOrd$ + LTrim$(Str$(epT))
+    Loop While epT
     epDist = bfsD(exX, exY): If epDist < 0 Then epBad$ = epBad$ + " exit-locked"
+    If Len(epOrd$) <> Len(epReq$) Then epBad$ = epBad$ + " required-key-out-of-reach:" + epReq$ + "/" + epOrd$
     If exBX < 0 Then epBad$ = epBad$ + " exit-wall"
     epN = 0
     For epK = 0 To spKeyN - 1
@@ -25304,15 +25425,114 @@ ExitProbe:
         If bfsD(spEnX(epK), spEnY(epK)) < 0 Then epN = epN + 1
     Next epK
     If epN Then epBad$ = epBad$ + " locked-enemies:" + Str$(epN)
-    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: doorOpen%(xx, yy) = 1: Next xx: Next yy
+    epOpen$ = "d123": Gosub EpDoors
     bfsTX = plStartX: bfsTY = plStartY: Gosub BFSCompute
     epN = 0
     For yy = 0 To mapH - 1: For xx = 0 To mapW - 1
         If OpenCell%(xx, yy) And bfsD(xx, yy) < 0 Then epN = epN + 1
-        doorOpen%(xx, yy) = 0
     Next xx: Next yy
     If epN Then epBad$ = epBad$ + " sealed-cells:" + Str$(epN)
+    epOpen$ = "": Gosub EpDoors
     bfsForX = -1: bfsForY = -1
+    Return
+
+' EpDoors: exactly the doors whose char is in epOpen$ stand open.
+EpDoors:
+    For yy = 0 To mapH - 1: For xx = 0 To mapW - 1
+        doorOpen%(xx, yy) = 0
+        If Mid$(mapRow$(yy), xx + 1, 1) <> "." Then If InStr(epOpen$, Mid$(mapRow$(yy), xx + 1, 1)) Then doorOpen%(xx, yy) = 1
+    Next xx: Next yy
+    Return
+
+' BotBfs (KEY-PROGRESSION-1): BFSCompute to (bfsTX, bfsTY) for a walker who opens the locked doors he holds
+' the key of. The doors are open for the count only. The enemies' shared field is marked stale.
+BotBfs:
+    kpDN = 0
+    For kpY = 0 To mapH - 1: For kpX = 0 To mapW - 1
+        kpC = Asc(mapRow$(kpY), kpX + 1)
+        If kpC >= 49 And kpC <= 51 Then
+            kpH = hasBronze: If kpC = 50 Then kpH = hasSilver
+            If kpC = 51 Then kpH = hasGold
+            If kpH And doorOpen%(kpX, kpY) = 0 And kpDN <= 63 Then doorOpen%(kpX, kpY) = 1: kpDX(kpDN) = kpX: kpDY(kpDN) = kpY: kpDN = kpDN + 1
+        End If
+    Next kpX: Next kpY
+    Gosub BFSCompute
+    For kpI = 0 To kpDN - 1: doorOpen%(kpDX(kpI), kpDY(kpI)) = 0: Next kpI
+    bfsForX = -1: bfsForY = -1
+    Return
+
+' BotGoal: where a bot has to go next -> kpTX, kpTY and bfsD = the steps to it: the exit when the keys in hand
+' lead there, else the nearest key that can be reached; -1 = neither.
+BotGoal:
+    kpTX = -1: kpTY = -1
+    If exX >= 0 Then
+        bfsTX = exX: bfsTY = exY: Gosub BotBfs
+        If bfsD(Int(px), Int(py)) >= 0 Then kpTX = exX: kpTY = exY: Return
+    End If
+    bfsTX = Int(px): bfsTY = Int(py): Gosub BotBfs
+    kpBest = 99999
+    For kpI = 0 To EN_MAX - 1
+        If keyActive(kpI) Then
+            kpD = bfsD(Int(keyX(kpI)), Int(keyY(kpI)))
+            If kpD >= 0 And kpD < kpBest Then kpBest = kpD: kpTX = Int(keyX(kpI)): kpTY = Int(keyY(kpI))
+        End If
+    Next kpI
+    If kpTX >= 0 Then bfsTX = kpTX: bfsTY = kpTY: Gosub BotBfs
+    Return
+
+' BotNext: the next cell from (c25cx, c25cy) down the field of BotBfs -> kpX, kpY (-1 = none); kpC = 1: a closed door.
+BotNext:
+    kpX = -1: kpY = -1: kpC = 0
+    If bfsD(c25cx, c25cy) <= 0 Then Return
+    For kpI = 0 To 3
+        kpD = c25cx + (kpI = 0) - (kpI = 1): kpH = c25cy + (kpI = 2) - (kpI = 3)
+        If kpD >= 0 And kpD < mapW And kpH >= 0 And kpH < mapH Then
+            If bfsD(kpD, kpH) = bfsD(c25cx, c25cy) - 1 Then
+                kpX = kpD: kpY = kpH
+                If DoorChar%(CellAt$(kpX, kpY)) Then kpC = 1 - doorOpen%(kpX, kpY)
+                Return
+            End If
+        End If
+    Next kpI
+    Return
+
+' BotTrack: kpGot$ = what this level's walk has done so far, in order: b s g = key taken, 1 2 3 = gate opened.
+BotTrack:
+    If hasBronze And InStr(kpGot$, "b") = 0 Then kpGot$ = kpGot$ + "b"
+    If hasSilver And InStr(kpGot$, "s") = 0 Then kpGot$ = kpGot$ + "s"
+    If hasGold And InStr(kpGot$, "g") = 0 Then kpGot$ = kpGot$ + "g"
+    For kpY = 0 To mapH - 1: For kpX = 0 To mapW - 1
+        If doorOpen%(kpX, kpY) Then If InStr(kpGot$, CellAt$(kpX, kpY)) = 0 Then kpGot$ = kpGot$ + CellAt$(kpX, kpY)
+    Next kpX: Next kpY
+    Return
+
+' KpWant: kpLog$ = the walk the table asks for on level lvlIdx, in the spelling of BotTrack.
+KpWant:
+    kpLog$ = ""
+    For kpI = 1 To Len(mpReq$(lvlIdx))
+        kpD = Val(Mid$(mpReq$(lvlIdx), kpI, 1)): kpLog$ = kpLog$ + Mid$("bsg", kpD, 1) + Mid$("123", kpD, 1)
+    Next kpI
+    Return
+
+' C25Keys: the campaign bot has finished level lvlIdx: required keys and gates exactly in the table's order.
+C25Keys:
+    Gosub KpWant
+    If kpLog$ <> "" And kpGot$ <> kpLog$ Then stMsg$ = "FAIL 6c-d keys on level " + Str$(lvlIdx + 1) + " walk=" + kpGot$ + " want=" + kpLog$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+    If kpLog$ <> "" Then kpKeyN = kpKeyN + 1: stMsg$ = "6c-d: level " + LTrim$(Str$(lvlIdx + 1)) + " keys and gates in order: " + kpGot$: Gosub STLog
+    Return
+
+' ReplayWalk: token "@x,y,deg": the scripted player walks the shortest way to the cell with the real movement
+' code. Closed doors stay closed: the script has to press E in front of them. On the cell he faces deg.
+ReplayWalk:
+    bfsTX = kpGoX: bfsTY = kpGoY: Gosub BotBfs
+    c25cx = Int(px): c25cy = Int(py): Gosub BotNext
+    If kpX >= 0 And kpC = 0 Then
+        angle = _ATan2(kpY + 0.5 - py, kpX + 0.5 - px): mvF = 1
+    ElseIf kpX < 0 And bfsD(c25cx, c25cy) = 0 And Sqr((kpGoX + 0.5 - px) ^ 2 + (kpGoY + 0.5 - py) ^ 2) > 0.1 Then
+        angle = _ATan2(kpGoY + 0.5 - py, kpGoX + 0.5 - px): mvF = 1
+    Else
+        angle = kpGoA!: kpGo = 0
+    End If
     Return
 
 ' SceneSave: the current frame at half size -> docs/dumps/0.4.0-<name>.bmp (see EVIDENCE DUMPS).

@@ -69,8 +69,9 @@ invalid map -> "INVALID MAP: <path> line <r> col <c>: <why>. Press Q to quit."
 
 `schleswig campaign` plays the campaign list maps/levels.lst: one level per
 line, `<file.map>|<display name>|<profile>`; file order = play order and the LAST line
-is the end of the campaign. A level is cleared by reaching its EXIT, which is open
-from the start: enemies do not have to be dead. Clearing a non-final level offers CONTINUE, which
+is the end of the campaign. A level is cleared by reaching its EXIT:
+enemies do not have to be dead. Seven levels (5, 10, 15, 20, 21, 26, 27) have locked gates on the
+way; their keys lie on the same level, each before its gate. Clearing a non-final level offers CONTINUE, which
 loads the next level (score carries over, enemy/wave state is fully reset).
 Clearing the last level shows the CAMPAIGN COMPLETE screen (total time,
 shots, damage and score, per-level lines) with PLAY AGAIN / QUIT. Death offers RESTART LEVEL (same

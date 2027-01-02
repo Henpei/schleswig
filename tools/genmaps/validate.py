@@ -2,7 +2,8 @@
 """Validates all 27 campaign maps + levels.lst against spec.py (MAPS V2 rules).
 Usage: validate.py [mapsdir] [name ...]   exit 0 = every rule holds.
        validate.py --table [mapsdir]      prints the MapTable lines for the selftest.
-MAIN PATH = the shortest walk S -> X with every door shut. Everything else is an optional side area."""
+MAIN PATH = the shortest walk S -> X with the required gates open and every optional door shut (KEY-PROGRESSION-1:
+spec.PROGRESSION). Everything else is an optional side area."""
 import sys, os
 from collections import Counter, deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,9 +38,9 @@ def bfs(g, srcs, closed="", limit=None):
                 d[c] = v; q.append(c)
     return d
 
-def main_path(g):
-    """cells from S to X; [] = the exit cannot be reached. Straight on where possible, like a player walks."""
-    s = cells(g, "S")[0]; xs = cells(g, EXIT); d = bfs(g, xs, SHUT)
+def main_path(g, gates=""):
+    """cells from S to X, `gates` = the required doors, open; [] = the exit cannot be reached. Straight on where possible, like a player walks."""
+    s = cells(g, "S")[0]; xs = cells(g, EXIT); d = bfs(g, xs, "".join(c for c in SHUT if c not in gates))
     if s not in d: return []
     out = [s]; last = (0, -1)
     while d[out[-1]]:
@@ -98,8 +99,49 @@ def side_areas(g, path):
         out.append((len(q), min(hit, default=0), max(hit, default=0)))
     return out
 
-def check(name, g, dz, zs, extras=True):
-    """extras=False: the generator checks the ROSTER content before the EXTRAS are placed"""
+def progression(g, want):
+    """staged walk: from S with no keys; every reachable key of a door in `want` opens its doors, until nothing
+    new opens -> [(door, steps from S to its key, steps from S to the door)] in pick-up order, final BFS"""
+    got = []; S = cells(g, "S")
+    while True:
+        shut = "".join(c for c in LOCKS if c not in [o[0] for o in got]); d = bfs(g, S, shut)
+        new = [(min(d[k] for k in cells(g, DOORS[c]) if k in d), c) for c in want if c in shut and any(k in d for k in cells(g, DOORS[c]))]
+        if not new: return got, d
+        k, c = min(new); d2 = bfs(g, S, shut.replace(c, "")); got.append((c, k, min((d2[q] for q in cells(g, c) if q in d2), default=-1)))
+
+def check_keys(name, g, path, req, info):
+    """KEY-PROGRESSION-1: required gates are all necessary and solvable in order; vaults stay optional"""
+    need = gates(name); opt = vaults(name); S = cells(g, "S"); ex = cells(g, EXIT)[0]; at = along(path); dp = bfs(g, path)
+    keys = PROGRESSION.get(name, {}).get("keys", "")
+    req(keys == "".join(DOORS[c] for c in need) and not set(need) & set(opt), "PROGRESSION entry: keys and gates do not match")
+    req({c for c in LOCKS if cells(g, c)} == set(need) | set(opt), "doors on the map are not those of PROGRESSION")
+    for c in LOCKS:
+        dc = cells(g, c); req(bool(dc) == bool(cells(g, DOORS[c])), f"door {c} without key or key without door")
+        if dc: req(len(dc) == 2 and abs(dc[0][0]-dc[1][0]) + abs(dc[0][1]-dc[1][1]) == 1, f"door {c} is not 2 adjacent cells")
+    shut = bfs(g, S, LOCKS)
+    req((ex in shut) == (not need), "exit open without the required keys" if need else "exit not reachable on a keyless map")
+    order, d = progression(g, need); info["order"] = order
+    req("".join(o[0] for o in order) == need, f"required keys are picked up in the order {[o[0] for o in order]}, gates stand in the order {need}")
+    req(ex in d, "exit not reachable with all required keys")
+    req([c for c in path if g[c[1]][c[0]] in LOCKS] and "".join(g[y][x] for x, y in path if g[y][x] in LOCKS) == need if need else True, "main path does not cross each gate once, in order")
+    info["leave"] = {}
+    for c in need:                                       # leave one key out: all other required keys in hand, this one not
+        r = bfs(g, S, c + "".join(opt)); info["leave"][c] = len(r); req(ex not in r, f"gate {c} can be bypassed: exit reachable without key {DOORS[c]}")
+        k = cells(g, DOORS[c])
+        if len(k) != 1: req(False, f"{len(k)} keys for gate {c}"); continue
+        later = need[need.index(c):]; req(k[0] in bfs(g, S, later + "".join(opt)), f"key {DOORS[c]} lies behind its own or a later gate")
+        gi = min(i for i, p in enumerate(path) if g[p[1]][p[0]] == c) if any(g[y][x] == c for x, y in path) else -1
+        req(dp[k[0]] == KEY_BESIDE, f"key {DOORS[c]} is {dp[k[0]]} steps from the main path"); req(gi - at(k[0]) >= GATE_LEAD, f"key {DOORS[c]} only {gi - at(k[0])} steps before its gate")
+        foes = [at(e) for e in cells(g, ENEMIES[PROFILE[name]])]; req(all(abs(f - gi) > GATE_PACK for f in foes), f"enemy at gate {c}")
+        info.setdefault("gate", {})[c] = (gi, at(k[0]), k[0])
+        for x, y in cells(g, c): req(sum(g[y+b][x+a] not in SOLID + LOCKS for a, b in DIRS) == 2, f"gate {c}: a half of it leads nowhere")
+    for c, loot in opt.items():
+        r = bfs(g, S, c); room = [q for q in open_set(g) if q not in r and g[q[1]][q[0]] != c]; have = "".join(sorted(g[y][x] for x, y in room if g[y][x] in "AqBCDMoiuzv"))
+        req(all(k in shut for k in cells(g, DOORS[c])), f"vault key {DOORS[c]} is locked in"); req(have == loot and len(loot) >= 2, f"vault {c} holds {have}, PROGRESSION says {loot}")
+    req(open_set(g) == set(bfs(g, S)) and set(progression(g, need + "".join(opt))[1]) == open_set(g), "an area stays closed for good")
+
+def check(name, g, dz, zs, stage=2):
+    """stage 0 / 1: the generator checks the carved layout (its locked side rooms, exit open) before the EXTRAS / before the gates"""
     act = PROFILE[name]; bad = []; info = {}
     def req(ok, msg):
         if not ok: bad.append(msg)
@@ -109,7 +151,7 @@ def check(name, g, dz, zs, extras=True):
     cnt = Counter(c for r in g for c in r)
     req(not set(cnt) - set(WHITELIST[act]), f"illegal chars {set(cnt) - set(WHITELIST[act])}")
     info["solid"] = sum(c in SOLID + SHUT for r in g for c in r); info["torch"] = cnt["t"]; info["fire"] = cnt["p"]
-    want = {**ROSTER[name], **(EXTRAS.get(name, {}) if extras else {})}
+    want = wanted(name, stage); need = gates(name) if stage == 2 else ""
     for c in set(cnt) | set(want):
         if c not in "#.StXp": req(cnt[c] == want.get(c, 0), f"roster {c}={cnt[c]} want {want.get(c, 0)}")
     req(cnt["A"] + cnt["q"] <= AMMO_CAP, "q+A over cap")
@@ -117,7 +159,7 @@ def check(name, g, dz, zs, extras=True):
     # exit and main path
     req(cnt[EXIT] == 1, f"{cnt[EXIT]} exits")
     if cnt[EXIT] != 1: return bad, info
-    path = main_path(g); req(path, "exit not reachable with the doors shut")
+    path = main_path(g, need); req(path, "exit not reachable" + (" with the gates open" if need else " with the doors shut"))
     if not path: return bad, info
     ex = path[-1]; req(sum(g[ex[1]+b][ex[0]+a] in SOLID for a, b in DIRS) == 3, "exit is not a doorway niche")
     info["path"] = len(path) - 1; req(len(path) > ROUTE_MIN, f"main path {len(path)-1}")
@@ -143,15 +185,16 @@ def check(name, g, dz, zs, extras=True):
         for c in cells(g, w):
             first = min((at(e) for e in enemies if g[e[1]][e[0]] in foes), default=999)
             info[w] = (c, at(c), first); req(at(c) < first - 4, f"{w} at path step {at(c)}, first of {foes} at {first}")
-    # locked side rooms: key on the path, room only behind the door
-    shut = bfs(g, [START], LOCKS)
-    for door, key in DOORS.items():
+    # keys, gates, vaults
+    if stage == 2: check_keys(name, g, path, req, info)
+    shut = bfs(g, [START], "".join(c for c in LOCKS if c not in need))
+    for door, key in DOORS.items() if stage < 2 else ():
         dc = cells(g, door); req(bool(dc) == bool(cells(g, key)), f"door {door} without key or key without door")
         if dc:
             req(len(dc) == 2 and abs(dc[0][0]-dc[1][0]) + abs(dc[0][1]-dc[1][1]) == 1, f"door {door} is not 2 adjacent cells")
             req(all(c in shut for c in cells(g, key)), f"key {key} is locked in")
     vault = [c for c in opens if c not in shut and g[c[1]][c[0]] not in LOCKS]; info["vault"] = len(vault)
-    if any(cells(g, k) for k in LOCKS): req(sum(g[y][x] in "AqBCDM" for x, y in vault) >= 2, "locked room holds no reward")
+    if any(cells(g, k) for k in LOCKS if k not in need): req(sum(g[y][x] in "AqBCDM" for x, y in vault) >= 2, "locked room holds no reward")
     # light
     if act == "FOREST":
         cab = [z for z in zs if z[0] == "H"]
@@ -189,7 +232,7 @@ def table(d):
     for n, name, act in LEVELS:
         g, dz, zs = load(os.path.join(d, n + ".map")); c = Counter(ch for r in g for ch in r)
         ros = "".join(f"{k}{c[k]:02d}" for k in sorted(c) if k not in "#.St")
-        print(f"DATA {n},{name},{act},{ros},{len(main_path(g))-1},{c['A']+c['q']},{sum(c[k] for k in '#t123d')},{c['t']}")
+        print(f"DATA {n},{name},{act},{ros},{len(main_path(g, gates(n)))-1},{c['A']+c['q']},{sum(c[k] for k in '#t123d')},{c['t']},{gates(n) or '-'}")
 
 def main():
     if "--table" in sys.argv:
@@ -206,6 +249,11 @@ def main():
               f"t={i.get('torch')} p={i.get('fire')} packs={i.get('packs')} S-dist={i.get('enemy_s')} vault={i.get('vault')} zones={len(zs)}")
         for w in "xmfkcne":
             if w in i: print(f"       weapon {w} at {i[w][0]}: path step {i[w][1]}, first enemy that needs it at step {i[w][2]}")
+        if gates(name) and "gate" in i:
+            print("       required: " + " -> ".join(f"key {DOORS[c]} at {i['gate'][c][2]} step {i['gate'][c][1]} -> gate {c} step {i['gate'][c][0]}" for c in i["gate"]) + f" -> exit step {i['path']}")
+            print("       leave one out: " + ", ".join(f"without {DOORS[c]}: {n} cells reachable, exit NOT" for c, n in i["leave"].items()) if not bad else "       leave one out: see the failures")
+        for c, loot in vaults(name).items(): print(f"       optional vault {c} (key {DOORS[c]}): {loot}")
+        if not PROGRESSION.get(name): print("       keyless, exit open")
         if "fires_at" in i: print("       campfires at path steps", i["fires_at"])
         if "cabin" in i: print("       hunting cabin", *i["cabin"])
         for b in bad: print("       -", b)
