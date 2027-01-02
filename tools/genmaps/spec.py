@@ -24,18 +24,18 @@ EN_MAX = 16
 START = (32, 59)
 
 ENEMIES = {
-    "FOREST": "WRP", "SEWERS": "rZ", "LABYRINTH": "CLY", "CITADEL": "FOUKG",
+    "FOREST": "WRP", "SEWERS": "rZ", "LABYRINTH": "CLYN", "CITADEL": "FOUKG",
     "HATTERY": "hH", "LABS": "EV", "TOWER": "ET",
 }
 BOSS = {"SEWERS": "Z", "LABYRINTH": "Y", "CITADEL": "G", "HATTERY": "H", "LABS": "V", "TOWER": "T"}
 WHITELIST = {
-    "FOREST": "#.SXWRPMAbd1pxqm",
-    "SEWERS": "#.SXrZMAqtb1",
-    "LABYRINTH": "#.SXCLYMAqtb1",
-    "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tq",
-    "HATTERY": "#.SXhHMAqtb1",
-    "LABS": "#.SXEVMAqtb1",
-    "TOWER": "#.SXETkMAqt",
+    "FOREST": "#.SXWRPMAbd1pxqmo",
+    "SEWERS": "#.SXrZMAqtb1oiu",
+    "LABYRINTH": "#.SXCLYMAqtb1nNi",
+    "CITADEL": "#.SXFOUKGMABCDmfkcbsg123tqi",
+    "HATTERY": "#.SXhHMAqtb1iu",
+    "LABS": "#.SXEVMAqtb1ezu",
+    "TOWER": "#.SXETkMAqtvz",
 }
 DOORS = {"1": "b", "2": "s", "3": "g"}     # locked vault doors (always optional side rooms) and their keys
 
@@ -70,6 +70,18 @@ ROSTER = {
     "labs05": {"E": 10, "V": 1, "b": 1, "1": 2, "A": 7, "q": 3, "M": 2},
     "tower01": dict(E=6, T=1, k=1, A=8, q=2, M=1),
 }
+# ARSENAL-9-1-R2: weapons, ammo, throwables and skeletons added AFTER the ROSTER content of a map, from their
+# own random stream: nothing of the ROSTER layout moves. n MORNINGSTAR, e STORM GLOBE, z sulphur (globe ammo),
+# v quicksilver flasks (KRUTAL ammo), o TORCH, i FIRE POT, u QUICKSILVER POT, N SKELETON
+EXTRAS = {
+    "forest03": dict(o=1), "forest05": dict(o=1),
+    "sewers02": dict(o=1), "sewers03": dict(i=1, u=1), "sewers04": dict(o=1),
+    "labyrinth01": dict(n=1), "labyrinth02": dict(i=1), "labyrinth03": dict(N=1), "labyrinth04": dict(N=2),
+    "citadel02": dict(i=1), "citadel04": dict(i=1),
+    "hattery01": dict(i=1, u=1),
+    "labs01": dict(e=1, z=1), "labs02": dict(z=1), "labs03": dict(z=1, u=1), "labs04": dict(z=1), "labs05": dict(z=1, u=1),
+    "tower01": dict(v=2, z=1),
+}
 # packs in path order; the boss pack is last, in front of the exit
 PACKS = {
     "forest01": ["WW", "WW"], "forest02": ["WWW", "WWW", "PWW", "RWW"], "forest03": ["WWW", "WWW", "WWW", "PWWW"],
@@ -86,7 +98,7 @@ PACKS = {
     "labs05": ["EEE", "EEE", "EE", "VEE"], "tower01": ["EE", "EEE", "TE"],
 }
 # weapon -> enemies of the same map that must come later on the main path
-WEAPON_BEFORE = {"x": "WRP", "m": "PRG", "f": "OUKG", "k": "KGT", "c": "KG"}
+WEAPON_BEFORE = {"x": "WRP", "m": "PRG", "f": "OUKG", "k": "KGT", "c": "KG", "n": "N", "e": "EV"}
 
 # material zones ("@default Z" / "@zone Z x0 y0 x1 y1" lines after the grid); the engine's MaterialData
 # table turns a zone into wall/floor/ceiling materials

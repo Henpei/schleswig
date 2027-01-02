@@ -166,6 +166,32 @@ class Map:
             t = 12 + (L-16) * (i+.5) / max(1, len(todo)); drop(ch, [c for c in line if abs(at(c) - t) <= 6])
         if s.act == "FOREST": s.fires(path, spots, dp)
         else: s.torches()
+    def extras(s, dz):
+        """ARSENAL-9-1-R2: the EXTRAS of spec.py on free floor, from their own random stream; the finished map
+        stays as it is. Skeletons stand alone beside the path in a place wide enough to slip past."""
+        ex = EXTRAS.get(s.name)
+        if not ex: return
+        g = s.g; r = random.Random(f"arsenal9/{s.name}"); path = V.main_path(g); L = len(path) - 1
+        dp = V.bfs(g, path); ds = V.bfs(g, [START]); at = V.along(path); free = lambda c: g[c[1]][c[0]] == "."
+        foes = V.cells(g, ENEMIES[s.act]); first = min(at(e) for e in foes)
+        for _ in range(400):
+            put = []
+            def drop(ch, pool):
+                pool = sorted(c for c in pool if free(c))
+                if pool: c = r.choice(pool); g[c[1]][c[0]] = ch; put.append(c)
+            for ch, n in ex.items():
+                if ch in "ne": drop(ch, path[6:first - 5])
+                elif ch == "N":
+                    near = V.bfs(g, foes, limit=CLUSTER_LINK + 1)
+                    drop(ch, [c for c in dp if dp[c] == 1 and c not in near and ds[c] > SAFE_BFS + 4 and .35 < at(c) / L < .9 and len(V.bfs(g, [c], V.SHUT, 3)) >= 16])
+                    if n > 1 and put: drop(ch, [c for c in V.bfs(g, [put[-1]], limit=2) if dp[c] <= 2 and c not in path])
+                else:
+                    for i in range(n):
+                        t = L * (i + .2 + .6 * r.random()) / n; drop(ch, [c for c in dp if dp[c] <= 2 and ds[c] > 8 and abs(at(c) - t) <= 8])
+            if not V.check(s.name, g, dz, s.zones)[0]: return
+            for c in put: g[c[1]][c[0]] = "."
+        raise SystemExit(f"{s.name}: no place for the EXTRAS")
+
     def fires(s, path, spots, dp):
         """campfire chain: from every fire the next one is in sight; one follows every pack (rest point);
         from the last one the exit is in sight"""
@@ -463,8 +489,8 @@ def build(name, others):
             if m.cabin: cabin_step(m)
             opn = V.open_set(m.g)
             if any(len(opn & o) / min(len(opn), len(o)) > OVERLAP_MAX - .01 for o in others): raise Retry("overlap")
-            m.content(); bad, _ = V.check(name, m.g, DEFAULT_ZONE[m.act], m.zones)
-            if not bad: return m, seed
+            m.content(); bad, _ = V.check(name, m.g, DEFAULT_ZONE[m.act], m.zones, extras=False)
+            if not bad: m.extras(DEFAULT_ZONE[m.act]); return m, seed
             why = bad[0]
         except Retry as e: why = str(e)
         why = "".join(c for c in why if not c.isdigit()); last[why] = last.get(why, 0) + 1

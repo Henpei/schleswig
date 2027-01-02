@@ -4,7 +4,18 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: FEEL-GRAPHICS-2 (card docs/cards/FEEL-GRAPHICS-2.md) - WIP / RED.
+Working on: ARSENAL-9-1-R2 (card docs/cards/ARSENAL-9-1-R2.md) - IMPLEMENTED, WIP / RED only on
+failures the parent has too (15e@97; the sprint 1.5 assertions of replay_test and
+combat_replay_test, stale since WALK-1). Nine weapons, unlimited bag, torch / fire pot /
+quicksilver pot, skeletons, SAVE_VERSION 2: see the last section of this file. Final visual and
+feel approval rests with Andre. strBuild$ = "f5fb566", binary MD5 b7004bff4f72f3cd2a9d86b7424ca17c.
+Andre's ruling: GLOBAL-EXIT-1 and both screen streaks are closed, FEEL-GRAPHICS is visually
+accepted; older status lines below that say otherwise are history.
+Lessons: names are case-blind, so a local "rw" in main scope IS the shared RW (it shrank the whole
+picture to one column while every logic test passed: always look at rendered frames). LOSCheck
+reads two points in the SAME cell as blocked (left as it is for the AI); blasts and pools use ArsLOS.
+An unoptimized build is not faster than the canonical one.
+Previous: FEEL-GRAPHICS-2 (card docs/cards/FEEL-GRAPHICS-2.md) - committed as WIP / RED.
 Iris and rat eyes verified, unchanged. DrawWolfCorpse repainted, but the corpse still
 looks flat on screen: the corpse projection (kch, all species) scales height by 0.35,
 so a corpse buffer must be painted about 3x too tall to look right. Judge corpse art on
@@ -331,7 +342,7 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
 
 ## SAVE SYSTEM (0.2.0-f)
 - Single-slot checkpoint: one text file "schleswig.sav" in the game's working
-  directory. Line 1 = magic "SCHLESWIG-SAVE", line 2 = SAVE_VERSION (1), then one
+  directory. Line 1 = magic "SCHLESWIG-SAVE", line 2 = SAVE_VERSION (2 since ARSENAL-9-1-R2), then one
   integer field per line: level index, hp, doneScore, shotsFired, dmgTaken,
   runElapsed, segShots, segDmg, segElapsed, wpOwned mask, wpCur, wpMagNow per
   weapon, ammoN per type. EVERY field is validated on load (numeric + range);
@@ -367,7 +378,7 @@ Dumps are evidence — keep them few, small, and named <pass>_<purpose>.bmp.
   advances more than 0.3 cells (code uses 0.1; prMaxStep! records the max per
   frame for probe 80) — continuous collision, no tunneling at any fps.
 - Input stays per-frame (polled); consequences are dt-scaled.
-- Save system untouched by dt: SAVE_VERSION 1, fields already seconds.
+- Save system untouched by dt: fields already seconds.
 - Future systems (DoT pools etc.) MUST be dt-based from birth.
 - Test hooks: dtOverride! > 0 forces a frozen dt per frame (clamped to 1/20);
   simT! is the dt-accumulated clock; in frozen mode CurRunTime% runs on
@@ -564,7 +575,7 @@ ACT DIALECTS (0.4.0): two chars were already taken, so the act decides:
 chars above; lowercase = weapon pickups, uppercase = ammo pickups):
   'y' YXA (axe, melee)   'm' MUSKÖT   'f' BLUNDERBUSS   'k' MASKINGEVÄR   'c' HANDKANON
   'x' HUNTING CROSSBOW (0.3.0-d, weapon key 6)
-  'B' ammo type 2 (blunderbuss)   'C' ammo type 3 (maskingevär)   'D' ammo type 4 (handkanon)
+  'B' ammo type 2 (fire siphon)   'C' ammo type 3 (maskingevär)   'D' ammo type 4 (handkanon)
   'q' ammo type 5 (bolts / quarrels, +6 capped at 20 — 0.3.0-d; 'b' was
   impossible: it is already the bronze KEY char)
   ('A' stays ammo type 1 = musköt.)
@@ -576,6 +587,9 @@ MATERIAL LINES (MAPS V2), after the grid rows, any number up to 64:
   lines uses the default zone of its act. Unknown zone / bad line = loud fatal.
 The char whitelist per act is in tools/genmaps/spec.py (WHITELIST), checked by
 tools/genmaps/validate.py and selftest 127 (20b-maps).
+ARSENAL-9-1-R2 CHARS: weapons 'n' MORNINGSTAR, 'e' STORM GLOBE, 'f' is now the FIRE SIPHON;
+  ammo 'z' sulphur (type 6), 'v' KRUTAL flasks (type 7); throwables 'o' TORCH, 'i' FIRE POT,
+  'u' QUICKSILVER POT; enemy 'N' SKELETON (labyrinth only).
 6B CASE-SENSITIVITY (empirically verified — do NOT "fix"): QB64-PE string
 comparisons (=) and Select Case are CASE-SENSITIVE (test program: 'k' matches
 Case "k", not Case "K"; "d" = "D" is FALSE). So the pairs 'k' (weapon) vs 'K'
@@ -713,6 +727,7 @@ the weapon chars, row 3 B/C/D next to A — the test kitchen; it does not carry
 the 0.4.0 enemies or KRUTAL yet.
 
 ## Ammo balance (5E + 6A + 6H + 6L-B)
+SUPERSEDED by ARSENAL-9-1-R2 (last section): no caps, no FULL message, B = naphtha +20. History:
 Const startAmmo = 15. 6A: ammo is PER TYPE — ammoN(1..4). 6H: per-type pickup
 amounts amPickup(AMMO_N) = 10/4/12/2 (A=musköt, B=blunderbuss, C=maskingevär,
 D=handkanon) and per-type caps capAmmo = 40/16/48/12 (B 12->16, D 8->12 in 6H).
@@ -738,6 +753,7 @@ maps carry B/C/D on top of the ladder). Further ammo chars are normalized to
 floor but never spawn.
 
 ## Weapon system (6A) — data-driven register
+SUPERSEDED by ARSENAL-9-1-R2 (last section): nine weapons, new slots, WeaponData. History:
 Same pattern as the enemy register (InitEnemyTypes -> InitWeapons fills
 wpName$/wpDmg/wpCool!/wpRecoil!/wpShake!/wpSpread!/wpPellets/wpAmmoT/wpMag/
 wpReload!/wpMelee/wpArc/wpBallSpd!/wpCol&/wpSplashR!/wpSplashDmg per weapon;
@@ -778,7 +794,7 @@ WP_BLUNDER=2, WP_MG=3, WP_CANNON=4 (WP_COUNT=5).
     telegraph). No duplicate code. Selftest 6b-b proves a fired grenade
     lands within +/-0.5 cell of the computed target.
 
-## Balance reference (6B-KOMPLETT + 6D FIX E) — time-to-kill FOOT SOLDIER (HP 4) at optimal range
+## Balance reference, before ARSENAL-9-1-R2 (6B-KOMPLETT + 6D FIX E) — time-to-kill FOOT SOLDIER (HP 4) at optimal range
   AXE            dmg 3 / 1.2 s   -> 2 hits, kill at ~1.2 s (6D: cd 0.7->1.2 so the
                                     axe is NOT strictly best at ALL ranges)
   MUSKET         dmg 1 / 0.3 s   -> 4 balls, kill at ~0.9 s + travel; at >=2 cells
@@ -1281,6 +1297,7 @@ script/log and fail on timing artifacts, not on game bugs).
   toward player, open spawn cell, z=0.65. Suite 198 PASS / 0 FAIL.
 
 ## SCHLESWIG 0.2.0-c.4 — TESTRANGE mode (ARENA / default.map only; campaign untouched)
+ARSENAL-9-1-R2: godmode is now J (G throws the fire pot), N spawns a skeleton, H tops the bag up.
 DESIGNNOTE: testrange is André's feel-test tool, NOT game content. The campaign
 weapon-progression rule (axe + musket at start, the rest earned) is unaffected.
 No new map chars.
@@ -1336,7 +1353,7 @@ by DrawBeast in their own buffers; the older Danes keep DrawEnemySprite.
   | E | EXPERIMENT | 8 | 0.40 | 10 | 1 | 0.20 |
   | V | THE SPECIMEN (boss, labs05) | 30 | 0.35 | 20 | 1 | 0.10 |
   | T | TYCHO (boss, tower01; balls dmg 12, 1.0 s) | 40 | 0.45 | 12 | 2 | 0.30 |
-KRUTAL (WP_KRUTAL, 'k' on tower01): the player side of the mortar path, 6 flasks
+KRUTAL (superseded by ARSENAL-9-1-R2, last section; WP_KRUTAL, 'k' on tower01): the player side of the mortar path, 6 flasks
 and no other ammo, splash radius 1.5, at least 12 damage anywhere in the splash
 (kills every regular enemy). Slot 4 toggles with the machine musket; key 7 also
 selects it. The save format follows WP_COUNT, so older saves are INCOMPATIBLE.
@@ -1399,7 +1416,7 @@ the mouse works before the first pointer lock. F9 does nothing while playing: pa
 - DEV LOADOUT (DevLoadout, called by StartRun while devRun = 1): the weapons found on the
   EARLIER maps of levels.lst, read from the map files, so it follows the maps by itself. Level
   1 grants its own crossbow. KRUTAL is never granted, its pickup on tower01 brings it. Pools
-  of owned weapons: cap minus one pickup (A30 B12 C36 D10 q14); magazines full. In hand: the
+  of owned weapons: bagStock minus one pickup (A30 B40 C36 D10 q14 z8); magazines full. In hand: the
   machine musket, else the musket, else the crossbow.
 - devRun is set by a jump, a dev reload and `--level N` with N given; cleared by the start-menu
   rows, PLAY AGAIN and "back to the start menu". `campaign`, `audit` and CONTINUE never grant.
@@ -1448,3 +1465,37 @@ the mouse works before the first pointer lock. F9 does nothing while playing: pa
   search radius 2-3 cells, search speed enSpd x 0.5, separation radius 0.5 cells,
   arrival threshold 0.6 cells, lostT threshold 2 s (all pre-existing prowl constants
   reused; only the pull-skip and the separation pass are new).
+
+## SCHLESWIG ARSENAL-9-1-R2 — nine weapons, unlimited bag, throwables, skeletons
+Register = WeaponData / AmmoData / ThrowData in Schleswig.bas, two DATA lines per weapon; balance
+changes need no code. Slot order = key order = order of first appearance in the campaign:
+  | key | const | found on | fire path | role |
+  | 1 | WP_AXE 0 | start | swing | free, always there |
+  | 2 | WP_CROSSBOW 1 | forest01 | bolt | silent, 4 dmg, slow |
+  | 3 | WP_MUSKET 2 | forest05 | ball | the plain gun |
+  | 4 | WP_STAR 3 | labyrinth01 | SwingStep: windup .45 / strike .1 / recovery 1.05 s | 6 CRUSH, skeletons |
+  | 5 | WP_SIPHON 4 | citadel02 | flame jet, life .5 s, burn 1 per .5 s for 2.5 s | crowd at 3-4 cells |
+  | 6 | WP_MG 5 | citadel03 | fast balls | rate of fire |
+  | 7 | WP_CANNON 6 | citadel04 | mortar arc, CRUSH splash 2 / 40 | corners, skeletons |
+  | 8 | WP_GLOBE 7 | labs01 | GlobeDischarge: hitscan cone .35, 7 cells, jumps 2.5 | 6 / 4 / 3, packs |
+  | 9 | WP_KRUTAL 8 | tower01 | ChargeStep + KrutalBlast, 1.2 s, splash 3 / 24, min 12 | Tycho, x1.5 on bosses |
+The FIRE SIPHON took the place of the blunderbuss (a second musket in all but name).
+- SELF-DAMAGE is data (wpSelf!, wpKnock!): cannon x1, KRUTAL x.5 and a push of up to 1 cell.
+- BAG: ammoN(1..7) is _INTEGER64, only BagAdd adds to it. No cap. bagMax&& = 9000000000000000 is the
+  numeric guard (below 2^53, so Str$/Val in the save stay exact). bagStock = what arena, refill (H) and
+  dev loadout hand out; it is never a limit. Magazines: 1/20/8/1/4/6 (musket, siphon, MG, cannon, globe,
+  KRUTAL); the crossbow loads from the bag. HUD: "AMMO: n/max  BAG n".
+- DAMAGE CLASSES: every caller of EnemyTakeHit sets hitCls (CL_*); the funnel resets it. ImmTo%(type,
+  class) is the one immunity rule: ET_SKEL takes CL_CRUSH only (morningstar, cannon shell). Flights ask
+  ImmTo% too, so a shot that cannot hurt an enemy passes through it.
+- THROWABLES: thN(1..3), thCap 3 of each, keys F / G / T. FlyThrow = ballistic, substeps of 0.1 cell.
+  Pools (poK/poX!/poY!/poT!/poN!, POOL_MAX 12, the one nearest its end gives way) tick in ArsUpdate,
+  seconds of dt. Enemy / player damage per tick: torch 1/2 per .5 s (r .8, 10 s), fire pot 2/4 per .5 s
+  (r 1.4, 6 s, blast 8 in 1.5), quicksilver 2/3 per 1 s (r 1.6, 14 s). Fire pools light the map through
+  dynL!, apart from the static lightmap; quicksilver does not.
+- SAVE_VERSION 2. Version 1 saves are INCOMPATIBLE (loud). Payload: 11 fields, magazines, bag, throwables.
+- MAPS: spec.py EXTRAS places the new things; generate.py carves the same levels as before and only adds
+  them. default.map is edited by hand. KRUTAL flasks exist on tower01 only.
+- SELFTEST: 142-149 (25a-25h) chained 140 -> 142 -> ... -> 149 -> STRestore -> 12; 150 (25i, filter only)
+  writes docs/dumps/ARSENAL-9-1-R2_{weapons,action,world}.bmp. Helpers ATRoom / ATEnemy / ATStep run the
+  real weapon code with a chosen dt and no frames in between.

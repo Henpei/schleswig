@@ -37,15 +37,20 @@ folder and the font resolve.
 
 ## What's inside
 - Software raycaster written in modern QB64 BASIC (`Schleswig.bas`, single source file)
-- Seven weapons: axe (melee), hunting crossbow (silent bolts), musket
-  (magazine + reload cycle), blunderbuss, machine musket, hand cannon
-  (lobbed splash) and the experimental KRUTAL — per-type ammo pools, caps and
-  an N/M HUD readout
+- Nine weapons on keys 1-9, in the order the campaign hands them out: axe,
+  hunting crossbow (silent bolts), musket, morningstar (slow crushing blow),
+  fire siphon (a short jet of burning naphtha), machine musket, hand cannon
+  (lobbed crushing shell), storm globe (lightning that jumps between enemies) and
+  Tycho's own KRUTAL (hold to charge, release to fire)
+- Three things to throw, three of each at most: torch (F), fire pot (G) and
+  quicksilver pot (T). They leave burning or poisonous pools that hurt whoever
+  stands in them, you included
+- No limit on the ammunition you carry; magazines still have to be reloaded
 - Every level has an EXIT, open from the start: reaching it clears the level. Side
   trails and locked vaults are optional
 - Walls, floors and ceilings painted in code per place: bark and moss, log cabin,
   wet brick, cut stone, timber and plaster, steel and tile
-- 27 maps, 18 enemy types and a boss at the end of most acts
+- 27 maps, 19 enemy types and a boss at the end of most acts
 - Per-cell lighting: every campfire flickers and lights its own corner,
   and every act has its own mood
 - Smarter Danes: they hunt where your shot came from, a woken Dane roars
@@ -69,13 +74,16 @@ Every pickup type has a UNIQUE floor-box color plus a small shape mark, so you
 can tell them apart at a distance:
 
 - Ammo `A` (musket): **yellow** box, dot mark
-- Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
+- Ammo `B` (fire siphon, naphtha): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** box, vertical bar mark
 - Ammo `D` (hand cannon): **magenta** box, cross mark
 - Ammo `q` (crossbow bolts): **steel gray** box
+- Ammo `z` (storm globe, sulphur): **lime** box
+- Ammo `v` (KRUTAL flasks): **mint** box
 - Medkit `M`: red square box with a white cross
 - Keys `b`/`s`/`g`: key silhouettes in bronze / silver / gold
 - Weapon pickups: their own weapon color with a glint
+- Throwables `o`/`i`/`u`: small pictures of a torch, a clay fire pot and a silver pot
 
 ## Credits (fully transparent)
 - Direction, design, quality control: André Motoda

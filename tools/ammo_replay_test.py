@@ -6,20 +6,18 @@ own telemetry log (/tmp/schleswig_replay.log, "ammo=n1,n2,n3,n4 ... msg=<hpMsg$>
 per frame) that every pool behaves exactly per spec when the player passes over
 the pickup cell.
 
-6L-B coverage (cap visibility): fixtures walk over pickups so that, from the
-fresh-run pools 15/0/0/0 (StartRun: ammoN(1)=startAmmo=15, rest 0), the EXACT
-event sequence is asserted per pickup:
-  normal   x4 types: "+10 MUSKET AMMO" / "+4 BLUNDERBUSS AMMO" /
-                     "+12 MACHINE MUSKET AMMO" / "+2 HAND CANNON AMMO"
-  partial  (35+10, cap 40): "+5 MUSKET AMMO (FULL: +5 lost)", pool == cap after
-  full     (pool already at cap, one per type): "<NAME> AMMO FULL", pool unchanged
-6H amounts amPickup 10/4/12/2, caps capAmmo 40/16/48/12.
+ARSENAL-9-1-R2: the bag has NO cap. Every pickup gives its full amount, however
+much is carried already; no "FULL" message exists any more. From the fresh-run
+pools 15/0/0/0/0/0/0 (StartRun: ammoN(1)=startAmmo=15) the EXACT event sequence
+is asserted per pickup: "+10 MUSKET AMMO", "+20 FIRE SIPHON AMMO",
+"+12 MACHINE MUSKET AMMO", "+2 HAND CANNON AMMO", "+6 HUNTING CROSSBOW AMMO",
+"+4 STORM GLOBE AMMO", "+2 KRUTAL AMMO". The old caps 40/16/48/12/20 are all
+crossed on the way.
 
-NOTE: the map spawn pool holds max 10 ammo pickups (spAmN < 10 in ParseMap), so
-each fixture uses <= 10 pickups and the scenarios are split into three maps:
-  main    (10 pk): normal x4 types + A partial + FULL A + B up to cap
-  fullBC  (10 pk): B x5 -> FULL B, C x5 -> FULL C (36+12=48 = cap exactly, then FULL)
-  fullD   ( 7 pk): D x7 -> 12 = cap exactly, then FULL D
+  main      A B C D, then A up to 55 (old cap 40) and B up to 80 (old cap 16)
+  pastcapBC B x5 -> 100, C x5 -> 60 (old cap 48)
+  pastcapD  D x7 -> 14 (old cap 12)
+  newtypes  q x4 -> 24 (old cap 20), z x3 -> 12, v x3 -> 6
 
 Fixture maps are generated in /tmp (the real maps/*.map are NOT touched).
 Layout per fixture: 32x32, S=(2,2), one melee F=(29,29) far away (never detects),
@@ -38,52 +36,28 @@ BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "schleswig"
 SCR = "/tmp/schleswig_replay.scr"
 LOG = "/tmp/schleswig_replay.log"
 
-CAPS = {1: 40, 2: 16, 3: 48, 4: 12}         # 6H capAmmo per type (musket/blunder/MG/cannon; B 12->16, D 8->12)
-PICKUP = {1: 10, 2: 4, 3: 12, 4: 2}         # 6H amPickup(AMMO_N) per type (was single Const +10)
-CHARS = {1: "A", 2: "B", 3: "C", 4: "D"}     # map char per ammo type
-WPNAME = {1: "MUSKET", 2: "BLUNDERBUSS", 3: "MACHINE MUSKET", 4: "HAND CANNON"}   # 6L: wpName$ per ammo-typ
+OLDCAP = {1: 40, 2: 16, 3: 48, 4: 12, 5: 20}   # the caps before ARSENAL-9-1-R2; every one must be passable
+PICKUP = {1: 10, 2: 20, 3: 12, 4: 2, 5: 6, 6: 4, 7: 2}   # amPickup per ammo type
+CHARS = {1: "A", 2: "B", 3: "C", 4: "D", 5: "q", 6: "z", 7: "v"}   # map char per ammo type
+WPNAME = {1: "MUSKET", 2: "FIRE SIPHON", 3: "MACHINE MUSKET", 4: "HAND CANNON",
+          5: "HUNTING CROSSBOW", 6: "STORM GLOBE", 7: "KRUTAL"}
+START = {1: 15}                                 # pools at StartRun, the rest 0
 NAME2T = {v: k for k, v in WPNAME.items()}
 
 
-def seq_normal(t, before):
-    return (t, before, before + PICKUP[t], "+%d %s AMMO" % (PICKUP[t], WPNAME[t]))
+def expect(pickups):
+    """(type, before, after, expected hpMsg$) per pickup, in walk order (row 3,4,5,...)"""
+    pool, out = dict(START), []
+    for c in pickups:
+        t = [k for k, v in CHARS.items() if v == c][0]
+        b = pool.get(t, 0)
+        pool[t] = b + PICKUP[t]
+        out.append((t, b, pool[t], "+%d %s AMMO" % (PICKUP[t], WPNAME[t])))
+    return out
 
 
-# (type, before, after, expected hpMsg$) per pickup, in walk order (row 3,4,5,...)
-SCENARIOS = {
-    "main": {
-        "pickups": ["A", "B", "C", "D", "A", "A", "A", "B", "B", "B"],
-        "expected": [
-            seq_normal(1, 15),                                   # 15->25
-            seq_normal(2, 0),                                    # 0->4
-            seq_normal(3, 0),                                    # 0->12
-            seq_normal(4, 0),                                    # 0->2
-            seq_normal(1, 25),                                   # 25->35
-            (1, 35, 40, "+5 MUSKET AMMO (FULL: +5 lost)"),       # 6L-B partial: 35+10 -> cap 40
-            (1, 40, 40, "MUSKET AMMO FULL"),                     # 6L-B full A
-            seq_normal(2, 4),                                    # 4->8
-            seq_normal(2, 8),                                    # 8->12
-            seq_normal(2, 12),                                   # 12->16 = cap exactly -> normal
-        ],
-    },
-    "fullBC": {
-        "pickups": ["B", "B", "B", "B", "B", "C", "C", "C", "C", "C"],
-        "expected": [
-            seq_normal(2, 0), seq_normal(2, 4), seq_normal(2, 8), seq_normal(2, 12),
-            (2, 16, 16, "BLUNDERBUSS AMMO FULL"),                # 6L-B full B
-            seq_normal(3, 0), seq_normal(3, 12), seq_normal(3, 24), seq_normal(3, 36),  # 36->48 = cap exactly
-            (3, 48, 48, "MACHINE MUSKET AMMO FULL"),             # 6L-B full C
-        ],
-    },
-    "fullD": {
-        "pickups": ["D", "D", "D", "D", "D", "D", "D"],
-        "expected": [
-            seq_normal(4, 0), seq_normal(4, 2), seq_normal(4, 4), seq_normal(4, 6),
-            seq_normal(4, 8), seq_normal(4, 10),                 # 10->12 = cap exactly
-            (4, 12, 12, "HAND CANNON AMMO FULL"),                # 6L-B full D
-        ],
-    },
-}
+SCENARIOS = {n: {"pickups": list(p), "expected": expect(p)} for n, p in (
+    ("main", "ABCDAAABBB"), ("pastcapBC", "BBBBBCCCCC"), ("pastcapD", "DDDDDDD"), ("newtypes", "qqqqzzzvvv"))}
 
 HOLD_FRAMES = 2600   # W held this many frames after playing starts (headless ~130fps -> 10 cells needs ~1500 frames)
 RUNS = 2
@@ -177,7 +151,7 @@ for run_no in range(1, RUNS + 1):
         check("%s: menu->playing reached" % tag, first_playing is not None)
 
         # collect events: a pickup event = any pool changed OR hpMsg$ changed to a
-        # new "... AMMO..." message (FULL pickups leave the pool unchanged)
+        # new "... AMMO..." message
         events = []
         prev_pools = None
         prev_msg = ""
@@ -189,10 +163,10 @@ for run_no in range(1, RUNS + 1):
             fr = int(d["fr"])
             if fr < P or d.get("st") != "playing":
                 continue
-            pools = [int(x) for x in d["ammo"].split(",")]
+            pools = [int(x) for x in (d["ammo"] + "," + d["am57"]).split(",")]
             msg = l.split(" msg=", 1)[1].strip() if " msg=" in l else ""
             if prev_pools is not None:
-                changed = [t + 1 for t in range(4) if pools[t] != prev_pools[t]]
+                changed = [t + 1 for t in range(7) if pools[t] != prev_pools[t]]
                 msg_new_ammo = (msg != prev_msg) and ("AMMO" in msg)
                 if changed or msg_new_ammo:
                     if changed:
@@ -224,35 +198,19 @@ for run_no in range(1, RUNS + 1):
                 i + 1, CHARS[et], ev["pools_before"][et - 1], ev["pools_after"][et - 1],
                 "%.1f" % ev["px"], "%s | got '%s'" % (emsg, ev["msg"]),
                 "PASS" if ok else "FAIL"))
-        check("%s: exact event sequence (%d events: normal/partial/FULL msgs 6L+6L-B)" % (tag, len(exp)),
+        check("%s: exact event sequence (%d events, full amounts, no cap)" % (tag, len(exp)),
               n_ok == len(exp), "%d/%d match" % (n_ok, len(exp)))
 
-        # explicit 6L-B assertions on the scenarios that contain them
-        if sc_name == "main" and len(events) == len(exp):
-            ev_p, ev_f = events[5], events[6]
-            check("%s: 6L-B partial 35+10 cap40 -> pool==40, msg '+5 MUSKET AMMO (FULL: +5 lost)'" % tag,
-                  ev_p["pools_after"][0] == CAPS[1] and ev_p["msg"] == "+5 MUSKET AMMO (FULL: +5 lost)",
-                  "pool=%d msg='%s'" % (ev_p["pools_after"][0], ev_p["msg"]))
-            check("%s: 6L-B full A -> 'MUSKET AMMO FULL', pool unchanged at 40" % tag,
-                  ev_f["msg"] == "MUSKET AMMO FULL" and ev_f["pools_after"][0] == CAPS[1],
-                  "msg='%s' pool=%d" % (ev_f["msg"], ev_f["pools_after"][0]))
-        if sc_name == "fullBC" and len(events) == len(exp):
-            check("%s: 6L-B full B -> 'BLUNDERBUSS AMMO FULL' pool==16" % tag,
-                  events[4]["msg"] == "BLUNDERBUSS AMMO FULL" and events[4]["pools_after"][1] == CAPS[2],
-                  "msg='%s' pool=%d" % (events[4]["msg"], events[4]["pools_after"][1]))
-            check("%s: 6L-B full C -> 'MACHINE MUSKET AMMO FULL' pool==48" % tag,
-                  events[9]["msg"] == "MACHINE MUSKET AMMO FULL" and events[9]["pools_after"][2] == CAPS[3],
-                  "msg='%s' pool=%d" % (events[9]["msg"], events[9]["pools_after"][2]))
-        if sc_name == "fullD" and len(events) == len(exp):
-            check("%s: 6L-B full D -> 'HAND CANNON AMMO FULL' pool==12" % tag,
-                  events[6]["msg"] == "HAND CANNON AMMO FULL" and events[6]["pools_after"][3] == CAPS[4],
-                  "msg='%s' pool=%d" % (events[6]["msg"], events[6]["pools_after"][3]))
+        check("%s: no FULL message anywhere" % tag, not any("FULL" in ev["msg"] for ev in events))
+        last = events[-1]["pools_after"] if events else [0] * 7
+        for c in sorted(set(sc["pickups"])):
+            t = [k for k, v in CHARS.items() if v == c][0]
+            if t in OLDCAP and sc["pickups"].count(c) >= 4:
+                check("%s: %s pool %d is past the old cap %d" % (tag, WPNAME[t], last[t - 1], OLDCAP[t]), last[t - 1] > OLDCAP[t])
         print()
 
 if fails:
     print("AMMO REPLAY TEST FAIL:", fails)
     sys.exit(1)
 print("AMMO REPLAY TEST OK x%d — ammo pickups PROVEN in real flow (menu->playing, walked over):" % RUNS)
-print("  6H per-typ amPickup 10/4/12/2 capped at 40/16/48/12; 6L per-typ hpMsg$;")
-print("  6L-B cap visibility: partial '+5 MUSKET AMMO (FULL: +5 lost)' with pool==cap,")
-print("  and '<NAME> AMMO FULL' per type when the pool is already at cap (pool unchanged).")
+print("  all seven ammo types give their full amount, past every old cap, without a FULL message.")

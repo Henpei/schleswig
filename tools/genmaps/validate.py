@@ -98,7 +98,8 @@ def side_areas(g, path):
         out.append((len(q), min(hit, default=0), max(hit, default=0)))
     return out
 
-def check(name, g, dz, zs):
+def check(name, g, dz, zs, extras=True):
+    """extras=False: the generator checks the ROSTER content before the EXTRAS are placed"""
     act = PROFILE[name]; bad = []; info = {}
     def req(ok, msg):
         if not ok: bad.append(msg)
@@ -108,8 +109,9 @@ def check(name, g, dz, zs):
     cnt = Counter(c for r in g for c in r)
     req(not set(cnt) - set(WHITELIST[act]), f"illegal chars {set(cnt) - set(WHITELIST[act])}")
     info["solid"] = sum(c in SOLID + SHUT for r in g for c in r); info["torch"] = cnt["t"]; info["fire"] = cnt["p"]
-    for c in set(cnt) | set(ROSTER[name]):
-        if c not in "#.StXp": req(cnt[c] == ROSTER[name].get(c, 0), f"roster {c}={cnt[c]} want {ROSTER[name].get(c, 0)}")
+    want = {**ROSTER[name], **(EXTRAS.get(name, {}) if extras else {})}
+    for c in set(cnt) | set(want):
+        if c not in "#.StXp": req(cnt[c] == want.get(c, 0), f"roster {c}={cnt[c]} want {want.get(c, 0)}")
     req(cnt["A"] + cnt["q"] <= AMMO_CAP, "q+A over cap")
     enemies = cells(g, ENEMIES[act]); req(len(enemies) <= EN_MAX, "over EN_MAX")
     # exit and main path
@@ -136,7 +138,7 @@ def check(name, g, dz, zs):
     for b in cells(g, BOSS.get(act, "")): req(at(b) > len(path) * 0.75, "boss not in front of the exit")
     # items
     req(min((ds.get(a, 999) for a in cells(g, "Aq")), default=999) <= AMMO_NEAR_S, "no ammo near S")
-    for c in cells(g, "xmfkcbsg"): req(dp[c] <= PATH_ITEM, f"{g[c[1]][c[0]]} is {dp[c]} from the main path")
+    for c in cells(g, "xmfkcnebsg"): req(dp[c] <= PATH_ITEM, f"{g[c[1]][c[0]]} is {dp[c]} from the main path")
     for w, foes in WEAPON_BEFORE.items():
         for c in cells(g, w):
             first = min((at(e) for e in enemies if g[e[1]][e[0]] in foes), default=999)
@@ -202,7 +204,7 @@ def main():
         g, dz, zs = load(p); bad, i = check(name, g, dz, zs); opn[name] = open_set(g)
         print(f"{'FAIL' if bad else 'ok  '} {name:12s} solid={i.get('solid')} path={i.get('path')} sides={i.get('sides')} deep={i.get('deep')} run={i.get('run')} "
               f"t={i.get('torch')} p={i.get('fire')} packs={i.get('packs')} S-dist={i.get('enemy_s')} vault={i.get('vault')} zones={len(zs)}")
-        for w in "xmfkc":
+        for w in "xmfkcne":
             if w in i: print(f"       weapon {w} at {i[w][0]}: path step {i[w][1]}, first enemy that needs it at step {i[w][2]}")
         if "fires_at" in i: print("       campfires at path steps", i["fires_at"])
         if "cabin" in i: print("       hunting cabin", *i["cabin"])

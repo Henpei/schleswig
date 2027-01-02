@@ -82,16 +82,24 @@ DIM SHARED vCurX, vCurY      ' PARKED: mouse experiment aa26eee — virtuell pek
 ' walk-cycle phase; turnDelta/anglePrev = per-frame turn (rad) for sway.
 ' (DIM/Const BEFORE first use: the sprite buffer is drawn in init below.)
 ' 6A: vapenregister-consts (måste deklareras före gunBuf&(WP_COUNT)-DIM).
-Const WP_COUNT = 7
-Const WP_AXE = 0
-Const WP_MUSKET = 1
-Const WP_BLUNDER = 2
-Const WP_MG = 3
-Const WP_CANNON = 4
-Const WP_CROSSBOW = 5   ' 0.3.0-d FOREST-WEAPON: jaktarmborst (hunting crossbow) — silent fire, bolts = ammo type 5
-Const WP_KRUTAL = 6     ' 0.4.0: Tycho's experimental weapon (tower01): 6 loaded flasks, no other ammo exists
-Const KRUTAL_MIN = 12   ' least damage anywhere in its splash = the toughest regular enemy (CAPTAIN)
-Const AMMO_N = 5        ' 0.3.0-d: ammo type 5 = bolts (quarrels) for the crossbow
+' ARSENAL-9-1-R2: nine weapons. Registry index = slot - 1 = the order in which the campaign hands them out.
+Const WP_COUNT = 9
+Const WP_AXE = 0        ' key 1, from the start
+Const WP_CROSSBOW = 1   ' key 2, forest01: silent, bolts = ammo type 5
+Const WP_MUSKET = 2     ' key 3, forest05
+Const WP_STAR = 3       ' key 4, labyrinth01: morningstar
+Const WP_SIPHON = 4     ' key 5, citadel02: fire siphon (took the place of the blunderbuss)
+Const WP_MG = 5         ' key 6, citadel03
+Const WP_CANNON = 6     ' key 7, citadel04
+Const WP_GLOBE = 7      ' key 8, labs01: storm globe
+Const WP_KRUTAL = 8     ' key 9, tower01: Tycho's weapon
+Const KRUTAL_MIN = 12   ' least damage anywhere in its blast = the toughest regular enemy (CAPTAIN)
+Const AMMO_N = 7        ' 1 musket, 2 naphtha, 3 machine musket, 4 cannon, 5 bolts, 6 sulphur, 7 quicksilver flasks
+Const TH_N = 3          ' throwables: 1 torch, 2 fire pot, 3 quicksilver pot (not weapons, never in the registry)
+' damage classes: what a hit is made of. 0 = unclassified, always hurts
+Const CL_BLADE = 1: Const CL_BALL = 2: Const CL_BOLT = 3: Const CL_CRUSH = 4
+Const CL_FIRE = 5: Const CL_POISON = 6: Const CL_SHOCK = 7: Const CL_ALCH = 8
+Const IMM_ALL = 255     ' one bit per damage class
 Const wpSwitchDur! = 0.15    ' byte-animation (weapon-lowering) i sekunder
 Const qtdDur! = 60           ' QTD easter egg: quantum-mode i sekunder
 Const gunBobAmp = 6          ' walk bob amplitude (px) — spec 4-8
@@ -108,9 +116,9 @@ Const vmOffsetX! = 0.06      ' DESIGN: viewmodel sits ~half gun-width RIGHT of c
                              ' (Wolfenstein/Quake look) — DO NOT "fix" to center!
 DIM gunX, gunY, recoil, muzzleT, shakeT, bobPhase, turnDelta, anglePrev
 DIM plDodgeT0!, plDodgeCD!, plDodgeDX!, plDodgeDY!, plDodgeKeyPrev, plIF, dodgeKey, dkey$   ' 0.2.0-c: player dodge state + i-frame flag (plIF) + JOB 5 shifted-digit map
-DIM wpScanPrev(0 To 8)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..7 = keys 1..6; 0.3.0-d: crossbow = key 6)
+DIM wpScanPrev(0 To 10)   ' 0.2.0-c.3 JOB 1: edge-trigger prev-state per digit-row SCANCODE (2..7 = keys 1..6; 0.3.0-d: crossbow = key 6)
 DIM godMode   ' 0.2.0-c.4 TESTRANGE: G-toggled godmode (ARENA only) — hp låses varje frame, dmgTaken räknas ändå
-DIM trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
+DIM trN, trPN, trZ, trX, trC, trV, trB, trK, trG, trH, trPZ, trPX, trPC, trPV, trPB, trPK, trPG, trPH   ' 0.2.0-c.4 testrange key held/edge vars
 DIM trCalm, trShiftDown   ' 0.2.0-d.3 JOB 4: trCalm=1 -> calm PATROLL spawn; trShiftDown = SHIFT held (plain key = calm, SHIFT+key = old JAKT spawn)
 DIM trSlot, trT, trTX!, trTY!, trBX, trBY, trBestD!, trFound, trdx, trdy, tcx, tcy, tcx2, tcy2, trDD!, trHud$   ' 0.2.0-c.4 TestRangeSpawn working vars
 DIM gunSway, gunTX, gunTY, movedCells, gunLerpK!   ' Fas 4C working vars (selftest reads gunSway/gunX); gunLerpK! = 0.2.0-g dt-scaled lerp factor
@@ -133,7 +141,7 @@ DIM c28k, c28s, c28n, c28ok, c28bad, c28pxR, c28pyR, c28px0, c28py0, c28sawVel, 
 DIM c28msg$   ' 6f-d: per-tangent diagnostiksträng
 DIM c29i, c29j, c29ok, c29pr0, c29hp0, c29t, c29dz!, c29h!, c29spd!   ' Fas 29 (6F-FULL 6f-e) pitch-aim selftest vars — c29spd!: 0.2.0-c.8 fixture ball-speed save/restore
 DIM c29msg$   ' 6f-e: diagnostiksträng
-DIM c30i, c30j, c30t, c30ok, c30act, c30f, c30a0(4), c30exp   ' Fas 30 (6F-FULL 6f-f) ammo-pickup selftest vars
+DIM c30i, c30j, c30t, c30ok, c30act, c30f, c30a0(4), c30exp&&   ' Fas 30 (6F-FULL 6f-f) ammo-pickup selftest vars
 DIM c30msg$   ' 6f-f: diagnostiksträng
 DIM c31k, c31s, c31t, c31ok, c31pr0, c31j, c31types(4)   ' Fas 31 (6F-FULL 6f-g) fiende-eldgivning selftest vars
 DIM c31msg$   ' 6f-g: diagnostiksträng
@@ -202,6 +210,7 @@ DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e pha
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
 Const LM_HASH_F01& = 1810714387   ' forest01 lightmap (phase 128)
+DIM atKey$, atBad$, atI, atJ, atK, atCnt, atT, atX!, atY!, atDt!, atS, atS2, atHp, atHp2, atLog$, atA!, atB!, atCut, atLv(WP_COUNT), atImg&, atF, atW, atW2&&, atSh, atC&, atHp3, atL$, atH&
 DIM c116p, c37bg&, c124t(20), c124n, c124k, c124r!, c124l!
 DIM c119bad$, epBad$, epDist, epN, epK
 DIM mpFile$(26), mpName$(26), mpAct(26), mpRost$(26), mpPath(26), mpLad(26), mpSolid(26), mpTorch(26)   ' 0.4.0 phases 126-127: the locked 27-map table
@@ -284,6 +293,7 @@ For wpi = 0 To WP_COUNT - 1
     Gosub DrawWeaponSprite
 Next wpi
 _Dest display&
+Gosub BuildArsSprites
 gunBaseX = RW \ 2 + Int(RW * vmOffsetX!)   ' Fas 4C/5A-hotfix2 rest position: right of center by design (Const vmOffsetX!)
 ' btnX0..btnY1 sätts i meny-grenen via BtnGeom med GEMENSAM bredd per meny
 ' (längsta label + padding — alla knappar inom en meny lika brede).
@@ -336,11 +346,11 @@ DIM SHARED lvlProf          ' 0.3.0-e: profile of the CURRENT level (spawn gate 
 DIM SHARED lvlT0, lvlTime(LVL_MAX - 1)                 ' per-level start time / cleared time (s)
 DIM SHARED segShots, segDmg, segT0, segStartT          ' per-level-segment score snapshot (RESTART LEVEL restores it)
 DIM SHARED restarts, pendingNext                       ' HUD restart counter / CONTINUE->next-level flag
-Const SAVE_VERSION = 1   ' 0.2.0-f JOB 1: checkpoint format version ("schleswig.sav")
+Const SAVE_VERSION = 2   ' 2 = ARSENAL-9-1-R2 (nine weapons, unlimited bag, throwables); files of version 1 are INCOMPATIBLE
 DIM SHARED saveFile$, saveOK, saveChecked, saveMsg$    ' 0.2.0-f: single-slot checkpoint state (menu CONTINUE row)
 DIM SHARED svLvl, svHp, svDone&, svShots, svDmg, svSegShots, svSegDmg, svRunEl, svSegEl, svWpMask, svWpCur   ' 0.2.0-f: validated save fields
-DIM SHARED slv$(1 To 11 + WP_COUNT + AMMO_N)           ' 0.2.0-f: save line buffer for LoadSave (0.3.0-d: field count follows WP_COUNT/AMMO_N)
-DIM SHARED svMag(0 To WP_COUNT - 1), svAmmo(1 To AMMO_N)   ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save (0.3.0-d: sized by register)
+DIM SHARED slv$(1 To 11 + WP_COUNT + AMMO_N + TH_N)           ' 0.2.0-f: save line buffer for LoadSave (0.3.0-d: field count follows WP_COUNT/AMMO_N)
+DIM SHARED svMag(0 To WP_COUNT - 1), svAmmo(1 To AMMO_N) As _Integer64, svTh(1 To TH_N)   ' 0.2.0-f: per-weapon magazine + per-type ammo pools from save (0.3.0-d: sized by register)
 DIM SHARED lvResetHp                                    ' 0.2.0-f JOB 3: LoadLevel resets hp=100 only when lvResetHp=1 (VIDARE/CONTINUE keep hp)
 saveFile$ = "schleswig.sav": lvResetHp = 1   ' 0.2.0-f: single-slot checkpoint in the game working dir; hp-reset default for LoadLevel
 ' DEV MENU (F9): one entry per printed line. dvKind 0 = act heading, 1 = level (dvArg = index), 2 = action (dvArg 1..3)
@@ -380,7 +390,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "0a52869"   ' FEEL-GRAPHICS-2: wolf corpse repainted (head, ears, stiff legs, tail and belly read apart), phase 141 enforces c141bad$ with a rendered negative control; parent 0a52869 = FEEL-GRAPHICS-1
+Const strBuild$ = "f5fb566"   ' ARSENAL-9-1-R2: nine weapons, unlimited bag, throwables and pools, skeletons; parent f5fb566 = FEEL-GRAPHICS-2
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -504,11 +514,9 @@ Const strPopFindSilver$ = "Find the silver key"
 Const strPopFindGold$ = "Find the gold key"
 Const strFatalQuit$ = "Press Q to quit"            ' Fas 5A-hotfix2: fatal map-load error screen
 Const strFps$ = "FPS:"                             ' debug line + window title
-Const strDmgDebug$ = "-5 HP"                       ' debug key G
 Const strMedkit$ = "+25 HP"                        ' medkit pickup
 ' 6L: strAmmoPick$ ("+10 AMMO") borttagen — ammo-pickup-meddelandet byggs per-typ
 ' vid pickup (hpMsg$ = "+" + amPickup(at2) + " " + AmmoTypeName$(at2) + " AMMO");
-' 6L-B: vid cap "<NAME> AMMO FULL", vid partial "+<gain> <NAME> AMMO (FULL: +<lost> lost)"
 ' 6A QTD easter egg (permanent). 0.2.0-d.3 JOB 5b: strQtd$ is assigned near the top
 ' with Chr$() Latin-1 bytes — QB64-PE _PrintString maps each BYTE to a glyph, so a UTF-8
 ' literal (2 bytes) renders as two wrong glyphs; Chr$(228) is ONE byte 0xE4 -> ä in both
@@ -553,7 +561,7 @@ Const strPickHint$ = "1/2 OR ARROWS+ENTER, ESC/Q QUIT"   ' 0.2.0-o JOB 2: help r
 ' för att sprites ska kunna döljas bakom väggar (se RENDERING-sektionen).
 DIM wallDist(RW)
 DIM sprDist(RW)   ' 6M FIX 1: per-column WALL depth buffer ONLY — init from wallDist after the wall loop; every sprite column clips against it, but sprites no longer WRITE their depth into it (inter-sprite order is now the unified painter-sorted billboard list sb* below)
-Const SB_MAX = 200
+Const SB_MAX = 320
 DIM sbK(SB_MAX), sbI(SB_MAX), sbT(SB_MAX), sbD!(SB_MAX), sbX0(SB_MAX), sbX1(SB_MAX), sbY0(SB_MAX), sbY1(SB_MAX), sbCX!(SB_MAX), sbBase!(SB_MAX), sbH!(SB_MAX), sbW!(SB_MAX), sbCol&(SB_MAX), sbOrd(SB_MAX), sbN   ' 6M FIX 1: ONE unified billboard list (0=medkit 1=ammo 2=key 3=weapon 4=enemy 5=ball 6=mortar shell), depth-sorted far->near and drawn in that order
 DIM pkX(EN_MAX - 1), pkY(EN_MAX - 1), pkActive(EN_MAX - 1)
 hp = 100
@@ -565,17 +573,21 @@ DIM wpGotOnce(0 To WP_COUNT - 1)   ' 0.3.0-a: first-time weapon-pickup popup lat
 ' (defaultkartan har samma celler som tidigare hårdkodade värden).
 
 ' Fas 2: ammo + skjutning (ingen HP-regen; samma array-pool-mönster som medkit)
-Const maxAmmo = 40         ' ammo-cap TYP 1 (musköt) — 6E FIX E: 20->40 (minst dubbel); samma konstant används av HUD-streckantalet
+Const maxAmmo = 40         ' number of ticks in the ammo box without a magazine; NOT a limit of the bag (ARSENAL-9-1-R2)
 Const startAmmo = 15       ' 5E ammo-balans: start-ammo 5 -> 15 (~3x, André dog of ammoN(1) before level 3)
 ' 6H: den gamla delade pickup-konstanten är borttagen — per-typ amPickup(AMMO_N) i InitWeapons (10/4/12/2)
 Const dbgCellScan = 0      ' 5E: 1 = HUD debug-rad med antal kvarblivna (icke-normaliserade) celltecken (mapBadN, ska vara 0)
 Const dbgEnemyBox = 0      ' 6F FIX A: 1 = DEBUG ONLY — semi-transparent overlay over the whole enemy sprite rect (the "ghost box"); OFF by default, all enemy debug drawing sits behind this flag
 DIM amX(EN_MAX - 1), amY(EN_MAX - 1), amActive(EN_MAX - 1), amT(EN_MAX - 1)   ' amT = ammoN(1)-typ per pickup (A=1,B=2,C=3,D=4)
-' 6A: ammo delas per AMMO-TYP (1=musköt, 2=blunderbuss, 3=maskingevär, 4=handkanon).
-' ammoN(1) är samma pool som gamla 'ammo' (musköten). capAmmo per typ.
+' 6A: ammo delas per AMMO-TYP (1=musköt, 2=fire siphon, 3=maskingevär, 4=handkanon, 5=crossbow, 6=storm globe, 7=KRUTAL).
+' ammoN(1) är samma pool som gamla 'ammo' (musköten). Inget tak (ARSENAL-9-1-R2).
 ' (Const AMMO_N/WP_* ligger före gun-DIM-raden; se kommentar där.)
-DIM SHARED ammoN(AMMO_N), capAmmo(AMMO_N), segAmmoN(AMMO_N), amPickup(AMMO_N)   ' segAmmoN = per-level-segment snapshot; amPickup = 6H per-typ pickup-belopp (fylls i InitWeapons)
-DIM SHARED ammoHud$   ' 6D FIX B + 6G FIX 4: ammo-paneltext med VAPENNAMN "AMMO MUSKET:12 BLUNDERBUSS:2 MACHINE MUSKET:0 HAND CANNON:4" — byggs av BuildAmmoHud, visas i HUD + på result/victory/dead
+' ARSENAL-9-1-R2: the bag. Spare ammo has NO game limit. bagMax&& is only the largest count the save file and
+' Val keep exactly (below 2^53); BagAdd stops there. bagStock = the supply the arena, its refill key and the dev
+' loadout hand out - never a cap.
+DIM SHARED bagMax&&: bagMax&& = 9000000000000000
+DIM SHARED ammoN(AMMO_N) As _Integer64, segAmmoN(AMMO_N) As _Integer64, bagStock(AMMO_N), amPickup(AMMO_N)   ' segAmmoN = per-level-segment snapshot; amPickup = 6H per-typ pickup-belopp (fylls i InitWeapons)
+DIM SHARED ammoHud$   ' 6D FIX B + 6G FIX 4: ammo-paneltext med VAPENNAMN "AMMO MUSKET:12 FIRE SIPHON:2 MACHINE MUSKET:0 HAND CANNON:4" — byggs av BuildAmmoHud, visas i HUD + på result/victory/dead
 DIM SHARED amCol&(AMMO_N)   ' 6D FIX C: ammo-pickup färg per typ (A/B/C/D), fylls i InitWeapons
 
 ' 6A: VAPENREGISTER — data-drivet som fienderegistret (etX). Se Const-blocket ovan.
@@ -583,6 +595,8 @@ DIM SHARED wpName$(WP_COUNT), wpDmg(WP_COUNT), wpCool!(WP_COUNT), wpRecoil!(WP_C
 DIM SHARED wpSpread!(WP_COUNT), wpPellets(WP_COUNT), wpAmmoT(WP_COUNT), wpMag(WP_COUNT), wpReload!(WP_COUNT)
 DIM SHARED wpMelee(WP_COUNT), wpArc(WP_COUNT), wpBallSpd!(WP_COUNT), wpCol&(WP_COUNT)
 DIM SHARED wpSplashR!(WP_COUNT), wpSplashDmg(WP_COUNT)
+DIM SHARED wpShort$(WP_COUNT), wpCls(WP_COUNT), wpProj(WP_COUNT), wpReach!(WP_COUNT), wpCone!(WP_COUNT), wpWind!(WP_COUNT), wpRecov!(WP_COUNT)
+DIM SHARED wpCharge!(WP_COUNT), wpLife!(WP_COUNT), wpSelf!(WP_COUNT), wpKnock!(WP_COUNT), wpGive(WP_COUNT), wpSnd(WP_COUNT)
 DIM SHARED wpSoundR!(WP_COUNT)   ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker fiender inom radien (HAND CANNON=12, övriga 0)
 DIM SHARED wpOwned(WP_COUNT), wpCur, wpMagNow(WP_COUNT), wpRlT!(WP_COUNT)   ' ägda vapen, valt, magasin, reload-timer
 DIM SHARED wpSwitchT!, wpSwingT, qtdOn                              ' byte-animation / yx-sväng-timer / QTD
@@ -596,6 +610,28 @@ DIM hudAmmoStr$                                                 ' 0.2.0-l: ammo 
 DIM sg$, ls$                                                    ' 6D FIX G: score-rader på död/result-skärmarna
 DIM SHARED doneScore&, lvlScore&(LVL_MAX - 1)   ' 6D FIX G: doneScore& = summa av klara banors lvlScore&; lvlScore&(n) = banans score vid dess slut (0.3.0-e: 20 -> LVL_MAX)
 DIM spWpT(EN_MAX - 1), spWpX(EN_MAX - 1), spWpY(EN_MAX - 1), spWpN                      ' vapen-spawns från kartan (y/m/f/k/c)
+' ARSENAL-9-1-R2 working state
+Const SWING_STRIKE_T! = 0.1    ' s from the end of the windup to the end of the strike
+Const CHARGE_MIN! = 0.5        ' least part of a full charge that fires
+Const KNOCK_T! = 0.2           ' s a knockback lasts
+Const BOSS_MUL! = 1.5          ' KRUTAL against a boss
+Const GLOBE_RANGE! = 7: Const GLOBE_CONE! = 0.35: Const GLOBE_JUMPS = 2: Const GLOBE_JUMP_R! = 2.5: Const GLOBE_FALL! = 0.66: Const GLOBE_SHOW_T! = 0.18
+Const BURN_T! = 2.5: Const BURN_TICK! = 0.5: Const BURN_DMG = 1   ' an enemy set alight by the siphon
+Const THROW_G! = 4.5: Const THROW_UP! = 1.6: Const THROW_CD! = 0.6   ' cells/s^2, cells/s, s between two throws
+Const DYN_R! = 3               ' light radius of a burning pool or torch
+Const POOL_MAX = 12
+DIM SHARED wpAct, wpActT!, wpActW, chgOn, chgT!, chgPrev, chgTick!, chgWas!, chgPow!
+DIM SHARED plKnX!, plKnY!, plKnT!, hpD, hpWhy$, msHit, msBlk
+DIM SHARED glN, glT!, glX0!(GLOBE_JUMPS + 1), glY0!(GLOBE_JUMPS + 1), glX1!(GLOBE_JUMPS + 1), glY1!(GLOBE_JUMPS + 1)
+DIM glHit(EN_MAX - 1), enBurnT!(EN_MAX - 1), enBurnN!(EN_MAX - 1)
+DIM SHARED splR!, splK
+DIM SHARED thName$(TH_N), thKey(TH_N), thCls(TH_N), thSpd!(TH_N), thBlR!(TH_N), thBlD(TH_N), thPoR!(TH_N), thPoT!(TH_N), thTick!(TH_N)
+DIM SHARED thPoE(TH_N), thPoP(TH_N), thLit(TH_N), thCap(TH_N), thCol&(TH_N), thN(TH_N), segThN(TH_N), thPrev(TH_N), thCD!, thHud$
+DIM SHARED poK(POOL_MAX - 1), poX!(POOL_MAX - 1), poY!(POOL_MAX - 1), poT!(POOL_MAX - 1), poN!(POOL_MAX - 1), poCol&(TH_N, 2)
+DIM SHARED dynL!(MAP_MAX - 1, MAP_MAX - 1), dynN, dynSig&, dynStep&, dynF!
+DIM starBuf&, thBuf&(TH_N), sbBX!, sbBY!, sbBR!, vpX!, vpY!
+DIM tpX(EN_MAX - 1), tpY(EN_MAX - 1), tpK(EN_MAX - 1), tpActive(EN_MAX - 1)        ' throwable pickups
+DIM spTpX(EN_MAX - 1), spTpY(EN_MAX - 1), spTpK(EN_MAX - 1), spTpN
 DIM spAmT(EN_MAX - 1)                                                   ' ammoN(1)-typ per spawn (A/B/C/D)
 ' QTD easter egg (permanent feature): skriv "qtd" under spel ->
 ' danskarna teleporterar högfrekvent i sidled i qtdDur! sekunder.
@@ -643,7 +679,9 @@ Const ET_HATTER = 14            ' boss of hattery01
 Const ET_EXPERIMENT = 15        ' laboratories
 Const ET_SPECIMEN = 16          ' boss of labs05
 Const ET_TYCHO = 17             ' boss of tower01
-Const ET_COUNT = 18
+Const ET_SKEL = 18              ' labyrinth: only crushing weapons hurt it
+Const ET_COUNT = 19
+DIM SHARED etImm&(ET_COUNT), etBoss(ET_COUNT)   ' immune damage classes (bits), boss flag
 Const ET_BOSS_STEP = 5          ' general spawns on waves 5, 10, 15, ... (max 1 per wave)
 DIM etHP(ET_COUNT), etDmg(ET_COUNT), etZigAmp(ET_COUNT), etShoot(ET_COUNT), etSpr(ET_COUNT)
 DIM etSpd!(ET_COUNT), etDodge!(ET_COUNT), etHold!(ET_COUNT), etCol&(ET_COUNT), etName$(ET_COUNT)
@@ -704,7 +742,7 @@ Const stamSprintMult! = 1.1538462   ' WALK-1-CORRECT-1: = 1.5 / walkBoost! (1.5/
 Const dodgeSprintMul! = 1.5   ' WALK-1-CORRECT-1: the PRE-pass sprint multiplier, kept for the dodge burst only (via dodgeMul!) so the burst speed is unchanged
 stamina! = stamMax!: sprintLock = 0: sprintInj = 0: stamPauseUntil! = 0   ' 6E FIX G + 6F FIX E: sprint-state init (efter Const — QB64 kräver Const före användning)
 ' 6E FIX H: ljud-probe (senast spelade ljudets id + f0)
-DIM SHARED sndLastId, sndLastF0!
+DIM SHARED sndLastId, sndLastF0!, sndHold!
 DIM enType(EN_MAX - 1), enZigX(EN_MAX - 1), enZigY(EN_MAX - 1), enZigT(EN_MAX - 1), enZigS(EN_MAX - 1)   ' per-enemy type + zigzag target cell / re-roll timer / side sign
 DIM enFireT(EN_MAX - 1)                                                   ' Fas 4B: next allowed fire time per enemy (ranged types)
 DIM enWindOn(EN_MAX - 1), enWindT!(EN_MAX - 1)                                    ' 0.2.0-c: ball-shooter windup (~0.5 s visible cue before the shot)
@@ -718,7 +756,13 @@ DIM SHARED aiSeed&                                      ' Fas 4B: dedicated seed
 Const PR_BALL = 1
 Const PR_MORTAR = 2
 Const PR_BOLT = 3    ' 0.3.0-d: crossbow bolt — own flight (slower, straighter than a musket ball), own sprite
+Const PR_FLAME = 4   ' siphon jet: short life in seconds of dt
+Const PR_KRUTAL = 5  ' straight charged shot, bursts on the first thing it meets
+Const PR_THROW = 6   ' thrown piece in free flight
+Const PR_ARC = 7     ' never in the pool: the instant discharge of the storm globe
 Const PR_MAX = 31
+DIM prLife!(PR_MAX), prCls(PR_MAX), prPow!(PR_MAX), prVZ!(PR_MAX)
+DIM spLife!, spCls, spPow!, spVZ!
 Const plrBallSpd! = 16    ' 6D FIX D: player balls ~2x (was 6); 0.2.0-c.8: 12->16 (feel-test: near-instant at room range, still visible, not hitscan) — still visible projectiles, not hitscan
 Const plrBallDmg = 1      ' same damage per hit as the old hitscan (balance unchanged)
 ' BALL render size: light distance scale with HARD clamp — ballPx = clamp(RW/dist * ballScale!, ballPxMin, ballPxMax)
@@ -748,6 +792,7 @@ DIM wheelAcc, wheelRaw, wcycN, wk0, wci                   ' 0.2.0-c.7 JOB 1: mou
 ' SpawnProjectile caller params (globals, gosub-style):
 DIM spX, spY, spDX, spDY, spSpd!, spOwner, spDmg, spType, spSrcType, spTX, spTY, spLandT, spSlot, spZ, spDZ   ' 6F FIX B: spZ/spDZ = projektilens z-start + vertikal riktning
 spZ = 0.5: spDZ = 0   ' 6F FIX B: default projektil-z (spel-öga 0.5, plant) — alla spawn-ställen utom spelarens kulor lämnar dessa
+DIM hitCls, hitDot, hitBlk   ' ARSENAL-9-1-R2: damage class of the hit, 1 = tick of fire or poison, out: 1 = the target is immune
 DIM hitE, hitDmg, hitSilent                               ' EnemyTakeHit params (0.3.0-d: hitSilent=1 = crossbow bolt hit — suppresses the damage-roar, never wakes the pack)
 ' ======== LJUD (Fas 4): procedurell PCM via _SNDOPENRAW/_SNDRAWBATCH =========
 ' Data-drivet register: id -> vågform/frekvenssvep/längd/volym (InitSounds).
@@ -769,7 +814,22 @@ Const SND_CLICK = 12          ' 0.2.0-c: fiende-vindup trigger-click (kort fyrka
 Const SND_ROAR = 13           ' 0.2.0-d.2: roar-aggro — lågt skrik när en Dane väcks till JAKT via skada/sikt
 Const SND_BLIP_MOVE = 14      ' 0.2.0-m: menu move blip (~60 ms square)
 Const SND_BLIP_OK = 15        ' 0.2.0-m: menu confirm blip (~60 ms square)
-Const SND_COUNT = 15
+Const SND_BOW = 16            ' ARSENAL-9-1-R2
+Const SND_FLAME = 17
+Const SND_WHIRL = 18
+Const SND_CRUSH = 19
+Const SND_ZAP = 20
+Const SND_CHARGE = 21         ' its pitch follows the charge
+Const SND_CHARGED = 22
+Const SND_KRUTAL = 23
+Const SND_BLAST = 24
+Const SND_EMPTY = 25
+Const SND_GLASS = 26
+Const SND_THROW = 27
+Const SND_SIZZLE = 28
+Const SND_CLACK = 29
+Const SND_MG = 30             ' the machine musket has its own bark
+Const SND_COUNT = 30
 ' OBS: DIM SHARED är NÖDVÄNDIGT här — variabler som bara används inuti SUBs
 ' (InitSounds/GenSample#/PlaySoundVol) blir annars sub-lokala i QB64-PE och
 ' sndPipe& läser alltid 0 där -> alla ljud tysta no-op (ljud-debug 2026-11-23).
@@ -898,7 +958,7 @@ shotsFired = 0: dmgTaken = 0: runT0 = Timer: score = 0: newRecord = 0: bestScore
 winPending = 0: winT0 = 0: runTimeFrozen = -1: escCool = -99
 lockEngaged = 0: lockEngages = 0: lockDestroys = 0   ' låset engageras vid FÖRSTA fade-slutet (StartRun-vägen), INTE vid init
 gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: anglePrev = 0: gunSway = 0: gunRendered = 0   ' Fas 4C viewmodel init
-plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
 vCurX = RW \ 2: vCurY = RH \ 2   ' PARKED: mouse experiment aa26eee (obrukbar)
 If _FileExists(".schleswig_scores.txt") Then
     f = FreeFile
@@ -1100,6 +1160,7 @@ Do
     If selftest And testPhase = 76 And c76key$ <> "" Then k$ = c76key$: c76key$ = ""   ' 0.2.0-f: menu CONTINUE key injection (E)
     If selftest And testPhase = 88 And c88key$ <> "" Then k$ = c88key$: c88key$ = ""   ' 0.2.0-o: pick-menu wrap-test key injection
     If selftest And testPhase = 89 And c89key$ <> "" Then k$ = c89key$: c89key$ = ""   ' 0.3.0-a: popup-phase key injection (E)
+    If selftest And testPhase >= 142 And atKey$ <> "" Then k$ = atKey$: atKey$ = ""   ' ARSENAL-9-1-R2 phases
     If selftest And testPhase = 132 And c132key$ <> "" Then k$ = c132key$: c132key$ = ""   ' dev menu keys
     ' 6G FIX 1/2: replay-mode — apply due script tokens THIS frame (same place the selftest
     ' injects k$, so menus/weapon-keys use the real event path and movement uses KeyDown2%)
@@ -1513,6 +1574,7 @@ Do
             If deadAct = 1 Then
                 restarts = restarts + 1
                 shotsFired = segShots: dmgTaken = segDmg          ' score per level-segment restored
+                For i = 1 To TH_N: thN(i) = segThN(i): Next i
                 For i = 1 To AMMO_N: ammoN(i) = segAmmoN(i): Next i   ' 6A: ammo per bana-segment restored (vapen ägda behålls)
                 runT0 = Timer - (segStartT - segT0): If runT0 > Timer Then runT0 = Timer
                 Gosub LoadLevel                                   ' reloads SAME lvlIdx
@@ -1529,7 +1591,7 @@ Do
             hpMsg$ = "": hpMsgTime = 0
             lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
             mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
-            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
             pendingStart = 0
             fading = 0: deathTime = 0
             hover = 0: prevHover = 0
@@ -1889,15 +1951,6 @@ Do
             End If
         Next doorI
     End If
-    ' debug-knapp: G = -5 HP (min 0), bara i playing-läge
-    If k$ = "g" Or k$ = "G" Or PhysKeyDown%(Asc("G")) Then
-        hp = hp - 5
-        dmgTaken = dmgTaken + 5      ' highscore: G-debug räknas som skada
-        If hp < 0 Then hp = 0
-        hpMsg$ = strDmgDebug$
-        hpMsgTime = Timer
-        PlaySound SND_HURT
-    End If
     ' RÖRELSE-FLAGGOR: sätts FRESH varje frame — REN _KEYDOWN-polling i riktigt
     ' spel (6F FIX A). k$/InKey$ är event-baserad (key-repeat) och blandades
     ' tidigare in i rörelsen, så ett key-repeat-event samma frame som key-up
@@ -1991,23 +2044,24 @@ Do
         If dkey$ = "$" Then dkey$ = "4"
         If dkey$ = "%" Then dkey$ = "5"
         If dkey$ = "^" Then dkey$ = "6"         ' US layout: Shift+6 = ^ (0.3.0-d: crossbow = key 6)
-        If dkey$ = "&" Then dkey$ = "6"         ' Swedish layout: Shift+6 = &
+        dkAmb = 0   ' & and ( sit on different digits in the US and the Swedish layout: there the scancode decides
+        If dkey$ = "&" Then dkey$ = "6": dkAmb = 1     ' Swedish Shift+6 (US: 7)
+        If dkey$ = "(" Then dkey$ = "8": dkAmb = 1     ' Swedish Shift+8 (US: 9)
+        If dkey$ = "*" Then dkey$ = "8"         ' US Shift+8
+        If dkey$ = ")" Then dkey$ = "9"         ' Swedish Shift+9
         If dkey$ = Chr$(34) Then dkey$ = "2"    ' Swedish layout: Shift+2 = "
         If dkey$ = Chr$(164) Then dkey$ = "4"   ' Swedish layout: Shift+4 = ¤ (CP437 164)
         If dkey$ = "/" Then dkey$ = "7"         ' Swedish layout: Shift+7 = /
-        If dkey$ >= "1" And dkey$ <= "7" Then wk = Val(dkey$) - 1   ' digits 1..WP_COUNT
-        For wsc = 2 To 8   ' scancodes 2..8 = digit keys 1..7
+        If dkey$ >= "1" And dkey$ <= "9" Then wk = Val(dkey$) - 1   ' digits 1..WP_COUNT
+        For wsc = 2 To 10   ' scancodes 2..10 = digit keys 1..9
             If AutoMode% = 0 Then wscD = _KeyDown(wsc) Else wscD = 0   ' TEST-ISOLATION-1 seal (phase 50 injects wscD after this read)
             If selftest And testPhase = 50 Then
                 If c50scan = wsc Or c50scan2 = wsc Then wscD = 1   ' selftest injection
                 If c50noScan Then wscD = 0   ' selftest: disable the scancode path
             End If
-            If wscD And Not wpScanPrev(wsc) And wk < 0 Then wk = wsc - 2   ' character path wins on a same-frame tie
+            If wscD And Not wpScanPrev(wsc) And (wk < 0 Or dkAmb = 1) Then wk = wsc - 2: dkAmb = 0   ' character path wins on a same-frame tie
             wpScanPrev(wsc) = wscD
         Next wsc
-        ' KRUTAL shares slot 4 with the machine musket: key 4 picks it when the machine musket is
-        ' missing or already in hand (key 7 always picks it)
-        If wk = WP_MG And wpOwned(WP_KRUTAL) And (wpOwned(WP_MG) = 0 Or wpCur = WP_MG) Then wk = WP_KRUTAL
         If wk >= 0 Then   ' nested: QB64 And does NOT short-circuit, wpOwned(wk) must not be evaluated at wk=-1
             If wpOwned(wk) And wk <> wpCur Then
                 wpRlT!(wpCur) = 0   ' 6H: vapenbyte avbryter pågående reload (mag oförändrat)
@@ -2065,7 +2119,8 @@ Do
             trV = KeyDown2%(Asc("V")) Or (selftest And (k$ = "v" Or k$ = "V")) Or (replayMode And (k$ = "v" Or k$ = "V"))
             trB = KeyDown2%(Asc("B")) Or (selftest And (k$ = "b" Or k$ = "B")) Or (replayMode And (k$ = "b" Or k$ = "B"))
             trK = KeyDown2%(Asc("K")) Or (selftest And (k$ = "k" Or k$ = "K")) Or (replayMode And (k$ = "k" Or k$ = "K"))
-            trG = KeyDown2%(Asc("G")) Or (selftest And (k$ = "g" Or k$ = "G")) Or (replayMode And (k$ = "g" Or k$ = "G"))
+            trG = KeyDown2%(Asc("J")) Or (selftest And (k$ = "j" Or k$ = "J")) Or (replayMode And (k$ = "j" Or k$ = "J"))   ' J since ARSENAL-9-1-R2: G throws the fire pot
+            trN = KeyDown2%(Asc("N")) Or (selftest And (k$ = "n" Or k$ = "N")) Or (replayMode And (k$ = "n" Or k$ = "N"))
             trH = KeyDown2%(Asc("H")) Or (selftest And (k$ = "h" Or k$ = "H")) Or (replayMode And (k$ = "h" Or k$ = "H"))
             ' 0.2.0-d.3 JOB 4: plain Z/X/C/V/B = CALM spawn (~10-12 cells ahead of aim on an
             ' OCCLUDED open cell, PATROLL, no player knowledge); SHIFT+Z/X/C/V/B = the old
@@ -2077,6 +2132,7 @@ Do
             If trC And Not trPC Then trT = ET_MUSKETEER: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trV And Not trPV Then trT = ET_CAPTAIN: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trB And Not trPB Then trT = ET_GENERAL: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
+            If trN And Not trPN Then trT = ET_SKEL: trCalm = 1 - trShiftDown: Gosub TestRangeSpawn
             If trK And Not trPK Then
                 For i = 0 To EN_MAX - 1: enActive(i) = 0: Next i
                 bfsForX = -1: bfsForY = -1
@@ -2089,11 +2145,14 @@ Do
             End If
             If trH And Not trPH Then
                 hp = 100
-                For i = 1 To AMMO_N: ammoN(i) = capAmmo(i): Next i
+                For i = 1 To AMMO_N   ' tops up to the arena supply, never takes anything away
+                    If ammoN(i) < bagStock(i) Then ammoN(i) = bagStock(i)
+                Next i
+                For i = 1 To TH_N: thN(i) = thCap(i): Next i
                 For i = 0 To WP_COUNT - 1: wpMagNow(i) = wpMag(i): Next i
                 hpMsg$ = "REFILLED": hpMsgTime = Timer
             End If
-            trPZ = trZ: trPX = trX: trPC = trC: trPV = trV: trPB = trB: trPK = trK: trPG = trG: trPH = trH
+            trPZ = trZ: trPX = trX: trPC = trC: trPV = trV: trPB = trB: trPK = trK: trPG = trG: trPH = trH: trPN = trN
         End If
         ' 6H: R = manuell reload (KeyDown2% — versal+gemen; i replay/selftest även k$-tap).
         ' Startar wpRlT om magasinet inte är fullt och poolen har ammo. Auto-reload kvar.
@@ -2297,22 +2356,9 @@ Do
             If Sqr((amX(i) - px) ^ 2 + (amY(i) - py) ^ 2) < 0.5 Then
                 amActive(i) = 0
                 at2 = amT(i): If at2 < 1 Or at2 > AMMO_N Then at2 = 1
-                ' 6H: per-typ belopp. 6L-B: cap-synlighet — pool redan vid cap -> "<NAME> AMMO FULL";
-                ' partial trunkering -> "+<verklig ökning> <NAME> AMMO (FULL: +<förlust> lost)";
-                ' normal -> oförändrad 6L-text (alltid pickupens belopp)
-                If ammoN(at2) >= capAmmo(at2) Then
-                    hpMsg$ = AmmoTypeName$(at2) + " AMMO FULL"
-                Else
-                    apGain = amPickup(at2)
-                    If ammoN(at2) + apGain > capAmmo(at2) Then apGain = capAmmo(at2) - ammoN(at2)
-                    apLost = amPickup(at2) - apGain
-                    ammoN(at2) = ammoN(at2) + apGain
-                    If apLost > 0 Then
-                        hpMsg$ = "+" + LTrim$(Str$(apGain)) + " " + AmmoTypeName$(at2) + " AMMO (FULL: +" + LTrim$(Str$(apLost)) + " lost)"
-                    Else
-                        hpMsg$ = "+" + LTrim$(Str$(amPickup(at2))) + " " + AmmoTypeName$(at2) + " AMMO"
-                    End If
-                End If
+                ' ARSENAL-9-1-R2: the bag takes everything, always; no cap, no FULL message
+                BagAdd at2, amPickup(at2)
+                hpMsg$ = "+" + LTrim$(Str$(amPickup(at2))) + " " + AmmoTypeName$(at2) + " AMMO"
                 hpMsgTime = Timer
                 PlaySound SND_PICKUP
             End If
@@ -2329,8 +2375,7 @@ Do
                     wpOwned(wt2) = 1
                     wat = wpAmmoT(wt2)
                     If wat >= 1 And wat <= AMMO_N Then
-                        ammoN(wat) = ammoN(wat) + 4
-                        If ammoN(wat) > capAmmo(wat) Then ammoN(wat) = capAmmo(wat)
+                        BagAdd wat, wpGive(wt2)
                     End If
                     wpMagNow(wt2) = wpMag(wt2)   ' 6H: fullt magasin direkt vid vapen-pickup
                     wpRlT!(wt2) = 0
@@ -2344,6 +2389,22 @@ Do
                     End If
                     PlaySound SND_PICKUP
                 End If
+            End If
+        End If
+    Next i
+
+    ' ARSENAL-9-1-R2: throwables. At the carry limit the piece stays on the floor.
+    For i = 0 To EN_MAX - 1
+        If tpActive(i) Then
+            If Sqr((tpX(i) - px) ^ 2 + (tpY(i) - py) ^ 2) < 0.5 Then
+                If thN(tpK(i)) < thCap(tpK(i)) Then
+                    tpActive(i) = 0: thN(tpK(i)) = thN(tpK(i)) + 1
+                    hpMsg$ = "GOT " + thName$(tpK(i)) + " (" + LTrim$(Str$(thN(tpK(i)))) + "/" + LTrim$(Str$(thCap(tpK(i)))) + ")"
+                    PlaySound SND_PICKUP
+                Else
+                    hpMsg$ = thName$(tpK(i)) + ": CARRYING " + LTrim$(Str$(thCap(tpK(i)))) + " ALREADY"
+                End If
+                hpMsgTime = Timer
             End If
         End If
     Next i
@@ -2814,117 +2875,10 @@ Do
     ' Fas 4B: projectile physics (balls fly + collide, mortars land + splash)
     Gosub UpdateProjectiles
 
-    ' ======== SKJUTNING (6A): vänster musknapp, cooldown = wpCool!(wpCur) per vapen ========
-    If fireBtn And Timer - lastShotTime >= wpCool!(wpCur) Then
-        lastShotTime = Timer
-        wpn = wpCur
-        If wpMelee(wpn) Then
-            ' 6A YXA: melee-sväng — ingen ammo, kon framför spelaren (~1 cell, ~45°)
-            shotsFired = shotsFired + 1
-            wpSwingT = WP_SWING_DUR!   ' 0.2.0-g: was 3 frames, now 3/60 s
-            pitch = pitch + 3
-            PlaySoundVol SND_HIT, 0.7
-            hitMelee = 1: hitSilent = 0   ' 0.3.0-d: melee hits are never silent-bolt hits
-            For i = 0 To EN_MAX - 1
-                If enActive(i) Then
-                    mdx2 = enX(i) - px: mdy2 = enY(i) - py
-                    md2 = Sqr(mdx2 * mdx2 + mdy2 * mdy2)
-                    If md2 < 1.4 Then
-                        ma2 = _ATan2(mdy2, mdx2) - angle
-                        While ma2 > 3.14159265: ma2 = ma2 - 6.2831853: Wend
-                        While ma2 < -3.14159265: ma2 = ma2 + 6.2831853: Wend
-                        If Abs(ma2) < 0.45 Then
-                            hitE = i: hitDmg = wpDmg(wpn)
-                            Gosub EnemyTakeHit
-                        End If
-                    End If
-                End If
-            Next i
-            hitMelee = 0: hitSilent = 0
-            recoil = wpRecoil!(wpn): shakeT = wpShake!(wpn) / 60   ' 0.2.0-g: shake frames -> seconds
-        Else
-            wat = wpAmmoT(wpn)
-            wCanFire = 0
-            If wpMag(wpn) > 0 Then
-                ' magasin-vapen (blunderbuss dubbelpipa): skjut från magasinet, ladda om från poolen
-                If wpMagNow(wpn) > 0 Then wCanFire = 1
-                If wpMagNow(wpn) <= 0 And wpRlT!(wpn) <= 0 And ammoN(wat) > 0 Then
-                    wpRlT!(wpn) = wpReload!(wpn)
-                    hpMsg$ = "RELOADING": hpMsgTime = Timer
-                End If
-            Else
-                If ammoN(wat) > 0 Then wCanFire = 1
-            End If
-            If wCanFire Then
-                If wpMag(wpn) > 0 Then wpMagNow(wpn) = wpMagNow(wpn) - 1 Else ammoN(wat) = ammoN(wat) - 1
-                shotsFired = shotsFired + 1   ' highscore: varje avfogat skott
-                tracerTime = Timer
-                pitch = pitch + 6   ' liten rekyl-puff
-                PlaySound SND_SHOT
-                ' träff-koll: samma DDA som vägg-loopen men rakt fram (cameraX=0)
-                ' 6B-KOMPLETT FIX C: EN delad beräkning (CrosshairDDA -> chd!) —
-                ' avfyrning OCH live-markören använder samma källa
-                Gosub CrosshairDDA
-                hitDist = chd!
-                flashDist = hitDist   ' muzzle flash: wall distance only (visual)
-                If wpArc(wpn) Then
-                    ' 6A/6B HANDKANON: mörserbåge — mål = träffpunkten där crosshair pekar
-                    ' (CannonAim = samma målcell som live-markören), prOwner=0, splash vid nedslag
-                    Gosub CannonAim
-                    spWp = wpn
-                    spX = px: spY = py: spZ = 0.5: spDX = dirX: spDY = dirY: spDZ = 0   ' 6F FIX B: mörser lobbas (z används ej), mål = siktes-cell
-                    spSpd! = 0: spOwner = 0: spDmg = wpSplashDmg(wpn): spType = PR_MORTAR
-                    spSrcType = -1: spTX = mtx2: spTY = mty2: spLandT = Timer + 0.5 + 0.07 * lobD!   ' 0.2.0-c.7: flygtid skalad med lopp-längden (var platt 1.2 s)
-                    Gosub SpawnProjectile
-                Else
-                    ' 6A: kulor med spridning — blunderbuss = wpPellets i kon,
-                    ' maskingevär = spread växer med avståndet
-                    wsp2! = wpSpread!(wpn)
-                    If wpn = WP_MG Then wsp2! = wsp2! + hitDist * 0.015   ' MG: spread vid längre avstånd
-                    apC! = Cos(aimPitch!): apS! = Sin(aimPitch!)   ' 6F FIX B: full 3D-riktning (yaw+pitch) från kamerans framåt-vektor
-                    For pel = 1 To wpPellets(wpn)
-                        If wpPellets(wpn) > 1 Then
-                            ' 0.2.0-c JOB 6: slumpad scatter i konen — varje pelle får en
-                            ' RANDOM vinkel inom ±wsp2! (var: deterministisk jämn solfjäder,
-                            ' samma "stjärnburst" varje skott)
-                            pang = angle + (Rnd - 0.5) * 2 * wsp2!
-                        Else
-                            pang = angle
-                        End If
-                        spX = px: spY = py: spZ = 0.5
-                        spDX = Cos(pang) * apC!: spDY = Sin(pang) * apC!: spDZ = apS!
-                        ' 0.2.0-c.3 JOB 3: multi-pellet weapons (blunderbuss) get a VERTICAL
-                        ' scatter too — per-pellet spDZ = apS! + (Rnd-0.5)*0.2 (the cone was
-                        ' flat before). Single-pellet weapons keep the exact flat apS!.
-                        If wpPellets(wpn) > 1 Then spDZ = apS! + (Rnd - 0.5) * 0.2
-                        ' 0.2.0-c JOB 6: ±10% hastighetsjitter per pelle (scatter-vapen)
-                        If wpPellets(wpn) > 1 Then
-                            spSpd! = wpBallSpd!(wpn) * (1 + (Rnd - 0.5) * 0.2)
-                        Else
-                            spSpd! = wpBallSpd!(wpn)
-                        End If
-                        spOwner = 0: spDmg = wpDmg(wpn): spType = PR_BALL
-                        If wpn = WP_CROSSBOW Then spType = PR_BOLT   ' 0.3.0-d: crossbow fires a bolt (own type: slower, straighter, own sprite)
-                        spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
-                        Gosub SpawnProjectile
-                    Next pel
-                End If
-                ' 0.2.0-d.2 JOB 2: weapons with a sound radius (HAND CANNON = 12) wake all calm
-                ' enemies within wpSoundR! of the FIRING position — they hunt the firing
-                ' position (where the shot came from), never the player's live position
-                If wpSoundR!(wpn) > 0 Then
-                    swX = px: swY = py: swR = wpSoundR!(wpn): swSkip = -1
-                    Gosub SoundWake
-                End If
-                flashTime = Timer
-                recoil = wpRecoil!(wpn): muzzleT = gunMuzzleFrames / 60: shakeT = wpShake!(wpn) / 60   ' 0.2.0-g: per-vapen rekyl/shake, frames -> seconds
-            Else
-                hpMsg$ = "CLICK"
-                hpMsgTime = Timer
-                PlaySoundVol SND_HIT, 0.3
-            End If
-        End If
-    End If
+    ' ======== FIRE, THROW, BURN (ARSENAL-9-1-R2) ========
+    Gosub FireControl
+    Gosub ThrowControl
+    Gosub ArsUpdate
 
     ' HP-REGEN BORTTAGEN (2026-11-23, Andrés beslut): HP ändras ENDAST via
     ' fiende-skada (-X), medkit-pickup (+25, cap 100 kvar) och G-debug.
@@ -3397,11 +3351,30 @@ Do
         End If
     Next kci
 
+    ' ARSENAL-9-1-R2: throwable pickups, kind 10 (sbT = kind)
+    For i = 0 To EN_MAX - 1
+        If tpActive(i) And sbN < SB_MAX Then
+            sfX! = tpX(i) - px: sfY! = tpY(i) - py
+            wtD! = sfX! * dirX + sfY! * dirY
+            If wtD! > 0.15 And wtD! < 40 Then
+                wtC = Int(RW / 2 * (1 + (sfY! * dirX - sfX! * dirY) / wtD! / planeDist))
+                wtH! = RH / wtD! * 0.26: wtW! = wtH! * 40 / 48: wtBase! = midY + pitch + RH / (2 * wtD!)
+                wtSx0 = Int(wtC - wtW! / 2): wtSx1 = Int(wtC + wtW! / 2)
+                If wtSx1 >= 0 And wtSx0 <= RW - 1 And wtSx1 > wtSx0 Then
+                    sbK(sbN) = 10: sbI(sbN) = i: sbD!(sbN) = wtD!: sbT(sbN) = tpK(i)
+                    sbX0(sbN) = wtSx0: sbX1(sbN) = wtSx1: sbY0(sbN) = Int(wtBase! - wtH!): sbY1(sbN) = Int(wtBase!)
+                    sbCX!(sbN) = wtC: sbBase!(sbN) = wtBase!: sbH!(sbN) = wtH!: sbW!(sbN) = wtW!: sbCol&(sbN) = thCol&(tpK(i))
+                    sbN = sbN + 1
+                End If
+            End If
+        End If
+    Next i
+
     ' Fas 4B: flying BALLs (small dot; white = player's, hot orange = enemy's)
     ' and MORTAR shells (dark red arc) — projected into the unified list too.
     For i = 0 To PR_MAX
         If prActive(i) And sbN < SB_MAX Then
-            If prType(i) = PR_BALL Or prType(i) = PR_BOLT Then   ' 0.3.0-d: bolts project through the same billboard path
+            If prType(i) <> PR_MORTAR Then   ' 0.3.0-d: bolts project through the same billboard path
                 bdx2 = prX(i) - px: bdy2 = prY(i) - py
                 bdist = Sqr(bdx2 * bdx2 + bdy2 * bdy2)
                 If bdist > 0.05 Then
@@ -3419,6 +3392,14 @@ Do
                             ballPx = Int(RW / bdist * ballScale! * 0.8)
                             If ballPx < 5 Then ballPx = 5
                             If ballPx > 10 Then ballPx = 10
+                        ElseIf prType(i) > PR_BOLT Then   ' flame, KRUTAL shot, thrown piece: world size in cells
+                            arW! = 0.17
+                            If prType(i) = PR_FLAME Then arW! = 0.10 + 0.36 * (1 - prLife!(i) / wpLife!(WP_SIPHON))
+                            If prType(i) = PR_KRUTAL Then arW! = 0.24 + 0.10 * prPow!(i)
+                            arD! = bdistP: If arD! < 0.25 Then arD! = 0.25
+                            ballPx = Int(RH / arD! * arW!)
+                            If ballPx < 5 Then ballPx = 5
+                            If ballPx > RH * 0.22 Then ballPx = Int(RH * 0.22)
                         ElseIf prOwner(i) = 1 Then
                             ballPx = Int(RW / bdist * ballScale! * enBallScale!)
                             If ballPx < enBallPxMin Then ballPx = enBallPxMin
@@ -3431,6 +3412,7 @@ Do
                         bx0 = Int(bcx2 - ballPx / 2): bx1 = bx0 + ballPx - 1
                         bzp! = bdistP: If bzp! < 0.2 Then bzp! = 0.2   ' 6F FIX B: projection distance for the ball's own height
                         by0 = Int(midY + pitch - (prZ(i) - 0.5) * (RH / bzp!) - ballPx / 2): by1 = by0 + ballPx - 1   ' 6F FIX B: ball z projected
+                        bcy! = by0 + ballPx / 2
                         ' 5D FIX: clamps on SEPARATE lines (single-line If would skip the
                         ' second clamp whenever the first is false -> sprDist subscript OOB)
                         If bx0 < 0 Then bx0 = 0
@@ -3445,16 +3427,18 @@ Do
                                 ' sbT=2 marks
                                 ' a bolt in the draw pass (Case 5).
                                 bcol& = _RGB32(140, 92, 44)
-                                bfl! = light!(Int(prX(i)), Int(prY(i)))   ' shaded like every other sprite
+                                bfl! = light!(Int(prX(i)), Int(prY(i))) + dynL!(Int(prX(i)), Int(prY(i)))   ' shaded like every other sprite
                                 If bfl! > 1 Then bfl! = 1
                                 bcol& = _RGB32(Int(140 * bfl!), Int(92 * bfl!), Int(44 * bfl!))
                                 sbT(sbN) = 2
+                            ElseIf prType(i) > PR_BOLT Then
+                                sbT(sbN) = prType(i): If prType(i) = PR_THROW Then sbT(sbN) = 5 + prWp(i)   ' 4 flame, 5 KRUTAL, 6-8 thrown kinds
                             Else
                                 sbT(sbN) = prOwner(i)
                             End If
                             sbK(sbN) = 5: sbI(sbN) = i: sbD!(sbN) = bdistP
                             sbX0(sbN) = bx0: sbX1(sbN) = bx1: sbY0(sbN) = by0: sbY1(sbN) = by1
-                            sbCX!(sbN) = bcx2: sbBase!(sbN) = 0: sbH!(sbN) = ballPx: sbW!(sbN) = ballPx
+                            sbCX!(sbN) = bcx2: sbBase!(sbN) = bcy!: sbH!(sbN) = ballPx: sbW!(sbN) = ballPx
                             sbCol&(sbN) = bcol&
                             sbN = sbN + 1
                         End If
@@ -3494,7 +3478,6 @@ Do
                             sbX0(sbN) = mbx0: sbX1(sbN) = mbx1: sbY0(sbN) = mby0: sbY1(sbN) = mby1
                             sbCX!(sbN) = mcx2: sbBase!(sbN) = 0: sbH!(sbN) = mballPx: sbW!(sbN) = mballPx
                             sbCol&(sbN) = _RGB32(120, 20, 20)
-                            If prOwner(i) = 0 And prWp(i) = WP_KRUTAL Then sbCol&(sbN) = _RGB32(150, 230, 190)   ' quicksilver flask
                             sbN = sbN + 1
                         End If
                     End If
@@ -3504,6 +3487,8 @@ Do
     Next i
 
     Gosub ProjectCampfires
+    Gosub ProjectPools
+    Gosub PoolDecals
     ' depth-sort the unified billboard list far->near (bubble sort, <= ~90 items)
     For zi = 0 To sbN - 1
         sbOrd(zi) = zi
@@ -3629,6 +3614,17 @@ Do
                             If drd! < sprDist(sx) Then Line (sx, py0)-(sx, py1), _RGB32(255, 255, 255)
                         Next sx
                     End If
+                    If amTi >= 6 Then   ' 6 sulphur: three dots, 7 flask: ring
+                        pms = Int(ph2! / 6): If pms < 2 Then pms = 2
+                        If amTi = 6 Then
+                            For pmk = -1 To 1
+                                adX! = sbCX!(sbk) + pmk * ph2! * 0.3: adY! = pmid - (pmk = 0) * ph2! * 0.15: adR! = pms: adC& = _RGB32(255, 255, 255): Gosub ArsDisc
+                            Next pmk
+                        Else
+                            adX! = sbCX!(sbk): adY! = pmid: adR! = pms * 2: adC& = _RGB32(255, 255, 255): Gosub ArsDisc
+                            adR! = pms: adC& = sbCol&(sbk): Gosub ArsDisc
+                        End If
+                    End If
                     If amTi = 5 Then
                         ' 0.3.0-d: bolt/quarrel mark (q) — diagonal slash across the box
                         For sx = drx0 To drx1
@@ -3669,6 +3665,23 @@ Do
                     If cx < 0 Then cx = 0
                     If cx > RW - 1 Then cx = RW - 1
                     If drd! < sprDist(cx) Then Line (cx, sbY0(sbk))-(cx, sbY1(sbk)), _RGB32(255, 255, 255)
+                    ' ARSENAL-9-1-R2: the weapon itself over the box, so it is known before it is taken
+                    wpH! = sbH!(sbk) * 2.6: wpW! = wpH! * gunBW / gunBH
+                    wpx0 = Int(sbCX!(sbk) - wpW! / 2): wpx1 = Int(sbCX!(sbk) + wpW! / 2): wpy1 = sbY0(sbk): wpy0 = Int(wpy1 - wpH!)
+                    If wpx1 > 0 And wpx0 < RW - 1 And wpx1 > wpx0 Then
+                        wpx2 = wpx0: If wpx2 < 0 Then wpx2 = 0
+                        wpx3 = wpx1: If wpx3 > RW - 1 Then wpx3 = RW - 1
+                        For sx = wpx2 To wpx3
+                            If drd! < sprDist(sx) Then
+                                srcX = Int((sx - wpx0) / (wpx1 - wpx0 + 1) * gunBW)
+                                _PutImage (sx, wpy0)-(sx, wpy1), gunBuf&(sbT(sbk)), worldDest&, (srcX, 0)-(srcX, gunBH - 1)
+                            End If
+                        Next sx
+                        If sbT(sbk) = WP_STAR And drd! < sprDist(cx) Then
+                            adR! = wpH! * 0.13
+                            _PutImage (wpx0 - Int(adR!), wpy0 + Int(wpH! * 0.3))-(wpx0 + Int(adR!), wpy0 + Int(wpH! * 0.3 + adR! * 2)), starBuf&, worldDest&
+                        End If
+                    End If
                 End If
             Case 4   ' enemy billboard sprite (6E FIX A: enBuf&(type, frame))
                 i = sbI(sbk)
@@ -3683,7 +3696,7 @@ Do
                 ' shade the enemy sprite by the lightmap value at its cell (the SAME light! array the
                 ' walls and the floor use), with the ambient tint of the profile
                 shcEt = et2: shcFr = enAnimF(i)
-                shcF! = light!(Int(enX(i)), Int(enY(i))): Gosub ShadeBucket
+                shcF! = light!(Int(enX(i)), Int(enY(i))) + dynL!(Int(enX(i)), Int(enY(i))): Gosub ShadeBucket
                     enShadeBkt(i) = shcBkt
                     If selftest And testPhase = 99 Then c99rx0 = drx0: c99rx1 = drx1: c99ry0 = dry0: c99ry1 = dry1: c99rset = 1
                     If selftest And testPhase = 105 Then c105rx0 = drx0: c105rx1 = drx1: c105ry0 = dry0: c105ry1 = dry1: c105rset = 1
@@ -3821,7 +3834,7 @@ Do
                 lastCorpseFrame = cfr7   ' probe 104 reads this
                 cbf& = enBuf&(ct7, cfr7)
                 shcEt = ct7: shcFr = cfr7
-                shcF! = light!(Int(corpX(ci7)), Int(corpY(ci7))): Gosub ShadeBucket
+                shcF! = light!(Int(corpX(ci7)), Int(corpY(ci7))) + dynL!(Int(corpX(ci7)), Int(corpY(ci7))): Gosub ShadeBucket
                     lastCorpseBkt = shcBkt   ' probe 104 reads this
                     If shcBuf&(shcEt, shcFr, shcBkt) = 0 Then Gosub BuildShadedSprite
                     cbf& = shcBuf&(shcEt, shcFr, shcBkt)
@@ -3857,6 +3870,8 @@ Do
                         Next sx
                         If drd! < sprDist(drx1) Then Line (drx1, bmy5 - 1)-(drx1, bmy5 + 2), _RGB32(222, 225, 232)
                     End If
+                ElseIf sbT(sbk) >= 4 Then
+                    Gosub DrawArsShot
                 ElseIf drx1 >= drx0 And dry1 > dry0 Then
                     obx0 = drx0 - 1: obx1 = drx1 + 1: oby0 = dry0 - 1: oby1 = dry1 + 1
                     If obx0 < 0 Then obx0 = 0
@@ -3878,6 +3893,17 @@ Do
                 End If
             Case 8   ' campfire at a light source (LIGHT V2)
                 Gosub DrawCampfire
+            Case 9   ' flame tongue or vapor of a pool
+                Gosub DrawFlame
+            Case 10   ' throwable on the floor
+                wpx0 = drx0: If wpx0 < 0 Then wpx0 = 0
+                wpx1 = drx1: If wpx1 > RW - 1 Then wpx1 = RW - 1
+                For sx = wpx0 To wpx1
+                    If drd! < sprDist(sx) Then
+                        srcX = Int((sx - drx0) / (drx1 - drx0 + 1) * 40)
+                        _PutImage (sx, sbY0(sbk))-(sx, sbY1(sbk)), thBuf&(sbT(sbk)), worldDest&, (srcX, 0)-(srcX, 47)
+                    End If
+                Next sx
             Case 6   ' mortar shell in flight: dark red box
                 If drx1 >= drx0 And dry1 > dry0 Then
                     For sx = drx0 To drx1
@@ -3892,7 +3918,7 @@ Do
     ' center-column clip vs sprDist (walls) — 6M FIX 1: no sprDist write anymore.
     For i = 0 To PR_MAX
         If prActive(i) Then
-            If prType(i) <> PR_BALL Then
+            If prType(i) = PR_MORTAR Then
                 If Int(Timer * 4) Mod 2 = 0 Then
                     tdx = prTX(i) + 0.5 - px: tdy = prTY(i) + 0.5 - py
                     tdist = Sqr(tdx * tdx + tdy * tdy)
@@ -3972,14 +3998,28 @@ Do
                 If scx >= 0 And scx <= RW - 1 Then
                     If sdistP < wallDist(scx) Then
                         sgy = midY + RH / (2 * sdistP) + pitch
-                        sr! = RW / sdistP * 1.5 * 0.5 * ((Timer - splT0) / 0.6)
+                        sr! = RW / sdistP * splR! * 0.5 * ((Timer - splT0) / 0.6)
                         If sr! < 3 Then sr! = 3
-                        If sgy > 0 And sgy < RH Then CIRCLE (scx, sgy), Int(sr!), _RGB32(255, 120, 40)
+                        If sgy > 0 And sgy < RH Then
+                            If splK = 1 Then   ' KRUTAL: a ring of quicksilver light with a bright heart
+                                For asI = 0 To 7: CIRCLE (scx, sgy - sr! * 0.15), Int(sr!) + asI, _RGB32(150 - asI * 10, 255 - asI * 16, 200 - asI * 14), , , 0.55: Next asI
+                                If Timer - splT0 < 0.25 Then
+                                    drd! = sdistP - 0.3: adX! = scx: adY! = sgy - sr! * 0.2: adR! = RH / sdistP * (0.2 + (Timer - splT0) * 2.4)
+                                    If adR! > RH * 0.5 Then adR! = RH * 0.5
+                                    adC& = _RGBA32(130, 255, 190, 110): Gosub ArsDisc
+                                    adR! = adR! * 0.6: adC& = _RGBA32(240, 255, 250, 190): Gosub ArsDisc
+                                End If
+                            Else
+                                CIRCLE (scx, sgy), Int(sr!), _RGB32(255, 120, 40)
+                            End If
+                        End If
                     End If
                 End If
             End If
         End If
     End If
+
+    Gosub GlobeBolts
 
     ' 0.3.0-b probe 97 render-hash hook: hash the world buffer (buf&, _Dest is still buf&
     ' here) once simT! passes c97at! — frozen-dt deterministic; profile 0 vs 1 compared
@@ -4403,10 +4443,12 @@ Do
     ' so ammoN(1)/HP stay readable). This code is only reachable in the playing
     ' branch, so the gun is never rendered in menu/result/paused/dead.
     If gunBuf&(wpCur) <> 0 Then   ' <>0: handles can be negative in QB64-PE; 6A: EN buffer per vapen
-        gunScrX = gunBaseX - gunBW \ 2 + Int(gunX)
-        gunScrY = RH - gunBH + Int(gunY)
+        Gosub ViewmodelPose
+        gunScrX = gunBaseX - gunBW \ 2 + Int(gunX + vpX!)
+        gunScrY = RH - gunBH + Int(gunY + vpY!)
         _PutImage (gunScrX, gunScrY), gunBuf&(wpCur)
         gunRendered = gunRendered + 1   ' selftest fas16c counter
+        Gosub ViewmodelLive
         ' muzzle flash: bright triangle at the barrel tip while muzzleT>0 (2-3 frames)
         If muzzleT > 0 Then
             gunMFx = gunScrX + gunBW \ 2: gunMFy = gunScrY + Int(gunBH * 0.03)
@@ -4446,7 +4488,7 @@ Do
     ' 0.2.0-c.4 TESTRANGE hint — ENDAST ARENA, diskret nere till höger ovanför versionen
     If gameMode$ = "arena" Then
         ' 0.2.0-d.3 JOB 4/5b: middle dot as Chr$(183) (single Latin-1 byte, renders correctly)
-        trHud$ = "TEST: Z X C V B calm spawn " + Chr$(183) + " SHIFT+Z..B alert spawn " + Chr$(183) + " K clear " + Chr$(183) + " G god " + Chr$(183) + " H refill"
+        trHud$ = "TEST: Z X C V B N calm spawn (N = skeleton) " + Chr$(183) + " SHIFT+Z..N alert spawn " + Chr$(183) + " K clear " + Chr$(183) + " J god " + Chr$(183) + " H refill"
         Color _RGB32(120, 120, 140)
         _PrintString (RW - Len(trHud$) * 8 - 8, RH - 42), trHud$
     End If
@@ -4502,9 +4544,9 @@ Do
     Line (amX0, hudY)-(amX1, hudY + 20), _RGB32(40, 40, 40), BF
     Line (amX0, hudY)-(amX1, hudY + 20), _RGB32(230, 200, 0), B
     Line (amX0 + 1, hudY + 1)-(amX1 - 1, hudY + 19), _RGB32(230, 200, 0), B
-    ' 6A: ammo-rutan visar VALT VAPENS ammo: magasin-vapen (blunderbuss) visar
+    ' 6A: ammo-rutan visar VALT VAPENS ammo: magasin-vapen visar
     ' magasin "n/m", pool-vapen visar ammoN(typ); melee (yxan) visar "-".
-    ' Streck INUTI rutan: capAmmo(typ) tunna staplar, en per projektil kvar.
+    ' Streck INUTI rutan: bagStock(typ) tunna staplar, en per projektil kvar.
     ' Streck 1..tickN = GULT RGB(255,200,0), resten svag platshållare RGB(60,60,90).
     hudAmmo = 0: hudCap = maxAmmo
     If wpMelee(wpCur) Then
@@ -4515,7 +4557,7 @@ Do
         If wpMag(wpCur) > 0 Then
             hudAmmo = wpMagNow(wpCur): hudCap = wpMag(wpCur)
         Else
-            hudAmmo = ammoN(hudAT): hudCap = capAmmo(hudAT)
+            hudAmmo = 0: hudCap = 1: If ammoN(hudAT) > 0 Then hudAmmo = 1   ' no magazine: one tick = one shot ready, the rest is in the bag
         End If
     End If
     tickN = CountAmmoTicks%(hudAmmo, hudCap)
@@ -4533,14 +4575,15 @@ Do
     Next ti
     Color _RGB32(230, 200, 0)
     ' 0.2.0-l JOB 1: ammo readout is ALWAYS "N/M" (current/max) — mag weapons n/m,
-    ' pool weapons n/capAmmo; only an unlimited max (hudCap<=0) shows the bare count.
+    ' pool weapons show the bag alone.
     ' hudAmmoStr$ = probe copy (selftest phase 84 asserts the exact text).
+    ' ARSENAL-9-1-R2: magazine "n/max" and the bag next to it; the bag has no maximum to show
     If hudAmmo < 0 Then
         hudAmmoStr$ = strHudAmmo$ + "--"
-    ElseIf hudCap > 0 Then
-        hudAmmoStr$ = strHudAmmo$ + Str$(hudAmmo) + "/" + Str$(hudCap)
+    ElseIf wpMag(wpCur) > 0 Then
+        hudAmmoStr$ = strHudAmmo$ + Str$(hudAmmo) + "/" + LTrim$(Str$(hudCap)) + "  BAG" + Str$(ammoN(hudAT))
     Else
-        hudAmmoStr$ = strHudAmmo$ + Str$(hudAmmo)
+        hudAmmoStr$ = strHudAmmo$ + " BAG" + Str$(ammoN(hudAT))
     End If
     _PrintString (amX1 + 8, hudY + 4), hudAmmoStr$
     ' 6A/6D: vapenlista — endast ÄGDA vapen visas, valt markerat '*', och VARJE
@@ -4555,13 +4598,13 @@ Do
                 Else
                     wat2 = wpAmmoT(wi)
                     If wat2 < 1 Or wat2 > AMMO_N Then wat2 = 1
-                    wam$ = LTrim$(Str$(ammoN(wat2))) + "/" + LTrim$(Str$(capAmmo(wat2)))   ' 0.2.0-l JOB 1: pool weapons also "N/M" (n/cap)
+                    wam$ = LTrim$(Str$(ammoN(wat2)))
                 End If
             End If
             If wi = wpCur Then
-                wpHud$ = wpHud$ + " " + Str$(wi + 1) + ":" + wpName$(wi) + "*" + wam$
+                wpHud$ = wpHud$ + " " + Str$(wi + 1) + ":" + wpShort$(wi) + "*" + wam$
             Else
-                wpHud$ = wpHud$ + " " + Str$(wi + 1) + ":" + wpName$(wi) + " " + wam$
+                wpHud$ = wpHud$ + " " + Str$(wi + 1) + ":" + wpShort$(wi) + " " + wam$
             End If
         End If
     Next wi
@@ -4576,6 +4619,13 @@ Do
     ' hörnet är minimapens (ingen kollision där längre)
     Color _RGB32(255, 255, 0)
     _PrintString (hpX0, hudY - 68), scHud$
+    ' ARSENAL-9-1-R2: throwables, key and count "n/carry limit"
+    thHud$ = "THROW"
+    For thi = 1 To TH_N
+        thHud$ = thHud$ + "  " + Chr$(thKey(thi)) + ":" + thName$(thi) + " " + LTrim$(Str$(thN(thi))) + "/" + LTrim$(Str$(thCap(thi)))
+    Next thi
+    Color _RGB32(255, 170, 90)
+    _PrintString (hpX0, hudY - 84), thHud$
     ' Fas 5A: keys row — only OWNED keys are shown (HUD is drawn after the weapon
     ' sprite, so it always has precedence over the viewmodel)
     If hasBronze Or hasSilver Or hasGold Then
@@ -4588,7 +4638,8 @@ Do
     End If
     If Timer - hpMsgTime < 2 Then
         Color _RGB32(0, 255, 0)
-        _PrintString (amX1 + Int(RW * 140 / 1920), hudY + 4), hpMsg$
+        hpMx = amX1 + Int(RW * 140 / 1920): If hpMx < amX1 + 24 + Len(hudAmmoStr$) * 8 Then hpMx = amX1 + 24 + Len(hudAmmoStr$) * 8   ' a large bag count pushes it right
+        _PrintString (hpMx, hudY + 4), hpMsg$
     End If
     ' 0.3.0-a center popup (rare events only: key pickup, first weapon pickup, locked door):
     ' centered at ~40% screen height, TTF font, alpha-fade over 2 s — ALL timing simT!/dt-based
@@ -4727,7 +4778,7 @@ Do
         Next i
         replayLogF = FreeFile
         Open "/tmp/schleswig_replay.log" For Append As #replayLogF
-        Print #replayLogF, "fr=" + LTrim$(Str$(replayClk&)) + " st=" + state$ + " px=" + LTrim$(Str$(Int(px * 100) / 100)) + " py=" + LTrim$(Str$(Int(py * 100) / 100)) + " ang=" + LTrim$(Str$(Int(angle * 100) / 100)) + " mv=" + LTrim$(Str$(mvF)) + LTrim$(Str$(mvL)) + LTrim$(Str$(mvB)) + LTrim$(Str$(mvR)) + " pv=" + LTrim$(Str$(Int(pvx * 100) / 100)) + "," + LTrim$(Str$(Int(pvy * 100) / 100)) + " spd=" + LTrim$(Str$(spdMul)) + " stam=" + LTrim$(Str$(Int(stamina!))) + " lock=" + LTrim$(Str$(sprintLock)) + " ksW=" + LTrim$(Str$(keySim%(87))) + " ev87=" + LTrim$(Str$(keyEv%(87))) + " ksSH=" + LTrim$(Str$(keySimShift)) + " ammo=" + LTrim$(Str$(ammoN(1))) + "," + LTrim$(Str$(ammoN(2))) + "," + LTrim$(Str$(ammoN(3))) + "," + LTrim$(Str$(ammoN(4))) + " wp=" + LTrim$(Str$(wpCur)) + " mag=" + LTrim$(Str$(wpMagNow(wpCur))) + "/" + LTrim$(Str$(wpMag(wpCur))) + " rlt=" + LTrim$(Str$(Int(wpRlT!(wpCur) * 100) / 100)) + " shots=" + LTrim$(Str$(shotsFired)) + " alive=" + LTrim$(Str$(enAliveN)) + " enHP=" + LTrim$(Str$(enHPTot)) + " msg=" + hpMsg$   ' 6G ammo-replay + 6H reload/audit + 6L: msg= sist (innehåller mellanslag)
+        Print #replayLogF, "fr=" + LTrim$(Str$(replayClk&)) + " st=" + state$ + " px=" + LTrim$(Str$(Int(px * 100) / 100)) + " py=" + LTrim$(Str$(Int(py * 100) / 100)) + " ang=" + LTrim$(Str$(Int(angle * 100) / 100)) + " mv=" + LTrim$(Str$(mvF)) + LTrim$(Str$(mvL)) + LTrim$(Str$(mvB)) + LTrim$(Str$(mvR)) + " pv=" + LTrim$(Str$(Int(pvx * 100) / 100)) + "," + LTrim$(Str$(Int(pvy * 100) / 100)) + " spd=" + LTrim$(Str$(spdMul)) + " stam=" + LTrim$(Str$(Int(stamina!))) + " lock=" + LTrim$(Str$(sprintLock)) + " ksW=" + LTrim$(Str$(keySim%(87))) + " ev87=" + LTrim$(Str$(keyEv%(87))) + " ksSH=" + LTrim$(Str$(keySimShift)) + " ammo=" + LTrim$(Str$(ammoN(1))) + "," + LTrim$(Str$(ammoN(2))) + "," + LTrim$(Str$(ammoN(3))) + "," + LTrim$(Str$(ammoN(4))) + " am57=" + LTrim$(Str$(ammoN(5))) + "," + LTrim$(Str$(ammoN(6))) + "," + LTrim$(Str$(ammoN(7))) + " th=" + LTrim$(Str$(thN(1))) + "," + LTrim$(Str$(thN(2))) + "," + LTrim$(Str$(thN(3))) + " hp=" + LTrim$(Str$(hp)) + " wp=" + LTrim$(Str$(wpCur)) + " mag=" + LTrim$(Str$(wpMagNow(wpCur))) + "/" + LTrim$(Str$(wpMag(wpCur))) + " rlt=" + LTrim$(Str$(Int(wpRlT!(wpCur) * 100) / 100)) + " shots=" + LTrim$(Str$(shotsFired)) + " alive=" + LTrim$(Str$(enAliveN)) + " enHP=" + LTrim$(Str$(enHPTot)) + " msg=" + hpMsg$   ' 6G ammo-replay + 6H reload/audit + 6L: msg= sist (innehåller mellanslag)
         Close #replayLogF
     End If
     If replayMode And Not selftest And state$ = "playing" And replayClk& Mod 120 = 0 Then _SaveImage "/tmp/schleswig_replay.bmp", display&
@@ -4801,6 +4852,10 @@ InitEnemyTypes:
         etFireT!(i) = 0: etProjSpd!(i) = 0: etProjDmg(i) = 0: etMortarT!(i) = 0: etSplashR!(i) = 0: etSplashDmg(i) = 0
         etMinR!(i) = 0: etRange!(i) = 0
     Next i
+    ' ARSENAL-9-1-R2: what cannot hurt a type, and which types count as a boss
+    For i = 0 To ET_COUNT - 1: etImm&(i) = 0: etBoss(i) = 0: Next i
+    etImm&(ET_SKEL) = IMM_ALL - 2 ^ (CL_CRUSH - 1)   ' bare bones: nothing but crushing hurts
+    etBoss(ET_GENERAL) = 1: etBoss(ET_LOSTCAP) = 1: etBoss(ET_RATKING) = 1: etBoss(ET_HATTER) = 1: etBoss(ET_SPECIMEN) = 1: etBoss(ET_TYCHO) = 1
     ' TYCHO: the musketeer's ball path — 1.0 s interval, dmg 12
     etFireT!(ET_TYCHO) = 1: etProjSpd!(ET_TYCHO) = 7: etProjDmg(ET_TYCHO) = 12: etMinR!(ET_TYCHO) = 1: etRange!(ET_TYCHO) = 11
     ' forest animals: own buffers, 1px forest eyes on the head
@@ -4834,6 +4889,7 @@ DATA THE HATTER,20,14,0.50,2,0.40,0,1.3,64,100,2,28,24,35,24,255,244,170,64,44,7
 DATA EXPERIMENT,8,10,0.40,1,0.20,0,0.75,80,76,1,46,24,0,0,150,150,96,200,205,210
 DATA THE SPECIMEN,30,20,0.35,1,0.10,0,1.6,140,120,1,84,30,0,0,255,250,170,176,184,186
 DATA TYCHO,40,12,0.45,2,0.30,1,1.2,60,108,2,25,24,33,24,255,220,120,40,36,50
+DATA SKELETON,12,9,0.40,0,0,0,1.0,52,96,2,25,12,31,12,190,220,170,216,208,184
 
 ' InitEnemyPalette (6E FIX A): färgpaletten från docs/SPRITE-BRIEF.md §3 — EN
 ' källa i kod (kan ej vara Const då _RGB32() är ett funktionsanrop).
@@ -5397,67 +5453,127 @@ Sub DrawBeast (t%, f%)
             SpLimb 29, 32, 29, 40, 9, 5, hr&: SpLimb 22, 29, 36, 29, 3, 3, hr&                        ' beard and moustache
             SpEll 29, 10, 11, 6, rd&: Line (19, 11)-(39, 15), rd&, BF: Line (19, 14)-(39, 15), gd&, BF: SpLimb 37, 10, 43, 0, 4, 2, _RGB32(226, 224, 230)   ' cap with plume
             Line (27, 23)-(31, 29), _RGB32(226, 232, 242), BF: Line (28, 22)-(29, 27), _RGB32(255, 255, 255), BF: Line (31, 26)-(31, 29), _RGB32(150, 158, 172)   ' THE SILVER NOSE
+        Case ET_SKEL
+            bo& = _RGB32(216, 208, 184): bd& = _RGB32(150, 140, 116): bk& = _RGB32(64, 56, 48): ru& = _RGB32(134, 92, 62): cl& = _RGB32(92, 42, 40)
+            ' legs: thigh, knee, shin, foot
+            SpLimb 23, 54, 20 - k * 3, 73, 4, 3, bd&: SpLimb 20 - k * 3, 73, 19 - k * 4, g - 2, 3, 3, bd&: SpEll 20 - k * 3, 73, 3, 3, bd&
+            Line (15 - k * 4, g - 1)-(23 - k * 4, g), bd&, BF
+            SpLimb 30, 54, 33 + k * 2, 73, 4, 3, bo&: SpLimb 33 + k * 2, 73, 33 + k * 4, g - 2, 3, 3, bo&: SpEll 33 + k * 2, 73, 3, 3, bo&
+            Line (30 + k * 4, g - 1)-(39 + k * 4, g), bo&, BF
+            ' pelvis and spine
+            SpEll 27, 53, 9, 4, bo&: SpEll 27, 54, 4, 2, bk&
+            For i = 0 To 7: Line (25, 26 + i * 3)-(28, 27 + i * 3), bo&, BF: Next i
+            ' ribs: curved pairs with gaps, breastbone
+            For i = 0 To 5
+                skRib = 10 - Abs(i - 2): If i = 5 Then skRib = 6
+                Line (27 - skRib, 28 + i * 3)-(27 + skRib, 28 + i * 3), bo&: Line (27 - skRib, 29 + i * 3)-(25 - skRib + 3, 29 + i * 3), bo&: Line (27 + skRib - 1, 29 + i * 3)-(27 + skRib, 29 + i * 3), bo&
+            Next i
+            Line (26, 27)-(27, 43), bd&, BF
+            SpLimb 14, 26, 40, 26, 3, 3, bo&                                            ' collar bones
+            ' rags of a burial cloth over one hip
+            SpTri 20, 72, 16, 27, 52, cl&: SpLimb 15, 29, 35, 50, 3, 3, cl&
+            ' far arm reaches, near arm holds a rusted sword
+            SpEll 14, 27, 3, 3, bd&: SpLimb 14, 28, 9, 41 + k, 3, 3, bd&: SpLimb 9, 41 + k, 5, 54 + k * 2, 3, 2, bd&
+            For i = 0 To 2: Line (2 + i * 3, 55 + k * 2)-(2 + i * 3, 59 + k * 2 - Abs(i - 1)), bd&: Next i
+            SpEll 40, 27, 3, 3, bo&: SpLimb 40, 28, 45, 40 - k, 3, 3, bo&: SpLimb 45, 40 - k, 43, 51 - k, 3, 2, bo&
+            SpLimb 43, 50 - k, 50, 16 - k, 4, 2, _RGB32(150, 144, 138): SpLimb 45, 44 - k, 47, 34 - k, 3, 3, ru&: SpLimb 48, 28 - k, 49, 23 - k, 2, 2, ru&: SpLimb 38, 48 - k, 48, 52 - k, 2, 2, _RGB32(96, 74, 50)
+            SpEll 43, 52 - k, 3, 3, bo&
+            ' skull: dome, sockets, nose, jaw with teeth
+            Line (26, 21)-(29, 26), bd&, BF
+            SpEll 28, 10, 7, 8, bo&: Line (23, 14)-(33, 18), bo&, BF: SpLimb 24, 20, 32, 20, 3, 3, bd&
+            SpEll 25, 12, 2, 2, bk&: SpEll 31, 12, 2, 2, bk&: SpTri 28, 14, 27, 29, 16, bk&
+            For i = 0 To 4: Line (24 + i * 2, 18)-(24 + i * 2, 19), bk&: Next i
+            Line (23, 4)-(25, 6), _RGB32(240, 234, 214), BF
     End Select
 End Sub
 
-' InitWeapons (6A): fyller det data-drivna VAPEN-registret (samma mönster som
-' InitEnemyTypes). Balans ändras här utan kodlogikändringar. Kolumner:
-' namn, dmg per träff, cooldown(s), rekyl(px), shake(frames), spread(rad),
-' pellets, ammo-typ (0=ingen), magasin (0=pool direkt), reload(s), melee, arc,
-' boll-hastighet, färg, splash-radius, splash-dmg.
-' OBS: heltalig skada — musköt=1 per kula gör "40-50% per blunderbuss-kula"
-' omöjligt (<1); blunderbussen kompenserar med 4 kulor + bred kon (brutal nära,
-' svagare per kula på håll via spridning). Dokumenterat i AGENTS.md.
+' InitWeapons: the weapon register, read from WeaponData. Balance changes are data changes.
 InitWeapons:
-    wpName$(WP_AXE) = "AXE":          wpDmg(WP_AXE) = 3:  wpCool!(WP_AXE) = 1.2: wpRecoil!(WP_AXE) = 10: wpShake!(WP_AXE) = 1: wpSpread!(WP_AXE) = 0:    wpPellets(WP_AXE) = 1: wpAmmoT(WP_AXE) = 0: wpMag(WP_AXE) = 0: wpReload!(WP_AXE) = 0:    wpMelee(WP_AXE) = 1: wpArc(WP_AXE) = 0: wpBallSpd!(WP_AXE) = 0:  wpCol&(WP_AXE) = _RGB32(150, 110, 60):  wpSplashR!(WP_AXE) = 0:    wpSplashDmg(WP_AXE) = 0   ' 6D FIX E: cd 0.7->1.2 (musköt vinner på >=2 celler); 6B-KOMPLETT: dmg 8->3 (foot HP4 överlever ett hugg)
-    wpName$(WP_MUSKET) = "MUSKET":     wpDmg(WP_MUSKET) = plrBallDmg: wpCool!(WP_MUSKET) = 0.3: wpRecoil!(WP_MUSKET) = gunRecoil: wpShake!(WP_MUSKET) = gunShakeFrames: wpSpread!(WP_MUSKET) = 0: wpPellets(WP_MUSKET) = 1: wpAmmoT(WP_MUSKET) = 1: wpMag(WP_MUSKET) = 1: wpReload!(WP_MUSKET) = 1.8: wpMelee(WP_MUSKET) = 0: wpArc(WP_MUSKET) = 0: wpBallSpd!(WP_MUSKET) = plrBallSpd!: wpCol&(WP_MUSKET) = _RGB32(45, 45, 52): wpSplashR!(WP_MUSKET) = 0: wpSplashDmg(WP_MUSKET) = 0   ' 6H: magasin 1 + reload 1.8 s
-    wpName$(WP_BLUNDER) = "BLUNDERBUSS": wpDmg(WP_BLUNDER) = 2: wpCool!(WP_BLUNDER) = 0.9: wpRecoil!(WP_BLUNDER) = 30: wpShake!(WP_BLUNDER) = 5: wpSpread!(WP_BLUNDER) = 0.18: wpPellets(WP_BLUNDER) = 6: wpAmmoT(WP_BLUNDER) = 2: wpMag(WP_BLUNDER) = 2: wpReload!(WP_BLUNDER) = 1.2: wpMelee(WP_BLUNDER) = 0: wpArc(WP_BLUNDER) = 0: wpBallSpd!(WP_BLUNDER) = plrBallSpd! * 0.75: wpCol&(WP_BLUNDER) = _RGB32(40, 36, 34): wpSplashR!(WP_BLUNDER) = 0: wpSplashDmg(WP_BLUNDER) = 0   ' 6B-KOMPLETT (iii) kombo: 6 kulor x dmg 2 i tätare kon (0.18 rad) — full träff <2 celler = >=4 dmg dödar foot (HP4); spridningen ger naturlig falloff på avstånd; 0.2.0-c.8: coupling kept, scaled 0.75 (lands on 12 = the feel-tested speed; pellets decelerate faster than a musket ball)
-    wpName$(WP_MG) = "MACHINE MUSKET": wpDmg(WP_MG) = 1:  wpCool!(WP_MG) = 0.08: wpRecoil!(WP_MG) = 7:  wpShake!(WP_MG) = 2: wpSpread!(WP_MG) = 0.05: wpPellets(WP_MG) = 1: wpAmmoT(WP_MG) = 3: wpMag(WP_MG) = 8: wpReload!(WP_MG) = 2.5: wpMelee(WP_MG) = 0: wpArc(WP_MG) = 0: wpBallSpd!(WP_MG) = 20:  wpCol&(WP_MG) = _RGB32(60, 60, 66):  wpSplashR!(WP_MG) = 0:    wpSplashDmg(WP_MG) = 0   ' 6D FIX D: MG ball 10->16; 0.2.0-c.8: 16->20 (MG > musket contract: 20 > 16); 6H: magasin 8 + reload 2.5 s
-    wpName$(WP_CANNON) = "HAND CANNON": wpDmg(WP_CANNON) = 0: wpCool!(WP_CANNON) = 1.5: wpRecoil!(WP_CANNON) = 40: wpShake!(WP_CANNON) = 8: wpSpread!(WP_CANNON) = 0: wpPellets(WP_CANNON) = 1: wpAmmoT(WP_CANNON) = 4: wpMag(WP_CANNON) = 1: wpReload!(WP_CANNON) = 2.2: wpMelee(WP_CANNON) = 0: wpArc(WP_CANNON) = 1: wpBallSpd!(WP_CANNON) = 0: wpCol&(WP_CANNON) = _RGB32(110, 80, 40): wpSplashR!(WP_CANNON) = 2.0: wpSplashDmg(WP_CANNON) = 40   ' 6E FIX F: dmg 25->40; 6B FIX C: splashR 2.0; 6H: magasin 1 + reload 2.2 s; 0.2.0-c.9: rename MINI CANNON -> HAND CANNON (period-correct hand cannon)
-    ' 0.3.0-d FOREST-WEAPON: jaktarmborst (hunting crossbow). SILENT FIRE (locked ruling): wpSoundR! stays 0
-    ' (the fire block only calls SoundWake when wpSoundR! > 0) AND bolt hits set hitSilent in EnemyTakeHit
-    ' (no damage-roar) — a crossbow shot NEVER wakes a pack. Bolt dmg 4 >= ET_WOLF HP 3 = one-shot kill;
-    ' cooldown 1.75 s (brief CANDIDATE); bolt speed 9 cells/s = slower AND straighter (spread 0, 1 pellet)
-    ' than the musket ball (16); pool weapon (no magazine, no reload) on ammo type 5 (bolts).
-    wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW": wpDmg(WP_CROSSBOW) = 4: wpCool!(WP_CROSSBOW) = 1.75: wpRecoil!(WP_CROSSBOW) = 25: wpShake!(WP_CROSSBOW) = 3: wpSpread!(WP_CROSSBOW) = 0: wpPellets(WP_CROSSBOW) = 1: wpAmmoT(WP_CROSSBOW) = 5: wpMag(WP_CROSSBOW) = 0: wpReload!(WP_CROSSBOW) = 0: wpMelee(WP_CROSSBOW) = 0: wpArc(WP_CROSSBOW) = 0: wpBallSpd!(WP_CROSSBOW) = 9: wpCol&(WP_CROSSBOW) = _RGB32(188, 140, 76): wpSplashR!(WP_CROSSBOW) = 0: wpSplashDmg(WP_CROSSBOW) = 0
-    wpName$(WP_KRUTAL) = "KRUTAL": wpDmg(WP_KRUTAL) = 0: wpCool!(WP_KRUTAL) = 1.2: wpRecoil!(WP_KRUTAL) = 34: wpShake!(WP_KRUTAL) = 8: wpSpread!(WP_KRUTAL) = 0: wpPellets(WP_KRUTAL) = 1: wpAmmoT(WP_KRUTAL) = 0: wpMag(WP_KRUTAL) = 6: wpReload!(WP_KRUTAL) = 0: wpMelee(WP_KRUTAL) = 0: wpArc(WP_KRUTAL) = 1: wpBallSpd!(WP_KRUTAL) = 0: wpCol&(WP_KRUTAL) = _RGB32(150, 230, 190): wpSplashR!(WP_KRUTAL) = 1.5: wpSplashDmg(WP_KRUTAL) = 20
-    ' ammo-caps per typ (typ 1 = maxAmmo ärvt från 5E)
-    capAmmo(1) = maxAmmo: capAmmo(2) = 16: capAmmo(3) = 48: capAmmo(4) = 12: capAmmo(5) = 20   ' 6E FIX E: 40/12/48/8; 6H: B 12->16, D 8->12; 0.3.0-d: typ5 (pil/bolt) cap 20
-    ' 6H: per-typ pickup-belopp (ersätter den gamla delade konstanten): A=10, B=4, C=12, D=2
-    amPickup(1) = 10: amPickup(2) = 4: amPickup(3) = 12: amPickup(4) = 2: amPickup(5) = 6   ' 0.3.0-d: 'q' bolt-pickup = +6
-    ' 6D FIX C: ammo-pickup FÄRGER — tydligt olika, EN per typ (legend i README):
-    ' A=typ1 gul, B=typ2 orange, C=typ3 LJUSBLÅ, D=typ4 magenta, 0.3.0-d: typ5 pil = stålgrå (bolt-skaft)
-    amCol&(1) = _RGB32(255, 220, 0)
-    amCol&(2) = _RGB32(255, 120, 0)
-    amCol&(3) = _RGB32(110, 170, 255)
-    amCol&(4) = _RGB32(255, 0, 200)
-    amCol&(5) = _RGB32(170, 175, 190)
-    ' 0.2.0-d.2: soundRadius per vapen — avfyrning väcker lugna fiender inom radien.
-    ' HAND CANNON = 12 celler (kanon-boom); alla andra 0 — INKLUSIVE jaktarmborsten (0.3.0-d: tyst vapen, avsiktligt).
-    For i = 0 To WP_COUNT - 1: wpSoundR!(i) = 0: Next i
-    wpSoundR!(WP_CANNON) = 12
+    Restore WeaponData
+    For iwI = 0 To WP_COUNT - 1
+        Read wpName$(iwI), wpShort$(iwI), wpCls(iwI), wpProj(iwI), wpDmg(iwI), wpCool!(iwI), wpRecoil!(iwI), wpShake!(iwI), wpSpread!(iwI), wpPellets(iwI)
+        Read wpAmmoT(iwI), wpMag(iwI), wpReload!(iwI), wpMelee(iwI), wpArc(iwI), wpBallSpd!(iwI), iwR!, iwG!, iwB!
+        wpCol&(iwI) = _RGB32(iwR!, iwG!, iwB!)
+        Read wpSplashR!(iwI), wpSplashDmg(iwI), wpSoundR!(iwI), wpReach!(iwI), wpCone!(iwI), wpWind!(iwI), wpRecov!(iwI), wpCharge!(iwI)
+        Read wpLife!(iwI), wpSelf!(iwI), wpKnock!(iwI), wpGive(iwI), wpSnd(iwI)
+    Next iwI
+    Restore AmmoData
+    For iwI = 1 To AMMO_N
+        Read bagStock(iwI), amPickup(iwI), iwR!, iwG!, iwB!: amCol&(iwI) = _RGB32(iwR!, iwG!, iwB!)
+    Next iwI
+    Restore ThrowData
+    For iwI = 1 To TH_N
+        Read thName$(iwI), iwK$, thCls(iwI), thSpd!(iwI), thBlR!(iwI), thBlD(iwI), thPoR!(iwI), thPoT!(iwI), thTick!(iwI), thPoE(iwI), thPoP(iwI), thLit(iwI), thCap(iwI), iwR!, iwG!, iwB!
+        thKey(iwI) = Asc(iwK$): thCol&(iwI) = _RGB32(iwR!, iwG!, iwB!)
+    Next iwI
     Return
+' WeaponData, one weapon per pair of lines, in registry order:
+'   name, short name, damage class, projectile (PR_*, 0 = melee), damage per hit, cooldown s, recoil px, shake frames, spread rad, pellets,
+'   ammo type, magazine (0 = straight from the bag), reload s, melee, arc, projectile speed cells/s, color r,g,b
+'   splash radius, splash damage, sound radius, melee reach, melee half angle, windup s, recovery s, charge s,
+'   projectile life s, part of the splash damage the player takes, knockback cells, ammo that comes with the weapon, sound
+WeaponData:
+DATA AXE,AXE,1,0,3,1.2,10,1,0,1,0,0,0,1,0,0,150,110,60
+DATA 0,0,0,1.4,0.45,0,0,0,0,0,0,0,2
+DATA HUNTING CROSSBOW,XBOW,3,3,4,1.75,25,3,0,1,5,0,0,0,0,9,188,140,76
+DATA 0,0,0,0,0,0,0,0,0,0,0,4,16
+DATA MUSKET,MUSKET,2,1,1,0.3,20,2,0,1,1,1,1.8,0,0,16,45,45,52
+DATA 0,0,0,0,0,0,0,0,0,0,0,4,1
+DATA MORNINGSTAR,STAR,4,0,6,1.6,14,6,0,1,0,0,0,1,0,0,150,152,162
+DATA 0,0,0,1.9,0.6,0.45,1.05,0,0,0,0,0,18
+DATA FIRE SIPHON,SIPHON,5,4,1,0.15,4,1,0.16,2,2,20,2.0,0,0,7,214,112,50
+DATA 0,0,0,0,0,0,0,0,0.5,0,0,20,17
+DATA MACHINE MUSKET,M-MUSKET,2,1,1,0.08,7,2,0.05,1,3,8,2.5,0,0,20,60,60,66
+DATA 0,0,0,0,0,0,0,0,0,0,0,4,30
+DATA HAND CANNON,CANNON,4,2,0,1.5,40,8,0,1,4,1,2.2,0,1,0,110,80,40
+DATA 2,40,12,0,0,0,0,0,0,1,0,4,9
+DATA STORM GLOBE,GLOBE,7,7,6,0.5,8,3,0,1,6,4,1.8,0,0,0,222,186,62
+DATA 0,0,0,0,0,0,0,0,0,0,0,8,20
+DATA KRUTAL,KRUTAL,8,5,0,1.2,34,8,0,1,7,6,3.0,0,0,6,150,230,190
+DATA 3,24,14,0,0,0,0,1.2,0,0.5,1,0,23
+' AmmoData: supply handed out by arena, refill and dev loadout (NOT a cap), rounds per pickup, pickup color
+AmmoData:
+DATA 40,10,255,220,0
+DATA 60,20,255,120,0
+DATA 48,12,110,170,255
+DATA 12,2,255,0,200
+DATA 20,6,170,175,190
+DATA 12,4,190,255,60
+DATA 6,2,150,230,190
+' ThrowData: name, key, damage class, speed cells/s, blast radius, blast damage, pool radius, pool life s, tick s,
+'   damage per tick to an enemy, to the player, gives light, carry limit, color
+ThrowData:
+DATA TORCH,F,5,6,0.6,1,0.8,10,0.5,1,2,1,3,255,150,60
+DATA FIRE POT,G,5,6,1.5,8,1.4,6,0.5,2,4,1,3,190,96,50
+DATA QUICKSILVER POT,T,6,6,0,0,1.6,14,1,2,3,0,3,206,212,222
 
 ' DrawWeaponSprite (6A): ritar EN viewmodel-silhuett i AKTUELL _Dest-buffer
 ' (gunBuf&(wpDraw)) — samma vmCX/vmBarrelHW-origin-mönster som 18b för alla vapen.
 ' wpDraw = vapen-id. MUSKET = oförändrad referens-sprite (Fas 4C original).
 DrawWeaponSprite:
     If wpDraw = WP_MUSKET Then
-        ' referens-sprite (oförändrad från Fas 4C)
+        ' MUSKET: barrel centered on vmCX with half width vmBarrelHW, butt centered on vmCX (selftest 18f)
         bxx0 = vmCX - vmBarrelHW: bxx1 = vmCX + vmBarrelHW
-        Line (bxx0, 0)-(bxx1, Int(gunBH * 0.6)), _RGB32(45, 45, 52), BF          ' barrel: dark gunmetal
-        Line (bxx0, 0)-(bxx0 + Int(gunBW * 0.03) + 1, Int(gunBH * 0.6)), _RGB32(85, 85, 98)  ' barrel highlight (volume)
-        Line (bxx0 - 1, 0)-(bxx1 + 1, Int(gunBH * 0.07)), _RGB32(155, 155, 165), BF  ' muzzle: lighter metal tip
-        Line (bxx1 + 1, Int(gunBH * 0.38))-(bxx1 + Int(gunBW * 0.16), Int(gunBH * 0.52)), _RGB32(125, 125, 135), BF  ' flintlock hook
-        For gy16 = Int(gunBH * 0.55) To gunBH - 1   ' stock: centered on vmCX, widens toward the bottom (butt)
-            gw16 = Int(gunBW * 0.20 + gunBW * 0.26 * (gy16 - gunBH * 0.55) / (gunBH * 0.45))   ' top 0.20w >= barrel 0.18w
+        For gy16 = Int(gunBH * 0.55) To gunBH - 1   ' stock: widens toward the butt
+            gw16 = Int(gunBW * 0.20 + gunBW * 0.26 * (gy16 - gunBH * 0.55) / (gunBH * 0.45))
             gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
             If gsx0 < 0 Then gsx0 = 0
             If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            gmid = gsx0 + gw16 \ 2
-            Line (gsx0, gy16)-(gmid, gy16), _RGB32(96, 60, 28)     ' dark wood (shadow side)
-            Line (gmid, gy16)-(gsx1, gy16), _RGB32(140, 92, 44)    ' light wood (lit side)
+            VTube vmCX, gy16, gy16, gw16 / 2, gw16 / 2, 146, 92, 46
         Next gy16
+        VTube vmCX, 0, gunBH * 0.58, vmBarrelHW * 0.82, vmBarrelHW, 92, 94, 106
+        VTube vmCX, 0, gunBH * 0.05, vmBarrelHW * 0.95, vmBarrelHW * 0.95, 156, 158, 170
+        SpEll vmCX, gunBH * 0.012, vmBarrelHW * 0.55, gunBH * 0.010, _RGB32(16, 14, 16)
+        VTube vmCX, gunBH * 0.065, gunBH * 0.085, gunBW * 0.008, gunBW * 0.010, 222, 184, 100      ' foresight
+        For b2 = 0 To 1: VTube vmCX, gunBH * (0.20 + b2 * 0.19), gunBH * (0.225 + b2 * 0.19), vmBarrelHW * 1.12, vmBarrelHW * 1.14, 190, 146, 70: Next b2
+        ' flintlock on the right: plate, pan, cock with its flint
+        VTube vmCX + gunBW * 0.125, gunBH * 0.46, gunBH * 0.62, gunBW * 0.040, gunBW * 0.050, 134, 138, 150
+        SpLimb vmCX + gunBW * 0.10, gunBH * 0.455, vmCX + gunBW * 0.19, gunBH * 0.455, gunBH * 0.022, gunBH * 0.018, _RGB32(104, 108, 120)
+        SpLimb vmCX + gunBW * 0.15, gunBH * 0.57, vmCX + gunBW * 0.215, gunBH * 0.47, gunBW * 0.032, gunBW * 0.022, _RGB32(150, 154, 166)
+        SpLimb vmCX + gunBW * 0.215, gunBH * 0.47, vmCX + gunBW * 0.175, gunBH * 0.425, gunBW * 0.030, gunBW * 0.024, _RGB32(112, 116, 128)
+        SpTri vmCX + gunBW * 0.165, gunBH * 0.395, vmCX + gunBW * 0.150, vmCX + gunBW * 0.195, gunBH * 0.432, _RGB32(72, 62, 56)
+        VBall vmCX + gunBW * 0.150, gunBH * 0.575, gunBW * 0.018, 206, 210, 222
+        VTube vmCX, gunBH * 0.56, gunBH * 0.585, gunBW * 0.108, gunBW * 0.112, 190, 146, 70
     ElseIf wpDraw = WP_AXE Then
         ' 0.2.0-i YX-V3: 1600s peat axe (torvyxa). STRAIGHT VERTICAL shaft; long blade whose
         ' CUTTING EDGE is a STRAIGHT line sloping DOWN from the heel (highest corner, at the
@@ -5506,119 +5622,121 @@ DrawWeaponSprite:
         Next gy16
         ' socket: short dark rectangular silhouette where the shaft enters the head
         Line (vmCX - axHW - 3, axYH - 4)-(vmCX + axHW + 2, axYH + 3), _RGB32(90, 95, 105), BF
-    ElseIf wpDraw = WP_BLUNDER Then
-        ' TVÅ trummor bredvid varandra (mörk metall), kort + klumpig, bredare pip-parti än kolv
-        bhw = Int(gunBW * 0.11)
-        For b2 = -1 To 1 Step 2   ' två pipor
-            bxx0 = vmCX + b2 * Int(gunBW * 0.14) - bhw \ 2: bxx1 = vmCX + b2 * Int(gunBW * 0.14) + bhw \ 2
-            Line (bxx0, Int(gunBH * 0.10))-(bxx1, Int(gunBH * 0.62)), _RGB32(38, 34, 32), BF
-            Line (bxx0, Int(gunBH * 0.10))-(bxx0 + 2, Int(gunBH * 0.62)), _RGB32(80, 74, 70), BF
-            Line (bxx0 - 1, Int(gunBH * 0.10))-(bxx1 + 1, Int(gunBH * 0.16)), _RGB32(150, 150, 158), BF  ' mynningar
-        Next b2
-        For gy16 = Int(gunBH * 0.60) To gunBH - 1   ' bred kolv
-            gw16 = Int(gunBW * 0.30 + gunBW * 0.22 * (gy16 - gunBH * 0.60) / (gunBH * 0.40))
-            gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
-            If gsx0 < 0 Then gsx0 = 0
-            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            gmid = gsx0 + gw16 \ 2
-            Line (gsx0, gy16)-(gmid, gy16), _RGB32(96, 60, 28), BF
-            Line (gmid, gy16)-(gsx1, gy16), _RGB32(140, 92, 44), BF
-        Next gy16
+    ElseIf wpDraw = WP_STAR Then
+        ' MORNINGSTAR: ash haft with iron cap, ring and straps; chain and ball are drawn live
+        VTube vmCX, gunBH * 0.10, gunBH - 1, gunBW * 0.045, gunBW * 0.075, 150, 98, 50
+        For b2 = 0 To 2: VTube vmCX + (b2 - 1) * gunBW * 0.030, gunBH * 0.22, gunBH * 0.46, gunBW * 0.008, gunBW * 0.008, 104, 108, 120: Next b2
+        VTube vmCX, gunBH * 0.05, gunBH * 0.15, gunBW * 0.060, gunBW * 0.064, 122, 126, 138
+        VTube vmCX, gunBH * 0.05, gunBH * 0.065, gunBW * 0.072, gunBW * 0.072, 160, 164, 176
+        VTube vmCX, gunBH * 0.45, gunBH * 0.475, gunBW * 0.078, gunBW * 0.078, 122, 126, 138
+        For b2 = 0 To 8: VTube vmCX, gunBH * (0.66 + b2 * 0.036), gunBH * (0.688 + b2 * 0.036), gunBW * 0.082, gunBW * 0.084, 92, 52, 34: Next b2
+    ElseIf wpDraw = WP_SIPHON Then
+        ' FIRE SIPHON: copper naphtha tank with brass hoops, pump handle, long nozzle and pilot wick
+        VTube vmCX + gunBW * 0.27, gunBH * 0.52, gunBH * 0.72, gunBW * 0.018, gunBW * 0.018, 150, 152, 162
+        VTube vmCX + gunBW * 0.27, gunBH * 0.48, gunBH * 0.53, gunBW * 0.085, gunBW * 0.085, 140, 90, 46
+        VTube vmCX, gunBH * 0.06, gunBH * 0.60, gunBW * 0.050, gunBW * 0.090, 190, 148, 70
+        VTube vmCX, gunBH * 0.02, gunBH * 0.09, gunBW * 0.085, gunBW * 0.060, 206, 164, 84
+        SpEll vmCX, gunBH * 0.028, gunBW * 0.055, gunBH * 0.012, _RGB32(30, 20, 14)
+        For b2 = 0 To 2: VTube vmCX, gunBH * (0.20 + b2 * 0.13), gunBH * (0.225 + b2 * 0.13), gunBW * (0.070 + b2 * 0.012), gunBW * (0.070 + b2 * 0.012), 176, 96, 54: Next b2
+        VTube vmCX + gunBW * 0.115, gunBH * 0.09, gunBH * 0.30, gunBW * 0.012, gunBW * 0.014, 120, 122, 132
+        VTube vmCX + gunBW * 0.115, gunBH * 0.075, gunBH * 0.10, gunBW * 0.026, gunBW * 0.020, 168, 130, 62
+        VBall vmCX, gunBH * 0.72, gunBW * 0.27, 184, 102, 56
+        VTube vmCX, gunBH * 0.72, gunBH - 1, gunBW * 0.27, gunBW * 0.29, 184, 102, 56
+        VTube vmCX, gunBH * 0.70, gunBH * 0.73, gunBW * 0.28, gunBW * 0.28, 206, 164, 84
+        VTube vmCX, gunBH * 0.90, gunBH * 0.93, gunBW * 0.295, gunBW * 0.295, 206, 164, 84
+        For b2 = -3 To 3: VBall vmCX + Sin(b2 * 0.42) * gunBW * 0.27, gunBH * 0.715, gunBH * 0.008 + 1, 240, 210, 140: Next b2
+        VBall vmCX - gunBW * 0.10, gunBH * 0.82, gunBW * 0.055, 222, 196, 140   ' gauge glass
+        SpLimb vmCX - gunBW * 0.10, gunBH * 0.82, vmCX - gunBW * 0.07, gunBH * 0.80, 2, 1, _RGB32(60, 20, 16)
+    ElseIf wpDraw = WP_GLOBE Then
+        ' STORM GLOBE: a sulphur ball on an iron axle in a walnut fork, crank on the right, brass comb on top
+        SpLimb vmCX + gunBW * 0.28, gunBH * 0.36, vmCX + gunBW * 0.43, gunBH * 0.36, gunBH * 0.022, gunBH * 0.022, _RGB32(128, 132, 144)
+        SpLimb vmCX + gunBW * 0.42, gunBH * 0.36, vmCX + gunBW * 0.42, gunBH * 0.52, gunBW * 0.035, gunBW * 0.035, _RGB32(108, 112, 124)
+        VTube vmCX + gunBW * 0.42, gunBH * 0.50, gunBH * 0.62, gunBW * 0.030, gunBW * 0.034, 150, 98, 50
+        VBall vmCX, gunBH * 0.36, gunBW * 0.215, 222, 186, 62
+        For b2 = 0 To 5: SpEll vmCX + Sin(b2 * 2.1) * gunBW * 0.12, gunBH * 0.36 + Cos(b2 * 1.7) * gunBH * 0.10, gunBW * 0.02, gunBH * 0.008, _RGB32(184, 146, 40): Next b2
+        VTube vmCX - gunBW * 0.26, gunBH * 0.14, gunBH * 0.66, gunBW * 0.034, gunBW * 0.050, 134, 84, 44
+        VTube vmCX + gunBW * 0.26, gunBH * 0.14, gunBH * 0.66, gunBW * 0.034, gunBW * 0.050, 134, 84, 44
+        VBall vmCX - gunBW * 0.26, gunBH * 0.36, gunBW * 0.030, 176, 180, 192: VBall vmCX + gunBW * 0.26, gunBH * 0.36, gunBW * 0.030, 176, 180, 192
+        SpLimb vmCX - gunBW * 0.27, gunBH * 0.14, vmCX + gunBW * 0.27, gunBH * 0.14, gunBH * 0.026, gunBH * 0.026, _RGB32(184, 142, 66)
+        For b2 = -3 To 3: SpLimb vmCX + b2 * gunBW * 0.045, gunBH * 0.14, vmCX + b2 * gunBW * 0.045, gunBH * 0.19, 2, 1, _RGB32(222, 184, 100): Next b2
+        SpLimb vmCX - gunBW * 0.10, gunBH * 0.13, vmCX - gunBW * 0.03, gunBH * 0.04, 4, 2, _RGB32(206, 164, 84): SpLimb vmCX + gunBW * 0.10, gunBH * 0.13, vmCX + gunBW * 0.03, gunBH * 0.04, 4, 2, _RGB32(206, 164, 84)
+        VBall vmCX - gunBW * 0.03, gunBH * 0.04, gunBW * 0.022, 240, 206, 130: VBall vmCX + gunBW * 0.03, gunBH * 0.04, gunBW * 0.022, 240, 206, 130
+        VTube vmCX, gunBH * 0.62, gunBH * 0.72, gunBW * 0.31, gunBW * 0.24, 124, 76, 40
+        VTube vmCX, gunBH * 0.72, gunBH - 1, gunBW * 0.10, gunBW * 0.15, 134, 84, 44
+        VTube vmCX, gunBH * 0.72, gunBH * 0.745, gunBW * 0.13, gunBW * 0.13, 184, 142, 66
     ElseIf wpDraw = WP_MG Then
-        ' 5 tunna pipor i knippe + metallband (ammunitionshus) + träkolv-botten
-        For b2 = -2 To 2   ' fem tunna pipor i knippe
-            bxx0 = vmCX + b2 * Int(gunBW * 0.055) - 1: bxx1 = bxx0 + 2
-            If bxx0 < 0 Then bxx0 = 0
-            If bxx1 > gunBW - 1 Then bxx1 = gunBW - 1
-            Line (bxx0, 0)-(bxx1, Int(gunBH * 0.58)), _RGB32(55, 55, 62), BF
+        ' MACHINE MUSKET: a fan of barrels with iron bands, a brass breech with crank, walnut stock
+        For b2 = -2 To 2
+            VTube vmCX + b2 * gunBW * 0.060, gunBH * (0.02 + Abs(b2) * 0.006), gunBH * 0.56, gunBW * 0.027, gunBW * 0.034, 92, 94, 104
+            SpEll vmCX + b2 * gunBW * 0.060, gunBH * (0.026 + Abs(b2) * 0.006), gunBW * 0.014, gunBH * 0.007, _RGB32(16, 14, 16)
         Next b2
-        Line (vmCX - Int(gunBW * 0.16), Int(gunBH * 0.20))-(vmCX + Int(gunBW * 0.16), Int(gunBH * 0.26)), _RGB32(120, 120, 130), BF  ' metallband 1
-        Line (vmCX - Int(gunBW * 0.16), Int(gunBH * 0.34))-(vmCX + Int(gunBW * 0.16), Int(gunBH * 0.40)), _RGB32(120, 120, 130), BF  ' metallband 2 (ammo-hus)
-        For gy16 = Int(gunBH * 0.58) To gunBH - 1   ' träkolv
-            gw16 = Int(gunBW * 0.22 + gunBW * 0.24 * (gy16 - gunBH * 0.58) / (gunBH * 0.42))
-            gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
-            If gsx0 < 0 Then gsx0 = 0
-            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            gmid = gsx0 + gw16 \ 2
-            Line (gsx0, gy16)-(gmid, gy16), _RGB32(96, 60, 28), BF
-            Line (gmid, gy16)-(gsx1, gy16), _RGB32(140, 92, 44), BF
-        Next gy16
+        VTube vmCX, gunBH * 0.17, gunBH * 0.21, gunBW * 0.168, gunBW * 0.170, 134, 138, 150
+        VTube vmCX, gunBH * 0.36, gunBH * 0.40, gunBW * 0.176, gunBW * 0.178, 134, 138, 150
+        SpLimb vmCX + gunBW * 0.17, gunBH * 0.60, vmCX + gunBW * 0.33, gunBH * 0.60, gunBH * 0.020, gunBH * 0.020, _RGB32(134, 138, 150)
+        SpLimb vmCX + gunBW * 0.33, gunBH * 0.60, vmCX + gunBW * 0.33, gunBH * 0.70, gunBW * 0.030, gunBW * 0.030, _RGB32(112, 116, 128)
+        VBall vmCX + gunBW * 0.33, gunBH * 0.72, gunBW * 0.042, 150, 98, 50
+        VTube vmCX, gunBH * 0.54, gunBH * 0.68, gunBW * 0.185, gunBW * 0.175, 190, 146, 70
+        For b2 = -2 To 2: VBall vmCX + b2 * gunBW * 0.060, gunBH * 0.61, gunBW * 0.020, 226, 188, 104: Next b2
+        VTube vmCX, gunBH * 0.68, gunBH - 1, gunBW * 0.130, gunBW * 0.215, 140, 88, 44
     ElseIf wpDraw = WP_CANNON Then
-        ' TJOCK kort pipa, brons/mörkgrå, röd granat-markering
-        bhw = Int(gunBW * 0.20)
-        bxx0 = vmCX - bhw: bxx1 = vmCX + bhw
-        Line (bxx0, Int(gunBH * 0.25))-(bxx1, Int(gunBH * 0.72)), _RGB32(96, 72, 36), BF   ' brons-pipa
-        Line (bxx0, Int(gunBH * 0.25))-(bxx0 + Int(gunBW * 0.06), Int(gunBH * 0.72)), _RGB32(140, 108, 58), BF  ' highlight
-        Line (bxx0 - 2, Int(gunBH * 0.25))-(bxx1 + 2, Int(gunBH * 0.33)), _RGB32(60, 48, 28), BF   ' mynning (tjock, mörk)
-        Line (vmCX - 2, Int(gunBH * 0.45))-(vmCX + 2, Int(gunBH * 0.62)), _RGB32(200, 30, 30), BF   ' röd granat-markering
-        For gy16 = Int(gunBH * 0.72) To gunBH - 1   ' kort kolv
-            gw16 = Int(gunBW * 0.18 + gunBW * 0.20 * (gy16 - gunBH * 0.72) / (gunBH * 0.28))
-            gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
-            If gsx0 < 0 Then gsx0 = 0
-            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            Line (gsx0, gy16)-(gsx1, gy16), _RGB32(110, 74, 36), BF
-        Next gy16
+        ' HAND CANNON: a short bronze mortar barrel, black mouth, three rings, slow match, oak stock
+        VTube vmCX, gunBH * 0.20, gunBH * 0.70, gunBW * 0.215, gunBW * 0.255, 156, 112, 54
+        VTube vmCX, gunBH * 0.15, gunBH * 0.24, gunBW * 0.255, gunBW * 0.240, 176, 130, 66
+        SpEll vmCX, gunBH * 0.155, gunBW * 0.250, gunBH * 0.030, _RGB32(196, 150, 82)
+        SpEll vmCX, gunBH * 0.158, gunBW * 0.185, gunBH * 0.021, _RGB32(22, 16, 12)
+        VTube vmCX, gunBH * 0.36, gunBH * 0.39, gunBW * 0.250, gunBW * 0.252, 190, 144, 76
+        VTube vmCX, gunBH * 0.53, gunBH * 0.56, gunBW * 0.268, gunBW * 0.270, 190, 144, 76
+        VTube vmCX, gunBH * 0.66, gunBH * 0.72, gunBW * 0.275, gunBW * 0.265, 126, 88, 42
+        VBall vmCX, gunBH * 0.465, gunBW * 0.060, 150, 42, 34   ' wax seal of the gunner
+        SpLimb vmCX + gunBW * 0.20, gunBH * 0.66, vmCX + gunBW * 0.33, gunBH * 0.56, gunBW * 0.022, gunBW * 0.018, _RGB32(186, 174, 142)
+        VBall vmCX + gunBW * 0.34, gunBH * 0.55, gunBW * 0.022, 255, 132, 40
+        VTube vmCX, gunBH * 0.72, gunBH - 1, gunBW * 0.145, gunBW * 0.200, 128, 82, 42
+        VTube vmCX, gunBH * 0.80, gunBH * 0.83, gunBW * 0.175, gunBW * 0.180, 104, 108, 120
     ElseIf wpDraw = WP_CROSSBOW Then
-        ' 0.3.0-d jaktarmborst viewmodel: wooden stock down, crosswise PROD (bow limbs) at the
-        ' top with string, bolt groove along the stock + a loaded bolt with steel head.
-        ' Wood 140,92,44 + 96,60,28 + grain 178,122,62; prod steel 90,95,105; string 210,210,215.
-        cwHW = Int(gunBW * 0.055) + 1   ' stock half-width at the prod
-        For gy16 = Int(gunBH * 0.30) To gunBH - 1   ' stock: narrow at top, swell toward the butt
-            cwU! = (gy16 - gunBH * 0.30) / (gunBH * 0.70): If cwU! > 1 Then cwU! = 1
-            cwW = cwHW + Int(gunBW * 0.10 * Sin(3.1415926 * cwU!))
-            If gy16 > Int(gunBH * 0.92) Then cwW = cwW + 2   ' flared butt
-            gsx0 = vmCX - cwW: gsx1 = vmCX + cwW
-            If gsx0 < 0 Then gsx0 = 0
-            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            gmid = gsx0 + cwW \ 2
-            Line (gsx0, gy16)-(gmid, gy16), _RGB32(96, 60, 28), BF          ' shadow wood
-            If gmid + 1 <= gsx1 - 1 Then Line (gmid + 1, gy16)-(gsx1 - 1, gy16), _RGB32(140, 92, 44), BF   ' base wood
-            If gsx1 > gsx0 Then Line (gsx1, gy16)-(gsx1, gy16), _RGB32(178, 122, 62)   ' grain highlight
+        ' HUNTING CROSSBOW: steel bow bound to an ash stock with hemp, drawn string on the nut, a bolt in the groove
+        VTube vmCX, gunBH * 0.13, gunBH * 0.52, gunBW * 0.050, gunBW * 0.066, 150, 98, 50
+        VTube vmCX, gunBH * 0.52, gunBH * 0.80, gunBW * 0.066, gunBW * 0.090, 150, 98, 50
+        VTube vmCX, gunBH * 0.80, gunBH - 1, gunBW * 0.090, gunBW * 0.135, 150, 98, 50
+        For gy16 = -100 To 100   ' the bow: thick in the middle, thin recurved tips
+            cwU! = gy16 / 100
+            prX0 = vmCX + cwU! * gunBW * 0.45: prY16 = gunBH * (0.115 + 0.075 * cwU! * cwU! - 0.02 * Abs(cwU!) ^ 6): prH = gunBH * (0.034 - 0.020 * Abs(cwU!))
+            Line (prX0, prY16)-(prX0 + gunBW * 0.006, prY16 + prH), _RGB32(104, 108, 120), BF
+            Line (prX0, prY16)-(prX0 + gunBW * 0.006, prY16 + prH * 0.35), _RGB32(176, 180, 194), BF
         Next gy16
-        ' prod (bow limbs): horizontal steel bar across the top, tapered tip highlights
-        prY16 = Int(gunBH * 0.16): prH = Int(gunBH * 0.07) + 1
-        prX0 = vmCX - Int(gunBW * 0.42): prX1 = vmCX + Int(gunBW * 0.42)
-        If prX0 < 0 Then prX0 = 0
-        If prX1 > gunBW - 1 Then prX1 = gunBW - 1
-        Line (prX0, prY16)-(prX1, prY16 + prH), _RGB32(90, 95, 105), BF   ' prod limbs
-        Line (prX0, prY16)-(prX0 + 2, prY16 + prH), _RGB32(150, 155, 165), BF   ' left tip
-        Line (prX1 - 2, prY16)-(prX1, prY16 + prH), _RGB32(150, 155, 165), BF   ' right tip
-        ' string: 1px line between the prod tips, just below the limb bar
-        Line (prX0 + 1, prY16 + prH + 2)-(prX1 - 1, prY16 + prH + 2), _RGB32(210, 210, 215)
-        ' bolt groove + loaded bolt along the stock top: wood shaft + steel head pointing up
-        Line (vmCX - 1, Int(gunBH * 0.02))-(vmCX + 1, prY16 + prH), _RGB32(120, 80, 40), BF   ' groove
-        Line (vmCX - 1, 0)-(vmCX + 1, Int(gunBH * 0.20)), _RGB32(170, 120, 70), BF   ' bolt shaft
-        Line (vmCX - 1, 0)-(vmCX + 1, 2), _RGB32(222, 225, 232), BF   ' steel bolt head
+        For b2 = -1 To 1 Step 2: SpLimb vmCX + b2 * gunBW * 0.44, gunBH * 0.178, vmCX + b2 * gunBW * 0.02, gunBH * 0.375, 3, 3, _RGB32(214, 206, 180): Next b2   ' string
+        For b2 = 0 To 4: VTube vmCX, gunBH * (0.145 + b2 * 0.011), gunBH * (0.152 + b2 * 0.011), gunBW * 0.072, gunBW * 0.072, 186, 170, 126: Next b2   ' binding
+        VTube vmCX, gunBH * 0.20, gunBH * 0.37, gunBW * 0.011, gunBW * 0.013, 62, 36, 20        ' groove
+        VTube vmCX, gunBH * 0.05, gunBH * 0.37, gunBW * 0.013, gunBW * 0.015, 196, 150, 92      ' bolt
+        SpTri vmCX, 0, vmCX - gunBW * 0.026, vmCX + gunBW * 0.026, gunBH * 0.055, _RGB32(206, 212, 224): SpTri vmCX + 1, 2, vmCX + 1, vmCX + gunBW * 0.026, gunBH * 0.055, _RGB32(128, 132, 146)
+        For b2 = -1 To 1 Step 2: SpTri vmCX + b2 * gunBW * 0.012, gunBH * 0.28, vmCX + b2 * gunBW * 0.012, vmCX + b2 * gunBW * 0.034, gunBH * 0.345, _RGB32(226, 220, 204): Next b2   ' fletching
+        VTube vmCX, gunBH * 0.365, gunBH * 0.400, gunBW * 0.040, gunBW * 0.040, 222, 212, 184   ' horn nut
+        VTube vmCX, gunBH * 0.470, gunBH * 0.485, gunBW * 0.070, gunBW * 0.070, 190, 146, 70
+        VTube vmCX, gunBH * 0.780, gunBH * 0.800, gunBW * 0.096, gunBW * 0.096, 190, 146, 70
     ElseIf wpDraw = WP_KRUTAL Then
-        ' 0.4.0 KRUTAL: brass alchemical launcher — flared muzzle, a glass bulb of quicksilver
-        ' in the middle, copper rings, a turned walnut grip
-        bhw = Int(gunBW * 0.13)
-        For gy16 = Int(gunBH * 0.12) To Int(gunBH * 0.70)
-            cwU! = (gy16 - gunBH * 0.12) / (gunBH * 0.58)
-            gw16 = bhw: If cwU! < 0.16 Then gw16 = bhw + Int((0.16 - cwU!) * gunBW * 0.7)
-            Line (vmCX - gw16, gy16)-(vmCX + gw16, gy16), _RGB32(150, 116, 52)
-            Line (vmCX - gw16, gy16)-(vmCX - gw16 \ 2, gy16), _RGB32(196, 160, 84)
-            Line (vmCX + gw16 \ 2, gy16)-(vmCX + gw16, gy16), _RGB32(98, 72, 32)
-        Next gy16
-        Line (vmCX - bhw \ 2, Int(gunBH * 0.12))-(vmCX + bhw \ 2, Int(gunBH * 0.15)), _RGB32(26, 20, 16), BF
-        For b2 = 0 To 2
-            Line (vmCX - bhw - 2, Int(gunBH * (0.24 + b2 * 0.20)))-(vmCX + bhw + 2, Int(gunBH * (0.265 + b2 * 0.20))), _RGB32(176, 92, 52), BF
+        ' KRUTAL: a star-tube turned weapon: brass barrel with a flared mouth, a glass bulb of quicksilver
+        ' between two copper coils, sighting ring and star dial, walnut stock with silver bands
+        For b2 = -1 To 1 Step 2
+            VTube vmCX + b2 * gunBW * 0.20, gunBH * 0.20, gunBH * 0.66, gunBW * 0.030, gunBW * 0.036, 180, 98, 56
+            For gy16 = 0 To 8: VTube vmCX + b2 * gunBW * 0.20, gunBH * (0.23 + gy16 * 0.046), gunBH * (0.245 + gy16 * 0.046), gunBW * 0.046, gunBW * 0.046, 214, 128, 78: Next gy16
+            SpLimb vmCX + b2 * gunBW * 0.20, gunBH * 0.20, vmCX + b2 * gunBW * 0.08, gunBH * 0.13, gunBW * 0.05, gunBW * 0.05, _RGB32(150, 80, 46)
         Next b2
-        For gy16 = -Int(gunBH * 0.075) To Int(gunBH * 0.075)
-            gw16 = Int(Sqr((gunBH * 0.075) ^ 2 - gy16 * gy16))
-            prY16 = Int(gunBH * 0.36) + gy16
-            Line (vmCX - gw16, prY16)-(vmCX + gw16, prY16), _RGB32(150, 230, 190)
-            If gy16 > 0 Then Line (vmCX - gw16, prY16)-(vmCX + gw16, prY16), _RGB32(200, 206, 214)
-            Line (vmCX - gw16, prY16)-(vmCX - gw16 + gw16 \ 3, prY16), _RGB32(236, 246, 240)
+        VTube vmCX, gunBH * 0.10, gunBH * 0.72, gunBW * 0.085, gunBW * 0.135, 186, 146, 68
+        VTube vmCX, gunBH * 0.02, gunBH * 0.12, gunBW * 0.165, gunBW * 0.090, 208, 168, 88
+        SpEll vmCX, gunBH * 0.030, gunBW * 0.155, gunBH * 0.018, _RGB32(228, 194, 116): SpEll vmCX, gunBH * 0.032, gunBW * 0.110, gunBH * 0.011, _RGB32(20, 26, 24)
+        VTube vmCX, gunBH * 0.245, gunBH * 0.275, gunBW * 0.150, gunBW * 0.150, 214, 218, 228
+        VTube vmCX, gunBH * 0.525, gunBH * 0.555, gunBW * 0.160, gunBW * 0.160, 214, 218, 228
+        VBall vmCX, gunBH * 0.40, gunBW * 0.150, 96, 168, 138                                       ' glass bulb
+        For gy16 = 0 To Int(gunBW * 0.13)                                                          ' quicksilver in its lower half
+            gw16 = Int(Sqr((gunBW * 0.135) ^ 2 - gy16 * gy16))
+            Line (vmCX - gw16, Int(gunBH * 0.40) + gy16)-(vmCX + gw16, Int(gunBH * 0.40) + gy16), VShade&(206, 212, 224, 1.25 - gy16 / (gunBW * 0.13) * 0.75)
         Next gy16
-        For gy16 = Int(gunBH * 0.70) To gunBH - 1
-            gw16 = Int(gunBW * 0.20 + gunBW * 0.16 * (gy16 - gunBH * 0.70) / (gunBH * 0.30))
-            gsx0 = vmCX - gw16 \ 2: gsx1 = gsx0 + gw16
-            If gsx0 < 0 Then gsx0 = 0
-            If gsx1 > gunBW - 1 Then gsx1 = gunBW - 1
-            Line (gsx0, gy16)-(vmCX, gy16), _RGB32(78, 46, 26)
-            Line (vmCX, gy16)-(gsx1, gy16), _RGB32(116, 72, 40)
-        Next gy16
+        Line (vmCX - Int(gunBW * 0.135), Int(gunBH * 0.40))-(vmCX + Int(gunBW * 0.135), Int(gunBH * 0.40) + 1), _RGB32(246, 250, 255), BF
+        SpLimb vmCX - gunBW * 0.07, gunBH * 0.335, vmCX - gunBW * 0.10, gunBH * 0.375, 3, 3, _RGB32(232, 255, 246)
+        VBall vmCX, gunBH * 0.635, gunBW * 0.085, 34, 40, 74                                       ' star dial
+        For b2 = 0 To 5: Line (vmCX + Sin(b2 * 2.3) * gunBW * 0.05, gunBH * 0.635 + Cos(b2 * 1.9) * gunBW * 0.05)-Step(1, 1), _RGB32(240, 236, 200), BF: Next b2
+        VTube vmCX, gunBH * 0.72, gunBH - 1, gunBW * 0.120, gunBW * 0.190, 112, 66, 36
+        VTube vmCX, gunBH * 0.715, gunBH * 0.74, gunBW * 0.145, gunBW * 0.145, 214, 218, 228
+        VTube vmCX, gunBH * 0.88, gunBH * 0.90, gunBW * 0.180, gunBW * 0.182, 214, 218, 228
     End If
     Return
 
@@ -5626,6 +5744,7 @@ DrawWeaponSprite:
 ' Anropas vid init och vid full reset (R i dead-läget).
 SpawnEnemies:
     Gosub InitEnemyTypes
+    Gosub ArsReset
     waveNo = waveNo + 1
     For i = 0 To EN_MAX - 1
         enActive(i) = 0
@@ -5816,12 +5935,12 @@ Function CalcSegScore& (ss, sd, stOff%)
 End Function
 
 ' BuildAmmoHud (6D FIX B, 6G FIX 4): bygger ammoHud$ med VAPENNAMN per pool istället för
-' bokstäver — "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4" (pool->vapen
+' bokstäver — "AMMO  MUSKET:12  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4" (pool->vapen
 ' via wpAmmoT, namn via wpName$). ALLTID alla fyra typer (nollor syns). Anropas från HUD
 ' (playing) OCH från result/victory/dead. SHARED ammoHud$ låter selftest 6d-b/6g-d asserta.
 BuildAmmoHud:
     ' 0.3.0-d: generic over AMMO_N — every ammo type with its weapon name (AmmoTypeName$), so the
-    ' bolt pool (type 5, HUNTING CROSSBOW) shows too: "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6"
+    ' bolt pool (type 5, HUNTING CROSSBOW) shows too: "AMMO  MUSKET:12  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6"
     ammoHud$ = "AMMO  "
     For ati = 1 To AMMO_N
         ammoHud$ = ammoHud$ + AmmoTypeName$(ati) + ":" + LTrim$(Str$(ammoN(ati)))
@@ -6078,9 +6197,29 @@ InitSounds:
     ' 0.2.0-m JOB 4: menu blips — PC-speaker-style ~60 ms square blips, no new assets
     sndWave(SND_BLIP_MOVE) = 2: sndF0!(SND_BLIP_MOVE) = 660: sndF1!(SND_BLIP_MOVE) = 660: sndDur!(SND_BLIP_MOVE) = 0.06: sndVol!(SND_BLIP_MOVE) = 0.15
     sndWave(SND_BLIP_OK) = 2: sndF0!(SND_BLIP_OK) = 990: sndF1!(SND_BLIP_OK) = 1320: sndDur!(SND_BLIP_OK) = 0.06: sndVol!(SND_BLIP_OK) = 0.18
+    ' ARSENAL-9-1-R2: wave, f0, f1, seconds, volume for the ids from SND_BOW on
+    Restore ArsSounds
+    For i = SND_BOW To SND_COUNT: Read sndWave(i), sndF0!(i), sndF1!(i), sndDur!(i), sndVol!(i): Next i
     stepAcc = 0
     For i = 0 To EN_MAX - 1: enAlertT(i) = -99: enStepAcc(i) = 0: Next i
     Return
+
+ArsSounds:
+DATA 3,320,80,0.13,0.26
+DATA 7,900,500,0.14,0.30
+DATA 7,300,1400,0.32,0.34
+DATA 8,120,50,0.24,0.50
+DATA 9,1900,700,0.20,0.34
+DATA 4,160,180,0.10,0.22
+DATA 5,880,1320,0.16,0.26
+DATA 9,520,60,0.34,0.44
+DATA 8,70,28,0.70,0.60
+DATA 2,140,100,0.06,0.22
+DATA 10,2600,1500,0.24,0.28
+DATA 7,500,1100,0.16,0.24
+DATA 7,2400,900,0.26,0.22
+DATA 2,1500,700,0.05,0.24
+DATA 8,210,80,0.07,0.24
 
 ' GenSample#: vågform-generator. Registret (sndWave(id%)) styr vågformen;
 ' nya ljudtyper = ny Case här + en rad i InitSounds.
@@ -6119,6 +6258,22 @@ Function GenSample# (id%, i%, n%)
             If t# > dur# * 0.85 Then env# = (dur# - t#) / (dur# * 0.15)
             If env# < 0 Then env# = 0
             If Sin(6.2831853 * f# * t#) >= 0 Then GenSample# = env# Else GenSample# = -env#
+        Case 7   ' hiss: noise held at the sweep frequency (flame, whoosh, sizzle)
+            f# = f0# + (f1# - f0#) * (t# / dur#)
+            If i% = 0 Then sndHold! = 0
+            If Int(f# * 4 * t#) <> Int(f# * 4 * (t# - 1 / SND_RATE)) Then sndHold! = Rnd * 2 - 1
+            GenSample# = sndHold! * Sin(3.1415926 * (t# / dur#) ^ 0.6)
+        Case 8   ' crush and blast: noise over a falling low square tone
+            f# = f0# + (f1# - f0#) * (t# / dur#)
+            If Sin(6.2831853 * f# * t#) >= 0 Then GenSample# = (0.55 + Rnd * 0.45) * env# Else GenSample# = -(0.55 + Rnd * 0.45) * env#
+        Case 9   ' electric: a falling saw chopped at random
+            f# = f0# + (f1# - f0#) * (t# / dur#)
+            If i% Mod 240 = 0 Then sndHold! = 0.25 + Rnd * 0.75
+            ph# = f# * t# - Int(f# * t#)
+            GenSample# = (ph# * 2 - 1) * env# * sndHold!
+        Case 10   ' breaking glass: three high partials and a short burst of noise
+            GenSample# = (Sin(6.2831853 * f0# * t#) + Sin(6.2831853 * f1# * t#) + Sin(6.2831853 * f0# * 1.53 * t#)) / 3 * env# * env#
+            If t# < 0.04 Then GenSample# = Rnd * 2 - 1
         Case Else
             GenSample# = 0
     End Select
@@ -6296,6 +6451,7 @@ StartRun:
     ' 6A: NY runda nollställer VAPEN (start = YXA + start-ammo typ 1).
     ' LoadLevel (CONTINUE/RESTART) rör INTE vapen-state — vapen behålls mellan banor.
     For i = 1 To AMMO_N: ammoN(i) = 0: segAmmoN(i) = 0: Next i
+    For i = 1 To TH_N: thN(i) = 0: Next i
     ammoN(1) = startAmmo
     For i = 0 To WP_COUNT - 1: wpOwned(i) = 0: wpMagNow(i) = wpMag(i): wpRlT!(i) = 0: Next i
     wpOwned(WP_AXE) = 1: wpCur = WP_AXE: wpSwitchT! = 0: wpSwingT = 0
@@ -6304,7 +6460,8 @@ StartRun:
     ' alla 5 vapen ägda direkt, alla magasin fulla, alla ammo-pooler på cap
     If gameMode$ = "arena" Then
         For i = 0 To WP_COUNT - 1: wpOwned(i) = 1: wpMagNow(i) = wpMag(i): Next i
-        For i = 1 To AMMO_N: ammoN(i) = capAmmo(i): Next i
+        For i = 1 To AMMO_N: ammoN(i) = bagStock(i): Next i
+        For i = 1 To TH_N: thN(i) = thCap(i): Next i
     End If
     If devRun And gameMode$ <> "arena" Then Gosub DevLoadout   ' before the ammo snapshot, so a death restores it
     Gosub PlayerStartInit: pitch = 0   ' 0.2.0-b: start from map 'S', facing per S-row rule (up/down)
@@ -6318,10 +6475,11 @@ StartRun:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     deathTime = 0: hover = 0: prevHover = 0: winPending = 0: runTimeFrozen = -1   ' VIDARE: reset tid 0 (ej fryst)
     runT0 = Timer: shotsFired = 0: dmgTaken = 0
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer: lvlT0 = Timer: lvlTime(lvlIdx) = 0   ' 5C: per-level-segment score snapshot
+    For i = 1 To TH_N: segThN(i) = thN(i): Next i
     For i = 1 To AMMO_N: segAmmoN(i) = ammoN(i): Next i   ' 6A: ammo-snapshot per bana-segment (RESTART LEVEL)
     ' SKYDD mot fastnad rörelse efter övergång (t.ex. VIDARE): nollställ ALLE
     ' rörelse-flaggor INNAN state=fadeout och töm tangentbords-buffertarna
@@ -6394,7 +6552,7 @@ OpenCampaignLevel:
 ' DevLoadout: the weapons a campaign player owns on ENTERING the current level, read from the pickups
 ' of the earlier maps, so the map's own new weapon is still there to be found. The first level has no
 ' earlier map: there its own weapon is granted, a jump is never axe-only. KRUTAL is never granted (it
-' always comes with its pickup). Pools: the cap minus one pickup, so ammo on the map still counts. A map
+' always comes with its pickup). Bag: the arena supply minus one pickup, so ammo on the map still counts. A map
 ' that is not in levels.lst gets the loadout of the end of the campaign.
 DevLoadout:
     dlLvl = lvlN
@@ -6407,6 +6565,7 @@ DevLoadout:
     Next dlI
     For dlW = 0 To WP_COUNT - 1: wpOwned(dlW) = 0: Next dlW
     wpOwned(WP_AXE) = 1: dlGot = 0
+    For dlW = 1 To TH_N: thN(dlW) = 0: Next dlW
     For dlI = 0 To lvlN - 1
         If dlI < dlLvl Or (dlI = dlLvl And dlGot = 0) Then
             dlP$ = lvlFile$(dlI): If Not _FileExists(dlP$) Then dlP$ = "schleswig/" + dlP$
@@ -6418,7 +6577,13 @@ DevLoadout:
                     If Left$(dlS$, 1) <> "@" Then   ' material lines are not map cells
                         If InStr(dlS$, "x") Then wpOwned(WP_CROSSBOW) = 1: dlGot = 1
                         If InStr(dlS$, "m") Then wpOwned(WP_MUSKET) = 1: dlGot = 1
-                        If InStr(dlS$, "f") Then wpOwned(WP_BLUNDER) = 1: dlGot = 1
+                        If InStr(dlS$, "n") Then wpOwned(WP_STAR) = 1: dlGot = 1
+                        If InStr(dlS$, "f") Then wpOwned(WP_SIPHON) = 1: dlGot = 1
+                        If InStr(dlS$, "e") Then wpOwned(WP_GLOBE) = 1: dlGot = 1
+                        For dlW = 1 To Len(dlS$)   ' throwables of the earlier maps, up to the carry limit
+                            dlA = InStr("oiu", Mid$(dlS$, dlW, 1))
+                            If dlA > 0 And dlI < dlLvl Then If thN(dlA) < thCap(dlA) Then thN(dlA) = thN(dlA) + 1
+                        Next dlW
                         If InStr(dlS$, "c") Then wpOwned(WP_CANNON) = 1: dlGot = 1
                         If InStr(dlS$, "k") > 0 And lvlProfile(dlI) <> PROFILE_TOWER Then wpOwned(WP_MG) = 1: dlGot = 1   ' in the tower 'k' is KRUTAL
                     End If
@@ -6429,7 +6594,7 @@ DevLoadout:
     Next dlI
     For dlW = 0 To WP_COUNT - 1
         wpMagNow(dlW) = wpMag(dlW): wpRlT!(dlW) = 0
-        dlA = wpAmmoT(dlW): If wpOwned(dlW) And dlA > 0 Then ammoN(dlA) = capAmmo(dlA) - amPickup(dlA)
+        dlA = wpAmmoT(dlW): If wpOwned(dlW) And dlA > 0 Then ammoN(dlA) = bagStock(dlA) - amPickup(dlA)
     Next dlW
     wpCur = WP_AXE   ' in hand: the best plain gun
     If wpOwned(WP_CROSSBOW) Then wpCur = WP_CROSSBOW
@@ -7029,7 +7194,7 @@ ParseMap:
     Gosub ParseZones: If errWhy$ <> "" Then Return
     nStartS = 0: tStartX = -1: tStartY = -1
     nExit = 0: tExX = -1: tExY = -1
-    spEnN = 0: spPkN = 0: spAmN = 0: spKeyN = 0: spWpN = 0   ' 6A: weapon spawns reset too
+    spEnN = 0: spPkN = 0: spAmN = 0: spKeyN = 0: spTpN = 0: spWpN = 0   ' 6A: weapon spawns reset too
     spLtN = 0   ' 0.3.0-b: light sources (p/w) reset
     For py2 = 0 To srcN - 1
         r$ = mapSrc$(py2)
@@ -7048,7 +7213,7 @@ ParseMap:
                     prow$ = prow$ + ch$
                     If spLtN < LT_MAX Then spLT(spLtN) = LT_TORCH: spLX(spLtN) = px2: spLY(spLtN) = py2: spLtN = spLtN + 1
                     good = 1
-                Case "F", "O", "U", "K", "G", "W", "R", "P", "r", "L", "Y", "Z", "h", "H", "E", "V", "T"
+                Case "F", "O", "U", "K", "G", "W", "R", "P", "r", "L", "Y", "Z", "h", "H", "E", "V", "T", "N"
                     prow$ = prow$ + "."
                     If spEnN < EN_MAX Then   ' 0.3.0-e: enemy spawn pool cap raised 10 -> EN_MAX (forest05 declares 16)
                         If ch$ = "F" Then spEnT(spEnN) = ET_FOOT
@@ -7068,6 +7233,7 @@ ParseMap:
                         If ch$ = "E" Then spEnT(spEnN) = ET_EXPERIMENT
                         If ch$ = "V" Then spEnT(spEnN) = ET_SPECIMEN
                         If ch$ = "T" Then spEnT(spEnN) = ET_TYCHO
+                        If ch$ = "N" Then spEnT(spEnN) = ET_SKEL
                         spEnX(spEnN) = px2: spEnY(spEnN) = py2: spEnN = spEnN + 1
                     End If
                     good = 1
@@ -7075,13 +7241,13 @@ ParseMap:
                     prow$ = prow$ + "."
                     If spPkN < 10 Then spPkX(spPkN) = px2: spPkY(spPkN) = py2: spPkN = spPkN + 1
                     good = 1
-                Case "A", "B", "C", "D", "q"
+                Case "A", "B", "C", "D", "q", "z", "v"
                   If ch$ = "C" And pmAct = PROFILE_LABYRINTH Then   ' act dialect: 'C' = CRAWLER in the labyrinth, ammo type 3 elsewhere
                     prow$ = prow$ + "."
                     If spEnN < EN_MAX Then spEnT(spEnN) = ET_CRAWLER: spEnX(spEnN) = px2: spEnY(spEnN) = py2: spEnN = spEnN + 1
                     good = 1
                   Else
-                    ' 6A: ammo-pickups per TYP: A=1 (musköt), B=2 (blunderbuss),
+                    ' 6A: ammo-pickups per TYP: A=1 (musköt), B=2 (fire siphon),
                     ' C=3 (maskingevär), D=4 (handkanon); 0.3.0-d: q=5 (pil/bolt — 'q' = quarrel;
                     ' the card's 'b' is impossible: 'b' is already the bronze KEY char)
                     prow$ = prow$ + "."
@@ -7091,18 +7257,26 @@ ParseMap:
                         If ch$ = "C" Then spAmT(spAmN) = 3
                         If ch$ = "D" Then spAmT(spAmN) = 4
                         If ch$ = "q" Then spAmT(spAmN) = 5
+                        If ch$ = "z" Then spAmT(spAmN) = 6   ' sulphur for the storm globe
+                        If ch$ = "v" Then spAmT(spAmN) = 7   ' quicksilver flasks for KRUTAL
                         spAmX(spAmN) = px2: spAmY(spAmN) = py2: spAmN = spAmN + 1
                     End If
                     good = 1
                   End If
-                Case "y", "m", "f", "k", "c", "x"
-                    ' 6A: vapen-pickups: y=YXA m=MUSKÖT f=BLUNDERBUSS k=MASKINGEVÄR c=HANDKANON
+                Case "o", "i", "u"   ' ARSENAL-9-1-R2: throwables: torch, fire pot, quicksilver pot
+                    prow$ = prow$ + "."
+                    If spTpN < EN_MAX Then spTpK(spTpN) = InStr("oiu", ch$): spTpX(spTpN) = px2: spTpY(spTpN) = py2: spTpN = spTpN + 1
+                    good = 1
+                Case "y", "m", "f", "k", "c", "x", "n", "e"
+                    ' 6A: vapen-pickups: y=YXA m=MUSKÖT n=MORNINGSTAR f=FIRE SIPHON e=STORM GLOBE k=MASKINGEVÄR c=HANDKANON
                     ' 0.3.0-d: x=HUNTING CROSSBOW (crossbow)
                     prow$ = prow$ + "."
                     If spWpN < 10 Then
                         If ch$ = "y" Then spWpT(spWpN) = WP_AXE
                         If ch$ = "m" Then spWpT(spWpN) = WP_MUSKET
-                        If ch$ = "f" Then spWpT(spWpN) = WP_BLUNDER
+                        If ch$ = "f" Then spWpT(spWpN) = WP_SIPHON
+                        If ch$ = "n" Then spWpT(spWpN) = WP_STAR
+                        If ch$ = "e" Then spWpT(spWpN) = WP_GLOBE
                         If ch$ = "k" Then spWpT(spWpN) = WP_MG: If pmAct = PROFILE_TOWER Then spWpT(spWpN) = WP_KRUTAL   ' act dialect: 'k' = KRUTAL in the tower
                         If ch$ = "c" Then spWpT(spWpN) = WP_CANNON
                         If ch$ = "x" Then spWpT(spWpN) = WP_CROSSBOW
@@ -7793,6 +7967,7 @@ BuildLightmap:
             Next blX
         Next blY
     Next li
+    dynN = 0: dynSig& = -1: dynF! = 1   ' moving lights are rebuilt on this map
     flDirty = 1
     Gosub RecolorLight
     Return
@@ -7856,6 +8031,12 @@ RecolorLight:
     Next li
     For yy = 0 To mapH - 1
         For xx = 0 To mapW - 1
+            If dynN > 0 Then
+                If dynL!(xx, yy) > 0 Then   ' ARSENAL-9-1-R2: burning pools and torches
+                    blD! = dynL!(xx, yy) * dynF! / 255
+                    clR!(xx, yy) = clR!(xx, yy) + blD! * FIRE_R!: clG!(xx, yy) = clG!(xx, yy) + blD! * FIRE_G!: clB!(xx, yy) = clB!(xx, yy) + blD! * FIRE_B!
+                End If
+            End If
             clId&(xx, yy) = Int(clR!(xx, yy) * 100) * 1000000 + Int(clG!(xx, yy) * 100) * 1000 + Int(clB!(xx, yy) * 100)
         Next xx
     Next yy
@@ -8266,6 +8447,7 @@ End Function
 ' so frozen-dt twin-runs produce identical flicker sequences (probe 95).
 UpdateFlicker:
     If lmProf <> areaProfile Then Gosub BuildLightmap   ' profile switched without a map load
+    Gosub DynLight
     For li = 0 To spLtN - 1
         ftgt& = Int(simT! * FLICK_HZ!)
         fr# = -1
@@ -8461,10 +8643,11 @@ LoadLevel:
     For i = 0 To WP_COUNT - 1: wpGotOnce(i) = 0: Next i   ' 0.3.0-a: first-time weapon popup latch reset
     lastShotTime = -1: tracerTime = -1: flashTime = -1: flashDist = 99
     gunX = 0: gunY = 0: recoil = 0: muzzleT = 0: shakeT = 0: bobPhase = 0: turnDelta = 0: gunSway = 0: anglePrev = angle   ' Fas 4C viewmodel reset
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr   ' 0.2.0-c/c.3: dodge-state + digit-scancode prev reset
     winPending = 0: runTimeFrozen = -1: deathTime = 0
     mvF = 0: mvB = 0: mvL = 0: mvR = 0: turnL = 0: turnR = 0: fireBtn = 0: _KeyClear
     segShots = shotsFired: segDmg = dmgTaken: segT0 = runT0: segStartT = Timer   ' per-level-segment score snapshot
+    For i = 1 To TH_N: segThN(i) = thN(i): Next i
     For i = 1 To AMMO_N: segAmmoN(i) = ammoN(i): Next i   ' 6A: ammo-snapshot per bana-segment (RESTART LEVEL)
     lvlT0 = Timer: lvlTime(lvlIdx) = 0
     state$ = "fadeout"   ' LoadLevel (CONTINUE/RESTART) — not a mode select: direct 0.4 s fade, no load screen
@@ -8490,9 +8673,8 @@ End Function
 ' Called EXACTLY once per level-clear advance (the pendingNext branch). Fields:
 ' magic, version, lvlIdx, hp, doneScore&, shotsFired, dmgTaken, runElapsed, segShots,
 ' segDmg, segElapsed, wpOwned-mask, wpCur, wpMagNow(0..WP_COUNT-1), ammoN(1..AMMO_N).
-' All integers. 0.3.0-d: the field count follows the register (WP_COUNT=6, AMMO_N=5 ->
-' 22 payload lines); older SAVE_VERSION 1 files with 20 lines fail validation loudly
-' (EOF/trailing-garbage rule) and take the INCOMPATIBLE path — by design.
+' thN(1..TH_N). All integers. Files of an older SAVE_VERSION fail validation loudly and take the
+' INCOMPATIBLE path — by design. The bag is written exactly, whatever its size (see bagMax&&).
 SaveGame:
     svf = FreeFile
     Open saveFile$ For Output As #svf
@@ -8515,6 +8697,7 @@ SaveGame:
     Print #svf, wpCur
     For wi = 0 To WP_COUNT - 1: Print #svf, wpMagNow(wi): Next wi
     For wi = 1 To AMMO_N: Print #svf, ammoN(wi): Next wi
+    For wi = 1 To TH_N: Print #svf, thN(wi): Next wi
     Close #svf
     Return
 
@@ -8532,13 +8715,13 @@ LoadSave:
     If Eof(svf) Then Close #svf: Return
     If LTrim$(RTrim$(sl1$)) <> "SCHLESWIG-SAVE" Then Close #svf: Return
     If SaveNumOK%(sl2$) = 0 Or Val(sl2$) <> SAVE_VERSION Then Close #svf: Return
-    For sli = 1 To 11 + WP_COUNT + AMMO_N   ' 0.3.0-d: payload line count follows the weapon/ammo register
+    For sli = 1 To 11 + WP_COUNT + AMMO_N + TH_N   ' 0.3.0-d: payload line count follows the weapon/ammo register
         If Eof(svf) Then Close #svf: Return
         Line Input #svf, slv$(sli)
     Next sli
     If Not Eof(svf) Then Close #svf: Return   ' trailing garbage = incompatible
     Close #svf
-    For sli = 1 To 11 + WP_COUNT + AMMO_N
+    For sli = 1 To 11 + WP_COUNT + AMMO_N + TH_N
         If SaveNumOK%(slv$(sli)) = 0 Then Return
     Next sli
     svLvl = Val(slv$(1)): svHp = Val(slv$(2)): svDone& = Val(slv$(3))
@@ -8546,7 +8729,11 @@ LoadSave:
     svSegShots = Val(slv$(7)): svSegDmg = Val(slv$(8)): svSegEl = Val(slv$(9))
     svWpMask = Val(slv$(10)): svWpCur = Val(slv$(11))
     For sli = 0 To WP_COUNT - 1: svMag(sli) = Val(slv$(12 + sli)): Next sli
-    For sli = 1 To AMMO_N: svAmmo(sli) = Val(slv$(12 + WP_COUNT + sli - 1)): Next sli
+    For sli = 1 To AMMO_N
+        If Len(LTrim$(RTrim$(slv$(11 + WP_COUNT + sli)))) > 16 Then Return   ' beyond the exact range
+        svAmmo(sli) = Val(slv$(11 + WP_COUNT + sli))
+    Next sli
+    For sli = 1 To TH_N: svTh(sli) = Val(slv$(11 + WP_COUNT + AMMO_N + sli)): Next sli
     ' range validation — every field
     If svLvl < 0 Or svLvl > LVL_MAX - 1 Then Return
     If svHp < 1 Or svHp > 100 Then Return
@@ -8558,8 +8745,12 @@ LoadSave:
         If svMag(sli) < 0 Or svMag(sli) > wpMag(sli) Then Return
     Next sli
     For sli = 1 To AMMO_N
-        If svAmmo(sli) < 0 Or svAmmo(sli) > capAmmo(sli) Then Return
+        If svAmmo(sli) < 0 Or svAmmo(sli) > bagMax&& Then Return
     Next sli
+    For sli = 1 To TH_N
+        If svTh(sli) < 0 Or svTh(sli) > thCap(sli) Then Return
+    Next sli
+    If (svWpMask And 2 ^ svWpCur) = 0 Then Return   ' the weapon in hand must be an owned one
     saveOK = 1
     Return
 
@@ -8595,6 +8786,7 @@ ContinueAction:
             wpMagNow(wi) = svMag(wi): wpRlT!(wi) = 0
         Next wi
         wpCur = svWpCur
+        For wi = 1 To TH_N: thN(wi) = svTh(wi): segThN(wi) = thN(wi): Next wi
         For wi = 1 To AMMO_N: ammoN(wi) = svAmmo(wi): segAmmoN(wi) = ammoN(wi): Next wi
         saveMsg$ = ""
         SOUND 300, 2: SOUND 150, 3
@@ -8612,6 +8804,7 @@ ApplyMapSpawns:
         If i < spPkN Then pkX(i) = spPkX(i) + 0.5: pkY(i) = spPkY(i) + 0.5: pkActive(i) = 1 Else pkActive(i) = 0
         If i < spAmN Then amX(i) = spAmX(i) + 0.5: amY(i) = spAmY(i) + 0.5: amT(i) = spAmT(i): amActive(i) = 1 Else amActive(i) = 0
         If i < spKeyN Then keyX(i) = spKeyX(i) + 0.5: keyY(i) = spKeyY(i) + 0.5: keyType(i) = spKeyT(i): keyActive(i) = 1 Else keyActive(i) = 0
+        If i < spTpN Then tpX(i) = spTpX(i) + 0.5: tpY(i) = spTpY(i) + 0.5: tpK(i) = spTpK(i): tpActive(i) = 1 Else tpActive(i) = 0
         If i < spWpN Then wpX(i) = spWpX(i) + 0.5: wpY(i) = spWpY(i) + 0.5: wpT(i) = spWpT(i): wpActive(i) = 1 Else wpActive(i) = 0   ' 6A: vapen-pickups
     Next i
     hasBronze = 0: hasSilver = 0: hasGold = 0
@@ -8704,7 +8897,7 @@ AuditBot:
     If auLvl > 0 And Timer - auT0 > 60 Then auWhy$ = "TIMEOUT": Gosub AuditNext: Return   ' timeout -> nästa bana
     auBi = -1: auBd = 1000000
     For auI = 0 To EN_MAX - 1
-        If enActive(auI) Then
+        If enActive(auI) And (ImmTo%(enType(auI), CL_BALL) = 0 Or wpOwned(WP_STAR)) Then   ' nothing to gain from a skeleton without the star
             auD = Sqr((enX(auI) - px) ^ 2 + (enY(auI) - py) ^ 2)
             If auD < auBd Then auBd = auD: auBi = auI
         End If
@@ -8715,13 +8908,14 @@ AuditBot:
         If wpRlT!(WP_MUSKET) > 0 And auBd >= 0 And auBd < 1 And ammoN(1) = 0 And wpMagNow(WP_MUSKET) = 0 Then wpCur = WP_AXE Else wpCur = WP_MUSKET
     ElseIf wpOwned(WP_MG) And (ammoN(3) > 0 Or wpMagNow(WP_MG) > 0) Then
         wpCur = WP_MG
-    ElseIf wpOwned(WP_BLUNDER) And (ammoN(2) > 0 Or wpMagNow(WP_BLUNDER) > 0) Then
-        wpCur = WP_BLUNDER
+    ElseIf wpOwned(WP_SIPHON) And auBd < 3 And (ammoN(2) > 0 Or wpMagNow(WP_SIPHON) > 0) Then
+        wpCur = WP_SIPHON
     ElseIf wpOwned(WP_CANNON) And (ammoN(4) > 0 Or wpMagNow(WP_CANNON) > 0) Then
         wpCur = WP_CANNON
     Else
         wpCur = WP_AXE
     End If
+    If auBi >= 0 Then If ImmTo%(enType(auBi), CL_BALL) Then wpCur = WP_STAR
     If auBi < 0 And exX < 0 Then Return
     auHasRanged = 0
     For auI = 0 To WP_COUNT - 1
@@ -8976,7 +9170,13 @@ EnemyRoar:
 ' EnemyTakeHit (Fas 4B): shared damage path for an enemy hit by a player ball
 ' or mortar splash. Caller sets hitE (enemy index) + hitDmg. Kill bookkeeping
 ' (killsTotal, last-kill freeze) + Fas 4A dodge roll on non-lethal hits.
+' ARSENAL-9-1-R2: hitCls names the damage class; an immune target takes nothing and reacts to nothing
+' (hitBlk = 1). hitDot = 1 marks a tick of fire or poison: no dodge, no hit sound, and it tells a hunter
+' nothing new about the player. Both are consumed here.
 EnemyTakeHit:
+    hitBlk = ImmTo%(enType(hitE), hitCls): hitTick = hitDot
+    hitCls = 0: hitDot = 0
+    If hitBlk Then Return
     enHP(hitE) = enHP(hitE) - hitDmg
     If enHP(hitE) <= 0 Then
         ' WOLF-AGGRO-1 JOB 2: a LETHAL crossbow bolt hit (hitSilent=1) makes a wolf victim
@@ -9005,6 +9205,7 @@ EnemyTakeHit:
         Next aej
         If aliveNow = 0 Then Gosub FreezeAtLastKill
     Else
+        If hitTick And enState(hitE) > 0 Then Return
         hpMsg$ = "HIT"
         hpMsgTime = Timer
         PlaySound SND_HIT
@@ -9044,6 +9245,7 @@ EnemyTakeHit:
         ' (the old dth!*3 multiplied a zero floor to zero — FOOT would never dodge);
         ' outside the mode the 0.2.0-d.3 asymmetry is untouched (FOOT still never dodges)
         If qtdOn Then dth! = 0.9
+        If hitTick Then Return
         If DodgeRnd# < dth! Then bestE = hitE: Gosub EnemyDodge
     End If
     Return
@@ -9120,6 +9322,7 @@ TestRangeSpawn:
     End If
     enWindOn(trSlot) = 0: enWindT!(trSlot) = 0: enZigT(trSlot) = 0   ' enZigT=0: hold/zigzag-target re-rolls immediately (etHold respected)
     enTx(trSlot) = trBX: enTy(trSlot) = trBY: enPatrolT(trSlot) = Timer + 99
+    enBurnT!(trSlot) = 0: enBurnN!(trSlot) = 0
     enLastHit(trSlot) = 0: enCalmT(trSlot) = 0: enDodgeOn(trSlot) = 0: enRoared(trSlot) = 0   ' 0.2.0-d.2
     bfsForX = -1: bfsForY = -1
     Return
@@ -9144,6 +9347,9 @@ SpawnProjectile:
     prTX(spSlot) = spTX: prTY(spSlot) = spTY: prLandT(spSlot) = spLandT
     prWp(spSlot) = WP_CANNON: If spWp > 0 Then prWp(spSlot) = spWp   ' weapon behind a player mortar shell
     spWp = 0
+    prCls(spSlot) = spCls: If spCls = 0 Then prCls(spSlot) = CL_BALL   ' enemy shells count as shot
+    prLife!(spSlot) = spLife!: prPow!(spSlot) = spPow!: prVZ!(spSlot) = spVZ!
+    spCls = 0: spLife! = 0: spPow! = 0: spVZ! = 0
     prBornT(spSlot) = Timer   ' 6A: fiende-kulor får kort livslängd (självdör)
     prLastDX! = spDX: prLastDY! = spDY: prLastDZ! = spDZ: prLastSpd! = spSpd!: prLastOwner = spOwner: prLastType = spType   ' 6D 6d-a + 6F 6f-e selftest-probe
     projSpawned = projSpawned + 1
@@ -9225,7 +9431,9 @@ End Function
 UpdateProjectiles:
     For pi = 0 To PR_MAX
         If prActive(pi) Then
-            If prType(pi) = PR_BALL Or prType(pi) = PR_BOLT Then   ' 0.3.0-d: bolts fly the SAME substepped wall/hit path (no tunneling), just slower/straighter
+            If prType(pi) = PR_THROW Then
+                Gosub FlyThrow
+            ElseIf prType(pi) <> PR_MORTAR Then   ' 0.3.0-d: bolts fly the SAME substepped wall/hit path (no tunneling), just slower/straighter
                 ' 6A FIX E: fiende-kulor (musketeer) har kort livslängd (~2.5 s)
                 If prOwner(pi) = 1 And Timer - prBornT(pi) > 2.5 Then prActive(pi) = 0
                 sgAx = prX(pi): sgAy = prY(pi)   ' FAS15F-2: swept-hit segment start (frame-start position)
@@ -9249,7 +9457,13 @@ UpdateProjectiles:
                     End If
                     If dead = 0 Then prX(pi) = nx: prY(pi) = ny: prZ(pi) = nz
                 Next s
-                If dead Then prActive(pi) = 0
+                If dead Then
+                    prActive(pi) = 0
+                    If prType(pi) = PR_KRUTAL Then Gosub KrutalBlast
+                End If
+                If prType(pi) = PR_FLAME Then   ' the jet burns out in the air
+                    prLife!(pi) = prLife!(pi) - dt: If prLife!(pi) <= 0 Then prLife!(pi) = 0: prActive(pi) = 0
+                End If
                 If prActive(pi) Then
                     If prOwner(pi) = 0 Then
                         ' player ball vs enemies — FAS15F-2 FIX: continuous swept
@@ -9264,10 +9478,17 @@ UpdateProjectiles:
                             If enActive(j) And prActive(pi) Then
                                 If Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then   ' 6F FIX B: träff även i höjdled
                                     If SegCircleHit%(sgAx, sgAy, prX(pi), prY(pi), enX(j), enY(j), 0.35) Then
-                                        hitE = j: hitDmg = prDmg(pi)
+                                      If ImmTo%(enType(j), prCls(pi)) Then
+                                        hpMsg$ = "NO EFFECT": hpMsgTime = Timer   ' it goes through the target and flies on
+                                      ElseIf prType(pi) = PR_KRUTAL Then
+                                        prActive(pi) = 0: Gosub KrutalBlast
+                                      Else
+                                        hitE = j: hitDmg = prDmg(pi): hitCls = prCls(pi)
+                                        If prType(pi) = PR_FLAME Then enBurnT!(j) = BURN_T!
                                         hitSilent = 0: If prType(pi) = PR_BOLT Then hitSilent = 1   ' 0.3.0-d: a crossbow bolt hit is SILENT — no damage-roar, the pack never wakes
                                         Gosub EnemyTakeHit
                                         prActive(pi) = 0
+                                      End If
                                     End If
                                 End If
                             End If
@@ -9309,6 +9530,7 @@ MortarLand:
         sR! = wpSplashR!(prWp(pi))
         sDmg = wpSplashDmg(prWp(pi))
     End If
+    splR! = sR!: splK = 0
     splX = cx: splY = cy: splT0 = Timer   ' 6A: splash-ring fx vid nedslag (render)
     PlaySound SND_BOOM
     pd = Sqr((px - cx) ^ 2 + (py - cy) ^ 2)
@@ -9316,6 +9538,7 @@ MortarLand:
         fd! = 1: If pd > 0.5 Then fd! = 1 - (pd - 0.5) / (sR! - 0.5)
         If fd! < 0 Then fd! = 0
         dmg = Int(sDmg * fd!)
+        If prOwner(pi) = 0 Then dmg = Int(sDmg * fd! * wpSelf!(prWp(pi)))
         If dmg > 0 Then
             hp = hp - dmg: If hp < 0 Then hp = 0
             dmgTaken = dmgTaken + dmg
@@ -9332,15 +9555,926 @@ MortarLand:
                 fd! = 1: If ed > 0.5 Then fd! = 1 - (ed - 0.5) / (sR! - 0.5)
                 If fd! < 0 Then fd! = 0
                 dmg = Int(sDmg * fd!)
-                If prOwner(pi) = 0 And prWp(pi) = WP_KRUTAL And dmg < KRUTAL_MIN Then dmg = KRUTAL_MIN   ' KRUTAL: one shot kills every regular enemy anywhere in the splash
                 If dmg > 0 Then
-                    hitE = j: hitDmg = dmg
+                    hitE = j: hitDmg = dmg: hitCls = prCls(pi)
                     Gosub EnemyTakeHit
                 End If
             End If
         End If
     Next j
     Return
+
+' ======== ARSENAL-9-1-R2: fire control, melee swings, charge, throwables, pools ========
+' FireControl: one call per playing frame. Every timer in here counts in seconds of dt, except the
+' shared cooldown lastShotTime, which keeps its Timer clock.
+FireControl:
+    If wpAct > 0 Then Gosub SwingStep: Return          ' a heavy swing in progress owns the trigger
+    If wpCharge!(wpCur) > 0 Then Gosub ChargeStep: Return
+    chgOn = 0: chgT! = 0: chgPrev = 0
+    If fireBtn = 0 Then Return
+    If Timer - lastShotTime < wpCool!(wpCur) Then Return
+    lastShotTime = Timer
+    wpn = wpCur
+    If wpMelee(wpn) Then
+        shotsFired = shotsFired + 1
+        If wpWind!(wpn) > 0 Then   ' heavy melee: windup first, the hit comes in SwingStep
+            wpAct = 1: wpActT! = wpWind!(wpn): wpActW = wpn
+            PlaySound wpSnd(wpn)
+            Return
+        End If
+        wpSwingT = WP_SWING_DUR!
+        PlaySoundVol wpSnd(wpn), 0.7
+        Gosub MeleeStrike
+        Return
+    End If
+    wat = wpAmmoT(wpn)
+    wCanFire = 0
+    If wpMag(wpn) > 0 Then
+        If wpMagNow(wpn) > 0 Then wCanFire = 1
+        If wpMagNow(wpn) <= 0 And wpRlT!(wpn) <= 0 And ammoN(wat) > 0 Then
+            wpRlT!(wpn) = wpReload!(wpn)
+            hpMsg$ = "RELOADING": hpMsgTime = Timer
+        End If
+    Else
+        If ammoN(wat) > 0 Then wCanFire = 1
+    End If
+    If wCanFire = 0 Then
+        If wpMag(wpn) > 0 And wpRlT!(wpn) > 0 Then Return   ' busy reloading: the message stands, no clicking
+        hpMsg$ = "CLICK": hpMsgTime = Timer
+        PlaySoundVol SND_HIT, 0.3
+        Return
+    End If
+    If wpMag(wpn) > 0 Then wpMagNow(wpn) = wpMagNow(wpn) - 1 Else ammoN(wat) = ammoN(wat) - 1
+    shotsFired = shotsFired + 1
+    tracerTime = Timer
+    If wpProj(wpn) <> PR_FLAME Then pitch = pitch + 6   ' small kick; the steady flame jet does not climb
+    PlaySound wpSnd(wpn)
+    Gosub CrosshairDDA
+    hitDist = chd!
+    flashDist = hitDist
+    If wpProj(wpn) = PR_ARC Then
+        Gosub GlobeDischarge
+    ElseIf wpArc(wpn) Then
+        ' HAND CANNON: mortar arc to the cell the live marker shows (CannonAim)
+        Gosub CannonAim
+        spWp = wpn: spCls = wpCls(wpn)
+        spX = px: spY = py: spZ = 0.5: spDX = dirX: spDY = dirY: spDZ = 0
+        spSpd! = 0: spOwner = 0: spDmg = wpSplashDmg(wpn): spType = PR_MORTAR
+        spSrcType = -1: spTX = mtx2: spTY = mty2: spLandT = Timer + 0.5 + 0.07 * lobD!
+        Gosub SpawnProjectile
+    Else
+        wsp2! = wpSpread!(wpn)
+        apC! = Cos(aimPitch!): apS! = Sin(aimPitch!)
+        For pel = 1 To wpPellets(wpn)
+            pang = angle
+            If wpPellets(wpn) > 1 Then pang = angle + (Rnd - 0.5) * 2 * wsp2!
+            spX = px: spY = py: spZ = 0.5
+            spDX = Cos(pang) * apC!: spDY = Sin(pang) * apC!: spDZ = apS!
+            spSpd! = wpBallSpd!(wpn)
+            If wpPellets(wpn) > 1 Then
+                spDZ = apS! + (Rnd - 0.5) * 0.2
+                spSpd! = wpBallSpd!(wpn) * (1 + (Rnd - 0.5) * 0.2)
+            End If
+            If wpProj(wpn) = PR_FLAME Then   ' the jet leaves the nozzle, not the eye
+                If OpenCell%(Int(px + dirX * 0.45), Int(py + dirY * 0.45)) Then spX = px + dirX * 0.35: spY = py + dirY * 0.35
+                spZ = 0.42
+            End If
+            spOwner = 0: spDmg = wpDmg(wpn): spType = wpProj(wpn): spCls = wpCls(wpn): spLife! = wpLife!(wpn)
+            spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+            Gosub SpawnProjectile
+        Next pel
+    End If
+    Gosub ShotEffects
+    Return
+
+' ShotEffects: what every shot does to the world and the viewmodel. A weapon with a sound radius wakes
+' all calm enemies within it; they hunt the FIRING position.
+ShotEffects:
+    If wpSoundR!(wpn) > 0 Then
+        swX = px: swY = py: swR = wpSoundR!(wpn): swSkip = -1
+        Gosub SoundWake
+    End If
+    flashTime = Timer
+    recoil = wpRecoil!(wpn): muzzleT = gunMuzzleFrames / 60: shakeT = wpShake!(wpn) / 60
+    Return
+
+' MeleeStrike: the cone in front of the player. Reach and half angle come from the register.
+MeleeStrike:
+    pitch = pitch + 3
+    hitMelee = 1: hitSilent = 0: msHit = 0: msBlk = 0
+    For msi = 0 To EN_MAX - 1
+        If enActive(msi) Then
+            mdx2 = enX(msi) - px: mdy2 = enY(msi) - py
+            md2 = Sqr(mdx2 * mdx2 + mdy2 * mdy2)
+            If md2 < wpReach!(wpn) Then
+                ma2 = _ATan2(mdy2, mdx2) - angle
+                While ma2 > 3.14159265: ma2 = ma2 - 6.2831853: Wend
+                While ma2 < -3.14159265: ma2 = ma2 + 6.2831853: Wend
+                losOK = 1
+                If md2 > 1.4 Then fx = px: fy = py: tx = enX(msi): ty = enY(msi): Gosub ArsLOS   ' a long reach never goes through a corner
+                If Abs(ma2) < wpCone!(wpn) And losOK Then
+                    hitE = msi: hitDmg = wpDmg(wpn): hitCls = wpCls(wpn)
+                    Gosub EnemyTakeHit
+                    If hitBlk Then msBlk = 1 Else msHit = 1
+                End If
+            End If
+        End If
+    Next msi
+    If msBlk And msHit = 0 Then hpMsg$ = "NO EFFECT": hpMsgTime = Timer: PlaySound SND_CLACK
+    hitMelee = 0: hitSilent = 0
+    recoil = wpRecoil!(wpn): shakeT = wpShake!(wpn) / 60
+    Return
+
+' SwingStep: windup (1) -> strike (2) -> recovery (3). The damage falls once, when the windup ends.
+' Switching weapon cancels the rest of the swing.
+SwingStep:
+    If wpCur <> wpActW Then wpAct = 0: Return
+    wpActT! = wpActT! - dt
+    If wpActT! > 0 Then Return
+    If wpAct = 1 Then
+        wpn = wpActW
+        Gosub MeleeStrike
+        PlaySound SND_CRUSH
+        wpAct = 2: wpActT! = wpActT! + SWING_STRIKE_T!
+    ElseIf wpAct = 2 Then
+        wpAct = 3: wpActT! = wpActT! + wpRecov!(wpActW)
+    Else
+        wpAct = 0: wpActT! = 0
+    End If
+    Return
+
+' ChargeStep (KRUTAL): hold to charge, release to fire. Below half charge the release fizzles and the
+' flask stays loaded. The charge is heard as rising ticks and seen in the viewmodel and under the crosshair.
+ChargeStep:
+    wpn = wpCur: wat = wpAmmoT(wpn)
+    If fireBtn Then
+        If chgOn = 0 And wpRlT!(wpn) <= 0 And Timer - lastShotTime >= wpCool!(wpn) Then
+            If wpMagNow(wpn) > 0 Then
+                chgOn = 1: chgT! = 0: chgTick! = 0
+            ElseIf chgPrev = 0 Then
+                If ammoN(wat) > 0 Then
+                    wpRlT!(wpn) = wpReload!(wpn): hpMsg$ = "RELOADING"
+                Else
+                    hpMsg$ = "NO FLASKS"
+                End If
+                hpMsgTime = Timer: PlaySound SND_EMPTY
+            End If
+        End If
+        If chgOn Then
+            chgWas! = chgT!
+            chgT! = chgT! + dt: If chgT! > wpCharge!(wpn) Then chgT! = wpCharge!(wpn)
+            chgTick! = chgTick! - dt
+            If chgTick! <= 0 And chgT! < wpCharge!(wpn) Then
+                chgTick! = chgTick! + 0.15
+                sndF0!(SND_CHARGE) = 160 + 520 * chgT! / wpCharge!(wpn): sndF1!(SND_CHARGE) = sndF0!(SND_CHARGE) * 1.12
+                PlaySound SND_CHARGE
+            End If
+            If chgT! >= wpCharge!(wpn) And chgWas! < wpCharge!(wpn) Then PlaySound SND_CHARGED
+        End If
+    Else
+        If chgOn Then
+            chgPow! = chgT! / wpCharge!(wpn)
+            chgOn = 0: chgT! = 0
+            If chgPow! < CHARGE_MIN! Then
+                hpMsg$ = "NOT CHARGED": hpMsgTime = Timer: PlaySound SND_SIZZLE
+            Else
+                lastShotTime = Timer
+                wpMagNow(wpn) = wpMagNow(wpn) - 1
+                shotsFired = shotsFired + 1: tracerTime = Timer
+                pitch = pitch + 10
+                spX = px: spY = py: spZ = 0.5
+                spDX = Cos(angle) * Cos(aimPitch!): spDY = Sin(angle) * Cos(aimPitch!): spDZ = Sin(aimPitch!)
+                spSpd! = wpBallSpd!(wpn): spOwner = 0: spDmg = wpSplashDmg(wpn): spType = PR_KRUTAL
+                spCls = wpCls(wpn): spPow! = chgPow!
+                spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+                Gosub SpawnProjectile
+                PlaySound wpSnd(wpn)
+                Gosub ShotEffects
+            End If
+        End If
+    End If
+    chgPrev = fireBtn
+    Return
+
+' KrutalBlast: radial blast of projectile pi where it stopped. Needs a free line from the blast, so a
+' corner protects. KRUTAL_MIN is the floor of its damage; a boss takes BOSS_MUL! as much.
+KrutalBlast:
+    cx = prX(pi): cy = prY(pi): kbP! = prPow!(pi): If kbP! <= 0 Then kbP! = 1
+    kbW = WP_KRUTAL: sR! = wpSplashR!(kbW)
+    splX = cx: splY = cy: splT0 = Timer: splR! = sR!: splK = 1
+    PlaySound SND_BLAST
+    hitMelee = 0: hitSilent = 0
+    For kbj = 0 To EN_MAX - 1
+        If enActive(kbj) Then
+            ed = Sqr((enX(kbj) - cx) ^ 2 + (enY(kbj) - cy) ^ 2)
+            If ed <= sR! Then
+                fx = cx: fy = cy: tx = enX(kbj): ty = enY(kbj): Gosub ArsLOS
+                If losOK Then
+                    fd! = 1: If ed > 0.5 Then fd! = 1 - (ed - 0.5) / (sR! - 0.5)
+                    dmg = Int(wpSplashDmg(kbW) * kbP! * fd!)
+                    If dmg < KRUTAL_MIN Then dmg = KRUTAL_MIN
+                    If etBoss(enType(kbj)) Then dmg = Int(dmg * BOSS_MUL!)
+                    hitE = kbj: hitDmg = dmg: hitCls = wpCls(kbW)
+                    Gosub EnemyTakeHit
+                End If
+            End If
+        End If
+    Next kbj
+    pd = Sqr((px - cx) ^ 2 + (py - cy) ^ 2)
+    If pd <= sR! And plIF = 0 Then
+        fx = cx: fy = cy: tx = px: ty = py: Gosub ArsLOS
+        If losOK Then
+            fd! = 1: If pd > 0.5 Then fd! = 1 - (pd - 0.5) / (sR! - 0.5)
+            hpD = Int(wpSplashDmg(kbW) * kbP! * fd! * wpSelf!(kbW)): hpWhy$ = "": Gosub HurtPlayer
+            If pd < 0.05 Then plKnX! = -dirX: plKnY! = -dirY Else plKnX! = (px - cx) / pd: plKnY! = (py - cy) / pd
+            plKnX! = plKnX! * wpKnock!(kbW) * fd! / KNOCK_T!: plKnY! = plKnY! * wpKnock!(kbW) * fd! / KNOCK_T!: plKnT! = KNOCK_T!
+        End If
+    End If
+    Return
+
+' HurtPlayer: hpD points of damage with the usual bookkeeping; the dodge i-frames protect.
+HurtPlayer:
+    If hpD <= 0 Or plIF Then Return
+    hp = hp - hpD: If hp < 0 Then hp = 0
+    dmgTaken = dmgTaken + hpD
+    hpMsg$ = "-" + Str$(hpD) + " HP" + hpWhy$: hpMsgTime = Timer
+    PlaySound SND_HURT
+    Return
+
+' GlobeDischarge (STORM GLOBE): the bolt takes the nearest enemy inside the aim cone with a free line,
+' then jumps on to at most two more. Nobody there: it strikes the wall ahead for nothing.
+GlobeDischarge:
+    glN = 0: glT! = GLOBE_SHOW_T!
+    For gli = 0 To EN_MAX - 1: glHit(gli) = 0: Next gli
+    glFX! = px: glFY! = py: glD = wpDmg(wpn)
+    For glJ = 0 To GLOBE_JUMPS
+        glB! = GLOBE_RANGE!: If glJ > 0 Then glB! = GLOBE_JUMP_R!
+        glE = -1
+        For gli = 0 To EN_MAX - 1
+            If enActive(gli) And glHit(gli) = 0 Then
+                If ImmTo%(enType(gli), wpCls(wpn)) = 0 Then
+                    glDist! = Sqr((enX(gli) - glFX!) ^ 2 + (enY(gli) - glFY!) ^ 2)
+                    If glDist! < glB! Then
+                        glA! = 0
+                        If glJ = 0 Then
+                            glA! = _ATan2(enY(gli) - py, enX(gli) - px) - angle
+                            While glA! > 3.14159265: glA! = glA! - 6.2831853: Wend
+                            While glA! < -3.14159265: glA! = glA! + 6.2831853: Wend
+                        End If
+                        If Abs(glA!) < GLOBE_CONE! Then
+                            fx = glFX!: fy = glFY!: tx = enX(gli): ty = enY(gli): Gosub ArsLOS
+                            If losOK Then glB! = glDist!: glE = gli
+                        End If
+                    End If
+                End If
+            End If
+        Next gli
+        If glE < 0 Then Exit For
+        glX0!(glN) = glFX!: glY0!(glN) = glFY!: glX1!(glN) = enX(glE): glY1!(glN) = enY(glE): glN = glN + 1
+        glHit(glE) = 1: glFX! = enX(glE): glFY! = enY(glE)
+        hitE = glE: hitDmg = glD: hitCls = wpCls(wpn): hitMelee = 0: hitSilent = 0
+        Gosub EnemyTakeHit
+        glD = Int(glD * GLOBE_FALL! + 0.5)
+    Next glJ
+    If glN = 0 Then
+        glB! = chd! - 0.05: If glB! > GLOBE_RANGE! Then glB! = GLOBE_RANGE!
+        glX0!(0) = px: glY0!(0) = py: glX1!(0) = px + dirX * glB!: glY1!(0) = py + dirY * glB!: glN = 1
+    End If
+    Return
+
+' ThrowControl: F torch, G fire pot, T quicksilver pot; one throw per key press.
+ThrowControl:
+    If thCD! > 0 Then thCD! = thCD! - dt
+    For thi = 1 To TH_N
+        thDn = KeyDown2%(thKey(thi))
+        If (selftest Or replayMode) And Len(k$) = 1 Then
+            If UCase$(k$) = Chr$(thKey(thi)) Then thDn = 1
+        End If
+        If thDn And thPrev(thi) = 0 Then Gosub ThrowIt
+        thPrev(thi) = thDn
+    Next thi
+    Return
+
+' ThrowIt: throw one piece of kind thi along the aim. Nothing is spent if none is carried, the arm is
+' not back yet, or no projectile slot is free.
+ThrowIt:
+    If thCD! > 0 Then Return
+    If thN(thi) <= 0 Then
+        hpMsg$ = "NO " + thName$(thi): hpMsgTime = Timer: PlaySoundVol SND_EMPTY, 0.6
+        Return
+    End If
+    spX = px: spY = py
+    If OpenCell%(Int(px + dirX * 0.4), Int(py + dirY * 0.4)) Then spX = px + dirX * 0.3: spY = py + dirY * 0.3
+    spDX = dirX * Cos(aimPitch!): spDY = dirY * Cos(aimPitch!): spZ = 0.5: spDZ = 0
+    spSpd! = thSpd!(thi): spOwner = 0: spDmg = thBlD(thi): spType = PR_THROW: spCls = thCls(thi): spWp = thi
+    spVZ! = THROW_UP! + thSpd!(thi) * Sin(aimPitch!)
+    spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
+    Gosub SpawnProjectile
+    If spSlot < 0 Then Return
+    thN(thi) = thN(thi) - 1: thCD! = THROW_CD!
+    shotsFired = shotsFired + 1
+    PlaySound SND_THROW
+    Return
+
+' FlyThrow: projectile pi in free flight: exact ballistic substeps of at most 0.1 cell. Any solid cell
+' stops it at every height (there is a ceiling), then it breaks at the last open point.
+FlyThrow:
+    sgAx = prX(pi): sgAy = prY(pi)
+    steps = Int((prSpd!(pi) + Abs(prVZ!(pi)) + THROW_G! * dt) * dt / 0.1) + 1
+    ftD! = dt / steps: dead = 0
+    For s = 1 To steps
+        nx = prX(pi) + prDX(pi) * prSpd!(pi) * ftD!
+        ny = prY(pi) + prDY(pi) * prSpd!(pi) * ftD!
+        nz = prZ(pi) + prVZ!(pi) * ftD! - THROW_G! * ftD! * ftD! / 2
+        prVZ!(pi) = prVZ!(pi) - THROW_G! * ftD!
+        If nz > 0.95 Then nz = 0.95: If prVZ!(pi) > 0 Then prVZ!(pi) = 0
+        If Solid%(Int(nx), Int(ny)) Then
+            dead = 1: s = steps
+        Else
+            prX(pi) = nx: prY(pi) = ny: prZ(pi) = nz
+            If nz <= 0 Then prZ(pi) = 0: dead = 1: s = steps
+        End If
+    Next s
+    For j = 0 To EN_MAX - 1
+        If enActive(j) And dead = 0 Then
+            If ImmTo%(enType(j), prCls(pi)) = 0 And Abs(prZ(pi) - (enZ(j) + 0.5)) < 0.5 Then
+                If SegCircleHit%(sgAx, sgAy, prX(pi), prY(pi), enX(j), enY(j), 0.35) Then dead = 1
+            End If
+        End If
+    Next j
+    If dead = 0 Then Return
+    ' ThrowLand: the blast, if the kind has one, then the pool
+    prActive(pi) = 0
+    thk = prWp(pi): cx = prX(pi): cy = prY(pi)
+    If thk = 3 Then PlaySound SND_GLASS Else PlaySound SND_FLAME
+    If thk = 2 Then PlaySoundVol SND_BOOM, 0.6
+    hitMelee = 0: hitSilent = 0
+    If thBlR!(thk) > 0 Then
+        For j = 0 To EN_MAX - 1
+            If enActive(j) Then
+                If Sqr((enX(j) - cx) ^ 2 + (enY(j) - cy) ^ 2) <= thBlR!(thk) Then
+                    fx = cx: fy = cy: tx = enX(j): ty = enY(j): Gosub ArsLOS
+                    If losOK Then hitE = j: hitDmg = thBlD(thk): hitCls = thCls(thk): Gosub EnemyTakeHit
+                End If
+            End If
+        Next j
+        If Sqr((px - cx) ^ 2 + (py - cy) ^ 2) <= thBlR!(thk) Then hpD = thBlD(thk): hpWhy$ = " FIRE": Gosub HurtPlayer
+    End If
+    poI = -1: poB! = 1E+30
+    For thj = 0 To POOL_MAX - 1   ' a free pool, else the one nearest its end
+        If poK(thj) = 0 Then
+            If poB! >= 0 Then poB! = -1: poI = thj
+        ElseIf poT!(thj) < poB! Then
+            poB! = poT!(thj): poI = thj
+        End If
+    Next thj
+    poK(poI) = thk: poX!(poI) = cx: poY!(poI) = cy: poT!(poI) = thPoT!(thk): poN!(poI) = 0
+    Return
+
+' ArsUpdate: everything that burns, poisons or pushes, in seconds of dt.
+ArsUpdate:
+    If glT! > 0 Then glT! = glT! - dt: If glT! < 0 Then glT! = 0
+    If plKnT! > 0 Then   ' knockback: the same wall rule as walking
+        arT! = dt: If arT! > plKnT! Then arT! = plKnT!
+        plKnT! = plKnT! - dt
+        arX! = px + plKnX! * arT!: arY! = py + plKnY! * arT!
+        If OpenCell%(Int(arX! + Sgn(plKnX!) * 0.2), Int(py)) Then px = arX!
+        If OpenCell%(Int(px), Int(arY! + Sgn(plKnY!) * 0.2)) Then py = arY!
+    End If
+    For ari = 0 To POOL_MAX - 1
+        If poK(ari) Then
+            poN!(ari) = poN!(ari) + dt: poT!(ari) = poT!(ari) - dt
+            If poN!(ari) >= thTick!(poK(ari)) - 0.0001 Then
+                poN!(ari) = poN!(ari) - thTick!(poK(ari))
+                Gosub PoolTick
+            End If
+            If poT!(ari) <= 0.0001 Then poK(ari) = 0
+        End If
+    Next ari
+    For ari = 0 To EN_MAX - 1
+        If enBurnT!(ari) > 0 Then
+            If enActive(ari) = 0 Then
+                enBurnT!(ari) = 0
+            Else
+                enBurnT!(ari) = enBurnT!(ari) - dt: enBurnN!(ari) = enBurnN!(ari) + dt
+                If enBurnN!(ari) >= BURN_TICK! - 0.0001 Then
+                    enBurnN!(ari) = enBurnN!(ari) - BURN_TICK!
+                    hitE = ari: hitDmg = BURN_DMG: hitCls = CL_FIRE: hitDot = 1: hitMelee = 0: hitSilent = 0
+                    Gosub EnemyTakeHit
+                End If
+            End If
+        End If
+    Next ari
+    Return
+
+' ArsLOS: LOSCheck for blasts, pools and jumps. LOSCheck steps out of the start cell before it compares
+' with the target cell, so two points in the SAME cell read as blocked; here they see each other.
+ArsLOS:
+    If Int(fx) = Int(tx) And Int(fy) = Int(ty) Then losOK = 1 Else Gosub LOSCheck
+    Return
+
+' PoolTick: pool ari hurts everyone who stands in it with a free line to its middle, the player too.
+PoolTick:
+    thk = poK(ari)
+    For arj = 0 To EN_MAX - 1
+        If enActive(arj) Then
+            If Sqr((enX(arj) - poX!(ari)) ^ 2 + (enY(arj) - poY!(ari)) ^ 2) <= thPoR!(thk) Then
+                fx = poX!(ari): fy = poY!(ari): tx = enX(arj): ty = enY(arj): Gosub ArsLOS
+                If losOK Then hitE = arj: hitDmg = thPoE(thk): hitCls = thCls(thk): hitDot = 1: hitMelee = 0: hitSilent = 0: Gosub EnemyTakeHit
+            End If
+        End If
+    Next arj
+    If Sqr((px - poX!(ari)) ^ 2 + (py - poY!(ari)) ^ 2) <= thPoR!(thk) Then
+        fx = poX!(ari): fy = poY!(ari): tx = px: ty = py: Gosub ArsLOS
+        hpWhy$ = " FIRE": If thCls(thk) = CL_POISON Then hpWhy$ = " QUICKSILVER"
+        If losOK Then hpD = thPoP(thk): Gosub HurtPlayer
+    End If
+    Return
+
+' ArsReset: nothing that burns, flies, swings or charges survives a spawn of the level.
+ArsReset:
+    For ari = 0 To POOL_MAX - 1: poK(ari) = 0: poT!(ari) = 0: poN!(ari) = 0: Next ari
+    For ari = 0 To EN_MAX - 1: enBurnT!(ari) = 0: enBurnN!(ari) = 0: Next ari
+    plKnT! = 0: wpAct = 0: wpActT! = 0: chgOn = 0: chgT! = 0: chgPrev = 0: glT! = 0: glN = 0: thCD! = 0
+    Return
+
+' DynLight: the light of burning pools and flying torches, kept apart from the static lightmap light!.
+' dynL! is rebuilt only when a source appears, goes out or enters a new cell.
+DynLight:
+    dySig& = 0: dyC = 0
+    For dyi = 0 To POOL_MAX + PR_MAX + 1
+        Gosub DynSource
+        If dyOn Then dySig& = (dySig& * 31 + dyX * 131 + dyY * 7 + 1) And &HFFFFFF: dyC = dyC + 1
+    Next dyi
+    If dySig& <> dynSig& Or dyC <> dynN Then
+        If dynN > 0 Or dynSig& < 0 Then
+            For yy = 0 To mapH - 1: For xx = 0 To mapW - 1: dynL!(xx, yy) = 0: Next xx: Next yy
+        End If
+        dynN = dyC: dynSig& = dySig&: flDirty = 1
+        For dyi = 0 To POOL_MAX + PR_MAX + 1
+            Gosub DynSource
+            If dyOn Then
+                li = LT_MAX: spLX(li) = dyX: spLY(li) = dyY: spLT(li) = LT_FIRE   ' the spare slot, for LightLOS
+                For blY = dyY - 3 To dyY + 3
+                    For blX = dyX - 3 To dyX + 3
+                        If blX >= 0 And blY >= 0 And blX < mapW And blY < mapH Then
+                            blD! = Sqr((blX - dyX) ^ 2 + (blY - dyY) ^ 2)
+                            If blD! < DYN_R! Then
+                                Gosub LightLOS
+                                If blOK Then
+                                    dynL!(blX, blY) = dynL!(blX, blY) + 1 - blD! / DYN_R!
+                                    If dynL!(blX, blY) > 1.2 Then dynL!(blX, blY) = 1.2
+                                End If
+                            End If
+                        End If
+                    Next blX
+                Next blY
+            End If
+        Next dyi
+    ElseIf dynN > 0 And Int(simT! * FLICK_HZ!) <> dynStep& Then
+        flDirty = 1
+    End If
+    dynStep& = Int(simT! * FLICK_HZ!)
+    dynF! = 0.9 + 0.1 * Sin(dynStep& * 2.3)
+    Return
+
+' DynSource: entry dyi of the list "pools, then projectiles" -> dyOn and its cell
+DynSource:
+    dyOn = 0
+    If dyi < POOL_MAX Then
+        If poK(dyi) Then
+            If thLit(poK(dyi)) Then dyOn = 1: dyX = Int(poX!(dyi)): dyY = Int(poY!(dyi))
+        End If
+    ElseIf dyi - POOL_MAX <= PR_MAX Then
+        If prActive(dyi - POOL_MAX) And prType(dyi - POOL_MAX) = PR_THROW Then
+            If prWp(dyi - POOL_MAX) = 1 Then dyOn = 1: dyX = Int(prX(dyi - POOL_MAX)): dyY = Int(prY(dyi - POOL_MAX))
+        End If
+    End If
+    Return
+
+' ======== ARSENAL-9-1-R2 rendering ========
+' PoolDecals: the pools as flat areas on the floor, one span per pair of screen rows, clipped by the
+' walls. Drawn before the billboards, so everything that stands in a pool stands on it.
+PoolDecals:
+    For pdi = 0 To POOL_MAX - 1
+        If poK(pdi) Then
+            thk = poK(pdi)
+            pdX! = poX!(pdi) - px: pdY! = poY!(pdi) - py
+            pdZ! = pdX! * dirX + pdY! * dirY: pdL! = pdY! * dirX - pdX! * dirY   ' depth and side, same metric as wallDist
+            pdA! = thPoT!(thk) - poT!(pdi)
+            pdR! = thPoR!(thk): If pdA! < 0.2 Then pdR! = pdR! * (0.3 + pdA! * 3.5)
+            If poT!(pdi) < 1 Then pdR! = pdR! * (0.35 + 0.65 * poT!(pdi))
+            pdF! = pdZ! + pdR!: pdN! = pdZ! - pdR!: If pdN! < 0.3 Then pdN! = 0.3
+            If pdF! > pdN! + 0.02 And pdF! < 40 Then
+                pdy0 = Int(midY + pitch + RH / (2 * pdF!)): pdy1 = Int(midY + pitch + RH / (2 * pdN!))
+                If pdy0 < 0 Then pdy0 = 0
+                If pdy1 > RH - 1 Then pdy1 = RH - 1
+                For pdS = pdy0 To pdy1 Step 2
+                    pdd! = pdS + 0.5 - midY - pitch
+                    If pdd! > 0 Then
+                        pdd! = RH / (2 * pdd!)
+                        For pdK = 0 To 2
+                            pdQ! = pdR! * (1 - pdK * 0.3)
+                            pdQ! = pdQ! * pdQ! - (pdd! - pdZ!) ^ 2
+                            If pdQ! > 0 Then
+                                pdW! = Sqr(pdQ!) * (0.94 + 0.06 * Sin((pdd! - pdZ!) * 19 + pdi * 2 + pdK * 3))
+                                pdx0 = Int(RW / 2 * (1 + (pdL! - pdW!) / pdd! / planeDist))
+                                pdx1 = Int(RW / 2 * (1 + (pdL! + pdW!) / pdd! / planeDist))
+                                If pdx0 < 0 Then pdx0 = 0
+                                If pdx1 > RW - 1 Then pdx1 = RW - 1
+                                pdC& = poCol&(thk, pdK)
+                                If thk = 3 And pdK = 2 And (pdS \ 2 + Int(simT! * 5)) Mod 5 = 0 Then pdC& = _RGB32(236, 242, 246)   ' crawling glints on the metal
+                                If pdx1 >= pdx0 Then
+                                    pdRun = -1
+                                    For pdQ = pdx0 To pdx1 Step 4
+                                        If sprDist(pdQ) > pdd! Then
+                                            If pdRun < 0 Then pdRun = pdQ
+                                        ElseIf pdRun >= 0 Then
+                                            Line (pdRun, pdS)-(pdQ - 1, pdS + 1), pdC&, BF: pdRun = -1
+                                        End If
+                                    Next pdQ
+                                    If pdRun >= 0 Then Line (pdRun, pdS)-(pdx1, pdS + 1), pdC&, BF
+                                End If
+                            End If
+                        Next pdK
+                    End If
+                Next pdS
+            End If
+        End If
+    Next pdi
+    Return
+
+' ProjectPools: flame tongues (fire) or wisps of vapor (quicksilver) over the pools, and a flame on
+' every burning enemy, as billboards of kind 9 in the unified list.
+ProjectPools:
+    For pdi = 0 To POOL_MAX - 1
+        If poK(pdi) Then
+            thk = poK(pdi)
+            pdN = 4: If thk > 1 Then pdN = 7
+            For pdt = 0 To pdN - 1
+                pdR! = thPoR!(thk) * 0.8 * Sqr((pdt + 0.4) / pdN)
+                If poT!(pdi) < 1 Then pdR! = pdR! * poT!(pdi)
+                sfX! = poX!(pdi) + Cos(pdt * 2.4 + pdi) * pdR!: sfY! = poY!(pdi) + Sin(pdt * 2.4 + pdi) * pdR!
+                sfH! = 0.34 + 0.05 * ((pdt * 3) Mod 4): If thk = 2 Then sfH! = sfH! + 0.1
+                If poT!(pdi) < 1 Then sfH! = sfH! * (0.3 + 0.7 * poT!(pdi))
+                sfK = 1: If thk = 3 Then sfK = 2
+                sfS = pdi * 16 + pdt: sfD! = 0: Gosub AddFlame
+            Next pdt
+        End If
+    Next pdi
+    For pdi = 0 To EN_MAX - 1
+        If enActive(pdi) And enBurnT!(pdi) > 0 Then sfX! = enX(pdi): sfY! = enY(pdi): sfH! = 0.5: sfK = 1: sfS = pdi * 5 + 3: sfD! = 0.05: Gosub AddFlame
+    Next pdi
+    Return
+
+AddFlame:
+    sfX! = sfX! - px: sfY! = sfY! - py
+    wtD! = sfX! * dirX + sfY! * dirY
+    If wtD! > 0.35 And wtD! < 30 And sbN < SB_MAX Then
+        wtC = Int(RW / 2 * (1 + (sfY! * dirX - sfX! * dirY) / wtD! / planeDist))
+        wtH! = RH / wtD! * sfH!: wtW! = wtH! * 0.6
+        wtBase! = midY + pitch + RH / (2 * wtD!)
+        wtSx0 = Int(wtC - wtW! / 2): wtSx1 = Int(wtC + wtW! / 2)
+        If wtSx1 >= 0 And wtSx0 <= RW - 1 And wtSx1 > wtSx0 Then
+            sbK(sbN) = 9: sbI(sbN) = sfS: sbD!(sbN) = wtD! - sfD!: sbT(sbN) = sfK
+            sbX0(sbN) = wtSx0: sbX1(sbN) = wtSx1: sbY0(sbN) = Int(wtBase! - wtH!): sbY1(sbN) = Int(wtBase!)
+            sbCX!(sbN) = wtC: sbBase!(sbN) = wtBase!: sbH!(sbN) = wtH!: sbW!(sbN) = wtW!: sbCol&(sbN) = 0
+            sbN = sbN + 1
+        End If
+    End If
+    Return
+
+' DrawFlame: billboard sbk of kind 9 as a 7 x 10 cell picture that changes with simT! only.
+DrawFlame:
+    wtCell! = (sbY1(sbk) - sbY0(sbk) + 1) / 10: wtP! = (sbX1(sbk) - sbX0(sbk) + 1) / 7
+    wtStep& = Int(simT! * 9)
+    For wtCol = 0 To 6
+        wtSx0 = Int(sbX0(sbk) + wtCol * wtP!): wtSx1 = Int(sbX0(sbk) + (wtCol + 1) * wtP!) - 1
+        If wtSx1 < wtSx0 Then wtSx1 = wtSx0
+        If wtSx0 < 0 Then wtSx0 = 0
+        If wtSx1 > RW - 1 Then wtSx1 = RW - 1
+        If wtSx1 >= wtSx0 Then
+            If sprDist((wtSx0 + wtSx1) \ 2) > drd! Then
+                wtU! = Abs(wtCol - 3)
+                wtSeed& = (wtStep& * 37 + wtCol * 101 + sbI(sbk) * 53) Mod 1009
+                wtV = Int(9.5 - wtU! * wtU! * 0.8 - (wtSeed& * wtSeed&) Mod 4)
+                For wtRow = 0 To 9
+                    wtYY = 10 - wtRow: fsCol& = 0
+                    If sbT(sbk) = 1 Then
+                        If wtYY <= wtV Then
+                            fsX1 = Int(wtYY / (wtV + 1) * 4 + wtU! * 0.5): If fsX1 > 4 Then fsX1 = 4
+                            fsCol& = fireRamp&(4 - fsX1)
+                        End If
+                    Else
+                        wtSeed& = ((wtRow + wtStep& \ 2) * 71 + wtCol * 29 + sbI(sbk) * 13) Mod 101
+                        If (wtSeed& * wtSeed&) Mod 7 < 2 And wtU! < 1 + wtYY * 0.3 Then fsCol& = _RGBA32(170, 214, 184, 130 - wtYY * 10)
+                    End If
+                    If fsCol& <> 0 Then
+                        wtSy0 = Int(sbY0(sbk) + wtRow * wtCell!): wtSy1 = Int(sbY0(sbk) + (wtRow + 1) * wtCell!) - 1
+                        If wtSy1 < wtSy0 Then wtSy1 = wtSy0
+                        If wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (wtSx0, wtSy0)-(wtSx1, wtSy1), fsCol&, BF
+                    End If
+                Next wtRow
+            End If
+        End If
+    Next wtCol
+    Return
+
+' DrawArsShot: a flying flame, KRUTAL charge or thrown piece (sbT = 4, 5, 5 + kind) around its own middle.
+DrawArsShot:
+    asR! = sbH!(sbk) / 2: asX! = sbCX!(sbk): asY! = sbBase!(sbk)
+    Select Case sbT(sbk)
+        Case 4
+            ' a ragged puff of fire: 9 x 9 cells, hottest in the middle, torn edges that change 12 times a second
+            wtCell! = asR! * 2.3 / 9: wtStep& = Int(simT! * 12)
+            For wtCol = -4 To 4
+                wtSx0 = Int(asX! + (wtCol - 0.5) * wtCell!): wtSx1 = Int(asX! + (wtCol + 0.5) * wtCell!) - 1
+                If wtSx1 < wtSx0 Then wtSx1 = wtSx0
+                If wtSx0 < 0 Then wtSx0 = 0
+                If wtSx1 > RW - 1 Then wtSx1 = RW - 1
+                If wtSx1 >= wtSx0 Then
+                    If sprDist((wtSx0 + wtSx1) \ 2) > drd! Then
+                        For wtRow = -4 To 4
+                            wtSeed& = (wtStep& * 37 + (wtCol + 4) * 101 + (wtRow + 4) * 61 + sbI(sbk) * 53) Mod 1009
+                            wtU! = Sqr(wtCol * wtCol + wtRow * wtRow * 1.2) + ((wtSeed& * wtSeed&) Mod 7) * 0.28
+                            If wtU! < 4.6 Then
+                                fsX1 = 4 - Int(wtU! * 0.85): If fsX1 < 1 Then fsX1 = 1
+                                wtSy0 = Int(asY! + (wtRow - 0.5) * wtCell!): wtSy1 = Int(asY! + (wtRow + 0.5) * wtCell!) - 1
+                                If wtSy1 < wtSy0 Then wtSy1 = wtSy0
+                                If wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (wtSx0, wtSy0)-(wtSx1, wtSy1), fireRamp&(fsX1), BF
+                            End If
+                        Next wtRow
+                    End If
+                End If
+            Next wtCol
+        Case 5
+            adX! = asX!: adY! = asY!
+            adR! = asR! * 1.7: adC& = _RGBA32(90, 230, 160, 60): Gosub ArsDisc
+            adR! = asR! * 1.25: adC& = _RGBA32(120, 240, 180, 110): Gosub ArsDisc
+            adR! = asR! * 0.85: adC& = _RGB32(150, 232, 196): Gosub ArsDisc
+            adR! = asR! * 0.45: adC& = _RGB32(244, 255, 250): Gosub ArsDisc
+            For asI = 0 To 3   ' quicksilver drops circling it
+                adX! = asX! + Cos(simT! * 9 + asI * 1.57) * asR! * 1.3: adY! = asY! + Sin(simT! * 9 + asI * 1.57) * asR! * 0.9
+                adR! = asR! * 0.2: adC& = _RGB32(206, 212, 222): Gosub ArsDisc
+            Next asI
+        Case 6
+            For asI = -3 To 3   ' tumbling stick
+                adX! = asX! + Cos(simT! * 8) * asI * asR! * 0.3: adY! = asY! + Sin(simT! * 8) * asI * asR! * 0.3
+                adR! = asR! * 0.18: adC& = _RGB32(112, 74, 40): Gosub ArsDisc
+            Next asI
+            adR! = asR! * 0.75: adC& = fireRamp&(1): Gosub ArsDisc
+            adR! = asR! * 0.5: adC& = fireRamp&(3): Gosub ArsDisc
+            adR! = asR! * 0.25: adC& = fireRamp&(4): Gosub ArsDisc
+        Case 7
+            adX! = asX!: adY! = asY!: adR! = asR! * 0.9: adC& = _RGB32(120, 62, 36): Gosub ArsDisc
+            adX! = asX! - asR! * 0.2: adY! = asY! - asR! * 0.15: adR! = asR! * 0.6: adC& = _RGB32(178, 100, 60): Gosub ArsDisc
+            adX! = asX!: adY! = asY! - asR! * 0.9: adR! = asR! * 0.35: adC& = fireRamp&(3): Gosub ArsDisc
+        Case 8
+            adX! = asX!: adY! = asY!: adR! = asR! * 0.9: adC& = _RGB32(108, 136, 132): Gosub ArsDisc
+            adY! = asY! + asR! * 0.2: adR! = asR! * 0.62: adC& = _RGB32(196, 204, 214): Gosub ArsDisc
+            adX! = asX! - asR! * 0.3: adY! = asY! - asR! * 0.3: adR! = asR! * 0.2: adC& = _RGB32(250, 252, 255): Gosub ArsDisc
+    End Select
+    Return
+
+' ArsDisc: filled circle adX!,adY!,adR! in adC&, clipped per column against the walls at depth drd!
+ArsDisc:
+    adI = Int(adR!)
+    For adS = Int(adX!) - adI To Int(adX!) + adI
+        If adS >= 0 And adS <= RW - 1 Then
+            If drd! < sprDist(adS) Then
+                adQ! = adR! * adR! - (adS - adX!) ^ 2
+                If adQ! >= 0 Then adQ! = Sqr(adQ!): Line (adS, Int(adY! - adQ!))-(adS, Int(adY! + adQ!)), adC&
+            End If
+        End If
+    Next adS
+    Return
+
+' GlobeBolts: the discharge of the storm globe as jagged strokes while glT! runs. The first one starts
+' at the collector horns of the viewmodel.
+GlobeBolts:
+    If glT! <= 0 Or glN = 0 Then Return
+    For gbi = 0 To glN - 1
+        gbX! = glX0!(gbi) - px: gbY! = glY0!(gbi) - py
+        gbD0! = gbX! * dirX + gbY! * dirY: gbS0! = 0: gbH0! = 0
+        If gbi = 0 Then
+            gbD0! = 0.1: gbS0! = gunBaseX + gunX: gbH0! = RH - gunBH * 0.94 + gunY
+        ElseIf gbD0! > 0.2 Then
+            gbS0! = RW / 2 * (1 + (gbY! * dirX - gbX! * dirY) / gbD0! / planeDist): gbH0! = midY + pitch
+        End If
+        gbX! = glX1!(gbi) - px: gbY! = glY1!(gbi) - py
+        gbD1! = gbX! * dirX + gbY! * dirY
+        If gbD1! > 0.2 And gbD0! > 0.05 Then
+            gbS1! = RW / 2 * (1 + (gbY! * dirX - gbX! * dirY) / gbD1! / planeDist): gbH1! = midY + pitch
+            For gbT = 0 To 1   ' main stroke and a thinner fork
+                gbPX! = gbS0!: gbPY! = gbH0!
+                For gbJ = 1 To 9
+                    gbU! = gbJ / 9
+                    gbA! = RH * 0.045 * Sin(gbU! * 3.14159)
+                    gbR& = (Int(simT! * 40) * 73 + gbJ * 191 + gbi * 37 + gbT * 511) Mod 1013
+                    gbQX! = gbS0! + (gbS1! - gbS0!) * gbU! + (((gbR& * gbR&) Mod 201) / 100 - 1) * gbA!
+                    gbQY! = gbH0! + (gbH1! - gbH0!) * gbU! + (((gbR& * 7) Mod 201) / 100 - 1) * gbA!
+                    gbC = Int(gbQX!): If gbC < 0 Then gbC = 0
+                    If gbC > RW - 1 Then gbC = RW - 1
+                    If gbD0! + (gbD1! - gbD0!) * gbU! < sprDist(gbC) + 0.3 Then
+                        For gbW = -2 + gbT To 2 - gbT
+                            Line (gbPX! + gbW, gbPY!)-(gbQX! + gbW, gbQY!), _RGB32(110, 186, 255)
+                        Next gbW
+                        Line (gbPX!, gbPY!)-(gbQX!, gbQY!), _RGB32(244, 250, 255)
+                    End If
+                    gbPX! = gbQX!: gbPY! = gbQY!
+                Next gbJ
+            Next gbT
+            adX! = gbS1!: adY! = gbH1!: adR! = RH / gbD1! * 0.07: drd! = gbD1! - 0.1: adC& = _RGBA32(170, 220, 255, 150): Gosub ArsDisc
+        End If
+    Next gbi
+    Return
+
+' ViewmodelPose: how far the weapon itself is moved by a heavy swing -> vpX!, vpY! in pixels, and the
+' place of the ball of the morningstar in screen pixels -> sbBX!, sbBY!, sbBR!
+ViewmodelPose:
+    vpX! = 0: vpY! = 0
+    If wpCur <> WP_STAR Then Return
+    vpU! = 0
+    If wpAct = 1 Then vpU! = 1 - wpActT! / wpWind!(WP_STAR)
+    If wpAct = 2 Then vpU! = 1 - wpActT! / SWING_STRIKE_T!
+    If wpAct = 3 Then vpU! = 1 - wpActT! / wpRecov!(WP_STAR)
+    If vpU! < 0 Then vpU! = 0
+    If vpU! > 1 Then vpU! = 1
+    vpU! = vpU! * vpU! * (3 - 2 * vpU!)
+    ' three poses: 0 at rest, 1 drawn back over the shoulder, 2 struck into the crosshair
+    vpA = 0: vpB = 0
+    If wpAct = 1 Then vpB = 1
+    If wpAct = 2 Then vpA = 1: vpB = 2
+    If wpAct = 3 Then vpA = 2: vpB = 0
+    For vpK = 0 To 1
+        vpP = vpA: If vpK Then vpP = vpB
+        vpTX! = 0: vpTY! = gunBH * 0.05
+        If vpP = 1 Then vpTX! = gunBW * 0.34: vpTY! = gunBH * 0.02
+        If vpP = 2 Then vpTX! = -gunBW * 0.10: vpTY! = -gunBH * 0.16
+        vpGX! = gunBaseX + gunX + vpTX!: vpGY! = RH - gunBH * 0.94 + gunY + vpTY!   ' tip of the haft
+        vpBX! = vpGX! - gunBW * 0.30 + Sin(bobPhase * 0.5) * gunBW * 0.05 - gunX * 1.5: vpBY! = vpGY! + gunBH * 0.34
+        If vpP = 1 Then vpBX! = vpGX! + gunBW * 0.22: vpBY! = vpGY! - gunBH * 0.30
+        If vpP = 2 Then vpBX! = RW / 2: vpBY! = RH / 2 + RH * 0.05
+        vpW! = 1 - vpU!: If vpK Then vpW! = vpU!
+        If vpK = 0 Then
+            vpX! = vpTX! * vpW!: vpY! = vpTY! * vpW!: sbBX! = vpBX! * vpW!: sbBY! = vpBY! * vpW!
+        Else
+            vpX! = vpX! + vpTX! * vpW!: vpY! = vpY! + vpTY! * vpW!: sbBX! = sbBX! + vpBX! * vpW!: sbBY! = sbBY! + vpBY! * vpW!
+        End If
+    Next vpK
+    sbBR! = gunBH * 0.115: If wpAct = 2 Then sbBR! = sbBR! * (1 - 0.25 * vpU!)
+    If wpAct = 3 Then sbBR! = sbBR! * (0.75 + 0.25 * vpU!)
+    Return
+
+' ViewmodelLive: the moving parts on top of the still viewmodel sprite (chain and ball, pilot flame,
+' glow of the globe, charge of KRUTAL). gunScrX, gunScrY = corner of the sprite on screen.
+ViewmodelLive:
+    vlX! = gunScrX + gunBW / 2
+    Select Case wpCur
+        Case WP_STAR
+            vlTY! = gunScrY + gunBH * 0.06
+            For vlI = 0 To 9   ' chain: links on a slack curve from the haft to the ball
+                vlU! = vlI / 9
+                vlPX! = vlX! + (sbBX! - vlX!) * vlU!: vlPY! = vlTY! + (sbBY! - vlTY!) * vlU!
+                If wpAct <> 2 Then vlPY! = vlPY! + Sin(vlU! * 3.14159) * gunBH * 0.05
+                vlR! = gunBH * 0.012 + 1
+                If vlI Mod 2 Then
+                    SpEll vlPX!, vlPY!, vlR! * 0.7, vlR! * 1.3, _RGB32(70, 72, 82)
+                Else
+                    SpEll vlPX!, vlPY!, vlR! * 1.3, vlR! * 0.9, _RGB32(146, 150, 162)
+                End If
+            Next vlI
+            _PutImage (Int(sbBX! - sbBR! * 1.35), Int(sbBY! - sbBR! * 1.35))-(Int(sbBX! + sbBR! * 1.35), Int(sbBY! + sbBR! * 1.35)), starBuf&
+        Case WP_SIPHON
+            vlR! = gunBH * (0.020 + 0.006 * Sin(simT! * 23))
+            vlPX! = vlX! + gunBW * 0.115: vlPY! = gunScrY + gunBH * 0.055
+            If wpMagNow(WP_SIPHON) > 0 Then
+                SpEll vlPX!, vlPY!, vlR! * 0.8, vlR! * 1.7, fireRamp&(1)
+                SpEll vlPX!, vlPY! + vlR! * 0.4, vlR! * 0.5, vlR!, fireRamp&(3)
+            End If
+        Case WP_GLOBE
+            For vlI = 0 To 3   ' crawling sparks on the sulphur ball; fewer as the charge runs out
+                If vlI < wpMagNow(WP_GLOBE) Then
+                    vlU! = simT! * (3 + vlI) + vlI * 1.9
+                    vlPX! = vlX! + Cos(vlU!) * gunBW * 0.19: vlPY! = gunScrY + gunBH * 0.36 + Sin(vlU! * 1.3) * gunBH * 0.13
+                    Line (vlX! + Cos(vlU! + 0.6) * gunBW * 0.10, gunScrY + gunBH * 0.36 + Sin(vlU! * 1.3 + 0.5) * gunBH * 0.07)-(vlPX!, vlPY!), _RGB32(150, 214, 255)
+                    Line (vlPX!, vlPY!)-(vlPX! + Sin(vlU! * 5) * gunBW * 0.05, vlPY! + Cos(vlU! * 4) * gunBH * 0.03), _RGB32(240, 250, 255)
+                End If
+            Next vlI
+        Case WP_KRUTAL
+            vlU! = 0: If chgOn Then vlU! = chgT! / wpCharge!(WP_KRUTAL)
+            If vlU! > 0 Then
+                vlPY! = gunScrY + gunBH * 0.40
+                If vlU! >= 1 Then vlPX! = vlX! + Sin(simT! * 70) * 2 Else vlPX! = vlX!
+                SpEll vlPX!, vlPY!, gunBW * (0.10 + 0.10 * vlU!), gunBH * (0.085 + 0.08 * vlU!), _RGBA32(90, 255, 170, Int(40 + 80 * vlU!))
+                SpEll vlPX!, vlPY!, gunBW * (0.05 + 0.07 * vlU!), gunBH * (0.045 + 0.06 * vlU!), _RGBA32(210, 255, 232, Int(60 + 150 * vlU!))
+                SpEll vlPX!, gunScrY + gunBH * 0.05, gunBW * 0.10 * vlU!, gunBH * 0.05 * vlU!, _RGBA32(140, 255, 196, Int(60 + 150 * vlU!))
+                ' charge bar under the crosshair; the notch is the least charge that fires
+                vlW = Int(RW * 0.05): vlY = RH \ 2 + Int(RH * 0.05)
+                Line (RW \ 2 - vlW - 2, vlY - 2)-(RW \ 2 + vlW + 2, vlY + 7), _RGB32(0, 0, 0), BF
+                If vlU! < CHARGE_MIN! Then vlC& = _RGB32(190, 120, 60) Else vlC& = _RGB32(120, 240, 180)
+                If vlU! >= 1 Then vlC& = _RGB32(244, 255, 250)
+                Line (RW \ 2 - vlW, vlY)-(RW \ 2 - vlW + Int(vlW * 2 * vlU!), vlY + 5), vlC&, BF
+                Line (RW \ 2 - vlW + Int(vlW * 2 * CHARGE_MIN!), vlY - 2)-(RW \ 2 - vlW + Int(vlW * 2 * CHARGE_MIN!), vlY + 7), _RGB32(255, 255, 255)
+            End If
+    End Select
+    Return
+
+' BuildArsSprites: the ball of the morningstar and the three pickup pictures of the throwables
+BuildArsSprites:
+    starBuf& = _NewImage(120, 120, 32): _Dest starBuf&
+    Line (0, 0)-(119, 119), _RGBA32(0, 0, 0, 0), BF
+    For asI = 0 To 9   ' spikes round the rim, then the ball, then three spikes toward the eye
+        asA! = asI * 0.6283 + 0.2
+        For asS = 0 To 17
+            SpEll 60 + Cos(asA!) * (40 + asS), 60 + Sin(asA!) * (40 + asS), 7 - asS * 0.38, 7 - asS * 0.38, VShade&(150, 152, 162, 1.15 - asS * 0.02 - 0.3 * Sin(asA!))
+        Next asS
+    Next asI
+    VBall 60, 60, 43, 116, 118, 128
+    For asI = 0 To 4
+        asA! = asI * 1.257 + 0.5: asR! = 22: If asI = 4 Then asR! = 4
+        VBall 60 + Cos(asA!) * asR!, 60 + Sin(asA!) * asR!, 8, 168, 170, 182
+        VBall 60 + Cos(asA!) * asR! * 1.15 - 1, 60 + Sin(asA!) * asR! * 1.15 - 1, 4, 216, 218, 226
+    Next asI
+    For asI = 1 To TH_N
+        thBuf&(asI) = _NewImage(40, 48, 32): _Dest thBuf&(asI)
+        Line (0, 0)-(39, 47), _RGBA32(0, 0, 0, 0), BF
+    Next asI
+    _Dest thBuf&(1)
+    SpLimb 12, 47, 24, 18, 5, 5, _RGB32(112, 74, 40): SpLimb 22, 24, 26, 13, 9, 10, _RGB32(60, 44, 34)
+    SpEll 26, 10, 7, 10, _RGB32(224, 92, 26): SpEll 26, 12, 4, 7, _RGB32(252, 176, 60): SpEll 26, 14, 2, 4, _RGB32(255, 244, 190)
+    _Dest thBuf&(2)
+    VBall 20, 32, 14, 170, 94, 54
+    Line (14, 15)-(26, 20), _RGB32(140, 76, 44), BF: Line (12, 12)-(28, 15), _RGB32(190, 112, 66), BF
+    Line (9, 31)-(31, 33), _RGB32(96, 50, 30), BF: SpLimb 20, 12, 25, 5, 2, 2, _RGB32(196, 186, 160): SpEll 26, 4, 3, 3, _RGB32(255, 190, 70)
+    _Dest thBuf&(3)
+    VBall 20, 32, 14, 120, 156, 150
+    For asI = 32 To 45: asR! = Sqr(13 * 13 - (asI - 32) ^ 2 + 1): Line (20 - asR! + 1, asI)-(20 + asR! - 1, asI), _RGB32(150 + (45 - asI) * 5, 158 + (45 - asI) * 5, 172 + (45 - asI) * 5): Next asI
+    Line (11, 33)-(28, 33), _RGB32(246, 250, 252)
+    Line (16, 11)-(24, 20), _RGB32(120, 156, 150), BF: Line (15, 7)-(25, 11), _RGB32(128, 90, 52), BF: Line (12, 24)-(14, 30), _RGB32(232, 246, 244), BF
+    ' floor colors of the pools, outside to inside
+    poCol&(1, 0) = _RGB32(44, 24, 14): poCol&(1, 1) = _RGB32(150, 56, 18): poCol&(1, 2) = _RGB32(244, 150, 46)
+    poCol&(2, 0) = _RGB32(50, 26, 14): poCol&(2, 1) = _RGB32(176, 62, 16): poCol&(2, 2) = _RGB32(250, 168, 50)
+    poCol&(3, 0) = _RGB32(74, 92, 84): poCol&(3, 1) = _RGB32(132, 144, 152): poCol&(3, 2) = _RGB32(184, 194, 206)
+    _Dest display&
+    Return
+
+' VShade&: a color at brightness k!; above 1 it goes toward white
+Function VShade& (r!, g!, b!, k!)
+    If k! <= 1 Then
+        VShade& = _RGB32(Int(r! * k!), Int(g! * k!), Int(b! * k!))
+    Else
+        VShade& = _RGB32(Int(r! + (255 - r!) * (k! - 1)), Int(g! + (255 - g!) * (k! - 1)), Int(b! + (255 - b!) * (k! - 1)))
+    End If
+End Function
+
+' VTube: an upright round bar from y0! (half width hw0!) to y1! (half width hw1!), lit from the left
+Sub VTube (cx!, y0!, y1!, hw0!, hw1!, r!, g!, b!)
+    For y = Int(y0!) To Int(y1!)
+        t! = 0: If y1! > y0! Then t! = (y - y0!) / (y1! - y0!)
+        hw! = hw0! + (hw1! - hw0!) * t!
+        For s = 0 To 15
+            u! = (s + 0.5) / 8 - 1
+            k! = 1.28 - 1.02 * Abs(u! + 0.38) ^ 1.2
+            If k! < 0.24 Then k! = 0.24
+            If s = 15 Then k! = k! + 0.14
+            Line (Int(cx! + (s / 8 - 1) * hw! + 0.5), y)-(Int(cx! + ((s + 1) / 8 - 1) * hw! + 0.5), y), VShade&(r!, g!, b!, k!)
+        Next s
+    Next y
+End Sub
+
+' VBall: a round body lit from the upper left, with a highlight
+Sub VBall (cx!, cy!, rr!, r!, g!, b!)
+    For y = Int(cy! - rr!) To Int(cy! + rr!)
+        For x = Int(cx! - rr!) To Int(cx! + rr!)
+            nx! = (x - cx!) / rr!: ny! = (y - cy!) / rr!: q! = 1 - nx! * nx! - ny! * ny!
+            If q! >= 0 Then
+                k! = -0.5 * nx! - 0.6 * ny! + 0.62 * Sqr(q!)
+                If k! < 0 Then k! = 0
+                If k! > 0.93 Then k! = 1 + (k! - 0.93) * 8 Else k! = 0.24 + 0.76 * k!
+                If k! > 1.8 Then k! = 1.8
+                PSet (x, y), VShade&(r!, g!, b!, k!)
+            End If
+        Next x
+    Next y
+End Sub
+
+' ImmTo%: does enemy type t ignore damage class c? One bit per class in etImm&; class 0 always hurts.
+Function ImmTo% (t, c)
+    ImmTo% = 0
+    If c >= 1 And c <= 8 Then
+        b& = 2 ^ (c - 1)
+        If (etImm&(t) And b&) <> 0 Then ImmTo% = 1
+    End If
+End Function
+
+' BagAdd: put n&& rounds of ammo type t in the bag. The bag has no game limit; the only bound is bagMax&&,
+' the numeric range the save file can hold exactly.
+Sub BagAdd (t, n&&)
+    If t < 1 Or t > AMMO_N Or n&& <= 0 Then Exit Sub
+    If ammoN(t) > bagMax&& - n&& Then ammoN(t) = bagMax&& Else ammoN(t) = ammoN(t) + n&&
+End Sub
+
 
 ' ReplayDeathAbort (0.2.0-d.3 JOB 6): in replay mode a player death ABORTS the replay —
 ' logs "REPLAY DIED (script <name>, token <n>)" to /tmp/schleswig_replay.log and exits BY
@@ -12619,11 +13753,11 @@ SelftestDrive:
                 c23ok = 0
                 If wpName$(WP_AXE) = "AXE" And wpMelee(WP_AXE) = 1 And wpDmg(WP_AXE) = 3 And wpAmmoT(WP_AXE) = 0 And wpCool!(WP_AXE) = 1.2 Then c23ok = c23ok + 1   ' 6D FIX E: cd 1.2
                 If wpName$(WP_MUSKET) = "MUSKET" And wpMelee(WP_MUSKET) = 0 And wpDmg(WP_MUSKET) = plrBallDmg And wpAmmoT(WP_MUSKET) = 1 And wpCool!(WP_MUSKET) = 0.3 And wpBallSpd!(WP_MUSKET) = plrBallSpd! Then c23ok = c23ok + 1
-                If wpName$(WP_BLUNDER) = "BLUNDERBUSS" And wpPellets(WP_BLUNDER) = 6 And wpDmg(WP_BLUNDER) = 2 And wpSpread!(WP_BLUNDER) = 0.18 And wpAmmoT(WP_BLUNDER) = 2 And wpMag(WP_BLUNDER) = 2 And wpReload!(WP_BLUNDER) = 1.2 Then c23ok = c23ok + 1   ' 6B-KOMPLETT: 6x2 i tätare kon
+                If wpName$(WP_SIPHON) = "FIRE SIPHON" And wpPellets(WP_SIPHON) = 2 And wpDmg(WP_SIPHON) = 1 And wpSpread!(WP_SIPHON) = 0.16 And wpAmmoT(WP_SIPHON) = 2 And wpMag(WP_SIPHON) = 20 And wpReload!(WP_SIPHON) = 2 Then c23ok = c23ok + 1   ' ARSENAL-9-1-R2: took the blunderbuss slot
                 If wpName$(WP_MG) = "MACHINE MUSKET" And wpCool!(WP_MG) <= 0.1 And wpAmmoT(WP_MG) = 3 And wpBallSpd!(WP_MG) > plrBallSpd! Then c23ok = c23ok + 1   ' 6B-KOMPLETT FIX G: omdöpt
                 If wpName$(WP_CANNON) = "HAND CANNON" And wpArc(WP_CANNON) = 1 And wpAmmoT(WP_CANNON) = 4 And wpSplashR!(WP_CANNON) = 2 And wpSplashDmg(WP_CANNON) = 40 And wpShake!(WP_CANNON) >= 8 Then c23ok = c23ok + 1   ' 6E FIX F: splashDmg 25->40
                 If c23ok = 5 Then
-                    stMsg$ = "PASS 6a-a-weapon-register (5 vapen: AXE melee dmg3 cd1.2 / MUSKET dmg1 cd0.3 typ1 / BLUNDERBUSS 6 kulor x dmg2 spread0.18 mag2 rl1.2s typ2 / MACHINE MUSKET cd0.08 typ3 snabb kula / CANNON arc splash2.0x40 typ4 shake8 — alla parametrar maskinlästa ur registret)"
+                    stMsg$ = "PASS 6a-a-weapon-register (axe dmg3 cd1.2, musket dmg1 cd0.3 type 1, fire siphon 2 x dmg1 mag20 type 2, machine musket cd0.08 type 3 faster ball, cannon arc splash 2.0x40 type 4 - read from the register)"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 6a-a register ok=" + Str$(c23ok) + "/5"
@@ -12638,11 +13772,11 @@ SelftestDrive:
                 Open c23map$ For Output As #c23f
                 Print #c23f, "################"
                 Print #c23f, "#..............#"
-                Print #c23f, "#..y..m..f.....#"
+                Print #c23f, "#.y..m..f..n...#"
                 Print #c23f, "#..............#"
-                Print #c23f, "#..k..c..A.....#"
+                Print #c23f, "#.k..c..A..x.e.#"
                 Print #c23f, "#......S.......#"
-                Print #c23f, "#..B...C...D...#"
+                Print #c23f, "#.B.C.D.q.z.v..#"
                 Print #c23f, "#..............#"
                 Print #c23f, "#....F.....F...#"
                 Print #c23f, "#..............#"
@@ -12656,15 +13790,15 @@ SelftestDrive:
                 mapFile$ = c23map$
                 Gosub LoadMapAuto
                 c23ok = 0
-                If loadFatal = 0 And mapValid = 1 And spWpN = 5 And spAmN = 4 And mapBadN = 0 Then
-                    For c23i = 0 To 4
+                If loadFatal = 0 And mapValid = 1 And spWpN = WP_COUNT - 1 And spAmN = AMMO_N And mapBadN = 0 Then
+                    For c23i = 0 To WP_COUNT - 2   ' everything but KRUTAL (tower01 only)
                         c23w = 0
                         For c23j = 0 To spWpN - 1
                             If spWpT(c23j) = c23i Then c23w = 1
                         Next c23j
                         If c23w = 0 Then c23ok = c23ok + 1
                     Next c23i
-                    For c23i = 1 To 4
+                    For c23i = 1 To AMMO_N
                         c23w = 0
                         For c23j = 0 To spAmN - 1
                             If spAmT(c23j) = c23i Then c23w = 1
@@ -12673,7 +13807,7 @@ SelftestDrive:
                     Next c23i
                 End If
                 If c23ok = 0 Then
-                    stMsg$ = "PASS 6a-b1-pickup-chars (ParseMap: y/m/f/k/c -> 5 vapen-spawns, A/B/C/D -> ammo-typer 1-4, alla normaliserade till '.' (mapBadN=0))"
+                    stMsg$ = "PASS 6a-b1-pickup-chars (ParseMap: y/x/m/n/f/k/c/e -> 8 weapon spawns, A/B/C/D/q/z/v -> ammo types 1-7, alla normaliserade till '.' (mapBadN=0))"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 6a-b1 pickup-chars missing=" + Str$(c23ok) + " spWpN=" + Str$(spWpN) + " spAmN=" + Str$(spAmN) + " fatal=" + Str$(loadFatal)
@@ -12701,11 +13835,11 @@ SelftestDrive:
                     c23i = -2   ' nästa: vänta på "3"-trycket
                 End If
                 If c23i = -2 And Timer - c23t >= 0.4 Then
-                    ' "3" har injecterats (wpOwned(BLUNDER)=0 då) -> wpCur måste vara kvar AXE
+                    ' "3" har injecterats (wpOwned(MUSKET)=0 då) -> wpCur måste vara kvar AXE
                     If wpCur = WP_AXE Then c23ok = 1
                     c23key$ = "": c23i = 0: c23t = Timer
                 End If
-                If c23i >= 0 And c23i <= 4 And state$ = "playing" Then
+                If c23i >= 0 And c23i < spWpN And state$ = "playing" Then
                     If Timer - c23t < 0.25 Then
                         px = wpX(c23i): py = wpY(c23i)   ' teleport på pickup
                         hp = 100
@@ -12714,22 +13848,22 @@ SelftestDrive:
                         c23i = c23i + 1: c23t = Timer
                     End If
                 End If
-                If c23i >= 5 And c23i <= 8 And state$ = "playing" Then
-                    c23j = c23i - 5
+                If c23i >= spWpN And c23i < spWpN + AMMO_N And state$ = "playing" Then
+                    c23j = c23i - spWpN
                     If Timer - c23t < 0.25 Then
                         px = amX(c23j): py = amY(c23j)
                         hp = 100
                     Else
-                        If ammoN(amT(c23j)) >= 4 Then c23amOk = c23amOk + 1
+                        If ammoN(amT(c23j)) >= amPickup(amT(c23j)) Then c23amOk = c23amOk + 1
                         c23i = c23i + 1: c23t = Timer
                     End If
                 End If
-                If c23i > 8 Then
-                    If c23ok = 1 And c23wpOk = 5 And c23amOk = 4 Then
-                        stMsg$ = "PASS 6a-b2-pickups-live (oägt vapen + '3' = NOP (wpCur kvar AXE); 5/5 vapentecken ägda efter pickup; 4/4 ammo-typer +ammo efter pickup)"
+                If c23i >= spWpN + AMMO_N Then
+                    If c23ok = 1 And c23wpOk = WP_COUNT - 1 And c23amOk = AMMO_N Then
+                        stMsg$ = "PASS 6a-b2-pickups-live (oägt vapen + '3' = NOP (wpCur kvar AXE); 8/8 vapentecken ägda efter pickup; 7/7 ammo-typer +ammo efter pickup)"
                         Gosub STLog
                     Else
-                        stMsg$ = "FAIL 6a-b2 nop=" + Str$(c23ok) + " wpOk=" + Str$(c23wpOk) + "/5 amOk=" + Str$(c23amOk) + "/4"
+                        stMsg$ = "FAIL 6a-b2 nop=" + Str$(c23ok) + " wpOk=" + Str$(c23wpOk) + "/8 amOk=" + Str$(c23amOk) + "/7"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -12750,15 +13884,15 @@ SelftestDrive:
                 If Timer - c23t < 0.3 And wpSwitchT! > c23swMax Then c23swMax = wpSwitchT!
                 If c23j = 0 And Timer - c23t >= 0.3 Then
                     If wpCur = WP_AXE And c23swMax > 0 Then c23swOk = c23swOk + 1
-                    c23key$ = "2": c23t = Timer: c23j = 1: c23swMax = 0
+                    c23key$ = "3": c23t = Timer: c23j = 1: c23swMax = 0
                 ElseIf c23j = 1 And Timer - c23t >= 0.3 Then
                     If wpCur = WP_MUSKET And c23swMax > 0 Then c23swOk = c23swOk + 1
-                    c23key$ = "5": c23t = Timer: c23j = 2: c23swMax = 0
+                    c23key$ = "7": c23t = Timer: c23j = 2: c23swMax = 0
                 ElseIf c23j = 2 And Timer - c23t >= 0.3 Then
                     If wpCur = WP_CANNON And c23swMax > 0 Then c23swOk = c23swOk + 1
                     c23key$ = ""
                     If c23swOk = 3 Then
-                        stMsg$ = "PASS 6a-c1-weapon-switch (1->AXE 2->MUSKET 5->CANNON, wpSwitchT!>0 lowering-anim varje byte)"
+                        stMsg$ = "PASS 6a-c1-weapon-switch (1->AXE 3->MUSKET 7->CANNON, wpSwitchT!>0 lowering-anim varje byte)"
                         Gosub STLog
                     Else
                         stMsg$ = "FAIL 6a-c1 swOk=" + Str$(c23swOk) + "/3 wpCur=" + Str$(wpCur)
@@ -12786,7 +13920,7 @@ SelftestDrive:
                     For c23i = 1 To AMMO_N: ammoN(c23i) = c23i * 2: Next c23i   ' tydliga värden
                     ammoN(2) = 7
                     Gosub LoadLevel   ' ska INTE röra vapen/ammo
-                    If wpCur = c23w0 And wpOwned(WP_CANNON) = 1 And wpOwned(WP_BLUNDER) = 1 And ammoN(2) = 7 And segAmmoN(2) = 7 Then
+                    If wpCur = c23w0 And wpOwned(WP_CANNON) = 1 And wpOwned(WP_SIPHON) = 1 And ammoN(2) = 7 And segAmmoN(2) = 7 Then
                         stMsg$ = "PASS 6a-c2-persist-across-levels (LoadLevel: wpOwned/wpCur/ammoN OFÖRÄNDRADE, segAmmoN snapshot tagen)"
                         Gosub STLog
                     Else
@@ -12797,18 +13931,18 @@ SelftestDrive:
                         STExit
                     End If
                     ' RESTART LEVEL: död -> r -> ammo återställs från snapshot, vapen kvar
-                    segAmmoN(2) = 9: ammoN(2) = 1: wpOwned(WP_BLUNDER) = 1
+                    segAmmoN(2) = 9: ammoN(2) = 1: wpOwned(WP_SIPHON) = 1
                     c23lvlSave = lvlIdx
                     state$ = "dead": deathTime = Timer
                     c23key$ = "r"
                     c23t = Timer: c23j = 2
                 ElseIf c23j = 2 Then
                     If state$ = "playing" And Timer - c23t < 10 Then
-                        If ammoN(2) = 9 And wpOwned(WP_BLUNDER) = 1 And lvlIdx = c23lvlSave Then
+                        If ammoN(2) = 9 And wpOwned(WP_SIPHON) = 1 And lvlIdx = c23lvlSave Then
                             stMsg$ = "PASS 6a-c3-restart-level (död->RESTART: SAMMA bana, vapen KVAR, ammo återställd från segment-snapshot 1->9)"
                             Gosub STLog
                         Else
-                            stMsg$ = "FAIL 6a-c3 ammoN2=" + Str$(ammoN(2)) + " ownB=" + Str$(wpOwned(WP_BLUNDER)) + " lvlIdx=" + Str$(lvlIdx)
+                            stMsg$ = "FAIL 6a-c3 ammoN2=" + Str$(ammoN(2)) + " ownB=" + Str$(wpOwned(WP_SIPHON)) + " lvlIdx=" + Str$(lvlIdx)
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -12847,10 +13981,10 @@ SelftestDrive:
                 End If
                 If c23w > WP_COUNT - 1 Then
                     If c23perOk = WP_COUNT Then
-                        stMsg$ = "PASS 6a-d-per-weapon-viewmodel (alla 5 vapen: egen gunBuf&(w) <>0, handtag konstant över cykeln, per-vapen rekyl applicerad)"
+                        stMsg$ = "PASS 6a-d-per-weapon-viewmodel (all nine weapons: egen gunBuf&(w) <>0, handtag konstant över cykeln, per-vapen rekyl applicerad)"
                         Gosub STLog
                     Else
-                        stMsg$ = "FAIL 6a-d perOk=" + Str$(c23perOk) + "/5 badW*1000+recoil=" + Str$(c23a2)
+                        stMsg$ = "FAIL 6a-d perOk=" + Str$(c23perOk) + "/9 badW*1000+recoil=" + Str$(c23a2)
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -13343,11 +14477,11 @@ SelftestDrive:
                     End If
                 ElseIf c23i = 4 Then
                     If Timer - c23t >= 0.5 Then
-                        If ammoN(2) = 6 And ammoN(4) = 3 And ammoN(1) = 19 And ammoN(3) = 21 Then c23ok = c23ok + 1   ' 6H per-typ: B 2+4=6, D 1+2=3 (cap 16/12 ej nådd)
+                        If ammoN(2) = 22 And ammoN(4) = 3 And ammoN(1) = 19 And ammoN(3) = 21 Then c23ok = c23ok + 1   ' B 2+20=22, D 1+2=3
                         ' 6M: there are FIVE checks (fire-muskeg, fire-MG, reload-deficit, pickup A/C, pickup B/D) —
                         ' the old "= 4" could only pass because the reload check never fired pre-6M-fix
                         If c23ok = 5 Then
-                            stMsg$ = "PASS 6b-e-ammo-isolation (6H magasin: fire drar mag (musket 1->0, MG 8->7) utan pooländring; reload fyller mag från EGEN pool med ENDAST underskottet (pool1 10->9, pool3 10->9); pickup A laddar ENBART pool1 9->19 (+10), C ENBART pool3 9->21 (+12); B 2->6 (+4), D 1->3 (+2))"
+                            stMsg$ = "PASS 6b-e-ammo-isolation (6H magasin: fire drar mag (musket 1->0, MG 8->7) utan pooländring; reload fyller mag från EGEN pool med ENDAST underskottet (pool1 10->9, pool3 10->9); pickup A laddar ENBART pool1 9->19 (+10), C ENBART pool3 9->21 (+12); B 2->22 (+20), D 1->3 (+2))"
                             Gosub STLog
                             testFlag = 13: testT0 = Timer: c23i = 0: c23t = Timer: c23ok = 0: c23msg$ = ""
                         Else
@@ -13513,14 +14647,14 @@ SelftestDrive:
                     For c2Xj = 0 To WP_COUNT - 1: wpMagNow(c2Xj) = wpMag(c2Xj): wpRlT!(c2Xj) = 0: Next c2Xj   ' 6H: fullt magasin i selftest-setup
                     For c23j = 0 To WP_COUNT - 1: wpMagNow(c23j) = wpMag(c23j): wpRlT!(c23j) = 0: Next c23j   ' 6H: fullt magasin i setup
                     wpCur = WP_MUSKET
-                    ammoN(1) = 12: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 4: ammoN(5) = 6   ' 0.3.0-d: bolt pool pinned for the exact-string asserts
+                    ammoN(1) = 12: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 4: ammoN(5) = 6: ammoN(6) = 0: ammoN(7) = 0   ' 0.3.0-d: bolt pool pinned for the exact-string asserts
                     bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                     state$ = "playing"
                     c23i = 1: c23t = Timer: c23rl = 0   ' 6M: reset reload-armed flag
                 ElseIf c23i = 1 Then
                     If Timer - c23t >= 0.3 Then
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d: panel also lists the bolt pool   ' 6H: vapenrad visar magasin n/m för magasin-vapen
+                        If ammoHud$ = "AMMO  MUSKET:12  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6  STORM GLOBE:0  KRUTAL:0" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d: panel also lists the bolt pool   ' 6H: vapenrad visar magasin n/m för magasin-vapen
                         lastShotTime = -1
                         c23i = 2: c23t = Timer
                         fireBtn = 1
@@ -13529,7 +14663,7 @@ SelftestDrive:
                     fireBtn = 0
                     If Timer - c23t >= 0.15 Then
                         Gosub BuildAmmoHud
-                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: fire drar mag 1->0, pool kvar 12
+                        If wpMagNow(WP_MUSKET) = 0 And ammoN(1) = 12 And ammoHud$ = "AMMO  MUSKET:12  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6  STORM GLOBE:0  KRUTAL:0" And InStr(wpHud$, "MUSKET*0/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: fire drar mag 1->0, pool kvar 12
                         c23i = 21: c23t = Timer
                     End If
                 ElseIf c23i = 21 Then
@@ -13543,7 +14677,7 @@ SelftestDrive:
                     End If
                     If wpRlT!(WP_MUSKET) = 0 And Timer - c23t >= 0.2 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: reload från pool: A 12->11, mag 1
+                        If ammoN(1) = 11 And wpMagNow(WP_MUSKET) = 1 And ammoHud$ = "AMMO  MUSKET:11  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6  STORM GLOBE:0  KRUTAL:0" And InStr(wpHud$, "MUSKET*1/1") > 0 Then c23ok = c23ok + 1   ' 0.3.0-d   ' 6H: reload från pool: A 12->11, mag 1
                         For c23j = 0 To EN_MAX - 1: amActive(c23j) = 0: Next c23j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1
                         c23i = 3: c23t = Timer
@@ -13557,8 +14691,8 @@ SelftestDrive:
                 ElseIf c23i = 3 Then
                     If Timer - c23t >= 0.5 Then
                         Gosub BuildAmmoHud
-                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then   ' 0.3.0-d
-                            stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' alltid alla fem pooler (0.3.0-d: +bolts); 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21 (cap 40))"
+                        If ammoN(1) = 21 And ammoHud$ = "AMMO  MUSKET:21  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:4  HUNTING CROSSBOW:6  STORM GLOBE:0  KRUTAL:0" And InStr(wpHud$, "MUSKET*1/1") > 0 And c23ok = 3 Then   ' 0.3.0-d
+                            stMsg$ = "PASS 6d-b-hud-ammo-panel (panel '" + ammoHud$ + "' always all seven pools; 6H magasin: vapenrad 'MUSKET*1/1'->'MUSKET*0/1' vid fire, reload fyller mag från pool A 12->11; pickup A 11+10->21)"
                             Gosub STLog
                             testFlag = 16: testT0 = Timer: c23i = 0: c23t = Timer: c23ok = 0
                         Else
@@ -13614,7 +14748,7 @@ SelftestDrive:
                             c23txt$ = c23txt$ + LCase$(c23ln$) + Chr$(10)
                         Wend
                         Close #c23h&
-                        If InStr(c23txt$, "legend") > 0 And InStr(c23txt$, "yellow") > 0 And InStr(c23txt$, "orange") > 0 And InStr(c23txt$, "light blue") > 0 And InStr(c23txt$, "magenta") > 0 Then c23ok = c23ok + 1   ' 6G: C = light blue (var cyan)
+                        If InStr(c23txt$, "legend") > 0 And InStr(c23txt$, "yellow") > 0 And InStr(c23txt$, "orange") > 0 And InStr(c23txt$, "light blue") > 0 And InStr(c23txt$, "magenta") > 0 And InStr(c23txt$, "lime") > 0 And InStr(c23txt$, "mint") > 0 Then c23ok = c23ok + 1   ' 6G: C = light blue (var cyan)
                     End If
                     If c23ok = 2 Then
                         stMsg$ = "PASS 6d-c-pickup-colors (A/B/C/D parvis unika + skiljer sig från medkit/nycklar; README-legend med yellow/orange/light blue/magenta matchar Const-tabellen)"
@@ -13993,7 +15127,7 @@ SelftestDrive:
                         If InStr("123", c25c$) Then c25doorN(c25i) = c25doorN(c25i) + c25n
                     Next c25x
                 Next c25i
-                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_BLUNDER: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON
+                c25wpExp(1) = WP_MUSKET: c25wpExp(2) = WP_SIPHON: c25wpExp(3) = WP_MG: c25wpExp(4) = WP_CANNON: c25wpExp(5) = WP_CANNON
                 lstFile$ = "maps/levels.lst"
                 Gosub LoadLevelsLst
                 If loadFatal Or lvlN <> 27 Then   ' 0.4.0: 27 levels; every map is validated in phase 127, the citadel five sit at positions 16-20
@@ -14276,7 +15410,7 @@ SelftestDrive:
                             c25canFire = 0
                             If c25bd < 1.6 Then c25canFire = 1
                             If wpOwned(WP_CANNON) And ammoN(4) > 0 And c25bd >= 3 Then c25canFire = 1
-                            If wpOwned(WP_BLUNDER) And (wpMagNow(WP_BLUNDER) > 0 Or ammoN(2) > 0) Then c25canFire = 1
+                            If wpOwned(WP_SIPHON) And c25bd < 3 And (wpMagNow(WP_SIPHON) > 0 Or ammoN(2) > 0) Then c25canFire = 1
                             If wpOwned(WP_MG) And ammoN(3) > 0 Then c25canFire = 1
                             If wpOwned(WP_CROSSBOW) And ammoN(5) > 0 And c25bd >= 1.6 Then c25canFire = 1   ' 0.3.0-e: forest levels — the crossbow (bolt dmg 4 one-shots a wolf, silent) is the workhorse
                             If ammoN(1) > 3 Then c25canFire = 1   ' 6B-KOMPLETT: bottens reserv — musköt används bara ner till 3 (yxa/andra vapen tar resten)
@@ -14284,14 +15418,14 @@ SelftestDrive:
                                 angle = _ATan2(enY(c25bi) - py, enX(c25bi) - px)
                                 dirX = Cos(angle): dirY = Sin(angle)
                                 ' 6B-KOMPLETT: botten väljer bästa ägda vapen — yxa i
-                                ' närstrid (gratis), annars kanon/blunder/MG före musköt
+                                ' närstrid (gratis), annars kanon/MG före musköt
                                 ' så pool 1 (musköt) aldrig bottnar (foot HP 4 = ammo-dyrare)
                                 If c25bd < 1.6 Then
                                     wpCur = WP_AXE
                                 ElseIf wpOwned(WP_CANNON) And ammoN(4) > 0 And c25bd >= 3 Then
                                     wpCur = WP_CANNON
-                                ElseIf wpOwned(WP_BLUNDER) And (wpMagNow(WP_BLUNDER) > 0 Or ammoN(2) > 0) Then
-                                    wpCur = WP_BLUNDER
+                                ElseIf wpOwned(WP_SIPHON) And c25bd < 3 And (wpMagNow(WP_SIPHON) > 0 Or ammoN(2) > 0) Then
+                                    wpCur = WP_SIPHON
                                 ElseIf wpOwned(WP_MG) And ammoN(3) > 0 Then
                                     wpCur = WP_MG
                                 ElseIf wpOwned(WP_CROSSBOW) And ammoN(5) > 0 And c25bd >= 1.6 Then
@@ -15594,7 +16728,7 @@ SelftestDrive:
                 Open "/tmp/schleswig_6ff.map" For Output As #c30f
                 Print #c30f, "################"
                 For c30j = 1 To 11: Print #c30f, "#..............#": Next c30j
-                Print #c30f, "#S.ABCDq.......#"   ' 0.3.0-d: +q bolt pickup on the walk line (S=(1,12), A=(3,12) B=(4,12) C=(5,12) D=(6,12) q=(7,12))
+                Print #c30f, "#S.ABCDqzv.....#"   ' 0.3.0-d: +q bolt pickup on the walk line (S=(1,12), A=(3,12) B=(4,12) C=(5,12) D=(6,12) q=(7,12))
                 Print #c30f, "#..............#"
                 Print #c30f, "#..............#"
                 Print #c30f, "################"
@@ -15620,16 +16754,16 @@ SelftestDrive:
                     Next c30j
                     If c30act = 0 Or Timer - c30t > 8 Then
                         injMvF = 0
-                        ' (a) gå-över-grant per typ: ammoN(t) = min(0+amPickup(t), capAmmo(t)) (6H: 10/4/12/2, cap 40/16/48/12)
+                        ' (a) gå-över-grant per typ: ammoN(t) = 0+amPickup(t), inget tak
                         c30ok = 0
                         For c30j = 1 To AMMO_N
-                            c30exp = amPickup(c30j): If c30exp > capAmmo(c30j) Then c30exp = capAmmo(c30j)
-                            If ammoN(c30j) = c30exp Then c30ok = c30ok + 1
-                            c30msg$ = c30msg$ + " t" + Str$(c30j) + "=" + Str$(ammoN(c30j)) + "/" + Str$(c30exp)
+                            c30exp&& = amPickup(c30j)
+                            If ammoN(c30j) = c30exp&& Then c30ok = c30ok + 1
+                            c30msg$ = c30msg$ + " t" + Str$(c30j) + "=" + Str$(ammoN(c30j)) + "/" + Str$(c30exp&&)
                         Next c30j
                         ' (b) HUD-uppdatering: ammoHud$ ska visa aktuella värden (6H per-typ: A:10 B:4 C:12 D:2)
                         Gosub BuildAmmoHud
-                        If ammoHud$ = "AMMO  MUSKET:10  BLUNDERBUSS:4  MACHINE MUSKET:12  HAND CANNON:2  HUNTING CROSSBOW:6" Then c30ok = c30ok + 1   ' 0.3.0-d: +bolt pool
+                        If ammoHud$ = "AMMO  MUSKET:10  FIRE SIPHON:20  MACHINE MUSKET:12  HAND CANNON:2  HUNTING CROSSBOW:6  STORM GLOBE:4  KRUTAL:2" Then c30ok = c30ok + 1   ' 0.3.0-d: +bolt pool
                         c30i = 2: c30t = Timer
                     End If
                 ElseIf c30i = 2 Then
@@ -15643,9 +16777,9 @@ SelftestDrive:
                     End If
                 ElseIf c30i = 3 Then
                     If Timer - c30t >= 0.3 Then
-                        c30exp = c30a0(2) + amPickup(2): If c30exp > capAmmo(2) Then c30exp = capAmmo(2)
-                        If ammoN(1) = c30a0(1) + amPickup(1) And ammoN(2) = c30exp And amActive(0) = 0 And amActive(1) = 0 Then c30ok = c30ok + 1
-                        c30msg$ = c30msg$ + " overlap[1:" + Str$(c30a0(1)) + "->" + Str$(ammoN(1)) + " 2:" + Str$(c30a0(2)) + "->" + Str$(ammoN(2)) + "/" + Str$(c30exp) + "]"
+                        c30exp&& = c30a0(2) + amPickup(2)
+                        If ammoN(1) = c30a0(1) + amPickup(1) And ammoN(2) = c30exp&& And amActive(0) = 0 And amActive(1) = 0 Then c30ok = c30ok + 1
+                        c30msg$ = c30msg$ + " overlap[1:" + Str$(c30a0(1)) + "->" + Str$(ammoN(1)) + " 2:" + Str$(c30a0(2)) + "->" + Str$(ammoN(2)) + "/" + Str$(c30exp&&) + "]"
                         ' (d) 0-ammo edge: C-pickup vid 0 ger exakt +amPickup(3)=12
                         ammoN(3) = 0
                         For c30j = 0 To EN_MAX - 1: amActive(c30j) = 0: Next c30j
@@ -15655,15 +16789,15 @@ SelftestDrive:
                 ElseIf c30i = 4 Then
                     If Timer - c30t >= 0.3 Then
                         If ammoN(3) = 12 Then c30ok = c30ok + 1
-                        ' cap-edge: B-pickup vid cap ger inget överskott
-                        ammoN(2) = capAmmo(2)
+                        ' ARSENAL-9-1-R2: far beyond the old cap of 16 the pickup still counts in full
+                        ammoN(2) = 5000
                         For c30j = 0 To EN_MAX - 1: amActive(c30j) = 0: Next c30j
                         amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 2
                         c30i = 5: c30t = Timer
                     End If
                 ElseIf c30i = 5 Then
                     If Timer - c30t >= 0.3 Then
-                        If ammoN(2) = capAmmo(2) Then c30ok = c30ok + 1
+                        If ammoN(2) = 5000 + amPickup(2) And InStr(hpMsg$, "FULL") = 0 And Left$(hpMsg$, 4) = "+20 " Then c30ok = c30ok + 1
                         ' (e) persistence över nivåsektioner: LoadLevel rör INTE ammoN
                         gameMode$ = "campaign": lvlN = 1: lvlIdx = 0: lvlFile$(0) = "maps/citadel01.map": lvlName$(0) = "t"
                         ammoN(2) = 7
@@ -15674,7 +16808,7 @@ SelftestDrive:
                     End If
                 ElseIf c30i = 6 Then
                     If c30ok = AMMO_N + 5 Then   ' 0.3.0-d: per-typ walk checks now cover AMMO_N types (incl 'q' bolts) -> AMMO_N + 5
-                        stMsg$ = "PASS 6f-f-ammo-pickups (gå över A/B/C/D/q ger +amPickup per typ (6H: 10/4/12/2 + 0.3.0-d q:6), capad 40/16/48/12/20: A 0->10, B 0->4, C 0->12, D 0->2, q 0->6; HUD-panel MUSKET:10 BLUNDERBUSS:4 MACHINE MUSKET:12 HAND CANNON:2 HUNTING CROSSBOW:6; överlappande multi-pickups samma frame; 0-ammo edge +12; cap-edge utan overflow; ammoN persisterar över LoadLevel) " + c30msg$
+                        stMsg$ = "PASS 6f-f-ammo-pickups (walking over A/B/C/D/q/z/v gives +amPickup per type; overlapping pickups in one frame; 0-ammo edge +12; 5000 + 20 = 5020 with no cap and no FULL message; the bag persists over LoadLevel) " + c30msg$
                         Gosub STLog
                         testFlag = 2: testT0 = Timer
                     Else
@@ -16057,11 +17191,11 @@ SelftestDrive:
             End If
         Case 35  ' 6G FIX 4 6g-d: ammo-panelen visar VAPENNAMN per pool (MUSKET/BLUNDERBUSS/...), INTE A/B/C/D
             If testFlag = 0 Then
-                ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8: ammoN(5) = 6   ' 0.3.0-d: pin bolt pool for the exact-string assert
+                ammoN(1) = 7: ammoN(2) = 2: ammoN(3) = 0: ammoN(4) = 8: ammoN(5) = 6: ammoN(6) = 4: ammoN(7) = 1   ' 0.3.0-d: pin bolt pool for the exact-string assert
                 Gosub BuildAmmoHud
                 c35ok = 0
-                If ammoHud$ = "AMMO  MUSKET:7  BLUNDERBUSS:2  MACHINE MUSKET:0  HAND CANNON:8  HUNTING CROSSBOW:6" Then c35ok = c35ok + 1   ' 0.3.0-d: +bolt pool
-                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "BLUNDERBUSS:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 And InStr(ammoHud$, "HUNTING CROSSBOW:6") > 0 Then c35ok = c35ok + 1   ' 0.3.0-d
+                If ammoHud$ = "AMMO  MUSKET:7  FIRE SIPHON:2  MACHINE MUSKET:0  HAND CANNON:8  HUNTING CROSSBOW:6  STORM GLOBE:4  KRUTAL:1" Then c35ok = c35ok + 1   ' 0.3.0-d: +bolt pool
+                If InStr(ammoHud$, "MUSKET:7") > 0 And InStr(ammoHud$, "FIRE SIPHON:2") > 0 And InStr(ammoHud$, "MACHINE MUSKET:0") > 0 And InStr(ammoHud$, "HAND CANNON:8") > 0 And InStr(ammoHud$, "HUNTING CROSSBOW:6") > 0 Then c35ok = c35ok + 1   ' 0.3.0-d
                 If InStr(ammoHud$, " A:") = 0 And InStr(ammoHud$, " B:") = 0 And InStr(ammoHud$, " C:") = 0 And InStr(ammoHud$, " D:") = 0 Then c35ok = c35ok + 1   ' inga nakna pickup-bokstäver
                 If c35ok = 3 Then
                     stMsg$ = "PASS 6g-d-ammo-hud-names (ammoHud$='" + ammoHud$ + "' — vapennamn per ammo-pool, alla fyra alltid synliga, inga A/B/C/D-bokstäver)"
@@ -16995,7 +18129,7 @@ SelftestDrive:
                 For c39j = 0 To EN_MAX - 1: enActive(c39j) = 0: Next c39j
                 For c39j = 0 To PR_MAX: prActive(c39j) = 0: Next c39j
                 px = 7.5: py = 12.5: angle = 0: pitch = 0: hp = 100
-                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                 enX(0) = 14.5: enY(0) = 14.5: enActive(0) = 1: enType(0) = ET_FOOT
                 enHP(0) = etHP(ET_FOOT): enDmg(0) = etDmg(ET_FOOT): enSpd(0) = 0
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
@@ -17086,7 +18220,7 @@ SelftestDrive:
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
-                wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_BLUNDER) = 1: wpOwned(WP_MG) = 1: wpCur = WP_MUSKET
+                wpOwned(WP_AXE) = 1: wpOwned(WP_CROSSBOW) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_STAR) = 1: wpCur = WP_MUSKET   ' slots 1-4
                 state$ = "playing"
                 c50s = 0: c50ok = 0: c50key$ = "": c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0
                 testFlag = 1: testT0 = Timer
@@ -17096,44 +18230,44 @@ SelftestDrive:
                     c50key$ = "!": c50s = 1: testT0 = Timer    ' Shift+1 -> AXE
                 ElseIf c50s = 1 And Timer - testT0 > 0.1 Then
                     If wpCur = WP_AXE Then c50ok = c50ok + 1
-                    c50key$ = "@": c50s = 2: testT0 = Timer    ' Shift+2 -> MUSKET
+                    c50key$ = "@": c50s = 2: testT0 = Timer    ' Shift+2 -> HUNTING CROSSBOW
                 ElseIf c50s = 2 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
-                    c50key$ = "#": c50s = 3: testT0 = Timer    ' Shift+3 -> BLUNDERBUSS
+                    If wpCur = WP_CROSSBOW Then c50ok = c50ok + 1
+                    c50key$ = "#": c50s = 3: testT0 = Timer    ' Shift+3 -> MUSKET
                 ElseIf c50s = 3 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_BLUNDER Then c50ok = c50ok + 1
-                    c50key$ = "$": c50s = 4: testT0 = Timer    ' Shift+4 -> MACHINE MUSKET
+                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    c50key$ = "$": c50s = 4: testT0 = Timer    ' Shift+4 -> MORNINGSTAR
                 ElseIf c50s = 4 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MG Then c50ok = c50ok + 1
-                    c50key$ = "%": c50s = 5: testT0 = Timer    ' Shift+5 -> cannon NOT owned = NOP
+                    If wpCur = WP_STAR Then c50ok = c50ok + 1
+                    c50key$ = "%": c50s = 5: testT0 = Timer    ' Shift+5 -> siphon NOT owned = NOP
                 ElseIf c50s = 5 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MG Then c50ok = c50ok + 1   ' unowned target stays
+                    If wpCur = WP_STAR Then c50ok = c50ok + 1   ' unowned target stays
                     c50key$ = "2": c50s = 6: testT0 = Timer    ' plain digit still works
                 ElseIf c50s = 6 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    If wpCur = WP_CROSSBOW Then c50ok = c50ok + 1
                     ' 0.2.0-c.3 JOB 1: character fallback path ONLY (scancode path disabled),
                     ' Swedish-layout shifted chars: ¤ (Shift+4) -> slot 4, " (Shift+2) -> slot 2
-                    c50noScan = 1: c50key$ = Chr$(164): c50s = 7: testT0 = Timer    ' ¤ -> slot 4 = MG
+                    c50noScan = 1: c50key$ = Chr$(164): c50s = 7: testT0 = Timer    ' ¤ -> slot 4 = STAR
                 ElseIf c50s = 7 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MG Then c50ok = c50ok + 1
-                    c50key$ = Chr$(34): c50s = 8: testT0 = Timer    ' " -> slot 2 = MUSKET
+                    If wpCur = WP_STAR Then c50ok = c50ok + 1
+                    c50key$ = Chr$(34): c50s = 8: testT0 = Timer    ' " -> slot 2 = XBOW
                 ElseIf c50s = 8 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
+                    If wpCur = WP_CROSSBOW Then c50ok = c50ok + 1
                     ' 0.2.0-c.3 JOB 1: scancode path ONLY (character path disabled) —
-                    ' scancode 4 = digit 3 -> BLUNDERBUSS; key HELD across frames
+                    ' scancode 4 = digit 3 -> MUSKET; key HELD across frames
                     c50noScan = 0: c50noChar = 1: c50scan = 4: c50s = 9: testT0 = Timer
                 ElseIf c50s = 9 And Timer - testT0 > 0.15 Then
-                    If wpCur = WP_BLUNDER Then c50ok = c50ok + 1
+                    If wpCur = WP_MUSKET Then c50ok = c50ok + 1
                     c50scan2 = 2: c50s = 10: testT0 = Timer    ' ALSO hold scancode 2 = digit 1 -> AXE (edge must fire once)
                 ElseIf c50s = 10 And Timer - testT0 > 0.15 Then
                     If wpCur = WP_AXE Then c50ok = c50ok + 1
-                    c50s = 11: testT0 = Timer    ' keep BOTH scancodes held: held sc4 must NOT flip back to BLUNDER
+                    c50s = 11: testT0 = Timer    ' keep BOTH scancodes held: held sc4 must NOT flip back to MUSKET
                 ElseIf c50s = 11 And Timer - testT0 > 0.3 Then
                     If wpCur = WP_AXE Then c50ok = c50ok + 1   ' edge-trigger proven: one switch per physical press, no auto-repeat
                     c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0
-                    c50key$ = "4": c50s = 12: testT0 = Timer    ' plain digit 4 via restored character path -> MG
+                    c50key$ = "4": c50s = 12: testT0 = Timer    ' plain digit 4 via restored character path -> STAR
                 ElseIf c50s = 12 And Timer - testT0 > 0.1 Then
-                    If wpCur = WP_MG Then c50ok = c50ok + 1
+                    If wpCur = WP_STAR Then c50ok = c50ok + 1
                     If c50ok = 12 Then
                         stMsg$ = "PASS 8e-shift-switch (! @ # $ % + plain digits; Swedish Shift+2 (quote char) and Shift+4 (¤) -> slots 2/4; scancode path 2..6 works with char path off; char path works with scancode path off; one switch per held key — layout-independent)"
                         Gosub STLog
@@ -17153,7 +18287,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         c50scan = 0: c50scan2 = 0: c50noChar = 0: c50noScan = 0: c50key$ = ""
                         state$ = "playing"
                         testPhase = 51: testT0 = Timer: testFlag = 0   ' chain: 50 -> 51 -> 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
@@ -17223,7 +18357,7 @@ SelftestDrive:
                     End If
                 End If
             End If
-        Case 52  ' 0.2.0-c 8g-blunder-scatter: per-pellet RANDOM angle within ±wpSpread of aim +
+        Case 52  ' 0.2.0-c 8g-siphon-scatter: per-pellet RANDOM angle within ±wpSpread of aim +
                  ' ±10% speed jitter (was: deterministic even fan). Seeded Rnd; two seeds must
                  ' give different angle sets; close-range damage and wall death unaffected
             If testFlag = 0 Then
@@ -17236,20 +18370,20 @@ SelftestDrive:
                 enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
-                wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0
+                wpOwned(WP_SIPHON) = 1: wpCur = WP_SIPHON: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON): wpRlT!(WP_SIPHON) = 0
                 lastShotTime = -99
                 projSpawned = 0: c52pe0 = 0
                 state$ = "playing"
                 dtOverride! = 1 / 60   ' 0.2.0-k: FROZEN dt — 8g waits become sim-time (deterministic, load-independent)
                 c52ok = 0: c52s = 0: c52n = 0
-                If wpPellets(WP_BLUNDER) = 6 And wpDmg(WP_BLUNDER) = 2 And Abs(wpSpread!(WP_BLUNDER) - 0.18) < 0.001 Then c52ok = c52ok + 1   ' register unchanged
-                c52base! = wpBallSpd!(WP_BLUNDER)
+                If wpPellets(WP_SIPHON) = 2 And wpDmg(WP_SIPHON) = 1 And Abs(wpSpread!(WP_SIPHON) - 0.16) < 0.001 Then c52ok = c52ok + 1   ' register unchanged
+                c52base! = wpBallSpd!(WP_SIPHON)
                 testFlag = 1: testT0 = Timer
             End If
             If testFlag = 1 Then
                 If c52s = 0 Then
                     Randomize 1234
-                    fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                    fireBtn = 1: lastShotTime = -99: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON)
                     c52s = 1: testT0 = Timer: c52tS! = simT!   ' 0.2.0-k: sim-time mark
                 ElseIf c52s = 1 Then
                     If simT! - c52tS! > 0.1 Then   ' 0.2.0-k: was wall-clock 0.1 s
@@ -17263,16 +18397,16 @@ SelftestDrive:
                                 c52n = c52n + 1
                             End If
                         Next c52pi
-                        If c52n = 6 Then
+                        If c52n = 2 Then
                             c52diff = 1
                             c52mn! = c52spd!(0): c52mx! = c52spd!(0)
-                            For c52pi = 0 To 5
-                                If Abs(c52ang!(c52pi)) > 0.19 Then c52diff = 0
+                            For c52pi = 0 To 1
+                                If Abs(c52ang!(c52pi)) > 0.17 Then c52diff = 0
                                 If Abs(c52dz!(c52pi)) > 0.1 Then c52diff = 0   ' 0.2.0-c.3: vertical scatter within ±0.1 of aim pitch (pitch=0 -> apS!=0)
                                 If c52spd!(c52pi) < c52mn! Then c52mn! = c52spd!(c52pi)
                                 If c52spd!(c52pi) > c52mx! Then c52mx! = c52spd!(c52pi)
                             Next c52pi
-                            If c52diff = 1 Then c52ok = c52ok + 1   ' all 6 pellets inside the cone ±0.18 AND |prDZ| <= 0.1
+                            If c52diff = 1 Then c52ok = c52ok + 1   ' both flames inside the cone ±0.16 AND |prDZ| <= 0.1
                             If c52mx! - c52mn! > 0 And c52mx! <= c52base! * 1.1 + 0.001 And c52mn! >= c52base! * 0.9 - 0.001 Then c52ok = c52ok + 1   ' ±10% speed jitter present
                         End If
                         For c39j = 0 To PR_MAX
@@ -17285,7 +18419,7 @@ SelftestDrive:
                 ElseIf c52s = 2 Then
                     If simT! - c52tS! > 0.3 Then   ' 0.2.0-k: was wall-clock 0.3 s
                         Randomize 5678
-                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON)
                         c52s = 3: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 3 Then
@@ -17293,12 +18427,12 @@ SelftestDrive:
                         c52n = 0: c52diff = 0: c52ma! = 0: c52md! = 0
                         For c52pi = 0 To PR_MAX
                             If prActive(c52pi) And prOwner(c52pi) = 0 Then
-                                If c52n < 12 Then
+                                If c52n < 6 Then
                                     c52ang!(c52n + 6) = _ATan2(prDY(c52pi), prDX(c52pi))
                                     c52dz!(c52n + 6) = prDZ(c52pi)
                                     If Abs(c52ang!(c52n + 6)) > c52ma! Then c52ma! = Abs(c52ang!(c52n + 6))
                                     If Abs(c52dz!(c52n + 6)) > c52md! Then c52md! = Abs(c52dz!(c52n + 6))
-                                    If Abs(c52ang!(c52n + 6)) > 0.19 Then c52diff = 1
+                                    If Abs(c52ang!(c52n + 6)) > 0.17 Then c52diff = 1
                                     If Abs(c52dz!(c52n + 6)) > 0.1 Then c52diff = 1   ' 0.2.0-c.3: 2nd shot vertical scatter also bounded
                                 End If
                                 c52n = c52n + 1
@@ -17306,11 +18440,11 @@ SelftestDrive:
                         Next c52pi
                         ' second seed: all in cone + at least one pellet angle differs from shot 1
                         c52same = 1: c52dzsame = 1
-                        For c52pi = 0 To 5
+                        For c52pi = 0 To 1
                             If Abs(c52ang!(c52pi + 6) - c52ang!(c52pi)) > 0.01 Then c52same = 0
                             If Abs(c52dz!(c52pi + 6) - c52dz!(c52pi)) > 0.001 Then c52dzsame = 0   ' 0.2.0-c.3: two seeds -> differing prDZ
                         Next c52pi
-                        If c52n = 6 And c52diff = 0 Then c52ok = c52ok + 1
+                        If c52n = 2 And c52diff = 0 Then c52ok = c52ok + 1
                         If c52same = 0 Then c52ok = c52ok + 1   ' two seeds -> different scatter (randomness proven)
                         If c52dzsame = 0 Then c52ok = c52ok + 1   ' 0.2.0-c.3: two seeds -> different VERTICAL scatter
                         stMsg$ = "8g-dbg s3 n=" + Str$(c52n) + " diff=" + Str$(c52diff) + " same=" + Str$(c52same) + " dzsame=" + Str$(c52dzsame) + " maxang=" + LTrim$(Str$(Int(c52ma! * 10000) / 10000)) + " maxdz=" + LTrim$(Str$(Int(c52md! * 10000) / 10000)) + " angle=" + LTrim$(Str$(Int(angle * 10000) / 10000)) + " ok=" + Str$(c52ok)
@@ -17324,14 +18458,14 @@ SelftestDrive:
                         enX(0) = 8.5: enY(0) = 12.5: enActive(0) = 1: enType(0) = ET_GENERAL: enHP(0) = 100: enSpd(0) = 0   ' GENERAL: etDodge=0 — the point-blank target can never dodge the pellets (0.2.0-d.3: FOOT also never dodges now)
                         enState(0) = 0: enFireT(0) = Timer + 99: enZigT(0) = Timer + 99
                         c52hp0 = enHP(0)
-                        c52base2! = wpBallSpd!(WP_BLUNDER): wpBallSpd!(WP_BLUNDER) = 6   ' 0.2.0-c.8 fixture: slow pellets for the point-blank shot — at 16*0.75 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps
+                        c52base2! = wpBallSpd!(WP_SIPHON): wpBallSpd!(WP_SIPHON) = 6   ' 0.2.0-c.8 fixture: slow pellets for the point-blank shot — at 16*0.75 cells/s the per-frame hit test can hop past the 0.35 radius at headless fps
                         Randomize 999
-                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        fireBtn = 1: lastShotTime = -99: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON)
                         c52s = 4: testT0 = Timer: c52tS! = simT!
                     End If
                 ElseIf c52s = 4 Then
                     If simT! - c52tS! > 0.6 Then   ' 0.2.0-k: was wall-clock 0.6 s
-                        wpBallSpd!(WP_BLUNDER) = c52base2!   ' 0.2.0-c.8: restore register speed
+                        wpBallSpd!(WP_SIPHON) = c52base2!   ' 0.2.0-c.8: restore register speed
                         If enHP(0) < c52hp0 Then c52ok = c52ok + 1   ' close-range pellets damage
                         stMsg$ = "8g-dbg s4 enHP=" + Str$(enHP(0)) + " hp0=" + Str$(c52hp0) + " ok=" + Str$(c52ok)
                         Gosub STLog
@@ -17339,7 +18473,7 @@ SelftestDrive:
                         For c39j = 0 To PR_MAX
                             If prActive(c39j) And prOwner(c39j) = 0 Then prActive(c39j) = 0
                         Next c39j
-                        angle = _Pi / 2: lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER)
+                        angle = _Pi / 2: lastShotTime = -99: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON)
                         Randomize 777
                         fireBtn = 1
                         c52s = 5: testT0 = Timer: c52tS! = simT!
@@ -17352,7 +18486,7 @@ SelftestDrive:
                         Next c52pi
                         If c52n = 0 Then c52ok = c52ok + 1   ' wall shot: all pellets died on the wall, no crash, no leftover balls
                         If c52ok = 8 Then
-                            stMsg$ = "PASS 8g-blunder-scatter (register 6 pellets/dmg2/0.18 intact; seeded Rnd: all pellets within ±0.18 of aim, ±10% speed jitter, two seeds -> different angle sets; 0.2.0-c.3: every pellet |prDZ| <= 0.1 and two seeds -> differing prDZ (vertical scatter); close-range shot damages; wall shot dies on geometry)"
+                            stMsg$ = "PASS 8g-siphon-scatter (register 2 flames/dmg1/0.16; seeded Rnd: all flames within ±0.16 of aim, ±10% speed jitter, two seeds -> different angle sets; 0.2.0-c.3: every pellet |prDZ| <= 0.1 and two seeds -> differing prDZ (vertical scatter); close-range shot damages; wall shot dies on geometry)"
                             Gosub STLog
                             gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                             mapFile$ = selftestMap$
@@ -17370,12 +18504,12 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-52-local
                         testPhase = 53: testT0 = Timer: testFlag = 0   ' chain: 52 -> 53 -> 54 -> fas12 (final win -> SELFTEST OK)
                         Else
-                            stMsg$ = "FAIL 8g-blunder-scatter ok=" + Str$(c52ok) + "/8 n=" + Str$(c52n)
+                            stMsg$ = "FAIL 8g-siphon-scatter ok=" + Str$(c52ok) + "/8 n=" + Str$(c52n)
                             Gosub STLog
                             stMsg$ = "SELFTEST FAIL"
                             Gosub STLog
@@ -17458,7 +18592,7 @@ SelftestDrive:
                  ' full mags + pools at cap, campaign start untouched; (f) auto wave spawner OFF
                  ' (10 s, 0 spawns without manual keys); (b) Z/X/C/V/B spawn exact register types
                  ' on open LOS cells, JAKT-promoted; (c) spawned musketeer holds distance AND
-                 ' sustains fire through the real spawn path; (d) K clear / G godmode / H refill;
+                 ' sustains fire through the real spawn path; (d) K clear / J godmode / H refill;
                  ' (e) testrange keys are NOP on campaign maps
             If testFlag = 0 Then
                 c54ok = 0
@@ -17472,7 +18606,7 @@ SelftestDrive:
                     If wpOwned(c39j) = 1 And wpMagNow(c39j) = wpMag(c39j) Then c54n = c54n + 1
                 Next c39j
                 For c39j = 1 To AMMO_N
-                    If ammoN(c39j) = capAmmo(c39j) Then c54n = c54n + 1
+                    If ammoN(c39j) = bagStock(c39j) Then c54n = c54n + 1
                 Next c39j
                 If c54n = WP_COUNT + AMMO_N Then c54ok = c54ok + 1
                 ' (a2) campaign start untouched: citadel01 via StartRun = axe + musket, startAmmo
@@ -17480,9 +18614,9 @@ SelftestDrive:
                 mapFile$ = "maps/citadel01.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 Gosub StartRun
                 state$ = "playing"
-                If wpOwned(WP_AXE) = 1 And wpOwned(WP_MUSKET) = 1 And wpOwned(WP_BLUNDER) = 0 And wpOwned(WP_MG) = 0 And wpOwned(WP_CANNON) = 0 And ammoN(1) = startAmmo Then c54ok = c54ok + 1
+                If wpOwned(WP_AXE) = 1 And wpOwned(WP_MUSKET) = 1 And wpOwned(WP_SIPHON) = 0 And wpOwned(WP_MG) = 0 And wpOwned(WP_CANNON) = 0 And ammoN(1) = startAmmo Then c54ok = c54ok + 1
                 If c54ok = 2 Then
-                    stMsg$ = "PASS 8h-testrange-grant (ARENA StartRun: all 5 weapons owned + full mags + pools at cap; campaign citadel01 StartRun unchanged: axe+musket, ammo=startAmmo)"
+                    stMsg$ = "PASS 8h-testrange-grant (ARENA StartRun: all nine weapons owned + full mags + the arena supply in the bag; campaign citadel01 StartRun unchanged: axe+musket, ammo=startAmmo)"
                     Gosub STLog
                 Else
                     stMsg$ = "FAIL 8h-testrange-grant ok=" + Str$(c54ok) + "/2"
@@ -17607,7 +18741,7 @@ SelftestDrive:
                 End If
             End If
             If testFlag = 4 Then
-                ' (d) K clear / G godmode under enemy fire / H refill
+                ' (d) K clear / J godmode under enemy fire / H refill
                 If c54s = 0 Then
                     c54key$ = "k": c54s = 1: testT0 = Timer
                 ElseIf c54s = 1 And Timer - testT0 > 0.2 Then
@@ -17626,7 +18760,7 @@ SelftestDrive:
                         Gosub STLog
                         STExit
                     End If
-                    c54key$ = "g": c54s = 2: testT0 = Timer
+                    c54key$ = "j": c54s = 2: testT0 = Timer
                 ElseIf c54s = 2 And Timer - testT0 > 0.2 Then
                     If godMode = 1 Then
                         c54ok = c54ok + 1
@@ -17657,14 +18791,14 @@ SelftestDrive:
                     c54n = 0
                     If hp = 100 Then c54n = c54n + 1
                     For c39j = 1 To AMMO_N
-                        If ammoN(c39j) = capAmmo(c39j) Then c54n = c54n + 1
+                        If ammoN(c39j) = bagStock(c39j) Then c54n = c54n + 1
                     Next c39j
                     For c39j = 0 To WP_COUNT - 1
                         If wpMagNow(c39j) = wpMag(c39j) Then c54n = c54n + 1
                     Next c39j
                     If c54n = 1 + AMMO_N + WP_COUNT Then
                         c54ok = c54ok + 1
-                        stMsg$ = "PASS 8h-testrange-H-refill (H -> hp=100, all pools at cap, all mags full)"
+                        stMsg$ = "PASS 8h-testrange-H-refill (H -> hp=100, bag topped up to the arena supply, all mags full)"
                         Gosub STLog
                         testFlag = 5: testT0 = Timer: c54s = 0
                     Else
@@ -17801,7 +18935,7 @@ SelftestDrive:
                             winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                             runT0 = Timer - 3
                             mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                            plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                             state$ = "playing"
                             testPhase = 55: testT0 = Timer: testFlag = 0   ' chain end: 54 -> 55 -> 56 -> fas12 (final win -> SELFTEST OK)
                         Else
@@ -17846,15 +18980,15 @@ SelftestDrive:
             End If
             If testFlag = 1 Then
                 If c55s = 0 Then
-                    c55wheel = -2: c55s = 1: testT0 = Timer   ' 2 detents DOWN (wheelAcc<0 = down): AXE -> MUSKET -> BLUNDER
+                    c55wheel = -2: c55s = 1: testT0 = Timer   ' 2 detents DOWN (wheelAcc<0 = down): AXE -> XBOW -> MUSKET
                 ElseIf c55s = 1 And Timer - testT0 > 0.15 Then
-                    If wpCur = WP_BLUNDER Then c55ok = c55ok + 1
-                    c55wheel = -3: c55s = 2: testT0 = Timer   ' 3 down (0.3.0-d: over 6 owned): BLUNDER -> MG -> CANNON -> CROSSBOW
+                    If wpCur = WP_MUSKET Then c55ok = c55ok + 1
+                    c55wheel = -3: c55s = 2: testT0 = Timer   ' 3 down: MUSKET -> STAR -> SIPHON -> MG
                 ElseIf c55s = 2 And Timer - testT0 > 0.15 Then
-                    If wpCur = WP_CROSSBOW Then c55ok = c55ok + 1   ' 0.3.0-d: 6 weapons owned now — 3 down: BLUNDER -> MG -> CANNON -> CROSSBOW (was wrap to AXE at 5)
-                    c55wheel = 2: c55s = 3: testT0 = Timer    ' 2 UP (wheelAcc>0 = up) with wrap: CROSSBOW -> CANNON -> MG
-                ElseIf c55s = 3 And Timer - testT0 > 0.15 Then
                     If wpCur = WP_MG Then c55ok = c55ok + 1
+                    c55wheel = 6: c55s = 3: testT0 = Timer    ' 6 UP (wheelAcc>0 = up) with wrap: MG -> ... -> AXE -> KRUTAL
+                ElseIf c55s = 3 And Timer - testT0 > 0.15 Then
+                    If wpCur = WP_KRUTAL Then c55ok = c55ok + 1
                     ' only AXE+MUSKET owned now
                     For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
                     wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpCur = WP_MUSKET
@@ -17868,7 +19002,7 @@ SelftestDrive:
                 ElseIf c55s = 6 And Timer - testT0 > 0.2 Then
                     If wpCur = c55wp0 And state$ = "menu" Then c55ok = c55ok + 1
                     If c55ok = 6 Then
-                        stMsg$ = "PASS 8j-mouse-wheel-cycle (2 down = 2 steps, 3 down wraps, 2 up = backward+wrap; only AXE+MUSKET owned -> cycle visits only those two; menu state: detents change nothing — one cycle state machine for [ ] + wheel)"
+                        stMsg$ = "PASS 8j-mouse-wheel-cycle (2 down = 2 steps, 3 more = 3 more, 6 up = backward + wrap to the last slot; only AXE+MUSKET owned -> cycle visits only those two; menu state: detents change nothing — one cycle state machine for [ ] + wheel)"
                         Gosub STLog
                         state$ = "playing"
                         testPhase = 56: testT0 = Timer: testFlag = 0   ' chain: 55 -> 56 -> fas12
@@ -17995,7 +19129,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 57: testT0 = Timer: testFlag = 0   ' chain end: 56 -> 57 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -18014,7 +19148,7 @@ SelftestDrive:
                     STExit
                 End If
             End If
-        Case 57  ' 0.2.0-c.8 8l-blunder-flight-diagnostic (INSTRUMENT — truth, not a fix):
+        Case 57  ' 0.2.0-c.8 8l-siphon-flight-diagnostic (INSTRUMENT — truth, not a fix):
                  ' captain's symptom (c.7 real-time play): blunderbuss pellets fly a short
                  ' way, LOCK mid-air 1-3 s, then vanish; musketeer single balls fly fine.
                  ' Deterministic repro: one REAL shot (Randomize 1 + fireBtn) on the 24x24
@@ -18036,14 +19170,14 @@ SelftestDrive:
                 enFireT(0) = Timer + 99: enZigT(0) = Timer + 99: enPatrolT(0) = Timer + 999
                 px = 4.5: py = 12.5: angle = 0: pitch = 0: hp = 100: plIF = 0
                 For c39j = 0 To WP_COUNT - 1: wpOwned(c39j) = 0: Next c39j
-                wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0: ammoN(2) = 10
+                wpOwned(WP_SIPHON) = 1: wpCur = WP_SIPHON: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON): wpRlT!(WP_SIPHON) = 0: ammoN(2) = 10
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 state$ = "playing"
                 For c57pi = 0 To PR_MAX: c57last!(c57pi) = -1: c57lz!(c57pi) = 0: c57dz!(c57pi) = 0: c57fate$(c57pi) = "": Next c57pi
                 c57s = 0: c57ok = 0: c57n = 0: c57n0 = 0: c57stall = 0: c57vanish = 0: c57fired = 0
                 dtOverride! = 1 / 60: aiSeed& = 2468   ' 0.2.0-k: FROZEN dt — the phase is a pure function of (seed, dt), no wall-clock/load dependence
                 c57run = 0: c57hA& = 0: c57hB& = 0
-                stMsg$ = "8l-dbg setup plrBallSpd=" + LTrim$(Str$(plrBallSpd!)) + " wpSpdB=" + LTrim$(Str$(wpBallSpd!(WP_BLUNDER))) + " wpMag=" + Str$(wpMagNow(WP_BLUNDER)) + "/" + Str$(wpMag(WP_BLUNDER))
+                stMsg$ = "8l-dbg setup plrBallSpd=" + LTrim$(Str$(plrBallSpd!)) + " wpSpdB=" + LTrim$(Str$(wpBallSpd!(WP_SIPHON))) + " wpMag=" + Str$(wpMagNow(WP_SIPHON)) + "/" + Str$(wpMag(WP_SIPHON))
                 Gosub STLog
                 testFlag = 1: testT0 = Timer
             End If
@@ -18052,7 +19186,7 @@ SelftestDrive:
                 If c57s = 0 Then
                     If c57run = 0 Then
                         Randomize 1   ' fixed seed: deterministic pellet fan for run A
-                        lastShotTime = -99: wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): fireBtn = 1   ' REAL fire path
+                        lastShotTime = -99: wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON): fireBtn = 1   ' REAL fire path
                     Else
                         ' 0.2.0-k run B: replay run A's RECORDED fan via SpawnProjectile — this build's
                         ' Randomize is NOT repeatable (proven: Randomize 1 x3 -> 3 different first Rnd),
@@ -18069,9 +19203,9 @@ SelftestDrive:
                         c57pend = 0
                         For c57pi = 0 To PR_MAX
                             If c57fSpd!(c57pi) > 0 Then
-                                spX = 4.5: spY = 12.5: spZ = 0.5
+                                spX = 4.5 + dirX * 0.35: spY = 12.5 + dirY * 0.35: spZ = 0.42   ' where the siphon spawns its flames
                                 spDX = c57fDX!(c57pi): spDY = c57fDY!(c57pi): spDZ = c57fDZ!(c57pi)
-                                spSpd! = c57fSpd!(c57pi): spOwner = 0: spDmg = wpDmg(WP_BLUNDER): spType = PR_BALL
+                                spSpd! = c57fSpd!(c57pi): spOwner = 0: spDmg = wpDmg(WP_SIPHON): spType = PR_FLAME: spCls = CL_FIRE: spLife! = wpLife!(WP_SIPHON)
                                 spSrcType = -1: spTX = 0: spTY = 0: spLandT = 0
                                 Gosub SpawnProjectile
                             End If
@@ -18101,7 +19235,9 @@ SelftestDrive:
                                 ' was active at the previous sample, now gone: classify the fate by the
                                 ' tracked dz slope + last sample (death happens between 0.25 s samples,
                                 ' so lastd/lastz can lag the true death point by up to ~3 cells)
-                                If c57last!(c57pi) <= 2 And Abs(c57lz!(c57pi) - 0.5) < 0.3 Then
+                                If prType(c57pi) = PR_FLAME And prLife!(c57pi) <= 0 Then
+                                    c57fate$(c57pi) = "burnt-out"   ' ARSENAL-9-1-R2: the flame lived its 0.5 s
+                                ElseIf c57last!(c57pi) <= 2 And Abs(c57lz!(c57pi) - 0.5) < 0.3 Then
                                     c57fate$(c57pi) = "vanished"
                                     c57vanish = c57pi + 1   ' TRUE anomaly: died within 2 cells of spawn at mid height — no wall/floor/edge there
                                 ElseIf c57dz!(c57pi) < 0 Then
@@ -18151,12 +19287,12 @@ SelftestDrive:
                         c57s = 0: testT0 = Timer   ' back to the fire step (Randomize 1 re-seeds identically)
                     Else
                     c57hB& = c57hash&
-                    If c57n0 = 6 Then c57ok = c57ok + 1   ' all 6 pellets spawned through the real fire path
+                    If c57n0 = 2 Then c57ok = c57ok + 1   ' both flames spawned through the real fire path
                     If c57stall = 0 And c57vanish = 0 Then c57ok = c57ok + 1   ' distance strictly monotonic while active; no unexplained vanish
                     If c57n >= c57n0 Then c57ok = c57ok + 1   ' every spawned pellet has a recorded fate (wall/edge, floor, active)
                     If c57hA& = c57hB& Then c57ok = c57ok + 1   ' 0.2.0-k: run A and run B (same seed+dt) -> IDENTICAL trajectory hash
                     If c57ok = 4 Then
-                        stMsg$ = "PASS 8l-blunder-flight (seed 1, frozen dt=1/60, real fire path, run TWICE: " + Str$(c57n0) + " pellets spawned; 3 sim-s window: distance-from-spawn strictly increasing at every 0.25 sim-s sample, no stall, no unexplained vanish; fates identical across runs (hash " + Str$(c57hB&) + "); fates: " + c57fate$(0) + " | " + c57fate$(1) + " | " + c57fate$(2) + " | " + c57fate$(3) + " | " + c57fate$(4) + " | " + c57fate$(5) + " — full trajectory in the 8l-traj/8l-fate lines above)"
+                        stMsg$ = "PASS 8l-siphon-flight (seed 1, frozen dt=1/60, real fire path, run TWICE: " + Str$(c57n0) + " pellets spawned; 3 sim-s window: distance-from-spawn strictly increasing at every 0.25 sim-s sample, no stall, no unexplained vanish; fates identical across runs (hash " + Str$(c57hB&) + "); fates: " + c57fate$(0) + " | " + c57fate$(1) + " | " + c57fate$(2) + " | " + c57fate$(3) + " | " + c57fate$(4) + " | " + c57fate$(5) + " — full trajectory in the 8l-traj/8l-fate lines above)"
                         Gosub STLog
                         gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
                         mapFile$ = selftestMap$
@@ -18174,12 +19310,12 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         dtOverride! = 0   ' 0.2.0-k: frozen dt was phase-57-local; restore real dt for the rest of the suite
                         testPhase = 58: testT0 = Timer: testFlag = 0   ' chain end: 57 -> 58 -> 59 -> fas12 (final win -> SELFTEST OK)
                     Else
-                        stMsg$ = "FAIL 8l-blunder-flight ok=" + Str$(c57ok) + "/4 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " hashA=" + Str$(c57hA&) + " hashB=" + Str$(c57hB&) + " (see 8l-traj/8l-fate lines above for the full records)"
+                        stMsg$ = "FAIL 8l-siphon-flight ok=" + Str$(c57ok) + "/4 spawned=" + Str$(c57n0) + " stall=" + Str$(c57stall) + " vanish=" + Str$(c57vanish) + " fates=" + Str$(c57n) + " hashA=" + Str$(c57hA&) + " hashB=" + Str$(c57hB&) + " (see 8l-traj/8l-fate lines above for the full records)"
                         Gosub STLog
                         stMsg$ = "SELFTEST FAIL"
                         Gosub STLog
@@ -18327,7 +19463,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 60: testT0 = Timer: testFlag = 0   ' chain end: 59 -> 60 -> 61 -> 62 -> 63 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -18662,7 +19798,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         state$ = "playing"
                         testPhase = 64: testT0 = Timer: testFlag = 0   ' chain end: 63 -> 64 -> 65 -> 66 -> 67 -> 68 -> fas12 (final win -> SELFTEST OK)
                     Else
@@ -18962,7 +20098,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 69: testT0 = Timer: testFlag = 0   ' chain: 68 -> 69 (0.2.0-e 9l) -> 70 (9m) -> fas12
                 Else
@@ -19127,7 +20263,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 71: testT0 = Timer: testFlag = 0   ' chain: 70 -> 71 (0.2.0-e.2 9n hat audit) -> fas12
                 Else
@@ -19208,7 +20344,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     state$ = "playing"
                     testPhase = 72: testT0 = Timer: testFlag = 0   ' chain: 71 -> 72 (0.2.0-f save system) -> ... -> 76 -> fas12
                 Else
@@ -19229,8 +20365,9 @@ SelftestDrive:
                 segShots = 5: segDmg = 6: segT0 = Timer - 30: segStartT = Timer
                 For c72j = 0 To WP_COUNT - 1: wpOwned(c72j) = 0: wpMagNow(c72j) = wpMag(c72j): wpRlT!(c72j) = 0: Next c72j
                 wpOwned(WP_AXE) = 1: wpOwned(WP_MUSKET) = 1: wpOwned(WP_CANNON) = 1: wpCur = WP_MUSKET
-                wpMagNow(WP_MUSKET) = 0: wpMagNow(WP_BLUNDER) = 1   ' partial magazines
-                ammoN(1) = 7: ammoN(2) = 3: ammoN(3) = 12: ammoN(4) = 0
+                wpMagNow(WP_MUSKET) = 0: wpMagNow(WP_SIPHON) = 1   ' partial magazines
+                ammoN(1) = 7: ammoN(2) = 1234567890123: ammoN(3) = 12: ammoN(4) = 0: ammoN(7) = 41   ' far beyond every old cap
+                thN(1) = 3: thN(2) = 0: thN(3) = 2
                 Gosub SaveGame
                 ' mutate ALL state, then load and compare
                 lvlIdx = 0: hp = 99: doneScore& = 0: shotsFired = 0: dmgTaken = 0: runT0 = Timer
@@ -19238,17 +20375,18 @@ SelftestDrive:
                 For c72j = 0 To WP_COUNT - 1: wpOwned(c72j) = 0: wpMagNow(c72j) = 0: Next c72j
                 wpCur = WP_AXE
                 For c72j = 1 To AMMO_N: ammoN(c72j) = 0: Next c72j
+                For c72j = 1 To TH_N: thN(c72j) = 0: Next c72j
                 Gosub LoadSave
                 c72ok = 0
                 If saveOK = 1 Then c72ok = c72ok + 1
                 If svLvl = 2 And svHp = 37 And svDone& = 12345 And svShots = 11 And svDmg = 22 Then c72ok = c72ok + 1
                 If svRunEl >= 119 And svRunEl <= 122 Then c72ok = c72ok + 1   ' runElapsed ~120 s
                 If svSegShots = 5 And svSegDmg = 6 And svSegEl >= 29 And svSegEl <= 32 Then c72ok = c72ok + 1
-                If svWpMask = 19 And svWpCur = WP_MUSKET Then c72ok = c72ok + 1   ' axe+musket+cannon = 1+2+16
-                If svMag(WP_MUSKET) = 0 And svMag(WP_BLUNDER) = 1 And svMag(WP_AXE) = wpMag(WP_AXE) And svMag(WP_MG) = wpMag(WP_MG) Then c72ok = c72ok + 1
-                If svAmmo(1) = 7 And svAmmo(2) = 3 And svAmmo(3) = 12 And svAmmo(4) = 0 Then c72ok = c72ok + 1
+                If svWpMask = 69 And svWpCur = WP_MUSKET Then c72ok = c72ok + 1   ' axe+musket+cannon = 1+4+64
+                If svMag(WP_MUSKET) = 0 And svMag(WP_SIPHON) = 1 And svMag(WP_AXE) = wpMag(WP_AXE) And svMag(WP_MG) = wpMag(WP_MG) Then c72ok = c72ok + 1
+                If svAmmo(1) = 7 And svAmmo(2) = 1234567890123 And svAmmo(3) = 12 And svAmmo(4) = 0 And svAmmo(7) = 41 And svTh(1) = 3 And svTh(2) = 0 And svTh(3) = 2 Then c72ok = c72ok + 1
                 If c72ok = 7 Then
-                    stMsg$ = "PASS 10a-save-roundtrip (SaveGame -> mutate -> LoadSave: saveOK=1, all 7 field groups identical — lvl/hp/score/counters/elapsed/weapon mask+cur/mags/ammo pools)"
+                    stMsg$ = "PASS 10a-save-roundtrip (SaveGame -> mutate -> LoadSave: saveOK=1, all 7 field groups identical — lvl/hp/score/counters/elapsed/weapon mask+cur/mags/ammo pools incl. 1234567890123 rounds/throwables)"
                     Gosub STLog
                     testPhase = 73: testT0 = Timer: testFlag = 0
                 Else
@@ -19396,7 +20534,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 77: testT0 = Timer: testFlag = 0   ' chain end: 76 -> 77 (0.2.0-g dt-audit probes) -> ... -> fas12
@@ -19591,7 +20729,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 82: testT0 = Timer: testFlag = 0   ' chain: 81 -> 82 (0.2.0-i yx-v3 axe probes) -> 83 -> fas12
@@ -19733,7 +20871,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 84: testT0 = Timer: testFlag = 0   ' chain end: 83 -> 84 (0.2.0-l HUD probes) -> fas12
@@ -19763,10 +20901,10 @@ SelftestDrive:
                 ' (b) score row drawn bottom-left (scHud$ prints at (hpX0, hudY-68))
                 If hpX0 < RW \ 2 And (hudY - 68) > RH \ 2 Then c84ok = c84ok + 1
                 ' (c) ammo readout "N/M" for a mag weapon + weapon-list row "MUSKET*n/m"
-                If hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + Str$(wpMag(WP_MUSKET)) Then c84ok = c84ok + 1
+                If hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + LTrim$(Str$(wpMag(WP_MUSKET))) + "  BAG" + Str$(ammoN(1)) Then c84ok = c84ok + 1
                 If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 Then c84ok = c84ok + 1
                 If c84ok = 4 Then
-                    ' (d) pool-weapon branch: force MUSKET into pool mode (wpMag=0) -> N/M = n/capAmmo
+                    ' (d) pool-weapon branch: force MUSKET into pool mode (wpMag=0) -> the bag alone
                     c84magSave = wpMag(WP_MUSKET): wpMag(WP_MUSKET) = 0: ammoN(1) = startAmmo
                     testFlag = 2: testT0 = Timer
                 Else
@@ -19775,20 +20913,20 @@ SelftestDrive:
                 End If
             ElseIf testFlag = 2 And Timer - testT0 >= 0.2 Then
                 c84ok = 0
-                If hudAmmoStr$ = strHudAmmo$ + Str$(ammoN(1)) + "/" + Str$(capAmmo(1)) Then c84ok = c84ok + 1
-                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(ammoN(1))) + "/" + LTrim$(Str$(capAmmo(1)))) > 0 Then c84ok = c84ok + 1
+                If hudAmmoStr$ = strHudAmmo$ + " BAG" + Str$(ammoN(1)) Then c84ok = c84ok + 1
+                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(ammoN(1)))) > 0 Then c84ok = c84ok + 1
                 wpMag(WP_MUSKET) = c84magSave: wpMagNow(WP_MUSKET) = wpMag(WP_MUSKET)   ' restore mag weapon
                 If c84ok = 2 Then
                     testFlag = 3: testT0 = Timer
                 Else
-                    stMsg$ = "FAIL 12c-hud-layout flag2 (pool branch) ok=" + Str$(c84ok) + "/2 hudAmmoStr='" + hudAmmoStr$ + "' (want '" + strHudAmmo$ + Str$(ammoN(1)) + "/" + Str$(capAmmo(1)) + "') wpHud='" + wpHud$ + "'"
+                    stMsg$ = "FAIL 12c-hud-layout flag2 (pool branch) ok=" + Str$(c84ok) + "/2 hudAmmoStr='" + hudAmmoStr$ + "' (want '" + strHudAmmo$ + " BAG" + Str$(ammoN(1)) + "') wpHud='" + wpHud$ + "'"
                     Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 3 And Timer - testT0 >= 0.2 Then
-                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 And hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + Str$(wpMag(WP_MUSKET)) Then
+                If InStr(wpHud$, "MUSKET*" + LTrim$(Str$(wpMagNow(WP_MUSKET))) + "/" + LTrim$(Str$(wpMag(WP_MUSKET)))) > 0 And hudAmmoStr$ = strHudAmmo$ + Str$(wpMagNow(WP_MUSKET)) + "/" + LTrim$(Str$(wpMag(WP_MUSKET))) + "  BAG" + Str$(ammoN(1)) Then
                     ' captain's eye-test screenshot of the HUD frame (weapon shows N/M, score bottom-left)
                     _SaveImage "docs/dumps/0.2.0-l_hud.bmp", display&
-                    stMsg$ = "PASS 12c-hud-layout (minimap rect (" + Str$(mmx0) + "," + Str$(mmy0) + ")-(" + Str$(mmx1) + "," + Str$(mmy1) + ") top-right, disjoint from stats rect (" + Str$(c84sx0) + "," + Str$(c84sy0) + ")-(" + Str$(c84sx1) + "," + Str$(c84sy1) + "); score row bottom-left at (hpX0,hudY-68); ammo readout '" + hudAmmoStr$ + "' = N/M for mag AND pool weapons ('AMMO:" + LTrim$(Str$(startAmmo)) + "/" + LTrim$(Str$(capAmmo(1))) + "' in pool mode); wpHud$='" + wpHud$ + "'; dump docs/dumps/0.2.0-l_hud.bmp)"
+                    stMsg$ = "PASS 12c-hud-layout (minimap rect (" + Str$(mmx0) + "," + Str$(mmy0) + ")-(" + Str$(mmx1) + "," + Str$(mmy1) + ") top-right, disjoint from stats rect (" + Str$(c84sx0) + "," + Str$(c84sy0) + ")-(" + Str$(c84sx1) + "," + Str$(c84sy1) + "); score row bottom-left at (hpX0,hudY-68); ammo readout '" + hudAmmoStr$ + "' = N/M for mag AND pool weapons ('AMMO: BAG " + LTrim$(Str$(startAmmo)) + "' in pool mode); wpHud$='" + wpHud$ + "'; dump docs/dumps/0.2.0-l_hud.bmp)"
                     Gosub STLog
                     ' chain end: 84 -> fas12 (final win -> SELFTEST OK)
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -19807,7 +20945,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 85: testT0 = Timer: testFlag = 0   ' chain end: 84 -> 85 (0.2.0-m title/fire/load probes) -> 86 -> 87 -> fas12
@@ -19946,7 +21084,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         state$ = "playing"
                         testPhase = 88: testT0 = Timer: testFlag = 0
@@ -20031,7 +21169,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     state$ = "playing"
                     testPhase = 89: testT0 = Timer: testFlag = 0   ' chain end: 88 -> 89 (0.3.0-a popup/keysprite/chain probes) -> ... -> fas12
@@ -20219,7 +21357,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     state$ = "playing"
@@ -20426,7 +21564,7 @@ SelftestDrive:
                         winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                         runT0 = Timer - 3
                         mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                        plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                         saveChecked = 0: saveMsg$ = ""
                         popupMsg$ = "": popupT0! = -99
                         areaProfile = AREA_PROFILE_DEFAULT
@@ -20591,7 +21729,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -20887,7 +22025,7 @@ SelftestDrive:
                     If spEnT(c104i) = ET_BEAR Then c106r = c106r + 1
                     If spEnT(c104i) = ET_PATROL Then c106p = c106p + 1
                 Next c104i
-                If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 18 Then
+                If c106w >= 1 And c106r >= 1 And c106p >= 1 And ET_COUNT = 19 Then
                     stMsg$ = "PASS 16f-default-map-forest-spawns (default.map: W=" + Str$(c106w) + " R=" + Str$(c106r) + " P=" + Str$(c106p) + ", ET_COUNT=" + Str$(ET_COUNT) + ")"
                     Gosub STLog
                     ' chain end: 106 -> 107 (0.3.0-d probes 107-112 follow, 112 -> fas12)
@@ -20907,7 +22045,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -21209,10 +22347,10 @@ SelftestDrive:
                     If c111q >= 0 Then c111ok = c111ok + 1   ' 'q' parsed as ammo type 5 in map data
                     If c111f5 = c111a5 - 1 And c111f1 = c111a1 And c111f2 = c111a2 And c111f3 = c111a3 And c111f4 = c111a4 Then c111ok = c111ok + 1   ' fire touched ONLY pool 5 (post-fire snapshot)
                     If c111i >= 0 And amActive(c111i) = 0 Then c111ok = c111ok + 1   ' pickup collected on walk-over
-                    If ammoN(5) = c111f5 + amPickup(5) And ammoN(5) <= capAmmo(5) And ammoN(1) = c111f1 And ammoN(2) = c111f2 And ammoN(3) = c111f3 And ammoN(4) = c111f4 Then c111ok = c111ok + 1   ' pickup added ONLY bolts (+amPickup(5), capped; other pools still post-fire values)
+                    If ammoN(5) = c111f5 + amPickup(5) And ammoN(1) = c111f1 And ammoN(2) = c111f2 And ammoN(3) = c111f3 And ammoN(4) = c111f4 Then c111ok = c111ok + 1   ' pickup added ONLY bolts (+amPickup(5), capped; other pools still post-fire values)
                     dtOverride! = 0
                     If c111ok = 4 Then
-                        stMsg$ = "PASS 17e-ammo-type5 ('q' -> ammo type 5; fire: only ammoN(5) " + Str$(c111a5) + "->" + Str$(c111a5 - 1) + ", pools 1-4 untouched; pickup: +" + Str$(amPickup(5)) + " bolts -> " + Str$(ammoN(5)) + " (cap " + Str$(capAmmo(5)) + "), pools 1-4 untouched)"
+                        stMsg$ = "PASS 17e-ammo-type5 ('q' -> ammo type 5; fire: only ammoN(5) " + Str$(c111a5) + "->" + Str$(c111a5 - 1) + ", pools 1-4 untouched; pickup: +" + Str$(amPickup(5)) + " bolts -> " + Str$(ammoN(5)) + ", pools 1-4 untouched)"
                         Gosub STLog
                         testPhase = 112: testT0 = Timer: testFlag = 0
                     Else
@@ -21237,10 +22375,10 @@ SelftestDrive:
                 Gosub BuildAmmoHud
                 c112ok = 0
                 If c112x >= 1 And c112q >= 1 Then c112ok = c112ok + 1   ' default.map: >= 1 crossbow + >= 1 bolt pickup
-                If WP_COUNT = 7 And AMMO_N = 5 And wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
+                If WP_COUNT = 9 And AMMO_N = 7 And wpName$(WP_CROSSBOW) = "HUNTING CROSSBOW" And wpAmmoT(WP_CROSSBOW) = 5 And wpDmg(WP_CROSSBOW) >= etHP(ET_WOLF) And wpCool!(WP_CROSSBOW) = 1.75 And wpBallSpd!(WP_CROSSBOW) < plrBallSpd! And wpSoundR!(WP_CROSSBOW) = 0 And wpPellets(WP_CROSSBOW) = 1 And wpSpread!(WP_CROSSBOW) = 0 And wpMelee(WP_CROSSBOW) = 0 And wpArc(WP_CROSSBOW) = 0 Then c112ok = c112ok + 1   ' register row hard-locked
                 If InStr(ammoHud$, wpName$(WP_CROSSBOW) + ":") > 0 Then c112ok = c112ok + 1   ' HUD ammo panel shows the bolt pool
                 If c112ok = 3 Then
-                    stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW=6th row locked: HUNTING CROSSBOW dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
+                    stMsg$ = "PASS 17f-crossbow-spawns-hud (default.map: x=" + Str$(c112x) + " q=" + Str$(c112q) + "; register WP_CROSSBOW = slot 2 locked: HUNTING CROSSBOW dmg=" + Str$(wpDmg(WP_CROSSBOW)) + " cd=1.75 spd=" + LTrim$(Str$(wpBallSpd!(WP_CROSSBOW))) + " < ball " + LTrim$(Str$(plrBallSpd!)) + " soundR=0 ammoT=5; ammoHud='" + ammoHud$ + "')"
                     Gosub STLog
                     ' chain end: 112 -> fas12
                     gameMode$ = "selftest": menuPick = 0: autoCamp = 0: pendingNext = 0: pendingStart = 0: lvlN = 0: lvlIdx = 0
@@ -21259,7 +22397,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT
@@ -21540,8 +22678,8 @@ SelftestDrive:
             End If
             If testFlag = 1 And wpHud$ <> "" Then
                 ' one real playing frame rendered the HUD — assert the weapon-list row
-                If InStr(wpHud$, "6:HUNTING CROSSBOW") > 0 And c113ok = 4 Then c113ok = c113ok + 1
-                ' 'q' pickup probe: cap edge — pool 18 + 6 -> capped at 20
+                If InStr(wpHud$, "2:XBOW") > 0 And c113ok = 4 Then c113ok = c113ok + 1
+                ' 'q' pickup probe: past the old cap of 20
                 c113i = -1
                 For c113j = 0 To spAmN - 1
                     If spAmT(c113j) = 5 And c113i < 0 Then c113i = c113j
@@ -21562,7 +22700,7 @@ SelftestDrive:
             End If
             If testFlag = 2 Then
                 If amActive(c113j) = 0 Or Timer - c113t > 2 Then
-                    If amActive(c113j) = 0 And ammoN(5) = 20 Then c113ok = c113ok + 1   ' 18 + amPickup(5)=6 -> capped at capAmmo(5)=20
+                    If amActive(c113j) = 0 And ammoN(5) = 24 Then c113ok = c113ok + 1   ' 18 + amPickup(5)=6 -> 24, the bag has no cap
                     ' second 'q': normal +6 — pool 2 + 6 = 8
                     c113i = -1
                     For c113k = 0 To spAmN - 1
@@ -21584,7 +22722,7 @@ SelftestDrive:
                 If amActive(c113j) = 0 Or Timer - c113t > 2 Then
                     If amActive(c113j) = 0 And ammoN(5) = 8 Then c113ok = c113ok + 1   ' 2 + amPickup(5)=6 -> 8
                     If c113ok = 7 Then
-                        stMsg$ = "PASS 18e-hud-ammo-forest (HUD tags 'LVL 1/27 The Forest Path' + 'LVL 16/27 The Outskirts'; weapon list '6:HUNTING CROSSBOW' with bolt pool; ammo panel 'HUNTING CROSSBOW:6'; 'q' pickup on forest01: 18+6 -> cap 20, and 2+6 -> 8)"
+                        stMsg$ = "PASS 18e-hud-ammo-forest (HUD tags 'LVL 1/27 The Forest Path' + 'LVL 16/27 The Outskirts'; weapon list '2:XBOW' with bolt pool; ammo panel 'HUNTING CROSSBOW:6'; 'q' pickup on forest01: 18+6 -> 24 (old cap 20), and 2+6 -> 8)"
                         Gosub STLog
                         testPhase = 118: testT0 = Timer: testFlag = 0
                     Else
@@ -21682,7 +22820,7 @@ SelftestDrive:
                     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
                     runT0 = Timer - 3
                     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+                    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
                     saveChecked = 0: saveMsg$ = ""
                     popupMsg$ = "": popupT0! = -99
                     areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_CITADEL
@@ -22162,66 +23300,56 @@ SelftestDrive:
             ElseIf Timer - testT0 > 30 Then
                 stMsg$ = "FAIL 20c-timeout flag=" + Str$(testFlag): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
             End If
-        Case 129  ' 0.4.0 20d-krutal: Tycho's weapon. Found on tower01 with 6 flasks, arcs through the
-                  ' player side of the mortar path, one flask kills every regular enemy in its splash,
-                  ' nothing refills it, and 6 flasks are more than enough for TYCHO himself.
+        Case 129  ' 20d-krutal (rewritten in ARSENAL-9-1-R2): Tycho's weapon. Found on tower01 with one full
+                  ' magazine of 6 and nothing in the bag; hold to charge, release to fire, one straight shot per
+                  ' charge; one blast kills every regular enemy in it; TYCHO himself falls before it is empty.
             If testFlag = 0 Then
                 gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
                 lvlIdx = 26: mapFile$ = lvlFile$(26): Gosub LoadMapAuto: Gosub ApplyMapSpawns
                 mpk = -1
                 For mpi = 0 To spWpN - 1: If wpT(mpi) = WP_KRUTAL And wpActive(mpi) Then mpk = mpi
                 Next mpi
-                If mpk < 0 Or wpName$(WP_KRUTAL) <> "KRUTAL" Or wpMag(WP_KRUTAL) <> 6 Or wpSplashR!(WP_KRUTAL) <> 1.5 Then stMsg$ = "FAIL 20d-krutal-register pickup=" + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                For mpi = 0 To WP_COUNT - 1: wpOwned(mpi) = 0: Next mpi
-                wpOwned(WP_AXE) = 1: wpCur = WP_AXE
+                If mpk < 0 Or wpName$(WP_KRUTAL) <> "KRUTAL" Or wpMag(WP_KRUTAL) <> 6 Or wpSplashR!(WP_KRUTAL) <> 3 Or wpCharge!(WP_KRUTAL) <> 1.2 Then stMsg$ = "FAIL 20d-krutal-register pickup=" + Str$(mpk): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                For mpi = 0 To WP_COUNT - 1: wpOwned(mpi) = 0: wpMagNow(mpi) = 0: Next mpi
+                wpOwned(WP_AXE) = 1: wpCur = WP_AXE: ammoN(7) = 0
                 For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
                 gameMode$ = "arena": px = wpX(mpk): py = wpY(mpk): hp = 100: pitch = 0: state$ = "playing"
                 testFlag = 1: testT0 = Timer
             ElseIf testFlag = 1 And Timer - testT0 > 0.3 Then
-                If wpOwned(WP_KRUTAL) = 0 Or wpMagNow(WP_KRUTAL) <> 6 Then stMsg$ = "FAIL 20d-krutal-pickup owned=" + Str$(wpOwned(WP_KRUTAL)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                mapFile$ = "maps/default.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
-                For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: amActive(mpi) = 0: wpActive(mpi) = 0: Next mpi
-                For mpi = 0 To PR_MAX: prActive(mpi) = 0: Next mpi
-                px = 30.5: py = 42.5: angle = -_Pi / 2: dirX = Cos(angle): dirY = Sin(angle): pitch = 0: hp = 100
-                wpCur = WP_KRUTAL: lastShotTime = -99: c107shots0 = projSpawned: mpn = 0: mpk = 0
-                Gosub CrosshairDDA: Gosub CannonAim: mpx2 = mtx2: mpy2 = mty2
+                If wpOwned(WP_KRUTAL) = 0 Or wpMagNow(WP_KRUTAL) <> 6 Or ammoN(7) <> 0 Then stMsg$ = "FAIL 20d-krutal-pickup owned=" + Str$(wpOwned(WP_KRUTAL)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " bag=" + Str$(ammoN(7)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                Gosub ATRoom
+                For mpi = 0 To WP_COUNT - 1: wpMagNow(mpi) = 0: Next mpi
+                wpMagNow(WP_KRUTAL) = 6: wpCur = WP_KRUTAL: c107shots0 = projSpawned: mpn = 0: mpk = 0
                 testFlag = 2: testT0 = Timer
-            ElseIf testFlag = 2 Then
-                ' round 0: an EXPERIMENT in the target cell, a CAPTAIN 1.3 cells beside it; then TYCHO
+            ElseIf testFlag = 2 Then   ' round 0: an EXPERIMENT ahead, a CAPTAIN 1.3 cells beside it; round 1: TYCHO
                 For mpi = 0 To EN_MAX - 1: enActive(mpi) = 0: Next mpi
-                For mpi = 0 To 1
-                    enActive(mpi) = 1: enX(mpi) = mpx2 + 0.5 + mpi * 1.3: enY(mpi) = mpy2 + 0.5: enSpd(mpi) = 0: enState(mpi) = 0: enFireT(mpi) = Timer + 999: enZigT(mpi) = Timer + 999
-                    enType(mpi) = ET_EXPERIMENT: If mpi = 1 Then enType(mpi) = ET_CAPTAIN
-                    If mpk = 1 Then enType(mpi) = ET_TYCHO: enActive(mpi) = 1 - mpi
-                    enHP(mpi) = etHP(enType(mpi))
-                Next mpi
+                atI = 0: atT = ET_EXPERIMENT: If mpk = 1 Then atT = ET_TYCHO
+                atX! = 10.5: atY! = 12.5: Gosub ATEnemy
+                If mpk = 0 Then atI = 1: atT = ET_CAPTAIN: atX! = 10.5: atY! = 13.8: Gosub ATEnemy
                 testFlag = 3: testT0 = Timer
-            ElseIf testFlag = 3 Then
-                hp = 100: plIF = 1   ' the shot wakes them: hold them in place while the flask is in the air
-                enX(0) = mpx2 + 0.5: enY(0) = mpy2 + 0.5: enX(1) = mpx2 + 1.8: enY(1) = mpy2 + 0.5
-                If mpk = 0 And mpn = 0 And Timer - testT0 > 0.1 Then fireBtn = 1: mpn = 1
-                If mpk = 1 And Timer - lastShotTime > 1.3 And wpMagNow(WP_KRUTAL) > 0 Then fireBtn = 1
-                For mpi = 0 To PR_MAX
-                    If prActive(mpi) Then If prType(mpi) <> PR_MORTAR Or prOwner(mpi) <> 0 Then stMsg$ = "FAIL 20d-krutal-path type=" + Str$(prType(mpi)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                Next mpi
+            ElseIf testFlag = 3 Then   ' real frames: hold until the charge is full, let go, wait out the cooldown
+                hp = 100: pitch = 0: px = 4.5: py = 12.5: angle = 0: dirX = 1: dirY = 0
+                fireBtn = 1: If chgOn And chgT! >= wpCharge!(WP_KRUTAL) Then fireBtn = 0
+                enFireT(0) = Timer + 999: enFireT(1) = Timer + 999: enWindOn(0) = 0: enWindOn(1) = 0
+                enX(0) = 10.5: enY(0) = 12.5: If mpk = 0 Then enX(1) = 10.5: enY(1) = 13.8
                 If enActive(0) = 0 And enActive(1) = 0 Then
-                    fireBtn = 0
                     If mpk = 0 Then
                         If wpMagNow(WP_KRUTAL) <> 5 Then stMsg$ = "FAIL 20d-krutal-splash flasks=" + Str$(wpMagNow(WP_KRUTAL)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                         mpk = 1: testFlag = 2
                     Else
                         mpn = 5 - wpMagNow(WP_KRUTAL): testFlag = 4: testT0 = Timer
                     End If
-                ElseIf Timer - testT0 > 12 Then
-                    stMsg$ = "FAIL 20d-krutal-kill round=" + Str$(mpk) + " hp=" + Str$(enHP(0)) + "/" + Str$(enHP(1)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)) + " at " + Dec2$(enX(1) - mpx2 - 0.5) + "," + Dec2$(enY(1) - mpy2 - 0.5) + " landed " + Dec2$(splX - mpx2) + "," + Dec2$(splY - mpy2): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                ElseIf Timer - testT0 > 20 Then
+                    stMsg$ = "FAIL 20d-krutal-kill round=" + Str$(mpk) + " hp=" + Str$(enHP(0)) + "/" + Str$(enHP(1)) + " flasks=" + Str$(wpMagNow(WP_KRUTAL)): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             ElseIf testFlag = 4 Then
-                fireBtn = 1: hp = 100   ' empty it, then hold the trigger: nothing more may come out
+                hp = 100: px = 4.5: py = 12.5   ' empty it, then keep asking: nothing more may come out
+                fireBtn = 1: If chgOn And chgT! >= wpCharge!(WP_KRUTAL) Then fireBtn = 0
                 If wpMagNow(WP_KRUTAL) > 0 Then testT0 = Timer
-                If wpMagNow(WP_KRUTAL) = 0 And Timer - testT0 > 2 Then
-                    fireBtn = 0
-                    If projSpawned - c107shots0 <> 6 Then stMsg$ = "FAIL 20d-krutal-count shots=" + Str$(projSpawned - c107shots0): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
-                    stMsg$ = "PASS 20d-krutal (tower01 pickup = 6 flasks; one flask killed an EXPERIMENT and a CAPTAIN 1.3 cells apart; TYCHO (HP 40) died after " + LTrim$(Str$(mpn)) + "; exactly 6 shots, no refill)"
+                If wpMagNow(WP_KRUTAL) = 0 And Timer - testT0 > 2.5 Then
+                    fireBtn = 0: dtOverride! = 0
+                    If projSpawned - c107shots0 <> 6 Or mpn > 3 Then stMsg$ = "FAIL 20d-krutal-count shots=" + Str$(projSpawned - c107shots0) + " tycho=" + Str$(mpn): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                    stMsg$ = "PASS 20d-krutal (tower01 pickup = 6 flasks, bag 0; held and released in real frames: one blast killed an EXPERIMENT and a CAPTAIN 1.3 cells beside it; TYCHO (HP 40) died after " + LTrim$(Str$(mpn)) + "; exactly 6 shots, no refill)"
                     Gosub STLog
                     wpCur = WP_AXE: wpOwned(WP_KRUTAL) = 0: testPhase = 130: testFlag = 0: testT0 = Timer
                 End If
@@ -22320,9 +23448,9 @@ SelftestDrive:
                 End If
             ElseIf testFlag = 11 And state$ = "playing" Then
                 Gosub DevLoadoutText   ' the loadout of the jump / the reload
-                c132want$ = "axe xbow A15 B0 C0 D0 q14"
-                If c132to = 5 Then c132want$ = "axe musket xbow A30 B0 C0 D0 q14"
-                If c132to = 26 Or c132w = 2 Then c132want$ = "axe musket blunder mg cannon xbow A30 B12 C36 D10 q14"
+                c132want$ = "axe xbow A15 B0 C0 D0 q14 z0 v0 th000"
+                If c132to = 5 Then c132want$ = "axe xbow musket A30 B0 C0 D0 q14 z0 v0 th200"
+                If c132to = 26 Or c132w = 2 Then c132want$ = "axe xbow musket star siphon mg cannon globe A30 B40 C36 D10 q14 z8 v0 th333"
                 If dlT$ <> c132want$ Then c132bad$ = c132bad$ + " loadout" + Str$(c132w) + "/" + Str$(c132to) + "=" + dlT$
                 If c132w = 1 Then
                     If gameMode$ <> "campaign" Or lvlIdx <> c132to Or mapFile$ <> lvlFile$(c132to) Or areaProfile <> lvlProfile(c132to) Or menuPick <> 0 Then c132bad$ = c132bad$ + " jump" + Str$(c132to) + "=" + mapFile$
@@ -22342,6 +23470,7 @@ SelftestDrive:
                 enActive(0) = 0: px = px + 0.2   ' the reload must undo all of this
                 For mpi = 1 To WP_COUNT - 1: wpOwned(mpi) = 0: Next mpi
                 For mpi = 1 To AMMO_N: ammoN(mpi) = 0: Next mpi
+                For mpi = 1 To TH_N: thN(mpi) = 0: Next mpi
                 wpCur = WP_AXE
                 c132key$ = Chr$(27): testFlag = 12
             ElseIf testFlag = 12 And state$ = "paused" Then
@@ -22369,7 +23498,7 @@ SelftestDrive:
                 c132key$ = "1": testFlag = 18: testT0 = Timer   ' control: a normal campaign start gets no loadout
             ElseIf testFlag = 18 And state$ = "playing" Then
                 Gosub DevLoadoutText
-                If dlT$ <> "axe musket A15 B0 C0 D0 q0" Or lvlIdx <> 0 Or devRun <> 0 Then c132bad$ = c132bad$ + " normal-start=" + dlT$   ' the musket is StartRun's selftest grant
+                If dlT$ <> "axe musket A15 B0 C0 D0 q0 z0 v0 th000" Or lvlIdx <> 0 Or devRun <> 0 Then c132bad$ = c132bad$ + " normal-start=" + dlT$   ' the musket is StartRun's selftest grant
                 For mpj = 0 To lvlN - 1   ' the whole table, for the log
                     lvlIdx = mpj: ammoN(1) = startAmmo: For mpi = 2 To AMMO_N: ammoN(mpi) = 0: Next mpi
                     Gosub DevLoadout: Gosub DevLoadoutText
@@ -22752,12 +23881,12 @@ SelftestDrive:
                     End If
                 End If
             End If
-        Case 137  ' WOLF-AGGRO-1 23c-blunderbuss-kill-no-double: a point-blank blunderbuss kill
+        Case 137  ' WOLF-AGGRO-1 23c-siphon-kill-no-double: a point-blank kill with the fire siphon
                   ' produces EXACTLY ONE roar total (no second scream on the lethal pellet — the
                   ' enRoared latch + the hitSilent gate) and ONE SoundWake; the pack observer
                   ' within roarR 10 wakes. The victim stands in a 1-cell corridor (walls at
                   ' (9,7)/(9,9) = both perpendicular dodge cells) so the 0.7 dodge roll cannot
-                  ' move it and all 6 pellets connect deterministically. NOTE: in this open-LOS
+                  ' move it; both flames connect and the burning does the rest. NOTE: in this open-LOS
                   ' fixture the single roar is the frame-1 sight-wake (pass 1 runs before
                   ' projectiles); the lethal-hit victim-scream path itself is proven by 135/136.
             If testFlag = 0 Then
@@ -22792,13 +23921,13 @@ SelftestDrive:
                     enWindOn(c137i) = 0: enWakeP(c137i) = 0: enChargeT!(c137i) = 0: enZ(c137i) = 0
                 Next c137i
                 For c137i = 0 To WP_COUNT - 1: wpOwned(c137i) = 0: Next c137i
-                wpOwned(WP_AXE) = 1: wpOwned(WP_BLUNDER) = 1: wpCur = WP_BLUNDER
-                wpMagNow(WP_BLUNDER) = wpMag(WP_BLUNDER): wpRlT!(WP_BLUNDER) = 0: ammoN(2) = 4
+                wpOwned(WP_AXE) = 1: wpOwned(WP_SIPHON) = 1: wpCur = WP_SIPHON
+                wpMagNow(WP_SIPHON) = wpMag(WP_SIPHON): wpRlT!(WP_SIPHON) = 0: ammoN(2) = 4
                 bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
                 areaProfile = PROFILE_FOREST
                 dtOverride! = 1 / 60: simT! = 0
                 state$ = "playing"
-                c137sw0 = swCount: c137roar0 = roarCount: c137shots0 = projSpawned: c137mag0 = wpMagNow(WP_BLUNDER)
+                c137sw0 = swCount: c137roar0 = roarCount: c137shots0 = projSpawned: c137mag0 = wpMagNow(WP_SIPHON)
                 c137fired = 0: lastShotTime = -99
                 testT0 = Timer: testFlag = 1
             ElseIf testFlag = 1 Then
@@ -22808,19 +23937,19 @@ SelftestDrive:
                 End If
                 If Timer - testT0 > 2.5 Then
                     c137ok = 0
-                    If projSpawned - c137shots0 = 6 Then c137ok = c137ok + 1   ' 6 pellets spawned
+                    If projSpawned - c137shots0 = 2 Then c137ok = c137ok + 1   ' 2 flames spawned
                     If roarCount - c137roar0 = 1 Then c137ok = c137ok + 1   ' exactly ONE roar — no double scream on the kill
                     If swCount - c137sw0 = 1 Then c137ok = c137ok + 1        ' exactly ONE SoundWake
                     If enActive(0) = 0 Then c137ok = c137ok + 1   ' victim dead (all pellets connected, no dodge in the corridor)
                     If enState(1) = 1 And enWakeP(1) = 0 Then c137ok = c137ok + 1   ' observer woken + activated
-                    If wpMagNow(WP_BLUNDER) = c137mag0 - 1 Then c137ok = c137ok + 1
+                    If wpMagNow(WP_SIPHON) = c137mag0 - 1 Then c137ok = c137ok + 1
                     dtOverride! = 0
                     If c137ok = 6 Then
-                        stMsg$ = "PASS 23c-blunderbuss-kill-no-double (6 pellets; roarD=1 swD=1 = exactly one roar, no second scream on the lethal pellet; victim dead; observer woken to JAKT; mag " + Str$(c137mag0) + "->" + Str$(wpMagNow(WP_BLUNDER)) + ")"
+                        stMsg$ = "PASS 23c-siphon-kill-no-double (2 flames + burning; roarD=1 swD=1 = exactly one roar, no second scream on the lethal tick of fire; victim dead; observer woken to JAKT; mag " + Str$(c137mag0) + "->" + Str$(wpMagNow(WP_SIPHON)) + ")"
                         Gosub STLog
                         testPhase = 138: testT0 = Timer: testFlag = 0
                     Else
-                        stMsg$ = "FAIL 23c-blunderbuss-kill-no-double ok=" + Str$(c137ok) + "/6 pellets=" + Str$(projSpawned - c137shots0) + " roarD=" + Str$(roarCount - c137roar0) + " swD=" + Str$(swCount - c137sw0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " mag=" + Str$(wpMagNow(WP_BLUNDER))
+                        stMsg$ = "FAIL 23c-siphon-kill-no-double ok=" + Str$(c137ok) + "/6 pellets=" + Str$(projSpawned - c137shots0) + " roarD=" + Str$(roarCount - c137roar0) + " swD=" + Str$(swCount - c137sw0) + " en0=" + Str$(enActive(0)) + " s1=" + Str$(enState(1)) + " wp1=" + Str$(enWakeP(1)) + " mag=" + Str$(wpMagNow(WP_SIPHON))
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                 End If
@@ -23055,7 +24184,7 @@ SelftestDrive:
                         stMsg$ = "PASS 23f-convergence-separation (3 wolves converging on D=(8.5,8.5): min pairwise " + LTrim$(Str$(Int(c140minPair! * 100) / 100)) + " over 20 samples, settled cluster >= 0.4 within 4 cells of D, no packmate damage)"
                         Gosub STLog
                         Gosub STRestore
-                        testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 140 -> fas12
+                        testPhase = 142: testT0 = Timer: testFlag = 0   ' chain: 140 -> 142-149 (ARSENAL-9-1-R2) -> fas12
                     Else
                         stMsg$ = "FAIL 23f-convergence-separation ok=" + Str$(c140ok) + "/3 minPair=" + LTrim$(Str$(c140minPair!)) + " fin=" + Str$(c140fin) + " maxD=" + LTrim$(Str$(c140maxD!)) + " hp=" + Str$(hp)
                         Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
@@ -23257,6 +24386,509 @@ SelftestDrive:
                     stMsg$ = "FAIL 24b-wolf-corpse timeout hook=" + Str$(c141hook) + " rset=" + Str$(c141rset): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                 End If
             End If
+        Case 142  ' ARSENAL-9-1-R2 25a-roster: nine weapons in slot order, all different in name, sound, damage
+                  ' path and picture; the digit keys, the HUD row and the throw row follow the register.
+            If testFlag = 0 Then
+                atBad$ = "": atL$ = ""
+                For atI = 0 To WP_COUNT - 1: atL$ = atL$ + wpName$(atI) + "|": Next atI
+                If atL$ <> "AXE|HUNTING CROSSBOW|MUSKET|MORNINGSTAR|FIRE SIPHON|MACHINE MUSKET|HAND CANNON|STORM GLOBE|KRUTAL|" Then atBad$ = atBad$ + " names=" + atL$
+                If WP_COUNT <> 9 Or AMMO_N <> 7 Or TH_N <> 3 Then atBad$ = atBad$ + " counts"
+                For atI = 0 To WP_COUNT - 1
+                    atC& = 7: atImg& = gunBuf&(atI): _Source atImg&
+                    For atJ = 0 To gunBH - 1 Step 4: For atK = 0 To gunBW - 1 Step 4
+                        lpA& = Point(atK, atJ): atC& = ((atC& And &H3FFFFFF) * 31 + (lpA& And &HFFFFFF)) And &H7FFFFFFF
+                    Next atK: Next atJ
+                    atLv(atI) = atC& Mod 1000003: If atC& = 7 Then atBad$ = atBad$ + " empty-picture" + Str$(atI)
+                    For atJ = 0 To atI - 1
+                        If atLv(atJ) = atLv(atI) Then atBad$ = atBad$ + " same-picture" + Str$(atJ) + Str$(atI)
+                        If wpSnd(atJ) = wpSnd(atI) Then atBad$ = atBad$ + " same-sound" + Str$(atJ) + Str$(atI)
+                        If wpCol&(atJ) = wpCol&(atI) Then atBad$ = atBad$ + " same-color" + Str$(atJ) + Str$(atI)
+                        If wpAmmoT(atI) > 0 And wpAmmoT(atI) = wpAmmoT(atJ) Then atBad$ = atBad$ + " shared-ammo" + Str$(atJ) + Str$(atI)
+                    Next atJ
+                    If wpSnd(atI) < 1 Or wpSnd(atI) > SND_COUNT Then atBad$ = atBad$ + " sound" + Str$(atI)
+                Next atI
+                _Source display&
+                Gosub ATRoom: wpOwned(WP_KRUTAL) = 0
+                atK = 1: atKey$ = "2": testFlag = 1: atF = 0
+            ElseIf testFlag = 1 Then   ' keys 2..9, 1 through the real key path; 9 = KRUTAL first unowned, then owned
+                atF = atF + 1
+                If atF >= 3 Then
+                    atF = 0
+                    If atK < 8 Then
+                        If wpCur <> atK Then atBad$ = atBad$ + " key" + Str$(atK + 1) + "->" + Str$(wpCur)
+                        atK = atK + 1: atKey$ = LTrim$(Str$(atK + 1))
+                    ElseIf atK = 8 Then
+                        If wpCur <> 7 Then atBad$ = atBad$ + " unowned-key9->" + Str$(wpCur)
+                        wpOwned(WP_KRUTAL) = 1: atKey$ = "9": atK = 9
+                    ElseIf atK = 9 Then
+                        If wpCur <> WP_KRUTAL Then atBad$ = atBad$ + " key9->" + Str$(wpCur)
+                        For atI = 0 To WP_COUNT - 1
+                            If InStr(wpHud$, Str$(atI + 1) + ":" + wpShort$(atI)) = 0 Then atBad$ = atBad$ + " hud:" + wpShort$(atI)
+                        Next atI
+                        If thHud$ <> "THROW  F:TORCH 0/3  G:FIRE POT 0/3  T:QUICKSILVER POT 0/3" Then atBad$ = atBad$ + " throw-row=" + thHud$
+                        If Len(wpHud$) * 8 > RW - hpX0 Then atBad$ = atBad$ + " hud-too-wide"
+                        atLog$ = "25a-roster (nine names in slot order; pictures, sounds, colors and ammo pools all different; keys 1-9 pick slots 1-9, unowned = nothing; HUD '" + LTrim$(wpHud$) + "' and '" + thHud$ + "')"
+                        atKey$ = "1": atK = 10
+                    Else
+                        If wpCur <> WP_AXE Then atBad$ = atBad$ + " key1->" + Str$(wpCur)
+                        Gosub ATDone
+                    End If
+                End If
+            End If
+        Case 143  ' 25b-bag: no cap on any type, exact counts, magazines still finite, save and load of large
+                  ' bags, loud failure of old and broken saves.
+            If testFlag = 0 Then
+                atBad$ = "": Gosub ATRoom
+                For atI = 1 To AMMO_N
+                    BagAdd atI, 50000: BagAdd atI, amPickup(atI)
+                    If ammoN(atI) <> 50000 + amPickup(atI) Then atBad$ = atBad$ + " add" + Str$(atI)
+                Next atI
+                ammoN(1) = bagMax&& - 3: BagAdd 1, 10: If ammoN(1) <> bagMax&& Then atBad$ = atBad$ + " guard"
+                BagAdd 1, 10: If ammoN(1) <> bagMax&& Then atBad$ = atBad$ + " guard2"
+                ammoN(2) = 5: BagAdd 2, -3: BagAdd 2, 0: BagAdd 0, 9: BagAdd 99, 9: If ammoN(2) <> 5 Then atBad$ = atBad$ + " bad-args"
+                ammoN(1) = 1000000   ' then a real pickup in a real frame, 25 000 times the old cap
+                amActive(0) = 1: amX(0) = px: amY(0) = py: amT(0) = 1: atF = 0: testFlag = 1
+            ElseIf testFlag = 1 Then
+                atF = atF + 1
+                If atF = 3 Then
+                    If amActive(0) <> 0 Or ammoN(1) <> 1000010 Or hpMsg$ <> "+10 MUSKET AMMO" Then atBad$ = atBad$ + " pickup=" + Str$(ammoN(1)) + " '" + hpMsg$ + "'"
+                    wpCur = WP_MUSKET: wpMagNow(WP_MUSKET) = 1: ammoN(1) = 1000: atSh = projSpawned: dtOverride! = 0.05
+                    testFlag = 2: testT0 = Timer
+                End If
+            ElseIf testFlag = 2 Then   ' six shots, five reloads in a row through trigger and reload timer
+                lastShotTime = -99: fireBtn = 1: pitch = 0
+                If projSpawned - atSh >= 6 Then
+                    fireBtn = 0
+                    If ammoN(1) <> 995 Or wpMagNow(WP_MUSKET) <> 0 Then atBad$ = atBad$ + " reloads bag=" + Str$(ammoN(1)) + " mag=" + Str$(wpMagNow(WP_MUSKET))
+                    atF = 0: testFlag = 3
+                ElseIf Timer - testT0 > 30 Then
+                    atBad$ = atBad$ + " reload-timeout": atLog$ = "25b-bag": Gosub ATDone
+                End If
+            ElseIf testFlag = 3 Then
+                atF = atF + 1
+                If atF = 1 Then
+                    If hudAmmoStr$ <> strHudAmmo$ + " 0/1  BAG 995" Then atBad$ = atBad$ + " hud='" + hudAmmoStr$ + "'"
+                    For atI = 1 To AMMO_N: ammoN(atI) = 5000: Next atI
+                End If
+                If atF > 1 Then
+                    For atI = 0 To WP_COUNT - 1
+                        If wpMag(atI) > 0 Then If wpMagNow(atI) <> wpMag(atI) Or ammoN(wpAmmoT(atI)) <> 5000 - (atF - 1) * wpMag(atI) Then atBad$ = atBad$ + " " + wpShort$(atI) + Str$(wpMagNow(atI)) + "/" + LTrim$(Str$(ammoN(wpAmmoT(atI))))
+                    Next atI
+                End If
+                If atF < 5 Then   ' four reloads in a row of every magazine, finished by the real timer
+                    For atI = 0 To WP_COUNT - 1: If wpMag(atI) > 0 Then wpMagNow(atI) = 0: wpRlT!(atI) = 0.01
+                    Next atI
+                Else
+                    ' save and load: large bags come back exactly, through the real CONTINUE
+                    gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst: lvlIdx = 10: hp = 64
+                    atW2&& = 1000
+                    For atI = 1 To AMMO_N: atW2&& = atW2&& * 50 + atI: ammoN(atI) = atW2&&: Next atI
+                    thN(1) = 3: thN(2) = 1: thN(3) = 2: wpCur = WP_GLOBE
+                    Gosub SaveGame
+                    For atI = 1 To AMMO_N: ammoN(atI) = 0: Next atI
+                    For atI = 1 To TH_N: thN(atI) = 0: Next atI
+                    Gosub LoadSave: If saveOK <> 1 Then atBad$ = atBad$ + " save-rejected"
+                    Gosub ContinueAction
+                    atW2&& = 1000
+                    For atI = 1 To AMMO_N: atW2&& = atW2&& * 50 + atI: If ammoN(atI) <> atW2&& Then atBad$ = atBad$ + " load" + Str$(atI) + "=" + Str$(ammoN(atI))
+                    Next atI
+                    If thN(1) <> 3 Or thN(2) <> 1 Or thN(3) <> 2 Or wpCur <> WP_GLOBE Or hp <> 64 Or lvlIdx <> 10 Then atBad$ = atBad$ + " load-rest"
+                    ' the same file with one thing wrong each time
+                    Gosub LoadSave: atS = SAVE_VERSION: Gosub ATSave: Gosub LoadSave: If saveOK <> 1 Then atBad$ = atBad$ + " control"
+                    atS = 1: Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " version1-accepted"
+                    Gosub ContinueAction: If InStr(saveMsg$, "INCOMPATIBLE") = 0 Then atBad$ = atBad$ + " version1-silent"
+                    atS = SAVE_VERSION
+                    atL$ = slv$(12 + WP_COUNT): slv$(12 + WP_COUNT) = "9000000000000001": Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " over-range"
+                    slv$(12 + WP_COUNT) = "99999999999999999999": Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " 20-digits"
+                    slv$(12 + WP_COUNT) = "-1": Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " negative"
+                    slv$(12 + WP_COUNT) = atL$
+                    atL$ = slv$(12 + WP_COUNT + AMMO_N): slv$(12 + WP_COUNT + AMMO_N) = "4": Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " four-torches"
+                    slv$(12 + WP_COUNT + AMMO_N) = atL$
+                    slv$(10) = "1": Gosub ATSave: Gosub LoadSave: If saveOK Then atBad$ = atBad$ + " unowned-in-hand"
+                    Kill saveFile$: saveOK = 0: saveChecked = 0: saveMsg$ = ""
+                    atLog$ = "25b-bag (50000 + pickup exact for all 7 types; guard holds at 9000000000000000; real pickup 1000000 -> 1000010 '+10 MUSKET AMMO'; musket 6 shots / 5 reloads 1000 -> 995, HUD 'AMMO: 0/1  BAG 995'; every magazine reloaded 4 times with only its own size leaving the bag; bags up to " + LTrim$(Str$(atW2&&)) + " saved and loaded exactly; version 1, out of range, 20 digits, negative, 4 torches and an unowned weapon in hand all rejected)"
+                    Gosub ATDone
+                End If
+            End If
+        Case 144  ' 25c-star: the morningstar winds up, strikes once and recovers; reach, cone, wall, cancel.
+            atBad$ = "": Gosub ATRoom: wpCur = WP_STAR: atDt! = 1 / 60
+            atI = 0: atT = ET_SKEL: atX! = 6.2: atY! = 12.5: Gosub ATEnemy: enHP(0) = 1000
+            atI = 1: atT = ET_GENERAL: atX! = 3: atY! = 12.5: Gosub ATEnemy          ' behind
+            atI = 2: atX! = 5.4: atY! = 13.8: Gosub ATEnemy                          ' 0.97 rad off the aim
+            atI = 3: atX! = 6.6: atY! = 12.5: Gosub ATEnemy                          ' 2.1 cells: out of reach
+            fireBtn = 1: atA! = 0: atB! = 0: atCnt = 0
+            Gosub ATStep: fireBtn = 0
+            While wpAct = 1 And atCnt < 200: atCnt = atCnt + 1: If enHP(0) <> 1000 Then atBad$ = atBad$ + " early-hit"
+                Gosub ATStep
+            Wend
+            atA! = atCnt / 60
+            If Abs(atA! - wpWind!(WP_STAR)) > 0.035 Then atBad$ = atBad$ + " windup=" + Dec2$(atA!)
+            If enHP(0) <> 994 Or wpAct <> 2 Then atBad$ = atBad$ + " strike hp=" + Str$(enHP(0))
+            While wpAct > 0 And atCnt < 400: atCnt = atCnt + 1: Gosub ATStep: Wend
+            atB! = atCnt / 60
+            If Abs(atB! - 1.6) > 0.06 Then atBad$ = atBad$ + " cycle=" + Dec2$(atB!)
+            If enHP(0) <> 994 Or enHP(1) <> etHP(ET_GENERAL) Or enHP(2) <> etHP(ET_GENERAL) Or enHP(3) <> etHP(ET_GENERAL) Then atBad$ = atBad$ + " cone/reach"
+            For atS = 0 To 1   ' a held trigger: the same number of hits at 20 and at 120 steps a second
+                atDt! = 0.05: atCnt = 180: If atS Then atDt! = 1 / 120: atCnt = 1080
+                wpAct = 0: enHP(0) = 1000: fireBtn = 1
+                For atJ = 1 To atCnt: lastShotTime = -99: Gosub ATStep: Next atJ
+                fireBtn = 0: atHp = (1000 - enHP(0)) / 6: If atS = 0 Then atHp2 = atHp
+                If atHp < 5 Or atHp > 6 Then atBad$ = atBad$ + " hits-in-9s=" + Str$(atHp)
+            Next atS
+            wpAct = 0: atDt! = 1 / 60: enHP(0) = 1000: lastShotTime = -99: fireBtn = 1: Gosub ATStep: fireBtn = 0   ' another weapon in hand ends the swing
+            wpCur = WP_MUSKET: For atJ = 1 To 60: Gosub ATStep: Next atJ
+            If enHP(0) <> 1000 Or wpAct <> 0 Then atBad$ = atBad$ + " cancel"
+            Gosub ATClear: wpCur = WP_STAR: px = 11.3: py = 5.5   ' through the pillar at (12,5)
+            atI = 0: atT = ET_SKEL: atX! = 13.1: atY! = 5.5: Gosub ATEnemy
+            fireBtn = 1: For atJ = 1 To 40: Gosub ATStep: Next atJ
+            If enHP(0) <> etHP(ET_SKEL) Then atBad$ = atBad$ + " through-wall"
+            atLog$ = "25c-star (windup " + Dec2$(atA!) + " s, whole swing " + Dec2$(atB!) + " s, 6 crushing damage once at 1.7 cells; nothing behind, beside, beyond the reach or behind a pillar; 9 s of held trigger = " + LTrim$(Str$(atHp2)) + " hits at dt 1/20 and " + LTrim$(Str$(atHp)) + " at 1/120; changing weapon cancels)"
+            Gosub ATDone
+        Case 145  ' 25d-cannon-krutal: the lobbed crushing shell against the charged straight shot.
+            If testFlag = 0 Then
+                atBad$ = "": Gosub ATRoom: wpCur = WP_CANNON
+                fireBtn = 1: Gosub ATStep: fireBtn = 0: atK = -1
+                For atJ = 0 To PR_MAX: If prActive(atJ) Then atK = atJ
+                Next atJ
+                If atK < 0 Then atBad$ = " no-shell": atLog$ = "25d-cannon": Gosub ATDone
+                If prType(atK) <> PR_MORTAR Or prCls(atK) <> CL_CRUSH Or prLandT(atK) <= Timer Then atBad$ = atBad$ + " shell-type"
+                atI = 0: atT = ET_SKEL: atX! = prTX(atK) + 0.5: atY! = prTY(atK) + 0.5: Gosub ATEnemy
+                atI = 1: atT = ET_GENERAL: atY! = atY! + 1.2: Gosub ATEnemy: enHP(1) = 200
+                atI = 2: atY! = atY! + 1: Gosub ATEnemy: enHP(2) = 200
+                prLandT(atK) = Timer - 1: Gosub ATStep
+                If enActive(0) Or enHP(1) >= 200 Or enHP(2) <> 200 Or hp <> 100 Then atBad$ = atBad$ + " splash" + Str$(enHP(1)) + Str$(enHP(2)) + Str$(hp)
+                atHp = 200 - enHP(1)
+                Gosub ATClear: wpCur = WP_CANNON: fireBtn = 1: Gosub ATStep: fireBtn = 0
+                For atJ = 0 To PR_MAX: If prActive(atJ) Then atK = atJ
+                Next atJ
+                prTX(atK) = 5: prTY(atK) = 12: prLandT(atK) = Timer - 1: Gosub ATStep   ' one cell from the player
+                atHp2 = 100 - hp: If atHp2 < 25 Or atHp2 > 27 Then atBad$ = atBad$ + " self=" + Str$(atHp2)
+                atLog$ = "25d-cannon (arcing shell, crushing: a skeleton dead in the middle, " + LTrim$(Str$(atHp)) + " of 40 damage at 1.2 cells, none at 2.2; the shooter takes " + LTrim$(Str$(atHp2)) + " one cell from his own shell)"
+                If atBad$ = "" Then stMsg$ = "PASS " + atLog$: Gosub STLog
+                ' KRUTAL: holding never fires; a short pull fizzles; the release fires one straight shot
+                Gosub ATClear: wpCur = WP_KRUTAL: ammoN(7) = 4: atSh = projSpawned: fireBtn = 1: atS = 0: atS2 = 0
+                For atJ = 1 To 300
+                    sndLastId = 0: Gosub ATStep
+                    If sndLastId = SND_CHARGE Then atS = atS + 1
+                    If sndLastId = SND_CHARGED Then atS2 = atS2 + 1
+                Next atJ
+                If projSpawned <> atSh Or atS < 4 Or atS2 <> 1 Then atBad$ = atBad$ + " hold shots=" + Str$(projSpawned - atSh) + " ticks=" + Str$(atS) + " full=" + Str$(atS2)
+                fireBtn = 0: Gosub ATStep
+                If projSpawned - atSh <> 1 Or sndLastId <> SND_KRUTAL Or wpMagNow(WP_KRUTAL) <> 5 Or ammoN(7) <> 4 Then atBad$ = atBad$ + " release"
+                atK = -1: For atJ = 0 To PR_MAX: If prActive(atJ) Then atK = atJ
+                Next atJ
+                If atK >= 0 Then If prType(atK) <> PR_KRUTAL Or prCls(atK) <> CL_ALCH Or Abs(prDY(atK)) > 0.001 Then atBad$ = atBad$ + " shot-type"
+                fireBtn = 1: Gosub ATStep: If chgOn Then atBad$ = atBad$ + " recharge-in-cooldown"
+                fireBtn = 0: Gosub ATStep
+                lastShotTime = -99: fireBtn = 1: For atJ = 1 To 24: Gosub ATStep: Next atJ
+                sndLastId = 0: fireBtn = 0: Gosub ATStep
+                If projSpawned - atSh <> 1 Or wpMagNow(WP_KRUTAL) <> 5 Or hpMsg$ <> "NOT CHARGED" Or sndLastId <> SND_SIZZLE Then atBad$ = atBad$ + " fizzle " + hpMsg$
+                ' empty: a clear sound and message, a reload if the bag has flasks
+                wpMagNow(WP_KRUTAL) = 0: ammoN(7) = 0: lastShotTime = -99: sndLastId = 0: fireBtn = 1: Gosub ATStep
+                If hpMsg$ <> "NO FLASKS" Or sndLastId <> SND_EMPTY Or chgOn Then atBad$ = atBad$ + " empty"
+                fireBtn = 0: Gosub ATStep: ammoN(7) = 4: fireBtn = 1: Gosub ATStep
+                If wpRlT!(WP_KRUTAL) <> wpReload!(WP_KRUTAL) Then atBad$ = atBad$ + " reload"
+                testFlag = 1
+            ElseIf testFlag = 1 Then
+                ' the blast: all regular enemies within 3 cells, a corner protects, bosses take half as much again
+                Gosub ATClear: wpCur = WP_KRUTAL
+                atI = 0: atT = ET_CAPTAIN: atX! = 10.5: atY! = 12.5: Gosub ATEnemy
+                atI = 1: atT = ET_EXPERIMENT: atY! = 14.9: Gosub ATEnemy
+                atI = 2: atT = ET_FOOT: atY! = 16: Gosub ATEnemy
+                lastShotTime = -99: fireBtn = 1: For atJ = 1 To 74: Gosub ATStep: Next atJ
+                fireBtn = 0: For atJ = 1 To 90: Gosub ATStep: Next atJ
+                If enActive(0) Or enActive(1) Or enHP(2) <> etHP(ET_FOOT) Or hp <> 100 Then atBad$ = atBad$ + " blast" + Str$(enHP(0)) + Str$(enHP(1)) + Str$(enHP(2))
+                Gosub ATClear: wpCur = WP_KRUTAL: atI = 0: atT = ET_TYCHO: atX! = 10.5: atY! = 12.5: Gosub ATEnemy
+                lastShotTime = -99: fireBtn = 1: For atJ = 1 To 74: Gosub ATStep: Next atJ
+                fireBtn = 0: For atJ = 1 To 90: Gosub ATStep: Next atJ
+                atHp = etHP(ET_TYCHO) - enHP(0): If atHp < 30 Or atHp > 36 Then atBad$ = atBad$ + " boss=" + Str$(atHp)
+                Gosub ATClear: wpCur = WP_KRUTAL: px = 7.5: py = 5.5: atI = 0: atT = ET_FOOT: atX! = 13.6: atY! = 5.5: Gosub ATEnemy
+                lastShotTime = -99: fireBtn = 1: For atJ = 1 To 74: Gosub ATStep: Next atJ
+                fireBtn = 0: For atJ = 1 To 90: Gosub ATStep: Next atJ
+                If enHP(0) <> etHP(ET_FOOT) Then atBad$ = atBad$ + " behind-pillar"
+                ' too close: part of the damage and a push away from the blast
+                Gosub ATClear: wpCur = WP_KRUTAL: px = 21.5
+                lastShotTime = -99: fireBtn = 1: For atJ = 1 To 74: Gosub ATStep: Next atJ
+                fireBtn = 0: For atJ = 1 To 60: Gosub ATStep: Next atJ
+                atHp2 = 100 - hp: atA! = 21.5 - px
+                If atHp2 < 4 Or atHp2 > 12 Or atA! < 0.3 Or atA! > 1.05 Then atBad$ = atBad$ + " self=" + Str$(atHp2) + " push=" + Dec2$(atA!)
+                atLog$ = "25d-krutal (5 s of holding = 0 shots, rising ticks and one ready tone; release = 1 straight shot; no second charge in the cooldown; a 0.4 s pull fizzles and keeps the flask; empty = NO FLASKS + sound; one blast killed a CAPTAIN and an EXPERIMENT 2.4 cells beside him, not a FOOT at 3.5 or behind a pillar; TYCHO took " + LTrim$(Str$(atHp)) + " of 40; 1.5 cells from the wall the shooter lost " + LTrim$(Str$(atHp2)) + " HP and was pushed " + Dec2$(atA!) + " cells)"
+                Gosub ATDone
+            End If
+        Case 146  ' 25e-siphon-globe: the short burning jet and the jumping bolt.
+            atBad$ = "": Gosub ATRoom: wpCur = WP_SIPHON: ammoN(2) = 7
+            atI = 0: atT = ET_GENERAL: atX! = 6: atY! = 12.5: Gosub ATEnemy: enHP(0) = 200
+            atSh = projSpawned: fireBtn = 1: Gosub ATStep: fireBtn = 0
+            For atJ = 1 To 220: Gosub ATStep: Next atJ
+            atHp = 200 - enHP(0): If atHp <> 7 Or projSpawned - atSh <> 2 Or wpMagNow(WP_SIPHON) <> 19 Or ammoN(2) <> 7 Then atBad$ = atBad$ + " burn=" + Str$(atHp) + " mag=" + Str$(wpMagNow(WP_SIPHON))
+            Gosub ATClear: wpCur = WP_SIPHON: atX! = 9.3: atI = 0: Gosub ATEnemy: enHP(0) = 200   ' 4.8 cells: out of the jet
+            fireBtn = 1: For atJ = 1 To 15: lastShotTime = -99: Gosub ATStep: Next atJ
+            fireBtn = 0: For atJ = 1 To 60: Gosub ATStep: Next atJ
+            If enHP(0) <> 200 Then atBad$ = atBad$ + " too-far"
+            For atJ = 0 To PR_MAX: If prActive(atJ) Then atBad$ = atBad$ + " flame-left"
+            Next atJ
+            Gosub ATClear: wpCur = WP_GLOBE: ammoN(6) = 9
+            atT = ET_GENERAL: atX! = 8.5
+            For atI = 0 To 3: atY! = 12.5 + atI * 2: Gosub ATEnemy: enHP(atI) = 200: Next atI
+            fireBtn = 1: Gosub ATStep: fireBtn = 0
+            atHp = 200 - enHP(0): atHp2 = 200 - enHP(1): atHp3 = 200 - enHP(2)
+            If atHp <> 6 Or atHp2 <> 4 Or atHp3 <> 3 Or enHP(3) <> 200 Or glN <> 3 Then atBad$ = atBad$ + " chain" + Str$(atHp) + Str$(atHp2) + Str$(atHp3)
+            If wpMagNow(WP_GLOBE) <> 3 Or ammoN(6) <> 9 Then atBad$ = atBad$ + " globe-mag"
+            For atJ = 0 To PR_MAX: If prActive(atJ) Then atBad$ = atBad$ + " globe-projectile"
+            Next atJ
+            Gosub ATClear: wpCur = WP_GLOBE: px = 8.5: py = 5.5   ' behind the pillar, out of range, and outside the cone
+            atI = 0: atX! = 13.6: atY! = 5.5: Gosub ATEnemy
+            atI = 1: atX! = 8.5: atY! = 8.5: Gosub ATEnemy
+            fireBtn = 1: Gosub ATStep: fireBtn = 0
+            If enHP(0) <> etHP(ET_GENERAL) Or enHP(1) <> etHP(ET_GENERAL) Then atBad$ = atBad$ + " globe-blocked"
+            Gosub ATClear: wpCur = WP_GLOBE: atI = 0: atX! = 12: atY! = 12.5: Gosub ATEnemy
+            fireBtn = 1: Gosub ATStep: fireBtn = 0: If enHP(0) <> etHP(ET_GENERAL) Then atBad$ = atBad$ + " globe-range"
+            atLog$ = "25e-siphon-globe (one pull of the siphon = 2 flames + 5 burning ticks = 7 damage, 1 naphtha from the magazine; nothing at 4.8 cells, no flame left behind; the globe hits at once and jumps 6 / 4 / 3 over three enemies, not a fourth; not through a pillar, not outside its cone, not at 7.5 cells)"
+            Gosub ATDone
+        Case 147  ' 25f-throwables: carry limit, keys, flight, pools on enemy and player, light, independence of dt.
+            If testFlag = 0 Then
+                atBad$ = "": Gosub ATRoom: atL$ = ""
+                For atI = 0 To 3: tpActive(atI) = 1: tpX(atI) = px: tpY(atI) = py: tpK(atI) = 1: Next atI
+                atF = 0: testFlag = 1
+            ElseIf testFlag = 1 Then   ' real frames: four torches on the floor, three fit
+                atF = atF + 1: px = 4.5: py = 12.5: hp = 100
+                If atF = 3 Then
+                    atCnt = 0: For atI = 0 To 3: atCnt = atCnt + tpActive(atI): Next atI
+                    If thN(1) <> 3 Or atCnt <> 1 Or InStr(hpMsg$, "ALREADY") = 0 Then atBad$ = atBad$ + " limit carried=" + Str$(thN(1)) + " left=" + Str$(atCnt)
+                    atSh = projSpawned: atKey$ = "f"
+                ElseIf atF = 6 Then   ' one thrown, the fourth picked up
+                    atCnt = 0: For atI = 0 To 3: atCnt = atCnt + tpActive(atI): Next atI
+                    If projSpawned - atSh <> 1 Or thN(1) <> 3 Or atCnt <> 0 Then atBad$ = atBad$ + " F-key shots=" + Str$(projSpawned - atSh) + " carried=" + Str$(thN(1))
+                    thN(2) = 2: thN(3) = 2: atSh = projSpawned
+                ElseIf atF = 60 Then
+                    atKey$ = "g"
+                ElseIf atF = 120 Then
+                    atKey$ = "t"
+                ElseIf atF = 123 Then
+                    If projSpawned - atSh <> 2 Or thN(2) <> 1 Or thN(3) <> 1 Then atBad$ = atBad$ + " G/T-key shots=" + Str$(projSpawned - atSh) + Str$(thN(2)) + Str$(thN(3))
+                    thN(1) = 0: atSh = projSpawned
+                ElseIf atF = 180 Then
+                    atKey$ = "f"
+                ElseIf atF = 183 Then
+                    If projSpawned <> atSh Or hpMsg$ <> "NO TORCH" Or thN(1) <> 0 Then atBad$ = atBad$ + " empty-throw"
+                    testFlag = 2
+                End If
+            ElseIf testFlag = 2 Then
+                For atK = 1 To TH_N
+                    For atS = 0 To 1   ' a whole pool at 60 and at 20 steps a second
+                        Gosub ATClear: atDt! = 1 / 60: thN(atK) = 1: thi = atK: atI = 0: atT = ET_FOOT
+                        Gosub ThrowIt: poK(0) = 0: atCnt = 0
+                        While poK(0) = 0 And atCnt < 200: Gosub ATStep: atCnt = atCnt + 1: Wend
+                        atA! = poX!(0) - 4.5
+                        If poK(0) <> atK Or atA! < 2.5 Or atA! > 7 Then atBad$ = atBad$ + " landing" + Str$(atK) + "=" + Dec2$(atA!)
+                        If atK <> 3 And atS = 0 Then   ' light: a fire pool lights its cell, and only while it burns
+                            Gosub DynLight
+                            If dynL!(Int(poX!(0)), Int(poY!(0))) < 0.5 Or dynN <> 1 Then atBad$ = atBad$ + " light" + Str$(atK)
+                        End If
+                        If atK = 3 And atS = 0 Then
+                            Gosub DynLight: If dynN <> 0 Then atBad$ = atBad$ + " quicksilver-light"
+                        End If
+                        atT = ET_GENERAL: atX! = poX!(0): atY! = poY!(0): Gosub ATEnemy: enHP(0) = 200
+                        atI = 1: atX! = poX!(0) + thPoR!(atK) + 0.3: Gosub ATEnemy: enHP(1) = 200   ' just outside
+                        atDt! = 1 / 60: If atS Then atDt! = 0.05
+                        atCnt = 0: atB! = 0
+                        While poK(0) And atCnt < 2000: Gosub ATStep: atCnt = atCnt + 1: atB! = atB! + atDt!: Wend
+                        If Abs(atB! - thPoT!(atK)) > 0.06 Then atBad$ = atBad$ + " life" + Str$(atK) + "=" + Dec2$(atB!)
+                        atHp = 200 - enHP(0): atW = Int(thPoT!(atK) / thTick!(atK) + 0.01) * thPoE(atK)
+                        If atHp < atW - thPoE(atK) Or atHp > atW Or enHP(1) <> 200 Then atBad$ = atBad$ + " enemy" + Str$(atK) + "=" + Str$(atHp) + "/" + Str$(atW) + " out=" + Str$(enHP(1))
+                        If atS = 0 Then atHp2 = atHp
+                        If Abs(atHp - atHp2) > thPoE(atK) Then atBad$ = atBad$ + " dt" + Str$(atK) + Str$(atHp2) + Str$(atHp)
+                        If atS = 0 Then Gosub DynLight: If dynN <> 0 Then atBad$ = atBad$ + " light-stays"
+                    Next atS
+                    ' the player in his own pool for 2 s, then out of it
+                    poK(1) = atK: poX!(1) = 4.5: poY!(1) = 12.5: poT!(1) = thPoT!(atK): poN!(1) = 0: hp = 100: atDt! = 1 / 60
+                    For atJ = 1 To 121: Gosub ATStep: Next atJ
+                    atHp3 = 100 - hp: If atHp3 <> Int(2 / thTick!(atK) + 0.01) * thPoP(atK) Then atBad$ = atBad$ + " player" + Str$(atK) + "=" + Str$(atHp3)
+                    px = 4.5 + thPoR!(atK) + 0.3: atHp = hp: For atJ = 1 To 121: Gosub ATStep: Next atJ
+                    If hp <> atHp Then atBad$ = atBad$ + " player-outside" + Str$(atK)
+                    atL$ = atL$ + thName$(atK) + " lands " + Dec2$(atA!) + " cells out, burns " + LTrim$(Str$(thPoT!(atK))) + " s, enemy -" + LTrim$(Str$(atHp2)) + " in all, player -" + LTrim$(Str$(atHp3)) + " in 2 s; "
+                Next atK
+                ' the fire pot bursts on a body; the piece in flight needs no more than a wall
+                Gosub ATClear: atDt! = 1 / 60: thN(2) = 3: atI = 0: atT = ET_CAPTAIN: atX! = 7: atY! = 12.5: Gosub ATEnemy
+                thi = 2: Gosub ThrowIt: For atJ = 1 To 40: Gosub ATStep: If poK(0) Then atJ = 99
+                Next atJ
+                If etHP(ET_CAPTAIN) - enHP(0) < thBlD(2) Then atBad$ = atBad$ + " fire-pot-blast" + Str$(enHP(0))
+                thCD! = 0: Gosub ATClear: thN(1) = 3: px = 22.3: thi = 1: Gosub ThrowIt: For atJ = 1 To 60: Gosub ATStep: Next atJ
+                If poK(0) <> 1 Or poX!(0) >= 23 Or hp >= 100 Then atBad$ = atBad$ + " wall-throw"
+                ' more pools than places: the oldest gives way, nothing overflows
+                Gosub ATClear
+                For atK = 1 To POOL_MAX + 3
+                    thN(3) = 1: thCD! = 0: thi = 3: px = 4.5: hp = 100: Gosub ThrowIt: For atJ = 1 To 45: Gosub ATStep: Next atJ
+                Next atK
+                atCnt = 0: For atJ = 0 To POOL_MAX - 1: atCnt = atCnt - (poK(atJ) > 0): Next atJ
+                If atCnt <> POOL_MAX Then atBad$ = atBad$ + " pool-count" + Str$(atCnt)
+                Gosub ArsReset: atCnt = 0: For atJ = 0 To POOL_MAX - 1: atCnt = atCnt + poK(atJ): Next atJ
+                If atCnt Then atBad$ = atBad$ + " reset"
+                atLog$ = "25f-throwables (three of a kind, the fourth stays on the floor until one is thrown; F, G, T throw one each, an empty hand says so; " + atL$ + "same totals at dt 1/60 and 1/20; fire lights the room only while it burns, quicksilver never; " + LTrim$(Str$(POOL_MAX)) + " pools at most)"
+                Gosub ATDone
+            End If
+        Case 148  ' 25g-skeleton: crushing melee and crushing splash hurt it, nothing else does, and everything
+                  ' that cannot hurt it goes on through it to the enemy behind.
+            atBad$ = "": Gosub ATRoom: atL$ = ""
+            For atK = 0 To WP_COUNT - 1
+                Gosub ATAttack
+                atHp = etHP(ET_SKEL) - enHP(0): atHp2 = 200 - enHP(1)
+                atL$ = atL$ + wpShort$(atK) + " " + LTrim$(Str$(atHp)) + "/" + LTrim$(Str$(atHp2)) + ", "
+                If atK = WP_STAR Or atK = WP_CANNON Then
+                    If atHp <= 0 Then atBad$ = atBad$ + " no-damage:" + wpShort$(atK)
+                Else
+                    If atHp <> 0 Or enBurnT!(0) > 0 Or (atK = WP_CROSSBOW And enState(0) <> 0) Then atBad$ = atBad$ + " hurt-by:" + wpShort$(atK)
+                    If atK <> WP_AXE And atHp2 <= 0 Then atBad$ = atBad$ + " no-pass-through:" + wpShort$(atK)
+                End If
+                If atK = WP_AXE Then If hpMsg$ <> "NO EFFECT" Then atBad$ = atBad$ + " axe-silent"
+            Next atK
+            For atK = 1 To TH_N   ' thrown pieces fly through it, blast and pool do nothing to it
+                Gosub ATClear: atI = 0: atT = ET_SKEL: atX! = 5.8: atY! = 12.5: Gosub ATEnemy
+                thN(atK) = 1: thi = atK: Gosub ThrowIt
+                For atJ = 1 To 120: Gosub ATStep: If poK(0) Then atJ = 999
+                Next atJ
+                If poX!(0) < 6.5 Then atBad$ = atBad$ + " throw-stopped" + Str$(atK)
+                enX(0) = poX!(0): enY(0) = poY!(0): atI = 1: atT = ET_GENERAL: atX! = poX!(0): atY! = poY!(0): Gosub ATEnemy: enHP(1) = 200
+                For atJ = 1 To 130: Gosub ATStep: Next atJ
+                If enHP(0) <> etHP(ET_SKEL) Or enState(0) <> 0 Then atBad$ = atBad$ + " hurt-by:" + thName$(atK)
+                If enHP(1) >= 200 Then atBad$ = atBad$ + " control:" + thName$(atK)
+            Next atK
+            For atK = 1 To 8   ' the funnel itself, class by class
+                Gosub ATClear: atI = 0: atT = ET_SKEL: atX! = 8.5: atY! = 12.5: Gosub ATEnemy
+                hitE = 0: hitDmg = 5: hitCls = atK: Gosub EnemyTakeHit
+                If (enHP(0) = etHP(ET_SKEL)) <> (atK <> CL_CRUSH) Then atBad$ = atBad$ + " class" + Str$(atK)
+                If hitCls <> 0 Or hitDot <> 0 Then atBad$ = atBad$ + " stale-class"
+            Next atK
+            ' two blows of the star, or one shell, end it; it has no gun and no light in the register
+            If etHP(ET_SKEL) > 2 * wpDmg(WP_STAR) Or etShoot(ET_SKEL) <> 0 Or etBW(ET_SKEL) <> 52 Or etBH(ET_SKEL) <> 96 Then atBad$ = atBad$ + " register"
+            atLog$ = "25g-skeleton (damage to skeleton / to the GENERAL behind it: " + atL$ + "torch, fire pot and quicksilver fly through it and their blast and pools leave it alone; only the crushing class passes the funnel; the star needs two blows)"
+            Gosub ATDone
+        Case 149  ' 25h-progression: where each weapon is first found, what a dev jump hands out, skeletons and
+                  ' throwables of all 27 maps.
+            If testFlag < 27 Then
+                If testFlag = 0 Then
+                    atBad$ = "": dtOverride! = 0: gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                    For atI = 0 To WP_COUNT - 1: atLv(atI) = -1: Next atI
+                    atLv(WP_AXE) = 0: atHp = 0: atHp2 = 0: atHp3 = 0: atCnt = 0
+                End If
+                lvlIdx = testFlag: mapFile$ = lvlFile$(lvlIdx)
+                For atI = 1 To AMMO_N: ammoN(atI) = 0: Next atI
+                Gosub DevLoadout   ' before this map is counted: the weapons of the earlier maps, and the crossbow on the first
+                For atI = 1 To WP_COUNT - 1
+                    atW = -(atLv(atI) >= 0): If lvlIdx = 0 And atI = WP_CROSSBOW Then atW = 1
+                    If wpOwned(atI) <> atW Then atBad$ = atBad$ + " loadout" + Str$(lvlIdx + 1) + ":" + wpShort$(atI)
+                Next atI
+                If wpOwned(WP_KRUTAL) Then atBad$ = atBad$ + " krutal-early"
+                For atI = 1 To TH_N: If thN(atI) > thCap(atI) Then atBad$ = atBad$ + " loadout-throwables"
+                Next atI
+                Gosub LoadMapAuto
+                For atI = 0 To spWpN - 1
+                    If atLv(spWpT(atI)) < 0 Then atLv(spWpT(atI)) = lvlIdx
+                Next atI
+                For atI = 0 To spTpN - 1
+                    If spTpK(atI) = 1 Then atHp = atHp + 1
+                    If spTpK(atI) = 2 Then atHp2 = atHp2 + 1
+                    If spTpK(atI) = 3 Then atHp3 = atHp3 + 1
+                Next atI
+                For atI = 0 To spEnN - 1
+                    If spEnT(atI) = ET_SKEL Then
+                        atCnt = atCnt + 1
+                        If lvlProf <> PROFILE_LABYRINTH Or atLv(WP_STAR) < 0 Or atLv(WP_STAR) >= lvlIdx Then atBad$ = atBad$ + " skeleton-on" + Str$(lvlIdx + 1)
+                    End If
+                Next atI
+                testFlag = testFlag + 1
+            Else
+                atL$ = ""
+                For atI = 1 To WP_COUNT - 1
+                    atL$ = atL$ + wpShort$(atI) + " " + LTrim$(Str$(atLv(atI) + 1)) + ", "
+                    If atLv(atI) < atLv(atI - 1) Then atBad$ = atBad$ + " order:" + wpShort$(atI)
+                Next atI
+                If atLv(WP_KRUTAL) <> 26 Then atBad$ = atBad$ + " krutal-level"
+                If atCnt <> 3 Or atHp < 3 Or atHp2 < 3 Or atHp3 < 3 Then atBad$ = atBad$ + " counts" + Str$(atCnt) + Str$(atHp) + Str$(atHp2) + Str$(atHp3)
+                atLog$ = "25h-progression (first found on level: " + atL$ + "in slot order; dev loadout = exactly the weapons of the earlier levels, KRUTAL never; " + LTrim$(Str$(atCnt)) + " skeletons, all in the labyrinth after the star; " + LTrim$(Str$(atHp)) + " torches, " + LTrim$(Str$(atHp2)) + " fire pots, " + LTrim$(Str$(atHp3)) + " quicksilver pots)"
+                Gosub ATDone
+                Gosub STRestore
+                testPhase = 12: testT0 = Timer: testFlag = 0   ' chain end: 149 -> fas12
+            End If
+        Case 150  ' ARSENAL-9-1-R2 evidence, only through the phase filter (--phases 150,170): three sheets of
+                  ' nine real frames each -> docs/dumps/ARSENAL-9-1-R2_{weapons,action,world}.bmp
+            If testFlag = 0 Then
+                gameMode$ = "campaign": lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
+                atS = 0: atImg& = _NewImage(1920, 1080, 32): testFlag = 1
+            End If
+            If testFlag = 1 Then   ' build scene atS
+                gameMode$ = "campaign": lvlIdx = 15: If atS >= 18 Then lvlIdx = 5
+                mapFile$ = lvlFile$(lvlIdx): Gosub LoadMapAuto: Gosub ApplyMapSpawns
+                scK = 18: scMode(scK) = 7: Gosub SceneFind
+                If scB! < 0 Then stMsg$ = "FAIL 25i-evidence no view": Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                gameMode$ = "arena": Gosub ATClear: dtOverride! = 1 / 60: simT! = 0
+                px = scBX + 0.5: py = scBY + 0.5: angle = scBDir * _Pi / 2: dirX = Cos(angle): dirY = Sin(angle)
+                For atI = 1 To AMMO_N: ammoN(atI) = bagStock(atI): Next atI
+                For atI = 1 To TH_N: thN(atI) = 2: Next atI
+                mapFull = 0: popupMsg$ = "": state$ = "playing"
+                atW = 20   ' frames until the picture is taken
+                If atS < 9 Then wpCur = atS
+                If atS >= 9 Then wpCur = Val(Mid$("334678885122222122", atS - 8, 1))
+                If atS = 9 Then atW = 22    ' star drawn back
+                If atS = 10 Then atW = 33   ' star striking
+                If atS = 11 Then atW = 40   ' siphon jet
+                If atS = 13 Then atW = 8    ' bolt of the globe
+                If atS = 14 Then atW = 76   ' KRUTAL charged
+                If atS = 15 Then atW = 92   ' KRUTAL shot in the air
+                If atS = 16 Then atW = 0    ' KRUTAL blast: taken when it happens
+                atB! = 0
+                If atS = 9 Or atS = 10 Then atB! = 1.7
+                If atS = 11 Or atS = 13 Then atB! = 2.6
+                If atS = 15 Or atS = 16 Then atB! = 6
+                If atS = 17 Or atS = 12 Then atB! = 5
+                If atS = 21 Or atS = 26 Then atB! = 2.2
+                If atS = 22 Then atB! = 4
+                If atB! > 0 Then
+                    atI = 0: atT = ET_FOOT: If atS = 9 Or atS = 10 Or atS = 21 Or atS = 22 Or atS = 26 Then atT = ET_SKEL
+                    atX! = px + dirX * atB!: atY! = py + dirY * atB!: Gosub ATEnemy: enHP(0) = 500
+                End If
+                If atS = 13 Then atI = 1: atX! = px + dirX * 4.4: atY! = py + dirY * 4.4: Gosub ATEnemy: enHP(1) = 500
+                If atS >= 18 And atS <= 20 Then   ' the three pools, 2.6 cells ahead
+                    poK(0) = atS - 17: poX!(0) = px + dirX * 2.8: poY!(0) = py + dirY * 2.8: poT!(0) = thPoT!(atS - 17) - 1: poN!(0) = 0
+                End If
+                If atS = 23 Then hitE = 0: enType(0) = ET_SKEL: enX(0) = px + dirX * 2.4: enY(0) = py + dirY * 2.4: Gosub AddCorpse
+                If atS = 24 Then
+                    For atI = 0 To 2: tpActive(atI) = 1: tpK(atI) = atI + 1: tpX(atI) = px + dirX * 1.8 - dirY * (atI - 1) * 0.42: tpY(atI) = py + dirY * 1.8 + dirX * (atI - 1) * 0.42: Next atI
+                End If
+                If atS = 25 Then   ' weapons on the floor
+                    For atI = 0 To 2: wpActive(atI) = 1: wpT(atI) = Val(Mid$("378", atI + 1, 1)): wpX(atI) = px + dirX * 2 - dirY * (atI - 1) * 0.46: wpY(atI) = py + dirY * 2 + dirX * (atI - 1) * 0.46: Next atI
+                End If
+                atF = 0: atCnt = 0: testFlag = 2
+            ElseIf testFlag = 2 Then
+                atF = atF + 1: hp = 100: pitch = 0: wpSwitchT! = 0
+                px = scBX + 0.5: py = scBY + 0.5
+                If atB! > 0 Then enX(0) = px + dirX * atB!: enY(0) = py + dirY * atB!: If atS = 26 Then enState(0) = 1
+                If atS = 11 Then lastShotTime = lastShotTime - 0.02
+                If atS = 9 Or atS = 10 Or atS = 12 Then If atF = 2 Then fireBtn = 1
+                If atS = 17 Then lastShotTime = -99: fireBtn = 1: If wpMagNow(WP_MG) < 2 Then wpMagNow(WP_MG) = 8
+                If atS = 11 Then fireBtn = 1
+                If atS = 13 And atF = 4 Then fireBtn = 1
+                If atS >= 14 And atS <= 16 Then fireBtn = 1: If atS > 14 And atF > 77 Then fireBtn = 0
+                If atS = 16 And atF > 80 Then   ' the blast, a few frames after it went off
+                    atK = 0: For atI = 0 To PR_MAX: atK = atK + prActive(atI): Next atI
+                    If atK = 0 And atCnt = 0 Then atCnt = atF
+                    If atCnt > 0 And atF = atCnt + 6 Then atW = atF
+                End If
+                If atF = atW Then
+                    atI = atS Mod 9
+                    _PutImage ((atI Mod 3) * 640, (atI \ 3) * 360)-((atI Mod 3) * 640 + 639, (atI \ 3) * 360 + 359), display&, atImg&
+                    If atI = 8 Then _SaveImage "docs/dumps/ARSENAL-9-1-R2_" + RTrim$(Mid$("weaponsaction world  ", (atS \ 9) * 7 + 1, 7)) + ".bmp", atImg&
+                    atS = atS + 1: testFlag = 1
+                    If atS > 26 Then
+                        _FreeImage atImg&: dtOverride! = 0
+                        stMsg$ = "PASS 25i-evidence (27 frames on 3 sheets: docs/dumps/ARSENAL-9-1-R2_weapons/action/world.bmp)": Gosub STLog
+                        Gosub STRestore
+                        testPhase = 12: testT0 = Timer: testFlag = 0
+                    End If
+                ElseIf atF > 400 Then
+                    stMsg$ = "FAIL 25i-evidence scene" + Str$(atS): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+                End If
+            End If
     End Select
     Return
 
@@ -23288,16 +24920,101 @@ DATA forest-patrol,0,7
 DATA rat,5,8
 DATA END
 
+' ---- ARSENAL-9-1-R2 selftest helpers (phases 129 and 142-150) ----
+' ATRoom: an open 24 x 24 room with one pillar at (12,5), the player at (4.5,12.5) looking east, every
+' weapon owned with a full magazine and an empty bag, no enemies, dt frozen at 1/60.
+ATRoom:
+    atH = FreeFile
+    Open "/tmp/schleswig_ars.map" For Output As #atH
+    For atJ = 0 To 23
+        atL$ = "#" + String$(22, ".") + "#": If atJ = 0 Or atJ = 23 Then atL$ = String$(24, "#")
+        If atJ = 5 Then Mid$(atL$, 13, 1) = "#"
+        If atJ = 12 Then Mid$(atL$, 5, 1) = "S"
+        Print #atH, atL$
+    Next atJ
+    Close #atH
+    gameMode$ = "arena": mapFile$ = "/tmp/schleswig_ars.map": Gosub LoadMapAuto: Gosub ApplyMapSpawns
+    godMode = 0: dtOverride! = 1 / 60: atDt! = 1 / 60: simT! = 0: state$ = "playing"
+ATClear:   ' the same room, emptied
+    For atJ = 0 To EN_MAX - 1
+        enActive(atJ) = 0: amActive(atJ) = 0: pkActive(atJ) = 0: wpActive(atJ) = 0: keyActive(atJ) = 0: tpActive(atJ) = 0
+    Next atJ
+    For atJ = 0 To PR_MAX: prActive(atJ) = 0: Next atJ
+    Gosub ArsReset
+    corpN = 0: corpSlot = 0: plIF = 0: plDodgeT0! = -99: qtdOn = 0: fireBtn = 0
+    px = 4.5: py = 12.5: angle = 0: dirX = 1: dirY = 0: pitch = 0: aimPitch! = 0: hp = 100
+    For atJ = 0 To WP_COUNT - 1: wpOwned(atJ) = 1: wpMagNow(atJ) = wpMag(atJ): wpRlT!(atJ) = 0: Next atJ
+    For atJ = 1 To AMMO_N: ammoN(atJ) = 0: Next atJ
+    For atJ = 1 To TH_N: thN(atJ) = 0: thPrev(atJ) = 0: Next atJ
+    wpCur = WP_AXE: lastShotTime = -99: hpMsg$ = "": atKey$ = ""
+    bfsForX = -1: bfsForY = -1: winPending = 0: runTimeFrozen = -1
+    Return
+
+' ATEnemy: a calm, rooted enemy atI of type atT at atX!,atY!
+ATEnemy:
+    enActive(atI) = 1: enType(atI) = atT: enX(atI) = atX!: enY(atI) = atY!: enZ(atI) = 0
+    enHP(atI) = etHP(atT): enDmg(atI) = etDmg(atT): enSpd(atI) = 0: enState(atI) = 0: enSeen(atI) = 0: enRoared(atI) = 1
+    enFireT(atI) = Timer + 999: enZigT(atI) = Timer + 999: enPatrolT(atI) = Timer + 999: enCalmT(atI) = Timer + 999
+    enLx(atI) = atX!: enLy(atI) = atY!: enDodgeOn(atI) = 0: enWindOn(atI) = 0: enWakeP(atI) = 0: enChargeT!(atI) = 0
+    enBurnT!(atI) = 0: enBurnN!(atI) = 0: enAnimF(atI) = 0
+    Return
+
+' ATStep: one tick of the real weapon, projectile and pool code with dt = atDt!, no frame in between
+ATStep:
+    dt = atDt!
+    Gosub FireControl
+    Gosub UpdateProjectiles
+    Gosub ArsUpdate
+    Return
+
+' ATDone: verdict of one phase: a PASS line and on, or FAIL with everything collected in atBad$ and out
+ATDone:
+    dt = 1 / 60: fireBtn = 0
+    If atBad$ <> "" Then stMsg$ = "FAIL " + atLog$ + " BAD:" + atBad$: Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
+    stMsg$ = "PASS " + atLog$: Gosub STLog
+    testPhase = testPhase + 1: testFlag = 0: testT0 = Timer
+    Return
+
+' ATSave: write the lines slv$() back as a save file of version atS
+ATSave:
+    atH = FreeFile
+    Open saveFile$ For Output As #atH
+    Print #atH, "SCHLESWIG-SAVE"
+    Print #atH, atS
+    For atJ = 1 To 11 + WP_COUNT + AMMO_N + TH_N: Print #atH, slv$(atJ): Next atJ
+    Close #atH
+    Return
+
+' ATAttack: attack number atK against the line player -> skeleton (enemy 0) -> GENERAL (enemy 1)
+ATAttack:
+    Gosub ATClear
+    wpCur = atK: atX! = 6.5: atA! = 8.5
+    ammoN(5) = 9   ' the crossbow loads straight from the bag
+    If atK = WP_AXE Or atK = WP_STAR Then atX! = 5.6
+    If atK = WP_SIPHON Then atX! = 5.6: atA! = 6.6
+    atI = 0: atT = ET_SKEL: atY! = 12.5: Gosub ATEnemy
+    atI = 1: atT = ET_GENERAL: atX! = atA!: Gosub ATEnemy: enHP(1) = 200
+    atCnt = 1: fireBtn = 1
+    If atK = WP_KRUTAL Then atCnt = 74
+    If atK = WP_STAR Then atCnt = 30
+    For atJ = 1 To atCnt: Gosub ATStep: Next atJ
+    fireBtn = 0
+    If atK = WP_CANNON Then   ' bring the shell down on the skeleton instead of waiting for its flight
+        For atJ = 0 To PR_MAX
+            If prActive(atJ) Then prTX(atJ) = 6: prTY(atJ) = 12: prLandT(atJ) = Timer - 1
+        Next atJ
+    End If
+    For atJ = 1 To 90: Gosub ATStep: Next atJ
+    Return
+
 ' DevLoadoutText: dlT$ = the owned weapons and the ammo pools, for selftest 132.
 DevLoadoutText:
     dlT$ = "axe"
-    If wpOwned(WP_MUSKET) Then dlT$ = dlT$ + " musket"
-    If wpOwned(WP_BLUNDER) Then dlT$ = dlT$ + " blunder"
-    If wpOwned(WP_MG) Then dlT$ = dlT$ + " mg"
-    If wpOwned(WP_CANNON) Then dlT$ = dlT$ + " cannon"
-    If wpOwned(WP_CROSSBOW) Then dlT$ = dlT$ + " xbow"
-    If wpOwned(WP_KRUTAL) Then dlT$ = dlT$ + " krutal"
+    For dlW = 1 To WP_COUNT - 1
+        If wpOwned(dlW) Then dlT$ = dlT$ + " " + RTrim$(Mid$("xbow  musketstar  siphonmg    cannonglobe krutal", dlW * 6 - 5, 6))
+    Next dlW
     dlT$ = dlT$ + " A" + LTrim$(Str$(ammoN(1))) + " B" + LTrim$(Str$(ammoN(2))) + " C" + LTrim$(Str$(ammoN(3))) + " D" + LTrim$(Str$(ammoN(4))) + " q" + LTrim$(Str$(ammoN(5)))
+    dlT$ = dlT$ + " z" + LTrim$(Str$(ammoN(6))) + " v" + LTrim$(Str$(ammoN(7))) + " th" + LTrim$(Str$(thN(1))) + LTrim$(Str$(thN(2))) + LTrim$(Str$(thN(3)))
     Return
 
 ' STRestore (0.4.0): back to the classic selftest environment (16x16 map, axe + musket, one far dummy).
@@ -23319,7 +25036,7 @@ STRestore:
     winPending = 0: runTimeFrozen = -1: restarts = 0: lvlN = 0
     runT0 = Timer - 3
     mapFull = 0: mapKeyPrev = 0: qtdT0 = Timer - qtdDur! - 1: qtdOn = 0
-    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 8: wpScanPrev(wsr) = 0: Next wsr
+    plDodgeT0! = -99: plDodgeCD! = 0: plDodgeKeyPrev = 0: For wsr = 2 To 10: wpScanPrev(wsr) = 0: Next wsr
     saveChecked = 0: saveMsg$ = ""
     popupMsg$ = "": popupT0! = -99
     areaProfile = AREA_PROFILE_DEFAULT: lvlProf = PROFILE_CITADEL
@@ -23350,31 +25067,31 @@ MapTableRead:
 MapTable:
 DATA forest01,The Forest Path,FOREST,M01W04X01p06q02x01,77,2,3602,0
 DATA forest02,The Burned Farms,FOREST,M02P01R01W10X01p07q04x01,88,4,3526,0
-DATA forest03,The Wolf Dens,FOREST,M02P01W12X01p08q04,92,4,3520,0
+DATA forest03,The Wolf Dens,FOREST,M02P01W12X01o01p08q04,92,4,3520,0
 DATA forest04,The Patrol Road,FOREST,M02P02R01W10X01p08q04,98,4,3396,0
-DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R02W12X01b01d01m01p10q05,103,7,3357,0
+DATA forest05,The Hunter's Cabin,FOREST,102A02M03P02R02W12X01b01d01m01o01p10q05,103,7,3357,0
 DATA sewers01,The Outfall,SEWERS,A03M01X01q02r06,88,5,3684,14
-DATA sewers02,The Rats' Warren,SEWERS,A04M01X01q02r08,107,6,3593,16
-DATA sewers03,The Silver Water,SEWERS,A04M01X01q02r10,113,6,3532,15
-DATA sewers04,The Old Drains,SEWERS,A05M02X01q02r12,129,7,3517,19
+DATA sewers02,The Rats' Warren,SEWERS,A04M01X01o01q02r08,107,6,3593,16
+DATA sewers03,The Silver Water,SEWERS,A04M01X01i01q02r10u01,113,6,3532,15
+DATA sewers04,The Old Drains,SEWERS,A05M02X01o01q02r12,129,7,3517,19
 DATA sewers05,The Waste Heap,SEWERS,102A05M02X01Z01b01q02r12,140,7,3452,20
-DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01q02,110,6,3316,17
-DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01q02,110,6,3288,18
-DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02X01q02,132,7,3270,19
-DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02X01q02,122,7,3239,17
+DATA labyrinth01,The Foundations,LABYRINTH,A04C05L04M01X01n01q02,110,6,3316,17
+DATA labyrinth02,The Wells,LABYRINTH,A04C06L05M01X01i01q02,110,6,3288,18
+DATA labyrinth03,The Long Dark,LABYRINTH,A05C06L06M02N01X01q02,132,7,3270,19
+DATA labyrinth04,The Drowned Vault,LABYRINTH,A05C05L07M02N02X01q02,122,7,3239,17
 DATA labyrinth05,The Lost Standard,LABYRINTH,102A06C05L06M02X01Y01b01q02,115,8,3134,19
 DATA citadel01,The Outskirts,CITADEL,102A06F16M01X01b01m01q02,110,8,3321,19
-DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01q02s01,104,8,3326,18
+DATA citadel02,The Smugglers' Cellar,CITADEL,202A06B04F08M02O05U03X01f01i01q02s01,104,8,3326,18
 DATA citadel03,The Outer Rampart,CITADEL,102202A07B02C02F08M02O04U04X01b01f01k01q02s01,110,9,3198,18
-DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01q02,119,9,3257,19
+DATA citadel04,The Moat Crossing,CITADEL,A07B01C02D01F06K02M02O05U03X01c01i01q02,119,9,3257,19
 DATA citadel05,The Citadel,CITADEL,202302A08B01C01D03F06G01K02M02O04U03X01c01g01q02s01,110,10,3205,19
-DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08q03,118,9,3187,20
-DATA labs01,The Undercroft,LABS,A06E06M01X01q03,164,9,3131,25
-DATA labs02,The Still Room,LABS,A06E08M01X01q03,156,9,3138,24
-DATA labs03,The Vivaria,LABS,A07E10M02X01q03,194,10,3019,27
-DATA labs04,The Calcination,LABS,A07E12M02X01q03,194,10,3024,28
-DATA labs05,The Specimen Chamber,LABS,102A07E10M02V01X01b01q03,155,10,3094,27
-DATA tower01,Uraniborg,TOWER,A08E06M01T01X01k01q02,211,10,3455,24
+DATA hattery01,The Hattery,HATTERY,102A06H01M02X01b01h08i01q03u01,118,9,3187,20
+DATA labs01,The Undercroft,LABS,A06E06M01X01e01q03z01,164,9,3131,25
+DATA labs02,The Still Room,LABS,A06E08M01X01q03z01,156,9,3138,24
+DATA labs03,The Vivaria,LABS,A07E10M02X01q03u01z01,194,10,3019,27
+DATA labs04,The Calcination,LABS,A07E12M02X01q03z01,194,10,3024,28
+DATA labs05,The Specimen Chamber,LABS,102A07E10M02V01X01b01q03u01z01,155,10,3094,27
+DATA tower01,Uraniborg,TOWER,A08E06M01T01X01k01q02v02z01,211,10,3455,24
 
 
 ' MpBfs (0.4.0): breadth-first walk over map mpi from the queued source cells (mpD = 0), limit
@@ -23410,13 +25127,13 @@ MapCheck:
     mpBad$ = ""
     If mapValid = 0 Or loadFatal Or mapW <> 64 Or mapH <> 64 Or srcN <> 64 Or mapBadN <> 0 Then mpBad$ = " format": Return
     Select Case mpAct(mpi)
-        Case PROFILE_FOREST: mpWl$ = "#.SXWRPMAb1dpwxqmt"
-        Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1"
-        Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1"
-        Case PROFILE_HATTERY: mpWl$ = "#.SXhHMAqtb1"
-        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtb1p"
-        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtw"
-        Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tq"
+        Case PROFILE_FOREST: mpWl$ = "#.SXWRPMAb1dpwxqmto"
+        Case PROFILE_SEWERS: mpWl$ = "#.SXrZMAqtb1oiu"
+        Case PROFILE_LABYRINTH: mpWl$ = "#.SXCLYMAqtb1nNi"
+        Case PROFILE_HATTERY: mpWl$ = "#.SXhHMAqtb1iu"
+        Case PROFILE_LABS: mpWl$ = "#.SXEVMAqtb1pezu"
+        Case PROFILE_TOWER: mpWl$ = "#.SXETkMAqtwvz"
+        Case Else: mpWl$ = "#.SXFOUKGMABCDymfkcbsg123tqi"
     End Select
     mpn = 0: mpk = 0: mpj = 0: mpT1 = 0: lpN = 0: lpM = 0
     For mpy = 0 To 63

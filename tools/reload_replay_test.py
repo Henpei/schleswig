@@ -4,7 +4,7 @@
 fade -> playing and verifies magazine + reload behavior from the game's own
 telemetry (/tmp/schleswig_replay.log fields wp=, mag=n/m, rlt=, shots=, ammo=):
 
- 1. select MUSKET (digit 2), fire once -> mag 1->0, shots=1, POOL unchanged, rlt>0 (auto-reload starts)
+ 1. select MUSKET (digit 3, ARSENAL-9-1-R2), fire once -> mag 1->0, shots=1, POOL unchanged, rlt>0 (auto-reload starts)
  2. auto-reload completes -> mag back to 1, pool 15->14 (mag filled from pool)
  3. fire again, manual R -> rlt>0, mag 1, pool 14->13 (R-reload works)
  4. fire again, switch to AXE (digit 1) mid-reload -> rlt=0 (cancel), mag stays 0;
@@ -43,7 +43,7 @@ with open(MAP, "w") as f:
 script = [
     (5, "e"),          # START GAME (absolute frame — menu is before first playing frame)
     ("p15", "W+"), ("p60", "W-"),     # walk south (start facing) over the "m" pickup -> MUSKET owned, full mag (+4 pool)
-    ("p80", "2"),                     # select MUSKET (digit 2)
+    ("p80", "3"),                     # select MUSKET (digit 3)
     ("p120", "F+"), ("p135", "F-"),   # shot 1 -> mag 1->0, pool UNCHANGED
     ("p300", "F+"), ("p315", "F-"),   # fire attempt with empty mag -> AUTO-reload starts (shots stays 1)
     ("p600", "F+"), ("p615", "F-"),   # shot 2 (mag was refilled by auto-reload) -> mag 0
@@ -51,7 +51,7 @@ script = [
     ("p1000", "F+"), ("p1015", "F-"), # shot 3 -> mag 0
     ("p1050", "R+"), ("p1070", "R-"), # manual R reload starts (rlt>0)
     ("p1100", "1"),                   # switch to AXE mid-reload -> must CANCEL rlt, mag stays 0
-    ("p1300", "2"),                   # back to MUSKET, mag still 0
+    ("p1300", "3"),                   # back to MUSKET, mag still 0
     ("p1350", "R+"), ("p1370", "R-"), # manual R reload again -> mag 1, pool -1
 ]
 with open(SCR, "w") as f:
@@ -122,7 +122,7 @@ def check(name, cond, detail=""):
         fails.append(name)
 
 check("menu->playing reached", first_playing is not None)
-check("musket selected (wp=1)", any(s["wp"] == 1 for s in seq))
+check("musket selected (wp=2)", any(s["wp"] == 2 for s in seq))
 
 def find(pred, start=0):
     for i in range(start, len(seq)):
@@ -168,7 +168,7 @@ if i_axe >= 0:
     check("switch CANCELS reload (rlt=0 on new weapon)", s["rlt"] == 0,
           "rlt=%s mag=%s (axe)" % (s["rlt"], s["mag"]))
 # 8. back on MUSKET: mag still 0/1, then R -> mag 1/1, pool pool0-3
-i_back = find(lambda s: s["wp"] == 1 and s["shots"] >= 3, (i_axe if i_axe >= 0 else 0) + 1)
+i_back = find(lambda s: s["wp"] == 2 and s["shots"] >= 3, (i_axe if i_axe >= 0 else 0) + 1)
 check("back on MUSKET: mag still 0/1 (switch kept it)", i_back >= 0 and seq[i_back]["mag"] == "0/1",
       "mag=%s" % (seq[i_back]["mag"] if i_back >= 0 else "-"))
 i_r3 = find(lambda s: s["mag"] == "1/1" and s["shots"] >= 3 and s["pool1"] == pool0 - 3, (i_back if i_back >= 0 else 0) + 1)

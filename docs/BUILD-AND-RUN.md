@@ -96,42 +96,40 @@ Maps are data, written by the committed generator and checked by the validator:
 - Mouse: look around. NOTE (Wayland): pointer lock engages on the first mouse
   click in game (the protocol requires a user gesture)
 - Left mouse button: attack / shoot (per weapon)
-- Digit keys 1-7: select owned weapon (unowned = nothing happens); [ and ]: previous/next owned weapon.
+- Digit keys 1-9: select owned weapon (unowned = nothing happens); [ and ] or the mouse wheel:
+  previous/next owned weapon.
+- F / G / T: throw a torch / fire pot / quicksilver pot (at most 3 of each carried)
   Switching weapons CANCELS an ongoing reload (magazine stays as it is).
 - R: manual reload (6H) — starts a reload if the current weapon's magazine isn't full
-  and its ammo pool > 0. Firing with an empty magazine also auto-starts a reload.
+  and its bag > 0. Firing with an empty magazine also auto-starts a reload.
   When the reload finishes the magazine is filled FROM the ammo pool.
-- Weapons (6H magazine system): start with the AXE (melee, no ammo). Pickups in the maps:
-  `y` axe, `m` musket, `f` blunderbuss, `k` machine musket, `c` hand cannon
-  (arcing grenade, splash damage), `x` HUNTING CROSSBOW (0.3.0-d:
-  damage 4, cooldown 1.75 s, visible bolt projectile — slower and straighter
-  than a musket ball, SILENT: neither the shot nor a bolt hit triggers the
-  roar-aggro wake channel), and `k` on tower01 is KRUTAL (0.4.0: arcing splash
-  shot, 6 flasks, no other ammo; key 7, or key 4, which toggles between it and
-  the machine musket). A weapon pickup grants the weapon with a FULL magazine.
+- Weapons (ARSENAL-9-1-R2), in slot order. A run starts with the AXE; the rest are found.
+  A weapon pickup gives the weapon with a FULL magazine.
 
-  | Weapon | Magazine | Reload | Pool cap |
-  |---|---|---|---|
-  | AXE (`y`) | — (melee) | — | — |
-  | MUSKET (`m`) | 1 | 1.8 s | 40 |
-  | BLUNDERBUSS (`f`) | 2 | 1.2 s | 16 |
-  | MACHINE MUSKET (`k`) | 8 | 2.5 s | 48 |
-  | HAND CANNON (`c`) | 1 | 2.2 s | 12 |
-  | HUNTING CROSSBOW (`x`) | per the weapon register | per the weapon register | 20 |
-  | KRUTAL (`k` on tower01) | 6 | — | — |
+  | Key | Weapon (map char) | Fire | Magazine | Reload | Ammo (char, per pickup) |
+  |---|---|---|---|---|---|
+  | 1 | AXE (`y`) | melee, 3 damage | — | — | — |
+  | 2 | HUNTING CROSSBOW (`x`) | silent bolt, 4 damage, 1.75 s | — (from the bag) | — | bolts `q` +6 |
+  | 3 | MUSKET (`m`) | ball, 1 damage | 1 | 1.8 s | `A` +10 |
+  | 4 | MORNINGSTAR (`n`) | 0.45 s windup, 6 crushing damage, 1.05 s recovery, reach 1.9 cells | — | — | — |
+  | 5 | FIRE SIPHON (`f`) | jet of 3-4 cells, sets enemies on fire | 20 | 2.0 s | naphtha `B` +20 |
+  | 6 | MACHINE MUSKET (`k`) | fast balls, 1 damage | 8 | 2.5 s | `C` +12 |
+  | 7 | HAND CANNON (`c`) | lobbed shell, 40 crushing splash, 2 cells; hurts you too | 1 | 2.2 s | `D` +2 |
+  | 8 | STORM GLOBE (`e`) | bolt at once, 7 cells, jumps twice: 6 / 4 / 3 damage | 4 | 1.8 s | sulphur `z` +4 |
+  | 9 | KRUTAL (`k` on tower01) | hold 1.2 s, release: 24 splash, 3 cells, bosses x1.5; half of it hurts you and it pushes you away | 6 | 3.0 s | flasks `v` +2 |
 
-  (The crossbow's magazine/reload values follow the weapon register — see
-  AGENTS.md for the full table; its ammo is bolts, type 5.)
-  Ammo pickups per type (6H per-type amounts): `A` musket **+10**, `B` blunderbuss **+4**,
-  `C` machine musket **+12**, `D` hand cannon **+2**, `q` bolts **+6** (type 5, 0.3.0-d).
-  (The HUD ammo panel always shows every pool, zeros visible, and each owned
-  magazine weapon in the weapon list shows `mag/magCap`
-  (e.g. `2:MUSKET*1/1`). The exact panel string lives in AGENTS.md.)
+  The bag has no limit: a pickup always gives its full amount. The counter is exact up to
+  9000000000000000 rounds and stops there. Magazines are filled FROM the bag.
+  Releasing KRUTAL below half charge fires nothing and keeps the flask.
+- Throwables, 3 of each at most (a fourth stays on the floor): TORCH (`o`, F) lights its place and
+  burns 10 s; FIRE POT (`i`, G) bursts for 8 damage and burns 6 s over a wider area; QUICKSILVER POT
+  (`u`, T) poisons 14 s and gives no light. Every pool hurts the player as well, more than the enemy.
+- SKELETONS (`N`, labyrinth): only the morningstar and the hand cannon hurt them. Everything else
+  passes through them and hits what stands behind.
   Weapons and ammo carry over between campaign levels (only a fresh round resets them;
   RESTART LEVEL keeps weapons and restores ammo to the level-segment start).
 - E: open door (keys needed for 1/2/3 doors)
 - R (on the death screen): restart (campaign: RESTART LEVEL = same level; arena/single: full restart to menu)
-- G: debug, -5 HP (locked to move to F8 when the grenade pass ships — G becomes the grenade key)
 - ESC: pause/quit
 
 ### Enemy types — who shoots (6F-FULL FIX D)
@@ -227,9 +225,10 @@ One char per cell, rows = map rows (CASE-SENSITIVE: 'S' start vs 's' silver key)
 `X` exit (reaching it clears the level; a map without one is cleared by killing
 everything), `M` medkit, `A` ammo (type 1), `d` wood door (E opens), `1`/`2`/`3` = bronze/silver/gold
 door (E needs the key), `b`/`s`/`g` = bronze/silver/gold key pickups,
-`y`/`m`/`f`/`k`/`c` = weapon pickups (axe/musket/blunderbuss/machine musket/hand cannon),
-`x` = crossbow pickup, `q` = bolt pickup (type 5) (0.3.0-d),
-`B`/`C`/`D` = ammo pickups types 2/3/4,
+`y`/`x`/`m`/`n`/`f`/`k`/`c`/`e` = weapon pickups (axe/crossbow/musket/morningstar/fire
+siphon/machine musket/hand cannon/storm globe),
+`B`/`C`/`D`/`q`/`z`/`v` = ammo pickups types 2-7 (naphtha/machine musket/cannon/bolts/
+sulphur/KRUTAL flasks), `o`/`i`/`u` = torch/fire pot/quicksilver pot, `N` = skeleton,
 `p` = campfire (warm point light, flicker), `w` = window light (amber point
 light, steady) (0.3.0-b light chars; both normalize to floor),
 `t` = wall-side light (0.4.0: a solid wall cell; its campfire burns at the wall's foot),
@@ -247,18 +246,21 @@ Every pickup type has a UNIQUE floor-box color plus a small shape mark, so you
 can tell them apart at a distance:
 
 - Ammo `A` (musket): **yellow** box, dot mark
-- Ammo `B` (blunderbuss): **orange** box, horizontal bar mark
+- Ammo `B` (fire siphon, naphtha): **orange** box, horizontal bar mark
 - Ammo `C` (machine musket): **light blue** (RGB 110,170,255) box, vertical bar mark
 - Ammo `D` (hand cannon): **magenta** box, cross mark
-- Bolts `q` (crossbow, type 5): per the register — see AGENTS.md
+- Ammo `q` (crossbow bolts): **steel gray** box
+- Ammo `z` (storm globe, sulphur): **lime** box
+- Ammo `v` (KRUTAL flasks): **mint** box
 - Medkit `M`: red **square** box with a centered white cross (square = distinct
   from the rectangular ammo boxes)
 - Keys `b`/`s`/`g`: bronze / silver / gold colored keys
-- Weapon pickups `y`/`m`/`f`/`k`/`c`/`x`: keep their own weapon color with a glint
+- Weapon pickups: keep their own weapon color with a glint
+- Throwables `o`/`i`/`u`: small pictures of a torch, a clay fire pot and a silver pot
 
 The HUD ammo panel always shows all pools by weapon name (zeros visible),
 and each owned magazine weapon in the weapon list shows `mag/magCap`
-(e.g. `2:MUSKET*1/1`). The same panel is printed on the result, victory and
+(e.g. `3:MUSKET*1/1`). The same panel is printed on the result, victory and
 death screens.
 
 ### Projectile colors (6F)
