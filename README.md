@@ -54,7 +54,8 @@ folder and the font resolve.
 - Walls, floors and ceilings painted in code per place: bark and moss, log cabin,
   wet brick, cut stone, timber and plaster, steel and tile
 - 27 maps, 19 enemy types and a boss at the end of most acts
-- Per-cell lighting: every campfire flickers and lights its own corner,
+- Per-cell lighting: campfires in the forest, torches, cressets, lanterns, green
+  braziers and candles indoors, each flickering and lighting its own corner,
   and every act has its own mood
 - Smarter Danes: they hunt where your shot came from, a woken Dane roars
   and nearby Danes hunt the sound, and every attack is telegraphed — the

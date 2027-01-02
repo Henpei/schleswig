@@ -209,7 +209,7 @@ DIM c113i, c113j, c113x, c113y, c113k, c113n, c113ok, c113bad, c113c$, c113f$(4)
 DIM c116at!, c116scan, c116black, c116dump, c116c&, c116x, c116y   ' 0.3.0-e phase 116 render hook (forest lightmap dump + no-true-black scan) vars
 DIM c117i, c117hud$   ' 0.3.0-e phase 117 (HUD tag + weapon list + q ammo) vars
 DIM c118j, c118t, c118lvl, c118ok, c118seg, c118sum   ' 0.3.0-e phase 118 (score across 10 temp levels) vars
-Const LM_HASH_F01& = 1810714387   ' forest01 lightmap (phase 128)
+Const LM_HASH_F01& = 273895187   ' forest01 lightmap (phase 128)
 DIM mpReq$(26), epReq$, epOrd$, epOpen$, epT, epBest   ' KEY-PROGRESSION-1: required gates per map (table), ExitProbe: required / pick-up order / doors standing open
 DIM kpDN, kpDX(63), kpDY(63), kpTX, kpTY, kpBest, kpX, kpY, kpC, kpH, kpI, kpD, kpGot$, kpBot, kpN, kpS, kpT, kpK, kpBad$, kpLog$, kpT0!, kpSave!, kpDoorX, kpDoorY, kpMap, kpKeyN   ' key-aware bot navigation + phases 151/152
 DIM kpGo, kpGoX, kpGoY, kpGoA!   ' replay token "@x,y,deg"
@@ -395,7 +395,7 @@ Const CANNON_LOB_MAX = 12
 Const ver$ = "v0.2.0-beta"   ' 0.2.0-m JOB 6: release-name moment — title-screen ver string (repo working name stays SCHLESWIG)
 ' Bygg-stämpel: commit-hash som denna källa bygger från — UPPDATERAS I VARJE
 ' COMMIT (en rad i commit-rutinen). Visas nere höger i meny + resultat.
-Const strBuild$ = "b9c1ab0"   ' KEY-PROGRESSION-1-CORRECT-5: old vaults locked again, iron and platinum key with two vaults each; parent b9c1ab0 = KEY-PROGRESSION-1
+Const strBuild$ = "cf72dbf"   ' LIGHT-ZONES-1: an emitter of its own for every indoor act, darker light profiles; parent cf72dbf = KEY-PROGRESSION-1-CORRECT-5
 ' LIGHT ENGINE (0.4.0): one lighting profile per act. The profile OWNS the colors (register
 ' pf*, filled by InitProfiles), the engine owns the sampling, the maps own the light sources.
 Const PROFILE_CITADEL = 0      ' also the default for single maps, the arena and 2-field levels.lst lines
@@ -408,17 +408,15 @@ Const PROFILE_TOWER = 6
 Const PROFILE_COUNT = 7
 Const AREA_PROFILE_DEFAULT = PROFILE_CITADEL
 Const LT_MAX = 40              ' max light sources per map (30 torches + fire pools/windows)
-Const LT_FIRE = 1              ' 'p' campfire on open floor: RGB(255,140,40) (LABS: green alchemical fire), flicker
-Const LT_WINDOW = 2            ' 'w' window light: RGB(255,190,90) (TOWER: cool star light), steady; drawn as a campfire
-Const LT_TORCH = 3             ' 't' wall-side light (solid cell): RGB(255,150,50), flicker; campfire at the wall's foot
+Const LT_FIRE = 1              ' 'p' light on open floor: RGB(255,140,40), flicker; a campfire in the forest, else EmitterMap
+Const LT_WINDOW = 2            ' 'w' window light: RGB(255,190,90), steady; a campfire in the forest, else EmitterMap
+Const LT_TORCH = 3             ' 't' wall-side light (solid cell), flicker; what hangs or stands there: EmitterMap
 Const LT_FIRE_R! = 3
 Const LT_WIN_R! = 3
 Const LT_TORCH_R! = 4
 Const FIRE_R! = 255: Const FIRE_G! = 140: Const FIRE_B! = 40
-Const GFIRE_R! = 120: Const GFIRE_G! = 220: Const GFIRE_B! = 140       ' LABS brazier
 Const WINDOW_R! = 255: Const WINDOW_G! = 190: Const WINDOW_B! = 90
-Const STARWIN_R! = 190: Const STARWIN_G! = 210: Const STARWIN_B! = 255   ' TOWER window
-Const TORCH_R! = 255: Const TORCH_G! = 150: Const TORCH_B! = 50
+Const TORCH_R! = 255: Const TORCH_G! = 150: Const TORCH_B! = 50        ' 't' in the forest; the other acts take their colors from EmitterData
 Const CF_COLS = 18: Const CF_ROWS = 16   ' campfire picture, in cells (DrawCampfire)
 Const FLICK_HZ! = 7: Const FLICK_AMP! = 0.15
 Const FOG_PER_CELL! = 0.07     ' distance fog: surface share lost per cell ...
@@ -439,6 +437,17 @@ DIM pmAct, pfi, pfm!, pfv$, blOX!, blOY!, blX, blY, blOK, blFace, blR!, blD!, bl
 DIM fsY, fsK, fsD!, fsWX!, fsWY!, fsSX!, fsSY!, fsCX, fsCY, fsTX!, fsTY!, fsDX!, fsDY!, fsT!, fsPX, fsId&, fsNew&, fsF!, fsEnd, fsX1, fsCol&, fsCeil&, fsR!, fsG!, fsB!, fsDepth, fsYF, fsYC, fsUR!, fsUG!, fsUB!, fsH2, fsCR!, fsCG!, fsCB!, fsQ!, fsMax!
 DIM wcr&, wcg&, wcb&, fscr&, fscg&, fscb&, fsWM, fsHM, fsPZ, directRender, worldDest&   ' PERF-1-FIX render optimization working vars; worldDest& = NORMAL-PLAY-1: the buffer the world is drawn to this frame (display& on the directRender path, buf& otherwise) — sprite blits must target it
 DIM wcX, wcY, wcR!, wcG!, wcB!
+' LIGHT-ZONES-1 EMITTERS: what a static light looks like outside the forest (EmitterData / EmitterMap).
+Const EM_MAX = 8               ' emitter kinds; 0 = the campfire
+Const EM_COLS = 17: Const EM_ROWS = 26   ' largest picture
+Const EM_CELL! = 0.026         ' height of one picture cell, in map cells
+Const EM_TRIPOD = 5: Const EM_CANDLE = 6
+Const EM_STAR = 7              ' the star-lit window: painted on the wall face, not a billboard
+Const EM_STAR_ZONE$ = "O"      ' its zone: the observatory
+Const EM_STAR_HW! = 0.27: Const EM_STAR_H! = 0.66   ' half width and height of the window, in map cells
+DIM emReady, emK(LT_MAX), emFor(PROFILE_COUNT - 1, 3), emName$(EM_MAX), emR!(EM_MAX), emG!(EM_MAX), emB!(EM_MAX), emFlame(EM_MAX), emOff!(EM_MAX), emZ!(EM_MAX), emW(EM_MAX), emH(EM_MAX)
+DIM emPic&(EM_MAX, EM_COLS - 1, EM_ROWS - 1), emRank%(EM_MAX, EM_COLS - 1, EM_ROWS - 1), emTall%(EM_MAX, EM_COLS - 1)   ' color, flame cell counted from below, flame cells per column
+DIM emPal&(255), emI, emX, emY, emT, emL$, emC$, emN, emCD!, emCL!, emTD!, emTL!, emU0!, emU1!, emUU!, emM!, emDep!, emS0!, emS1!, emTop!, emCell!, emRun, emSx, emCol&
 ' MAPS V2 MATERIALS: every surface has a material, looked up per map cell through its ZONE.
 ' Data: MaterialData + ZoneData (docs/GRAPHICS-BRIEF.md, material table). Textures are built once at
 ' start: walls as vertical color runs per 1/32 cell column, floors/ceilings as 16x16 texels + 4 mips.
@@ -446,7 +455,7 @@ Const MT_MAX = 44              ' max materials
 Const ZN_MAX = 20              ' max zones
 Const ZL_MAX = 64              ' max "@" lines per map file
 Const TX_AVG = 32              ' wall texture column that holds the average color (far walls)
-DIM mtN, mtName$(MT_MAX), mtKind(MT_MAX), mtP!(MT_MAX), mtR!(MT_MAX, 5), mtG!(MT_MAX, 5), mtB!(MT_MAX, 5)
+DIM mtN, mtName$(MT_MAX), mtKind(MT_MAX), mtP!(MT_MAX), mtR!(MT_MAX, 5), mtG!(MT_MAX, 5), mtB!(MT_MAX, 5), mtCeR!(PROFILE_COUNT - 1), mtCeG!(PROFILE_COUNT - 1), mtCeB!(PROFILE_COUNT - 1), mtDim(MT_MAX)
 DIM wtN(MT_MAX, TX_AVG) AS LONG, wtV0(MT_MAX, TX_AVG, 32) AS LONG, wtE(MT_MAX, TX_AVG, 32) AS LONG
 DIM wtR!(MT_MAX, TX_AVG, 32), wtG!(MT_MAX, TX_AVG, 32), wtB!(MT_MAX, TX_AVG, 32), wtS!(32)
 DIM ftR!(MT_MAX, 4, 15, 15), ftG!(MT_MAX, 4, 15, 15), ftB!(MT_MAX, 4, 15, 15), ftS!(MT_MAX, 4, 15, 15), ftId&(MT_MAX, 4, 15, 15)
@@ -3922,8 +3931,14 @@ Do
                         Next sx
                     End If
                 End If
-            Case 8   ' campfire at a light source (LIGHT V2)
-                Gosub DrawCampfire
+            Case 8   ' static light source: campfire (LIGHT V2) or the emitter of the act (LIGHT-ZONES-1)
+                If sbT(sbk) = 0 Then
+                    Gosub DrawCampfire
+                ElseIf sbT(sbk) = EM_STAR Then
+                    Gosub DrawStarWindow
+                Else
+                    Gosub DrawEmitter
+                End If
             Case 9   ' flame tongue or vapor of a pool
                 Gosub DrawFlame
             Case 10   ' throwable on the floor
@@ -4203,8 +4218,8 @@ Do
     End If
 
     ' 0.3.0-e probe 116 hook: forest01 under the FOREST profile — count pure-black pixels in the
-    ' top-left sky band of the last rendered frame (moonlight ceiling RGB(56,68,100), floor
-    ' 0.45 -> never true black) and save the evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
+    ' top-left sky band of the last rendered frame (moonlight ceiling RGB(42,52,80), floor
+    ' 0.36 -> never true black) and save the evidence dump docs/dumps/0.3.0-e_forest_lightmap.bmp.
     If selftest And testPhase = 116 And c116scan = 0 And simT! >= c116at! Then
         c116scan = 1
         _Source buf&   ' scan the WORLD buffer (display& would include HUD text glyphs)
@@ -7465,6 +7480,7 @@ InitMaterials:
         For mtc = 0 To 5: Read mtR!(mtN, mtc), mtG!(mtN, mtc), mtB!(mtN, mtc): Next mtc
         mtN = mtN + 1
     Loop
+    Gosub DimCeilings
     For mtv = 0 To 32: wtS!(mtv) = 1.06 - Int(mtv / 8) * 0.07: Next mtv   ' walls darken from top to bottom in four bands
     For mti = 0 To mtN - 1
         If mtKind(mti) < 40 Then Gosub PaintWall Else Gosub PaintFloor
@@ -7493,6 +7509,36 @@ MatByName:
         Gosub STLog
     End If
     STExit
+
+' DimCeilings (LIGHT-ZONES-1): a ceiling material holds its finished, unlit color, so the profile darkens it
+' here, once, before it is painted: share = ceiling of ProfileData / the ceiling MaterialData was mixed for.
+DimCeilings:
+    Restore CeilingPaint
+    For mtj = 0 To PROFILE_COUNT - 1: Read mtk$, mtCeR!(mtj), mtCeG!(mtj), mtCeB!(mtj): Next mtj
+    For mtj = 0 To mtN - 1: mtDim(mtj) = 0: Next mtj
+    Restore ZoneData
+    Do
+        Read mtk$: If mtk$ = "END" Then Exit Do
+        Read mtk$: mtl = ProfileFromName%(mtk$)
+        Read mtk$, mtk$, mtk$: Gosub MatByName
+        If mtDim(mtj) = 0 Then
+            mtDim(mtj) = 1   ' two zones of an act may share a ceiling
+            For mtc = 0 To 5
+                mtR!(mtj, mtc) = mtR!(mtj, mtc) * pfCeilR!(mtl) / mtCeR!(mtl)
+                mtG!(mtj, mtc) = mtG!(mtj, mtc) * pfCeilG!(mtl) / mtCeG!(mtl)
+                mtB!(mtj, mtc) = mtB!(mtj, mtc) * pfCeilB!(mtl) / mtCeB!(mtl)
+            Next mtc
+        End If
+    Loop
+    Return
+CeilingPaint:
+DATA CITADEL,40,36,30
+DATA FOREST,56,68,100
+DATA SEWERS,20,26,24
+DATA LABYRINTH,8,10,12
+DATA HATTERY,44,38,28
+DATA LABS,30,34,32
+DATA TOWER,24,28,44
 
 ' PaintWall: 32 texel columns, each stored as runs of one color (split at the four shade bands), plus
 ' column TX_AVG = the average color for far walls. mtP! = first self-lit color index (6 = none).
@@ -7983,13 +8029,13 @@ BuildLightmap:
         Select Case spLT(li)
             Case LT_FIRE
                 blR! = LT_FIRE_R!: ltR!(li) = FIRE_R!: ltG!(li) = FIRE_G!: ltB!(li) = FIRE_B!
-                If areaProfile = PROFILE_LABS Then ltR!(li) = GFIRE_R!: ltG!(li) = GFIRE_G!: ltB!(li) = GFIRE_B!
             Case LT_WINDOW
                 blR! = LT_WIN_R!: ltR!(li) = WINDOW_R!: ltG!(li) = WINDOW_G!: ltB!(li) = WINDOW_B!
-                If areaProfile = PROFILE_TOWER Then ltR!(li) = STARWIN_R!: ltG!(li) = STARWIN_G!: ltB!(li) = STARWIN_B!
             Case Else
                 blR! = LT_TORCH_R!: ltR!(li) = TORCH_R!: ltG!(li) = TORCH_G!: ltB!(li) = TORCH_B!
         End Select
+        Gosub EmitterKind
+        If emK(li) > 0 Then ltR!(li) = emR!(emK(li)): ltG!(li) = emG!(emK(li)): ltB!(li) = emB!(emK(li))
         blX0 = spLX(li) - Int(blR!): If blX0 < 0 Then blX0 = 0
         blX1 = spLX(li) + Int(blR!): If blX1 > mapW - 1 Then blX1 = mapW - 1
         blY0 = spLY(li) - Int(blR!): If blY0 < 0 Then blY0 = 0
@@ -8337,13 +8383,13 @@ InitProfiles:
     Next pfi
     Return
 ProfileData:
-DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100,205,188,160,128,104,78
-DATA FOREST,116,132,180,0.45,56,68,100,158,172,220,196,200,196,112,122,100
-DATA SEWERS,40,48,44,0.24,20,26,24,72,88,80,176,190,176,100,112,100
-DATA LABYRINTH,16,18,22,0.10,8,10,12,32,36,44,176,172,170,118,114,112
-DATA HATTERY,96,80,56,0.32,44,38,28,160,136,96,196,162,122,124,98,70
-DATA LABS,64,72,64,0.28,30,34,32,110,124,110,192,198,186,112,116,108
-DATA TOWER,60,66,92,0.30,24,28,44,120,130,170,190,190,208,104,102,122
+DATA CITADEL,64,56,46,0.22,28,25,21,108,95,72,205,188,160,128,104,78
+DATA FOREST,92,106,148,0.36,42,52,80,118,130,172,196,200,196,112,122,100
+DATA SEWERS,30,37,34,0.18,14,19,18,52,66,60,176,190,176,100,112,100
+DATA LABYRINTH,13,15,19,0.08,5,6,8,24,27,34,176,172,170,118,114,112
+DATA HATTERY,70,58,42,0.24,32,27,20,116,98,70,196,162,122,124,98,70
+DATA LABS,44,52,46,0.20,20,24,22,78,92,80,192,198,186,112,116,108
+DATA TOWER,42,47,68,0.21,16,19,32,84,92,124,190,190,208,104,102,122
 
 ' ProfileFromName%: profile token (levels.lst) -> profile id, -1 = unknown
 Function ProfileFromName% (pn$)
@@ -8389,12 +8435,13 @@ FreeShadeCache:
     Next pfi
     Return
 
-' ProjectCampfires (LIGHT V2): every light source is a campfire billboard standing on the floor, in
-' the unified list, so the depth sort and the wall clip treat it like any other sprite. Visual
+' ProjectCampfires (LIGHT V2): a light source of the forest is a campfire billboard standing on the floor
+' (the other acts branch off to ProjectEmitter), in the unified list, so the depth sort and the wall clip treat it like any other sprite. Visual
 ' only: nothing here is solid. 'p'/'w' burn in the middle of their own cell; a 't' cell is a wall,
 ' so its fire burns at the foot of that wall, in each open neighbor cell the light shines into.
 ProjectCampfires:
     For li = 0 To spLtN - 1
+        If emK(li) > 0 Then Gosub ProjectEmitter: _Continue
         For wtF = 0 To 3
             wtNX = 0: wtNY = 0: blGo = 1
             If spLT(li) = LT_TORCH Then
@@ -8428,7 +8475,6 @@ ProjectCampfires:
 ' DrawCampfire (LIGHT V2): billboard sbk as a CF_COLS x CF_ROWS cell picture: crossed logs with an
 ' ember bed below, flame cells colored by the DOOM-fire ramp fireRamp& above. The flame height
 ' changes per column with the light's flicker step, so it is a pure function of simT!.
-' LABS keeps its green alchemical fire for 'p'.
 DrawCampfire:
     li = sbI(sbk)
     wtCell! = (sbY1(sbk) - sbY0(sbk) + 1) / CF_ROWS   ' unclamped rect: a close fire is cropped, not squeezed
@@ -8462,7 +8508,6 @@ DrawCampfire:
                     If wtU! < 3 And wtYY > -2 Then fsCol& = _RGB32(214, 92, 30)         ' embers
                 End If
                 If fsCol& <> 0 Then
-                    If areaProfile = PROFILE_LABS And spLT(li) = LT_FIRE And wtYY > 0 Then fsCol& = _RGB32(_Green32(fsCol&), _Red32(fsCol&), _Blue32(fsCol&))
                     wtSy0 = Int(sbY0(sbk) + wtRow * wtCell!): wtSy1 = Int(sbY0(sbk) + (wtRow + 1) * wtCell!) - 1
                     If wtSy1 < wtSy0 Then wtSy1 = wtSy0
                     If wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (wtSx0, wtSy0)-(wtSx1, wtSy1), fsCol&, BF
@@ -8470,6 +8515,246 @@ DrawCampfire:
             Next wtRow
         End If
     Next wtCol
+    Return
+
+' ======== LIGHT-ZONES-1: the static emitters outside the forest ========
+' EmitterMap: kind per act for the map chars t, p, w (0 = campfire, FOREST only). The map char keeps
+' its collision and its radius; only the look and the light color come from the kind.
+EmitterMap:
+DATA CITADEL,3,8,6
+DATA FOREST,0,0,0
+DATA SEWERS,1,8,6
+DATA LABYRINTH,2,8,6
+DATA HATTERY,4,8,6
+DATA LABS,5,5,6
+DATA TOWER,6,6,6
+
+' EmitterData: kind, name, light RGB, flame (0 none, 1 warm, 2 green), distance of a wall emitter from the
+' middle of its wall cell (0.5 = the wall face), height of its lower edge, picture size, picture rows.
+' 0 x 0 = the picture of kind 5. In a picture f = flame, g = flame in front of lamp glass, . = nothing.
+EmitterData:
+DATA 1,BRACKET TORCH,235,132,44,1,0.62,0.36,11,19
+DATA ".....f.....","....ff.....","....fff....","...ffff....","...ffffff..","..fffffff..","..fffffff..","...fffff..."
+DATA "..IiiiiiI..","...kiiik...","...kIiik...","....WwW....","....WwW....","..kkWwWkk..","..kiiiiik..","....WwW....","....kwk....",".....i.....",".....k....."
+DATA 2,BASKET CRESSET,240,140,46,1,0.62,0.34,15,20
+DATA ".......f.......","......ff.......","......fff......",".....ffff......",".....fffff.....","....ffffffff...","...fffffffff...","...fffffffff..."
+DATA ".IfffIfffIfffI.",".kIIIIIIIIIIIk.",".kfffkfffkfffk.",".kfffkfffkfffk.","..IIIIIIIIIII..","...kfkfffkfk...","....kiiiiik....","......kik......","......kik......","....kkiiikk....","...kiikkkiik...","....kk...kk...."
+DATA 3,WALL LANTERN,240,146,56,1,0.62,0.38,13,20
+DATA "......k......",".....kIk.....","....k...k....",".....kIk.....","......i......","....kiiik....","...kiIiiik...","..kiIiiiiik..",".kkkkkkkkkkk."
+DATA "..iyyygyyyi..","..iyygggyyi..","..iygggggyi..","..iygggggyi..","..iygggggyi..","..iyygggyyi..","..iyyyByyyi..",".kIIIIIIIIIk.","..kkkkkkkkk..","....kiiik....","......k......"
+DATA 4,HANGING OIL LANTERN,235,148,58,1,0.80,0.40,13,23
+DATA "......i......","......k......","......i......","......k......","......i......","......k......","....bBBbb....","...b.....b...","...b.bBb.b...","...bbBBbbb...","....bBbbb....","...bygggyb..."
+DATA "...bygggyb...","..byygggyyb..","..byygggyyb..","..byygggyyb..","..byygggyyb..","...byyByyb...","...bbBBbbb...","..bBBbbbbbb..","..bBbbbbbbb..","...bbbbbbb...","....kkkkk...."
+DATA 5,ALCHEMICAL BRAZIER,90,190,110,2,0.80,0,17,24
+DATA "........f........",".......ff........",".......fff.......","......ffff.......","......fffff......",".....fffffff.....","....ffffffff.....","....fffffffff....","...fffffffffff..."
+DATA ".sSSSSSSSSSSSSSs.",".kssSSssssssssk..","..kssSssssssskk..","...kssssssssk....","....kkssssskk....","......kSsk.......","......sSsk.......",".....sk.s.sk.....",".....sk.s.sk....."
+DATA "....sSSSSSssk....","....sk..s..sk....","...sk...s...sk...","...sk...s...sk...","..sk....s....sk..",".kkk...kkk...kkk."
+DATA 6,CANDLE STAND,235,150,66,1,0.80,0,15,26
+DATA ".......f.......",".......f.......",".......f.......","..f....c....f..","..f....c....f..","..f....cC...f..","..c....cC...c..","..cC...cC...cC.","..cC...cC...cC.",".bBBb.bBBb.bBBb"
+DATA "..bb...bb...bb.","...bb..Bb..bb..","....bbbBbbbb...",".......Bb......",".......Bb......","......bBbb.....",".......Bb......",".......Bb......",".......Bb......",".......Bb......",".......Bb......","......bBbb.....",".......Bb......",".....bbBbbb....","...bbBBbbbbbb..","..kk...kk...kk."
+DATA 7,STAR WINDOW,140,158,205,0,0.50,0.24,16,22
+DATA ".....TTTTTT.....","...TTnnllnnDD...","..TnnnnllnnnnD..",".TnnN*nllnnNNnD.",".TnNNNnllnNNNnD.","TnnNNNnllnnN*nnD","TnNNNnnllnnNNNnD","TllllllllllllllD","TnNNnnnllmnnNNnD","TnNmNnnllmmNnnnD","Tnmmmnnllnmnn*nD"
+DATA "Tn*mNnnllnnnNNnD","TnnNNnnllnnNNNnD","TnnNNNnllnNNNnnD","TllllllllllllllD","TnnnNNnllnNnnnnD","Tn*nnnnllnnNNnnD","TnnNNnnllnnN*nnD","TnNNNNnllnNNNnnD","TnnNNnnllnnnnnnD","TTTTTTTTTTTTTTDD","DDDDDDDDDDDDDDDD"
+DATA 8,TRIPOD BRAZIER,240,146,56,1,0.80,0,0,0
+DATA 0
+' Letter -> color. g is the lamp glass behind its flame.
+EmitterColors:
+DATA k,26,24,26,i,62,60,64,I,104,100,100,s,74,82,82,S,118,128,126,w,78,50,30,W,112,76,44,b,122,88,38,B,196,152,76
+DATA c,216,200,160,C,160,142,104,y,206,138,58,g,206,138,58,n,20,28,62,N,34,46,92,m,84,104,160,*,226,234,255,l,26,26,36
+DATA T,132,130,150,D,96,94,112,END,0,0,0
+
+' InitEmitters: reads the tables above once
+InitEmitters:
+    emReady = 1
+    Restore EmitterColors
+    Do
+        Read emC$, emX, emY, emN: If emC$ = "END" Then Exit Do
+        emPal&(Asc(emC$)) = _RGB32(emX, emY, emN)
+    Loop
+    Restore EmitterMap
+    For emI = 0 To PROFILE_COUNT - 1
+        Read emL$, emFor(emI, LT_TORCH), emFor(emI, LT_FIRE), emFor(emI, LT_WINDOW)   ' same act order as ProfileData
+    Next emI
+    Restore EmitterData
+    Do
+        Read emT: If emT = 0 Then Exit Do
+        Read emName$(emT), emR!(emT), emG!(emT), emB!(emT), emFlame(emT), emOff!(emT), emZ!(emT), emW(emT), emH(emT)
+        If emH(emT) > 0 Then
+            For emY = 0 To emH(emT) - 1
+                Read emL$
+                For emX = 0 To emW(emT) - 1
+                    emC$ = Mid$(emL$, emX + 1, 1)
+                    emPic&(emT, emX, emY) = emPal&(Asc(emC$))
+                    If emC$ = "f" Or emC$ = "g" Then emRank%(emT, emX, emY) = 1
+                Next emX
+            Next emY
+            For emX = 0 To emW(emT) - 1   ' count the flame cells of every column from below
+                emN = 0
+                For emY = emH(emT) - 1 To 0 Step -1
+                    If emRank%(emT, emX, emY) > 0 Then emN = emN + 1: emRank%(emT, emX, emY) = emN
+                Next emY
+                emTall%(emT, emX) = emN
+            Next emX
+        Else
+            emW(emT) = emW(EM_TRIPOD): emH(emT) = emH(EM_TRIPOD)
+            For emX = 0 To emW(emT) - 1
+                emTall%(emT, emX) = emTall%(EM_TRIPOD, emX)
+                For emY = 0 To emH(emT) - 1
+                    emPic&(emT, emX, emY) = emPic&(EM_TRIPOD, emX, emY): emRank%(emT, emX, emY) = emRank%(EM_TRIPOD, emX, emY)
+                Next emY
+            Next emX
+        End If
+    Loop
+    Return
+
+' EmitterKind: the kind of light li. A wall light of the observatory is a star-lit window.
+EmitterKind:
+    If emReady = 0 Then Gosub InitEmitters
+    emK(li) = emFor(areaProfile, spLT(li))
+    If areaProfile = PROFILE_TOWER And spLT(li) = LT_TORCH And znMap%(spLX(li), spLY(li)) > 0 Then
+        If Mid$(znCode$, znMap%(spLX(li), spLY(li)), 1) = EM_STAR_ZONE$ Then emK(li) = EM_STAR
+    End If
+    Return
+
+' ProjectEmitter: light li as billboards of the unified list, sbT = its kind. A 't' shows one emitter per
+' open neighbor cell, on the wall face, under the ceiling or at the wall's foot; a floor light one in
+' its own cell. Visual only: nothing here is solid.
+ProjectEmitter:
+    emT = emK(li)
+    For wtF = 0 To 3
+        wtNX = 0: wtNY = 0: blGo = 1
+        If spLT(li) = LT_TORCH Then
+            If wtF = 0 Then wtNX = 1
+            If wtF = 1 Then wtNX = -1
+            If wtF = 2 Then wtNY = 1
+            If wtF = 3 Then wtNY = -1
+            If Solid%(spLX(li) + wtNX, spLY(li) + wtNY) Then blGo = 0
+        ElseIf wtF > 0 Then
+            blGo = 0
+        End If
+        If blGo And emT = EM_STAR Then
+            Gosub StarWindowSpan
+            If blGo And sbN < SB_MAX Then
+                sbK(sbN) = 8: sbI(sbN) = li: sbT(sbN) = emT: sbCol&(sbN) = wtF
+                sbD!(sbN) = emCD! + Abs(emTD!) * EM_STAR_HW! + 0.01   ' its far end: whatever stands in front of the wall is drawn later
+                sbX0(sbN) = emS0!: sbX1(sbN) = emS1!: sbY0(sbN) = 0: sbY1(sbN) = RH - 1
+                sbCX!(sbN) = (emS0! + emS1!) / 2: sbBase!(sbN) = RH - 1: sbH!(sbN) = RH: sbW!(sbN) = emS1! - emS0! + 1
+                sbN = sbN + 1
+            End If
+        ElseIf blGo Then
+            wtX! = spLX(li) + 0.5 + wtNX * emOff!(emT) - px: wtY! = spLY(li) + 0.5 + wtNY * emOff!(emT) - py
+            wtD! = wtX! * dirX + wtY! * dirY   ' perpendicular distance, same metric as wallDist
+            If wtD! > 0.2 And wtD! < 40 And sbN < SB_MAX Then
+                wtC = Int(RW / 2 * (1 + (wtY! * dirX - wtX! * dirY) / wtD! / planeDist))
+                wtH! = RH / wtD! * EM_CELL! * emH(emT): wtW! = wtH! * emW(emT) / emH(emT)
+                wtBase! = midY + pitch + RH * (0.5 - emZ!(emT)) / wtD!
+                wtSx0 = Int(wtC - wtW! / 2): wtSx1 = Int(wtC + wtW! / 2)
+                If wtSx1 >= 0 And wtSx0 <= RW - 1 And wtSx1 > wtSx0 Then
+                    sbK(sbN) = 8: sbI(sbN) = li: sbD!(sbN) = wtD!: sbT(sbN) = emT
+                    sbX0(sbN) = wtSx0: sbX1(sbN) = wtSx1: sbY0(sbN) = Int(wtBase! - wtH!): sbY1(sbN) = Int(wtBase!)
+                    sbCX!(sbN) = wtC: sbBase!(sbN) = wtBase!: sbH!(sbN) = wtH!: sbW!(sbN) = wtW!
+                    sbCol&(sbN) = 0
+                    sbN = sbN + 1
+                End If
+            End If
+        End If
+    Next wtF
+    Return
+
+' DrawEmitter: billboard sbk as the picture of its kind. Only the flame moves: the tips of its columns
+' come and go with the light's flicker step, a pure function of simT!.
+DrawEmitter:
+    li = sbI(sbk): emT = sbT(sbk)
+    emCell! = (sbY1(sbk) - sbY0(sbk) + 1) / emH(emT)   ' unclamped rect: a close emitter is cropped, not squeezed
+    wtP! = (drx1 - drx0 + 1) / emW(emT)
+    For emX = 0 To emW(emT) - 1
+        wtSx0 = Int(drx0 + emX * wtP!): wtSx1 = Int(drx0 + (emX + 1) * wtP!) - 1
+        If wtSx1 < wtSx0 Then wtSx1 = wtSx0
+        If wtSx0 < 0 Then wtSx0 = 0
+        If wtSx1 > RW - 1 Then wtSx1 = RW - 1
+        If wtSx1 >= wtSx0 Then
+            ' wall clip: trim the hidden screen columns from both ends
+            While wtSx0 < wtSx1 And sprDist(wtSx0) <= drd!: wtSx0 = wtSx0 + 1: Wend
+            While wtSx1 > wtSx0 And sprDist(wtSx1) <= drd!: wtSx1 = wtSx1 - 1: Wend
+            If sprDist(wtSx0) <= drd! Then wtSx1 = wtSx0 - 1
+        End If
+        If wtSx1 >= wtSx0 Then
+            emN = emTall%(emT, emX)   ' flame cells shown in this column
+            If emN > 2 And spLT(li) <> LT_WINDOW Then
+                wtSeed& = (flickStep&(li) * 37 + emX * 101 + li * 17) Mod 1009
+                emN = emN - (wtSeed& * wtSeed&) Mod (1 + emN \ 3)
+            End If
+            wtU! = Abs(emX - (emW(emT) - 1) / 2) * 0.35
+            If emT = EM_CANDLE Then wtU! = 0   ' three small flames, each with its own core
+            For emY = 0 To emH(emT) - 1
+                emCol& = emPic&(emT, emX, emY)
+                If emRank%(emT, emX, emY) > 0 And emRank%(emT, emX, emY) <= emN Then
+                    emI = Int((emRank%(emT, emX, emY) - 1) / emN * 3 + wtU!)   ' hot core low and central
+                    If emI > 4 Then emI = 4
+                    emCol& = fireRamp&(4 - emI)
+                    If emFlame(emT) = 2 Then emCol& = _RGB32(_Green32(emCol&) * 0.6, _Red32(emCol&), (_Green32(emCol&) + _Blue32(emCol&)) / 2)
+                End If
+                If emCol& <> 0 Then
+                    wtSy0 = Int(sbY0(sbk) + emY * emCell!): wtSy1 = Int(sbY0(sbk) + (emY + 1) * emCell!) - 1
+                    If wtSy1 < wtSy0 Then wtSy1 = wtSy0
+                    If wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (wtSx0, wtSy0)-(wtSx1, wtSy1), emCol&, BF
+                End If
+            Next emY
+        End If
+    Next emX
+    Return
+
+' StarWindowSpan: the window of light li on wall face wtNX,wtNY in view space: middle (emCD! ahead, emCL!
+' aside), direction along the wall (emTD!, emTL!), screen columns emS0!..emS1!. blGo = 0: not in view.
+StarWindowSpan:
+    wtX! = spLX(li) + 0.5 + wtNX * emOff!(emT) - px: wtY! = spLY(li) + 0.5 + wtNY * emOff!(emT) - py
+    If wtX! * wtNX + wtY! * wtNY >= -0.02 Then blGo = 0: Return   ' seen from behind or edge-on
+    emCD! = wtX! * dirX + wtY! * dirY: emCL! = wtY! * dirX - wtX! * dirY
+    emTD! = wtNX * dirY - wtNY * dirX: emTL! = wtNX * dirX + wtNY * dirY
+    emU0! = -EM_STAR_HW!: emU1! = EM_STAR_HW!
+    If emCD! + emU0! * emTD! < 0.1 And emCD! + emU1! * emTD! < 0.1 Then blGo = 0: Return
+    If emCD! + emU0! * emTD! < 0.1 Then emU0! = (0.1 - emCD!) / emTD!   ' cut at the near plane
+    If emCD! + emU1! * emTD! < 0.1 Then emU1! = (0.1 - emCD!) / emTD!
+    emS0! = RW / 2 * (1 + (emCL! + emU0! * emTL!) / (emCD! + emU0! * emTD!) / planeDist)
+    emS1! = RW / 2 * (1 + (emCL! + emU1! * emTL!) / (emCD! + emU1! * emTD!) / planeDist)
+    If emS0! > emS1! Then Swap emS0!, emS1!
+    If emS1! < 0 Or emS0! > RW - 1 Or emCD! > 40 Then blGo = 0: Return
+    If emS0! < 0 Then emS0! = 0
+    If emS1! > RW - 1 Then emS1! = RW - 1
+    emS0! = Int(emS0!): emS1! = Int(emS1!)
+    Return
+
+' DrawStarWindow: the window is part of the wall, so every screen column has its own depth and texel column.
+DrawStarWindow:
+    li = sbI(sbk): emT = sbT(sbk): wtNX = 0: wtNY = 0
+    If sbCol&(sbk) = 0 Then wtNX = 1
+    If sbCol&(sbk) = 1 Then wtNX = -1
+    If sbCol&(sbk) = 2 Then wtNY = 1
+    If sbCol&(sbk) = 3 Then wtNY = -1
+    blGo = 1: Gosub StarWindowSpan
+    If blGo = 0 Then Return
+    For emSx = emS0! To emS1!
+        emM! = ((emSx + 0.5) * 2 / RW - 1) * planeDist   ' view ray: aside per unit ahead
+        emUU! = emTL! - emM! * emTD!
+        If Abs(emUU!) > 0.0001 Then
+            emUU! = (emM! * emCD! - emCL!) / emUU!: emDep! = emCD! + emUU! * emTD!
+            emX = Int((emUU! / EM_STAR_HW! + 1) / 2 * emW(emT))
+            If emX >= 0 And emX < emW(emT) And emDep! > 0.05 And emDep! < sprDist(emSx) + 0.05 Then
+                emTop! = midY + pitch + RH * (0.5 - emZ!(emT) - EM_STAR_H!) / emDep!
+                emCell! = RH / emDep! * EM_STAR_H! / emH(emT)
+                emRun = 0
+                For emY = 1 To emH(emT)   ' equal cells become one line
+                    emN = 1: If emY < emH(emT) Then If emPic&(emT, emX, emY) = emPic&(emT, emX, emRun) Then emN = 0
+                    If emN Then
+                        wtSy0 = Int(emTop! + emRun * emCell!): wtSy1 = Int(emTop! + emY * emCell!) - 1
+                        If wtSy1 < wtSy0 Then wtSy1 = wtSy0
+                        If emPic&(emT, emX, emRun) <> 0 And wtSy1 >= 0 And wtSy0 <= RH - 1 Then Line (emSx, wtSy0)-(emSx, wtSy1), emPic&(emT, emX, emRun)
+                        emRun = emY
+                    End If
+                Next emY
+            End If
+        End If
+    Next emSx
     Return
 
 ' 0.3.0-b FlickRnd# (l): dedicated seedable LCG stream per light (AGENTS.md Rnd-trap:
@@ -8495,7 +8780,7 @@ UpdateFlicker:
             fr# = FlickRnd#(li)
             flickStep&(li) = flickStep&(li) + 1
         Wend
-        If spLT(li) = LT_WINDOW Then
+        If spLT(li) = LT_WINDOW Or emK(li) = EM_STAR Then
             flick!(li) = 1   ' lit window: steady
         ElseIf fr# >= 0 Then
             flick!(li) = 1 + FLICK_AMP! * (fr# * 2 - 1): flDirty = 1
@@ -22589,8 +22874,8 @@ SelftestDrive:
                 End If
             End If
         Case 116  ' 0.3.0-e 18d-profiles-lights-lst: (a) the FOREST light register values are locked
-                  ' (0.4.0 moonlight: ambient RGB(116,132,180), floor 0.45, ceiling RGB(56,68,100),
-                  ' fog RGB(158,172,220), fire RGB(255,140,40) r3 flicker 7Hz +/-15%, window
+                  ' (0.4.0 moonlight: ambient RGB(92,106,148), floor 0.36, ceiling RGB(42,52,80),
+                  ' fog RGB(118,130,172), fire RGB(255,140,40) r3 flicker 7Hz +/-15%, window
                   ' RGB(255,190,90) r3 steady, eyes 1px RGB(255,220,60)); (b) shipped levels.lst = 27 lines in play order with
                   ' English names + parsed profile field (FOREST 1-5, CITADEL 16-20); (c) every campaign
                   ' level applies its profile in LoadMapAuto BEFORE ParseMap/BuildLightmap (lvlProf +
@@ -22602,10 +22887,10 @@ SelftestDrive:
             If testFlag = 0 Then
                 For c113i = 0 To EN_MAX - 1: enActive(c113i) = 0: Next c113i   ' win trigger must stay quiet during the static part
                 c113ok = 0: c116w$ = ""
-                If pfAmbR!(PROFILE_FOREST) = 116 And pfAmbG!(PROFILE_FOREST) = 132 And pfAmbB!(PROFILE_FOREST) = 180 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(1)   ' 0.3.0-e.1 moonlight
-                If Abs(pfFloor!(PROFILE_FOREST) - 0.45) < 0.0001 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(2)
-                If pfCeilR!(PROFILE_FOREST) = 56 And pfCeilG!(PROFILE_FOREST) = 68 And pfCeilB!(PROFILE_FOREST) = 100 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(3)
-                If pfFogR!(PROFILE_FOREST) = 158 And pfFogG!(PROFILE_FOREST) = 172 And pfFogB!(PROFILE_FOREST) = 220 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(4)
+                If pfAmbR!(PROFILE_FOREST) = 92 And pfAmbG!(PROFILE_FOREST) = 106 And pfAmbB!(PROFILE_FOREST) = 148 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(1)   ' 0.3.0-e.1 moonlight
+                If Abs(pfFloor!(PROFILE_FOREST) - 0.36) < 0.0001 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(2)
+                If pfCeilR!(PROFILE_FOREST) = 42 And pfCeilG!(PROFILE_FOREST) = 52 And pfCeilB!(PROFILE_FOREST) = 80 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(3)
+                If pfFogR!(PROFILE_FOREST) = 118 And pfFogG!(PROFILE_FOREST) = 130 And pfFogB!(PROFILE_FOREST) = 172 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(4)
                 If FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 And LT_FIRE_R! = 3 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(5)
                 If WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 And LT_WIN_R! = 3 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(6)
                 If FLICK_HZ! = 7 And FLICK_AMP! = 0.15 Then c113ok = c113ok + 1: c116w$ = c116w$ + Str$(7)
@@ -23021,20 +23306,20 @@ SelftestDrive:
                 Gosub STLog
                 testPhase = 123: testT0 = Timer: testFlag = 0
             End If
-        Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.45 across ALL
+        Case 123  ' 0.3.0-e.1 19e-light: (a) the FOREST profile minimum lit value >= 0.36 across ALL
                   ' cells of forest01-05 (effective light =
                   ' max(light!(x,y), pfFloor!(PROFILE_FOREST)) — a FOREST cell is never darker than
-                  ' 0.45 lit); (b) the profile registers assert the locked moonlight values
-                  ' (ambient RGB(116,132,180), ceiling RGB(56,68,100), fog RGB(158,172,220),
+                  ' 0.36 lit); (b) the profile registers assert the locked moonlight values
+                  ' (ambient RGB(92,106,148), ceiling RGB(42,52,80), fog RGB(118,130,172),
                   ' 'p' fire r3, 'w' window r3); (c) the 'w' falloff is pinned to radius 3 on a temp
                   ' map (ld 2.0 lit, ld 3.0 dark — the 'p' radius-3 pin lives in phase 93).
             If testFlag = 0 Then
                 c119ok = 0
                 ' (b) register asserts (the locked 0.4.0 moonlight values)
-                If pfAmbR!(PROFILE_FOREST) = 116 And pfAmbG!(PROFILE_FOREST) = 132 And pfAmbB!(PROFILE_FOREST) = 180 Then c119ok = c119ok + 1
-                If pfCeilR!(PROFILE_FOREST) = 56 And pfCeilG!(PROFILE_FOREST) = 68 And pfCeilB!(PROFILE_FOREST) = 100 Then c119ok = c119ok + 1
-                If pfFogR!(PROFILE_FOREST) = 158 And pfFogG!(PROFILE_FOREST) = 172 And pfFogB!(PROFILE_FOREST) = 220 Then c119ok = c119ok + 1
-                If Abs(pfFloor!(PROFILE_FOREST) - 0.45) < 0.0001 Then c119ok = c119ok + 1
+                If pfAmbR!(PROFILE_FOREST) = 92 And pfAmbG!(PROFILE_FOREST) = 106 And pfAmbB!(PROFILE_FOREST) = 148 Then c119ok = c119ok + 1
+                If pfCeilR!(PROFILE_FOREST) = 42 And pfCeilG!(PROFILE_FOREST) = 52 And pfCeilB!(PROFILE_FOREST) = 80 Then c119ok = c119ok + 1
+                If pfFogR!(PROFILE_FOREST) = 118 And pfFogG!(PROFILE_FOREST) = 130 And pfFogB!(PROFILE_FOREST) = 172 Then c119ok = c119ok + 1
+                If Abs(pfFloor!(PROFILE_FOREST) - 0.36) < 0.0001 Then c119ok = c119ok + 1
                 If LT_FIRE_R! = 3 And FIRE_R! = 255 And FIRE_G! = 140 And FIRE_B! = 40 Then c119ok = c119ok + 1
                 If LT_WIN_R! = 3 And WINDOW_R! = 255 And WINDOW_G! = 190 And WINDOW_B! = 90 Then c119ok = c119ok + 1
                 ' (a) floor probe across ALL cells of forest01-05 via the real campaign load path
@@ -23056,7 +23341,7 @@ SelftestDrive:
                     Next c119y
                 Next c119i
                 If c119bad = 0 Then c119ok = c119ok + 1   ' per-level profile = FOREST on all five
-                If c119min! >= 0.45 - 0.0001 Then c119ok = c119ok + 1   ' the 0.45 floor holds on ALL cells
+                If c119min! >= 0.36 - 0.0001 Then c119ok = c119ok + 1   ' the 0.36 floor holds on ALL cells
                 ' (c) 'w' falloff pinned to radius 3 on a temp map
                 c119f = FreeFile
                 Open "/tmp/schleswig_19e.map" For Output As #c119f
@@ -23071,7 +23356,7 @@ SelftestDrive:
                 If spLtN = 1 And spLT(0) = LT_WINDOW And LT_WIN_R! = 3 Then c119ok = c119ok + 1
                 If Abs(light!(2, 2) - 1 - pfFloor!(areaProfile)) < 0.001 And light!(4, 2) > pfFloor!(areaProfile) And light!(5, 2) = pfFloor!(areaProfile) Then c119ok = c119ok + 1   ' ld 2.0 lit, ld 3.0 dark -> radius 3
                 If c119ok = 10 Then
-                    stMsg$ = "PASS 19e-light (FOREST moonlight: min effective light=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + " >= 0.45 on ALL cells of forest01-05; registers ambient RGB(116,132,180)/ceil RGB(56,68,100)/fog RGB(158,172,220)/floor 0.45/'p' r3/'w' r3; 'w' falloff pinned to r3: ld2 lit, ld3 dark)"
+                    stMsg$ = "PASS 19e-light (FOREST moonlight: min effective light=" + LTrim$(Str$(Int(c119min! * 1000) / 1000)) + " >= 0.36 on ALL cells of forest01-05; registers ambient RGB(92,106,148)/ceil RGB(42,52,80)/fog RGB(118,130,172)/floor 0.36/'p' r3/'w' r3; 'w' falloff pinned to r3: ld2 lit, ld3 dark)"
                     Gosub STLog
                     testPhase = 124: testT0 = Timer: testFlag = 0
                 Else
@@ -23171,7 +23456,7 @@ SelftestDrive:
             End If
         Case 125  ' 0.3.0-e.1 19g-moonlight: forest01 MID-MAP view under the FOREST profile — the
                   ' moonlight must read as ACTUAL MOONLIGHT: sky band ZERO pure-black pixels
-                  ' (moonlight ceiling RGB(56,68,100)), mid world band min luminance >= 20 (the
+                  ' (moonlight ceiling RGB(42,52,80)), mid world band min luminance >= 20 (the
                   ' whole map evenly lit, fire pools as local warm accents), evidence dump
                   ' docs/dumps/0.3.0-e1_forest_moonlight.bmp for the captain's eye.
             If testFlag = 0 Then
@@ -23225,8 +23510,9 @@ SelftestDrive:
             If FIRE_R! <> 255 Or FIRE_G! <> 140 Or FIRE_B! <> 40 Or LT_FIRE_R! <> 3 Then mpBad$ = mpBad$ + " fire"
             If WINDOW_R! <> 255 Or WINDOW_G! <> 190 Or WINDOW_B! <> 90 Or LT_WIN_R! <> 3 Then mpBad$ = mpBad$ + " window"
             If TORCH_R! <> 255 Or TORCH_G! <> 150 Or TORCH_B! <> 50 Or LT_TORCH_R! <> 4 Then mpBad$ = mpBad$ + " torch"
-            If GFIRE_R! <> 120 Or GFIRE_G! <> 220 Or GFIRE_B! <> 140 Then mpBad$ = mpBad$ + " green-fire"
-            If STARWIN_R! <> 190 Or STARWIN_G! <> 210 Or STARWIN_B! <> 255 Then mpBad$ = mpBad$ + " star-window"
+            If emReady = 0 Then Gosub InitEmitters
+            If emR!(EM_TRIPOD) <> 90 Or emG!(EM_TRIPOD) <> 190 Or emB!(EM_TRIPOD) <> 110 Then mpBad$ = mpBad$ + " green-brazier"
+            If emR!(EM_STAR) <> 140 Or emG!(EM_STAR) <> 158 Or emB!(EM_STAR) <> 205 Then mpBad$ = mpBad$ + " star-window"
             Gosub MapTableRead
             lstFile$ = "maps/levels.lst": Gosub LoadLevelsLst
             If loadFatal Or lvlN <> 27 Then mpBad$ = mpBad$ + " lst-lines:" + Str$(lvlN)
@@ -23295,7 +23581,7 @@ SelftestDrive:
                     px = spLX(0) + 0.5: py = spLY(0) + 0.5: angle = 0   ' second run: standing in the fire pool
                 Else
                     lpH3& = mpHash&
-                    If lpH1& <> LM_HASH_F01& Or lpH2& <> lpH3& Or lpF! < 0.4499 Then
+                    If lpH1& <> LM_HASH_F01& Or lpH2& <> lpH3& Or lpF! < 0.3599 Then
                         stMsg$ = "FAIL 20c-lightmap hash=" + Str$(lpH1&) + " want=" + Str$(LM_HASH_F01&) + " player-A=" + Str$(lpH2&) + " player-B=" + Str$(lpH3&) + " min=" + Dec2$(lpF!): Gosub STLog: stMsg$ = "SELFTEST FAIL": Gosub STLog: STExit
                     End If
                     stMsg$ = "PASS 20c-lightmap (forest01 lightmap hash " + LTrim$(Str$(lpH1&)) + " pinned, darkest cell " + Dec2$(lpF!) + ", every cell color identical with the player at S and in the fire pool)"
@@ -25192,13 +25478,13 @@ STRestore:
 ' ProfileLock (0.4.0 phase 126): the locked act profiles, kept apart from ProfileData on purpose —
 ' name, ambient, floor, ceiling, fog.
 ProfileLock:
-DATA FOREST,116,132,180,0.45,56,68,100,158,172,220
-DATA SEWERS,40,48,44,0.24,20,26,24,72,88,80
-DATA LABYRINTH,16,18,22,0.10,8,10,12,32,36,44
-DATA HATTERY,96,80,56,0.32,44,38,28,160,136,96
-DATA LABS,64,72,64,0.28,30,34,32,110,124,110
-DATA TOWER,60,66,92,0.30,24,28,44,120,130,170
-DATA CITADEL,88,76,60,0.30,40,36,30,150,132,100
+DATA FOREST,92,106,148,0.36,42,52,80,118,130,172
+DATA SEWERS,30,37,34,0.18,14,19,18,52,66,60
+DATA LABYRINTH,13,15,19,0.08,5,6,8,24,27,34
+DATA HATTERY,70,58,42,0.24,32,27,20,116,98,70
+DATA LABS,44,52,46,0.20,20,24,22,78,92,80
+DATA TOWER,42,47,68,0.21,16,19,32,84,92,124
+DATA CITADEL,64,56,46,0.22,28,25,21,108,95,72
 
 ' MapTableRead (MAPS V2): the locked campaign table: file, display name, act, roster (char + two
 ' digits each), length of the main path S -> X, ammo pickups A + q, solid cells (doors shut),

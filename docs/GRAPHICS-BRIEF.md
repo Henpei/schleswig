@@ -21,34 +21,38 @@ stay, Swedish terms are glossed inline.
 - All graphics procedurally painted in code, no image files (except
   the LiberationMono font in the repo root).
 
-## 2. Light profiles (locked 0.4.0; one source in code: ProfileData)
+## 2. Light profiles (locked LIGHT-ZONES-1; sources in code: ProfileData, EmitterData)
 
 | Act (maps) | Ambient | Hard floor | Ceiling | Fog | Visible sources |
 |---|---|---|---|---|---|
-| FOREST (1-5) | 116,132,180 | 0.45 | 56,68,100 | 158,172,220 | moonlight, fire pools, windows |
-| SEWERS (6-10) | 40,48,44 | 0.24 | 20,26,24 | 72,88,80 | torches |
-| LABYRINTH (11-15) | 16,18,22 | 0.10 | 8,10,12 | 32,36,44 | torches; the TRUE BLACK act |
-| CITADEL (16-20) | 88,76,60 | 0.30 | 40,36,30 | 150,132,100 | 't' reads as a warm lantern |
-| HATTERY (21) | 96,80,56 | 0.32 | 44,38,28 | 160,136,96 | lanterns |
-| LABS (22-26) | 64,72,64 | 0.28 | 30,34,32 | 110,124,110 | torches, green braziers |
-| TOWER (27) | 60,66,92 | 0.30 | 24,28,44 | 120,130,170 | candle stands, star-lit windows |
+| FOREST (1-5) | 92,106,148 | 0.36 | 42,52,80 | 118,130,172 | moonlight, campfires, windows |
+| SEWERS (6-10) | 30,37,34 | 0.18 | 14,19,18 | 52,66,60 | iron bracket torches |
+| LABYRINTH (11-15) | 13,15,19 | 0.08 | 5,6,8 | 24,27,34 | iron basket cressets; the TRUE BLACK act |
+| CITADEL (16-20) | 64,56,46 | 0.22 | 28,25,21 | 108,95,72 | warm wall lanterns |
+| HATTERY (21) | 70,58,42 | 0.24 | 32,27,20 | 116,98,70 | hanging oil lanterns |
+| LABS (22-26) | 44,52,46 | 0.20 | 20,24,22 | 78,92,80 | green alchemical braziers |
+| TOWER (27) | 42,47,68 | 0.21 | 16,19,32 | 84,92,124 | candle stands, star-lit windows |
 
 | Source | Map char | Color | Radius | Behavior |
 |---|---|---|---|---|
-| Fire pool | `p` | 255,140,40 | 3 | flicker ±15%, ~7 Hz |
-| Alchemical brazier (LABS) | `p` | 120,220,140 | 3 | flicker as the fire pool |
-| Window | `w` | 255,190,90 | 3 | steady |
-| Star-lit window (TOWER) | `w` | 190,210,255 | 3 | steady |
-| Wall torch / lantern | `t` | 255,150,50 | 4 | flicker as the fire pool |
+| Fire pool (FOREST) | `p` | 255,140,40 | 3 | flicker ±15%, ~7 Hz |
+| Window (FOREST) | `w` | 255,190,90 | 3 | steady |
+| Iron bracket torch (SEWERS) | `t` | 235,132,44 | 4 | flicker as the fire pool |
+| Iron basket cresset (LABYRINTH) | `t` | 240,140,46 | 4 | flicker |
+| Wall lantern (CITADEL) | `t` | 240,146,56 | 4 | flicker |
+| Hanging oil lantern (HATTERY) | `t` | 235,148,58 | 4 | flicker |
+| Alchemical brazier (LABS) | `t`, `p` | 90,190,110 | 4, 3 | flicker |
+| Candle stand (TOWER) | `t` | 235,150,66 | 4 | flicker |
+| Star-lit window (TOWER zone O) | `t` | 140,158,205 | 4 | steady |
 
 - The light is a static per-cell map: profile floor + the sum of
   (1 - d/radius) from every source that sees the cell. d is measured
   from the light's cell, never from the player.
-- LIGHT V2: every source, whatever its map char, is drawn as a small
-  procedural campfire (logs, embers, flickering flames). Campfires are
-  the diegetic light concept of the game and are never solid.
-- 't' is a SOLID wall cell; its campfire burns on the floor at the foot
-  of the wall, in each open neighbor cell. Every reachable open cell of an
+- Every source is visible. In the FOREST it is a small procedural campfire
+  (logs, embers, flickering flames); indoors each act has a fitting of its
+  own and never a campfire (LIGHT-ZONES-1). No light is ever solid.
+- 't' is a SOLID wall cell; its light hangs on the wall or stands at its
+  foot, in each open neighbor cell. Every reachable open cell of an
   indoor map is within BFS 12 of one.
 - FOREST campfires are placed, not scattered (MAPS V2): on or beside the
   main path, each in sight of the next, one after every encounter. They
@@ -58,6 +62,8 @@ stay, Swedish terms are glossed inline.
   RGB(255,60,60), 3 sprite texels, at least 3px. Calm = dark RGB(20,20,30)
   pupil in a dim bone iris RGB(170,164,140), 2 texels, at least 2px. Two eyes
   take at most 70% of their spacing. No halo, no glow.
+- Ceiling materials are dimmed by the ceiling color of the profile
+  (DimCeilings), so the table above is what the eye sees overhead.
 - The profiles darken from the forest to the labyrinth, recover in
   the citadel (the human war) and darken again toward the tower.
 - Moonlight is the only ambient light allowed without a visible

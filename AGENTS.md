@@ -4,7 +4,11 @@ Read this FIRST in every session, then follow it.
 ## Project
 QB64-PE raycaster game (Wayland-native). Source:
 Schleswig.bas (repo root). Repo: Henpei/schleswig.
-Working on: KEY-PROGRESSION-1-CORRECT-5 (card docs/cards/KEY-PROGRESSION-1-CORRECT-5.md) - IMPLEMENTED, light gate
+Working on: LIGHT-ZONES-1 (card docs/cards/LIGHT-ZONES-1.md) - every indoor act has a light fitting of its own instead
+of the campfire, and all seven light profiles are darker. Smoke gate + A/B captures only, NO selftest phase beyond those
+and no replay suite: see the last section. strBuild$ = "cf72dbf". UNVERIFIED: the star window (tower zone O) and attack
+windups in the darker light, no capture shows them. Final visual approval rests with Andre.
+Previous: KEY-PROGRESSION-1-CORRECT-5 (card docs/cards/KEY-PROGRESSION-1-CORRECT-5.md) - IMPLEMENTED, light gate
 GREEN (canonical build, validator OK 27 maps, map-diff scope check; NO selftest phase and no replay suite was run,
 by the captain's order). The 14 vault doors of CORRECT-1 are locked again; iron and platinum keys are carried
 across levels and open two optional vaults each: see the last section. strBuild$ = "b9c1ab0". Final approval rests
@@ -571,13 +575,12 @@ enemies, lowercase = keys:
 0.3.0-b LIGHT CHARS (same normalize-to-'.' rule; recorded in the light list
 spLX/spLY/spLT, lightmap built once in ParseMap via BuildLightmap):
   'p' FIRE POOL (warm point light RGB(255,140,40), radius 3, flicker ±15% ~7 Hz;
-      in LABS a brazier with green alchemical fire RGB(120,220,140))
-  'w' LIT WINDOW (amber point light RGB(255,190,90), radius 3, steady; in TOWER
-      a star-lit window RGB(190,210,255))
+      outside the FOREST look and color come from EmitterMap / EmitterData)
+  'w' LIT WINDOW (amber point light RGB(255,190,90), radius 3, steady; outside the
+      FOREST a candle stand)
   't' TORCH / LANTERN (0.4.0, all profiles): a SOLID wall variant — wall for
       collision, BFS and DDA; replaces a '#', so solid counts do not change.
-      Light RGB(255,150,50), radius 4, flicker like the fire pool, flame
-      fire at the wall's foot. 't' vs 'T' TYCHO: different chars.
+      Radius 4, flicker like the fire pool; color and look per act (EmitterMap). 't' vs 'T' TYCHO: different chars.
 0.4.0 ENEMY CHARS: 'r' SEWER RAT  'Z' RAT KING  'C' CRAWLER  'L' LOST SOLDIER
   'Y' LOST CAPTAIN  'h' HATTER'S MAN  'H' THE HATTER  'E' EXPERIMENT
   'V' THE SPECIMEN  'T' TYCHO
@@ -1348,12 +1351,12 @@ door opened later does not change it. Walls sample the hit cell per rendered col
 ceiling project every screen position to its map cell. Flicker modulates each
 light's CONTRIBUTION, never the profile floor, from a seeded LCG per light, so
 selftest frames are deterministic. Old single-color floor path: deleted.
-CAMPFIRES (LIGHT V2, final decision by the captain): the campfire is the diegetic
-light of the game. EVERY source draws one (ProjectCampfires / DrawCampfire,
-billboard kind 8, procedural, flames driven by the light's flicker step). The map
-char is the type field. Fires are NON-SOLID. 'p'/'w' burn in their own cell; 't'
-stays a solid wall cell and its fire burns on the floor at the foot of that wall,
-one per open neighbor cell. Never draw rings or decals at a light origin.
+CAMPFIRES (LIGHT V2; since LIGHT-ZONES-1 in the FOREST only): the campfire is the diegetic
+light of the forest (ProjectCampfires / DrawCampfire, billboard kind 8 with sbT 0, procedural,
+flames driven by the light's flicker step). The other acts draw the emitters of the last
+section. The map char is the type field. Lights are NON-SOLID. 'p'/'w' burn in their own cell;
+'t' stays a solid wall cell, its emitter shows in each open neighbor cell. Never draw rings or
+decals at a light origin.
 BESTIARY: one DATA line per type (BestiaryData), including buffer size, eye dots
 and colors. Bipeds and beasts with ET >= ET_RAT, the wolf and the bear are drawn
 by DrawBeast in their own buffers; the older Danes keep DrawEnemySprite.
@@ -1559,3 +1562,24 @@ The FIRE SIPHON took the place of the blunderbuss (a second musket in all but na
   and only turns '#' into the new room and '.' into the key. VALIDATOR: check_carried = one pickup, exactly two vaults,
   both on later maps; check_keys = exit and required keys reachable with every vault door blocked.
 - BOTS never open 4 / 5 (BotBfs). Selftest pins and phase 151's gate search were adapted but NOT run.
+
+## SCHLESWIG LIGHT-ZONES-1 — one light fitting per act, darker profiles
+| act | kind (EmitterData) | light RGB | where |
+|---|---|---|---|
+| FOREST | 0 campfire, unchanged | p 255,140,40 / w 255,190,90 | floor |
+| SEWERS | 1 BRACKET TORCH | 235,132,44 | on the wall |
+| LABYRINTH | 2 BASKET CRESSET | 240,140,46 | on the wall |
+| CITADEL | 3 WALL LANTERN | 240,146,56 | on the wall |
+| HATTERY | 4 HANGING OIL LANTERN | 235,148,58 | on a chain from the ceiling |
+| LABS | 5 ALCHEMICAL BRAZIER (green) | 90,190,110 | tripod on the floor |
+| TOWER | 6 CANDLE STAND | 235,150,66 | floor |
+| TOWER zone O | 7 STAR WINDOW, steady | 140,158,205 | painted on the wall face |
+- DATA: EmitterMap (kind per act for t, p, w), EmitterData (color, flame, place, size, picture in letters), EmitterColors. A new
+  fitting = one EmitterData record + a number in EmitterMap. Kind 8 = the tripod with a warm flame for 'p' outside forest and labs
+  (no campaign map has one). Radii and flicker stay with the map char.
+- CODE: BuildLightmap -> EmitterKind sets emK(li); ProjectCampfires branches to ProjectEmitter when emK(li) > 0; Case 8 of the
+  billboard draw picks DrawCampfire / DrawEmitter / DrawStarWindow by sbT. The window has its own depth per screen column.
+- CEILINGS: ceiling materials hold finished colors, pfCeil was never drawn. DimCeilings now scales them once at start by
+  ProfileData ceiling / CeilingPaint (the ceiling they were mixed for). MaterialData itself is unchanged.
+- Radii must not exceed 4: RecolorLight only visits that far.
+- The selftest pins (ProfileLock, phases 113-128, LM_HASH_F01&) carry the new values but were NOT run.
